@@ -1,15 +1,26 @@
-from typing import Any
+from typing import Any, List
+
 import numpy as np
 
 
-class ModelAttackSignal():
-    def __call__(self, model, dataset) -> np.ndarray:
+class ModelAttackSignal:
+    def __call__(self, model, data_iterator) -> List[Any]:
         raise NotImplementedError
 
-class ModelLogit(ModelAttackSignal):
-    def __call__(self, model, dataset):
-        return [0.5]*len(dataset)
-    
+
 class ModelLoss(ModelAttackSignal):
-    def __call__(self, model, dataset):
-        return [0]*len(dataset)
+    def __call__(self, model, data_iterator) -> List[Any]:
+        """Aggregated loss. Could be also per token for Sequence models like LLMs. TODO is this an option ?"""
+        return [float(model.get_loss(x)) for x in data_iterator]
+
+
+class ModelLogits(ModelAttackSignal):
+    def __call__(self, model, data_iterator) -> List[Any]:
+        """TODO should it be only on ground truth class ?"""
+        return [(model.get_logits(x)) for x in data_iterator]
+
+
+class ModelProba(ModelAttackSignal):
+    def __call__(self, model, data_iterator) -> List[Any]:
+        """TODO should it be only on ground truth class ?"""
+        return [(model.get_proba(x)) for x in data_iterator]
