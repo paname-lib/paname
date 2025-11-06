@@ -1,0 +1,67 @@
+import torch
+from transformers import AutoTokenizer
+
+from paname.estimator.trainer import Finetuner
+
+
+class HuggingfaceCLM:
+    def __init__(self, model, tokenizer=None):
+
+        self.model = model
+
+        # Tokenizer
+        if tokenizer is None:
+            tokenizer = AutoTokenizer.from_pretrained(model.name_or_path)
+        self.tokenizer = tokenizer
+
+        # We will need padding
+        if tokenizer.pad_token is None:
+            tokenizer.pad_token = tokenizer.eos_token
+            model.config.pad_token_id = model.config.eos_token_id
+
+    def _transform(self, text):
+        # TODO here or in the dataset object ? Might be changed in an attack ???
+        return self.tokenizer(text, return_tensors="pt", truncation=True, padding="max_length", max_length=16)
+
+    ## Model access TODO First Mixin ?
+
+    def _get_output(self, text):
+        # Preprocess
+        X_tokenized = self._transform(text)
+        labels = X_tokenized.input_ids
+
+        # Compute model outputs
+        outputs = self.model(**X_tokenized, labels=labels)
+        return outputs, labels
+
+    def get_loss(self, text):
+        outputs, _ = self._get_output(text)
+        loss = outputs.loss  # concatenated over the sequence of 16 tokens
+        return loss.detach().numpy()
+
+    def get_logits(self, text):
+        outputs, _ = self._get_output(text)
+        return outputs.logits.detach().numpy()
+
+    def get_proba(self, text):
+        outputs, _ = self._get_output(text)
+        probabilities = torch.softmax(
+            outputs.logits, dim=1
+        )  # probabilities for all possible tokens for the sequence of 16
+        return probabilities.detach().numpy()
+
+    ## Model Instrumentation* TODO another Mixin ?
+    def generate(self, text_prompt, max_new_tokens=12):
+
+        # Tokenize without padding
+        inputs = self.tokenizer(text_prompt, return_tensors="pt")
+        # Generate
+        output_sequences = self.model.generate(**inputs, max_new_tokens=max_new_tokens)
+        # Decode
+        generated_text = self.tokenizer.decode(output_sequences[0], skip_special_tokens=True)
+
+        return generated_text
+
+    def finetune(self, dataset, finetuner: Finetuner):
+        raise NotImplementedError  # TODO to check
+        finetuner.finetune(self.model, self.tokenizer, dataset)
