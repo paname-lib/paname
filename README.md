@@ -1,7 +1,7 @@
 <!--
-SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
-
-SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
 -->
 
 # paname
@@ -9,9 +9,6 @@ SPDX-License-Identifier: MIT
 
 
 ## Description
-
-**TODO[squelette]: Remplacer cette section par un paragraphe de description du projet.**
-
 Run inference attacks on ML models
 
 ## Installation
@@ -35,7 +32,10 @@ poetry install
 
 ## Utilisation
 
-**TODO[squelette]: Décrire comment utiliser le code ("_getting started_").**
+
+## Ressources 
+
+- Up to date MIA paper list : https://github.com/HongshengHu/membership-inference-machine-learning-literature
 
 
 
