@@ -1,12 +1,12 @@
-from transformers import AutoTokenizer, AutoModelForCausalLM 
+import numpy as np
+import pytest
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from paname.estimator.huggingface_clm import HuggingfaceCLM
-from paname.attacks.reference_model_attack import ReferenceModelMIA
 from paname.attacks.loss_attack import LossMIA
 from paname.attacks.mink_mia import MinKMIA
-import pytest
+from paname.attacks.reference_model_attack import ReferenceModelMIA
+from paname.estimator.huggingface_clm import HuggingfaceCLM
 
-import numpy as np
 
 @pytest.fixture
 def get_llm_loss_mia_inputs():
@@ -14,15 +14,22 @@ def get_llm_loss_mia_inputs():
 
     # Model
 
-    model_name = 'distilgpt2'
+    model_name = "distilgpt2"
     model = AutoModelForCausalLM.from_pretrained(model_name)
     tokenizer = AutoTokenizer.from_pretrained(model_name)
 
     # Dataset
-    dataset_audit = ["bonjour", "comment ça va ?", "Bien et toi ?", 
-    "zblurbfdsj jfdsjfds jfds", "bbbbbbbbbbbbb", "aaaaaa"]
+    dataset_audit = [
+        "bonjour",
+        "comment ça va ?",
+        "Bien et toi ?",
+        "zblurbfdsj jfdsjfds jfds",
+        "bbbbbbbbbbbbb",
+        "aaaaaa",
+    ]
 
     return model, tokenizer, dataset_audit
+
 
 def test_llm_loss_mia(get_llm_loss_mia_inputs):
 
@@ -30,9 +37,10 @@ def test_llm_loss_mia(get_llm_loss_mia_inputs):
     model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
 
     myhuggingfacemodel = HuggingfaceCLM(model)
-    
+
     loss_mia = LossMIA(myhuggingfacemodel)
     loss_mia.predict(dataset_audit)
+
 
 def test_llm_mink_mia(get_llm_loss_mia_inputs):
 
@@ -40,16 +48,17 @@ def test_llm_mink_mia(get_llm_loss_mia_inputs):
     model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
 
     myhuggingfacemodel = HuggingfaceCLM(model)
-    
+
     loss_mia = MinKMIA(myhuggingfacemodel)
     loss_mia.predict(dataset_audit)
+
 
 def test_llm_reference_model_mia(get_llm_loss_mia_inputs):
 
     # Load inputs
     model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
 
-    reference_model = AutoModelForCausalLM.from_pretrained('arnir0/Tiny-LLM')
+    reference_model = AutoModelForCausalLM.from_pretrained("arnir0/Tiny-LLM")
 
     myhuggingfacemodel = HuggingfaceCLM(model)
     myreferencehuggingfacemodel = HuggingfaceCLM(reference_model)

@@ -1,11 +1,13 @@
+from typing import Literal
+
 import numpy as np
+import sklearn.metrics as skm
 from sklearn.base import is_classifier, is_regressor
 from sklearn.utils.validation import check_is_fitted
 
-from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
-import sklearn.metrics as skm
-from typing import Literal
 from paname.estimator.base_estimator import WrappedTargetModel
+from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
+
 
 MLTaskType = Literal["classifier", "regressor"]
 

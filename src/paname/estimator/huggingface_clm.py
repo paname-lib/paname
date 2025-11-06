@@ -1,7 +1,7 @@
 import torch
 from transformers import AutoTokenizer
-from paname.estimator.base_estimator import WrappedTargetModel
 
+from paname.estimator.base_estimator import WrappedTargetModel
 from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 from paname.estimator.trainer import Finetuner
 
@@ -27,7 +27,7 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
         return self.tokenizer(text, return_tensors="pt", truncation=True, padding="max_length", max_length=16)
 
     def _get_output(self, text, reduction=None):
-        #TODO cache the computations for LLMs ???
+        # TODO cache the computations for LLMs ???
         # Preprocess
         X_tokenized = self._transform(text)
         labels = X_tokenized.input_ids
@@ -45,17 +45,20 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
             shift_logits = outputs.logits[..., :-1, :].contiguous()
             shift_labels = labels[..., 1:].contiguous()
             from torch.nn import CrossEntropyLoss
-            loss_fct = CrossEntropyLoss(reduction='none')
+
+            loss_fct = CrossEntropyLoss(reduction="none")
             loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
             return loss.view(shift_labels.size()).detach().numpy()
 
     def get_logits(self, text, expand=True):
-        if not expand:  raise NotImplementedError("Not implemented for non-expanded logits")
+        if not expand:
+            raise NotImplementedError("Not implemented for non-expanded logits")
         outputs, _ = self._get_output(text)
         return outputs.logits.detach().numpy()
 
     def get_proba(self, text, expand=True):
-        if not expand:  raise NotImplementedError("Not implemented for non-expanded probabilities")
+        if not expand:
+            raise NotImplementedError("Not implemented for non-expanded probabilities")
         outputs, _ = self._get_output(text)
         probabilities = torch.softmax(
             outputs.logits, dim=2
