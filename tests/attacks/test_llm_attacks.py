@@ -1,0 +1,58 @@
+from transformers import AutoTokenizer, AutoModelForCausalLM 
+
+from paname.estimator.huggingface_clm import HuggingfaceCLM
+from paname.attacks.reference_model_attack import ReferenceModelMIA
+from paname.attacks.loss_attack import LossMIA
+from paname.attacks.mink_mia import MinKMIA
+import pytest
+
+import numpy as np
+
+@pytest.fixture
+def get_llm_loss_mia_inputs():
+    # User Inputs
+
+    # Model
+
+    model_name = 'distilgpt2'
+    model = AutoModelForCausalLM.from_pretrained(model_name)
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+    # Dataset
+    dataset_audit = ["bonjour", "comment ça va ?", "Bien et toi ?", 
+    "zblurbfdsj jfdsjfds jfds", "bbbbbbbbbbbbb", "aaaaaa"]
+
+    return model, tokenizer, dataset_audit
+
+def test_llm_loss_mia(get_llm_loss_mia_inputs):
+
+    # Load inputs
+    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+
+    myhuggingfacemodel = HuggingfaceCLM(model)
+    
+    loss_mia = LossMIA(myhuggingfacemodel)
+    loss_mia.predict(dataset_audit)
+
+def test_llm_mink_mia(get_llm_loss_mia_inputs):
+
+    # Load inputs
+    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+
+    myhuggingfacemodel = HuggingfaceCLM(model)
+    
+    loss_mia = MinKMIA(myhuggingfacemodel)
+    loss_mia.predict(dataset_audit)
+
+def test_llm_reference_model_mia(get_llm_loss_mia_inputs):
+
+    # Load inputs
+    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+
+    reference_model = AutoModelForCausalLM.from_pretrained('arnir0/Tiny-LLM')
+
+    myhuggingfacemodel = HuggingfaceCLM(model)
+    myreferencehuggingfacemodel = HuggingfaceCLM(reference_model)
+
+    reference_model_mia = ReferenceModelMIA(myhuggingfacemodel, myreferencehuggingfacemodel)
+    reference_model_mia.predict(dataset_audit)

@@ -1,0 +1,6 @@
+[submodule "libs/llm-jp"]
+	path = libs/llm-jp
+	url = https://github.com/llm-jp/llm-jp-membership-inference.git
+[submodule "libs/mimir"]
+	path = libs/mimir
+	url = https://github.com/iamgroot42/mimir.git

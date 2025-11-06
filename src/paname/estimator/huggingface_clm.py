@@ -1,13 +1,16 @@
 import torch
 from transformers import AutoTokenizer
+from paname.estimator.base_estimator import WrappedTargetModel
 
+from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 from paname.estimator.trainer import Finetuner
 
 
-class HuggingfaceCLM:
+class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
     def __init__(self, model, tokenizer=None):
 
         self.model = model
+        self.finetuner = None
 
         # Tokenizer
         if tokenizer is None:
@@ -23,9 +26,8 @@ class HuggingfaceCLM:
         # TODO here or in the dataset object ? Might be changed in an attack ???
         return self.tokenizer(text, return_tensors="pt", truncation=True, padding="max_length", max_length=16)
 
-    ## Model access TODO First Mixin ?
-
-    def _get_output(self, text):
+    def _get_output(self, text, reduction=None):
+        #TODO cache the computations for LLMs ???
         # Preprocess
         X_tokenized = self._transform(text)
         labels = X_tokenized.input_ids
@@ -34,23 +36,32 @@ class HuggingfaceCLM:
         outputs = self.model(**X_tokenized, labels=labels)
         return outputs, labels
 
-    def get_loss(self, text):
-        outputs, _ = self._get_output(text)
-        loss = outputs.loss  # concatenated over the sequence of 16 tokens
-        return loss.detach().numpy()
+    def get_loss(self, text, expand=False):
+        outputs, labels = self._get_output(text)
+        if not expand:
+            loss = outputs.loss  # concatenated over the sequence of 16 tokens
+            return loss.detach().numpy()
+        else:
+            shift_logits = outputs.logits[..., :-1, :].contiguous()
+            shift_labels = labels[..., 1:].contiguous()
+            from torch.nn import CrossEntropyLoss
+            loss_fct = CrossEntropyLoss(reduction='none')
+            loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
+            return loss.view(shift_labels.size()).detach().numpy()
 
-    def get_logits(self, text):
+    def get_logits(self, text, expand=True):
+        if not expand:  raise NotImplementedError("Not implemented for non-expanded logits")
         outputs, _ = self._get_output(text)
         return outputs.logits.detach().numpy()
 
-    def get_proba(self, text):
+    def get_proba(self, text, expand=True):
+        if not expand:  raise NotImplementedError("Not implemented for non-expanded probabilities")
         outputs, _ = self._get_output(text)
         probabilities = torch.softmax(
-            outputs.logits, dim=1
+            outputs.logits, dim=2
         )  # probabilities for all possible tokens for the sequence of 16
         return probabilities.detach().numpy()
 
-    ## Model Instrumentation* TODO another Mixin ?
     def generate(self, text_prompt, max_new_tokens=12):
 
         # Tokenize without padding
@@ -63,5 +74,7 @@ class HuggingfaceCLM:
         return generated_text
 
     def finetune(self, dataset, finetuner: Finetuner):
-        raise NotImplementedError  # TODO to check
+        if self.finetuner is None:
+            raise NotImplementedError  # TODO to check
+
         finetuner.finetune(self.model, self.tokenizer, dataset)
