@@ -107,6 +107,8 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
 
     def get_loss(self, X, y=None):
 
+        assert y is not None
+
         self._check_fitted()
         self._check_input_shape(X)
 

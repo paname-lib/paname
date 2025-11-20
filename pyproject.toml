@@ -15,7 +15,7 @@ packages = [
 [[tool.poetry.source]]
 name = "pytorch_cpu"
 url = "https://download.pytorch.org/whl/cpu"
-priority = "explicit"
+# priority = "explicit"
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"

@@ -27,7 +27,7 @@ class MIAMetrics(Metrics):
         
         self.auc = roc_auc_score(membership_label, membership_score)
         fpr, tpr, _ = roc_curve(membership_label, membership_score)
-        self.tpr_at_1_percent_fpr = float(tpr[fpr>0.01])
+        self.tpr_at_1_percent_fpr = float((tpr[fpr>0.01])[0])
         
         if self.threshold is not None:
             self.acc = accuracy_score(membership_label, membership_score>self.threshold)
