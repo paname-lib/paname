@@ -1,4 +1,8 @@
-class WrappedTargetModel:
+from typing import Any
 
-    def clone_for_refitting(self):
-        raise NotImplementedError
+class WrappedTargetModel:
+    
+    def __init__(self, model: Any):
+        self.model = model
+        self.shadow_trainer = None
+        
