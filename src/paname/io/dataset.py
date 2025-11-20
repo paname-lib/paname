@@ -28,6 +28,6 @@ class OnMemoryDataset(Dataset):
         else:
             return self.x[index]
         
-class OnDiskDataset(Dataset):
+class OnDiskDataset(Dataset, TorchDataset):
     def __init__(self) -> None:
         super().__init__()

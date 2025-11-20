@@ -36,7 +36,10 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
         outputs = self.model(**X_tokenized, labels=labels)
         return outputs, labels
 
-    def get_loss(self, text, expand=False):
+    def get_loss(self, X, y=None, expand=False):
+        
+        assert y is None
+        
         outputs, labels = self._get_output(text)
         if not expand:
             loss = outputs.loss  # concatenated over the sequence of 16 tokens

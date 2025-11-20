@@ -27,8 +27,8 @@ if __name__ == "__main__":
     ###### 2. Paname Adapters
     
     # Paname adapters
-    from paname.estimator.scikitlearn import ScikitLearn
-    wrapped_target_model = ScikitLearn(target_model)
+    from paname.estimator.scikitlearn import ScikitLearnEstimator
+    wrapped_target_model = ScikitLearnEstimator(target_model)
 
     from paname.io.dataset import OnMemoryDataset
     dataset_attack_fit = OnMemoryDataset(X_attack_fit, y_attack_fit)
@@ -37,15 +37,22 @@ if __name__ == "__main__":
     ###### 3. Choose and Run Paname Attacks
     
     # Choose Attack
-    #TODO Registry design pattern
+    #TODO Registry design pattern for attacks
     
     # Run Paname Attack
     from paname.attacks.mia.mock_mia import MockMIA
-    mymia = MockMIA(wrapped_target_model)
-    mymia.fit(dataset_attack_fit)
-    membership_scores_audit = mymia.predict(dataset_attack_audit)
+    from paname.attacks.mia.loss_attack import LossMIA
     
-    from paname.metrics import MIAMetrics
-    metrics = MIAMetrics(I_attack_audit, membership_scores_audit)
+    loss_mia = LossMIA(wrapped_target_model)
+    mock_mia = MockMIA(wrapped_target_model)
     
-    print(metrics)
+    for mia in (mock_mia, loss_mia):
+        
+        mia.fit(dataset_attack_fit) # dummy fit fow now 
+        membership_scores_audit = mia.predict(dataset_attack_audit)
+    
+        from paname.metrics import MIAMetrics
+        metrics = MIAMetrics(I_attack_audit, membership_scores_audit)
+        
+        print(metrics)
+    
