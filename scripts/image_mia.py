@@ -55,14 +55,19 @@ if __name__ == "__main__":
     print("Fine-tuning pre-trained model on CIFAR-10...")
     train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
     model.train()
-    for epoch in range(3):  # Quick fine-tuning for demo
-        for images, labels in train_loader:
+    for epoch in range(1):  # Quick fine-tuning for demo
+        for i, (images, labels) in enumerate(train_loader):
             images, labels = images.to(device), labels.to(device)
             optimizer.zero_grad()
             outputs = model(images)
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
+
+            print(f"Epoch {epoch}, Step {i}, Loss {loss.item()}")
+
+            if i == 2: break
+
     print("Model fine-tuning complete.")
 
     # Combine member and non-member samples for audit
@@ -95,13 +100,16 @@ if __name__ == "__main__":
     )
     dataset_attack_audit = OnMemoryDataset(audit_images, audit_labels)
 
+    dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=4, shuffle=False)
+    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False)
+
     ###### 3. Choose and Run Paname Attacks
 
     from paname.attacks.mia.loss_attack import LossMIA
 
     loss_mia = LossMIA(wrapped_target_model)
-    loss_mia.fit(dataset_attack_fit)  # Fit the attack (if needed)
-    membership_scores_audit = loss_mia.predict(dataset_attack_audit)
+    loss_mia.fit(dataloader_attack_fit)  # Fit the attack (if needed)
+    membership_scores_audit = loss_mia.predict(dataloader_attack_audit)
 
     from paname.metrics import MIAMetrics
     metrics = MIAMetrics(membership_ground_truth, membership_scores_audit)
