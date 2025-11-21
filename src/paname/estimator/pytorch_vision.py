@@ -20,8 +20,7 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
             outputs = self.model(X)
             return outputs
 
-    def get_loss(self, X, y=None):
-        """Compute loss for input images and labels."""
+    def get_loss(self, X, y=None) -> list[float]:
 
         outputs = self._get_outputs(X)
         if isinstance(y, list):
@@ -32,10 +31,10 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         return losses.cpu().numpy()
 
 
-    def get_logits(self, X) -> list[float]:
+    def get_logits(self, X) -> list[float] -> np.ndarray:
         outputs = self._get_outputs(X)
         return outputs.detach().cpu().numpy()
 
-    def get_proba(self, X) -> list[float]:
+    def get_proba(self, X) -> list[float] -> np.ndarray:
         outputs = self.get_logits(self, X)
         return torch.softmax(outputs, dim=1).detach().cpu().numpy()
