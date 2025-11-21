@@ -37,30 +37,29 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
         return outputs, labels
 
     def get_loss(self, X, y=None):
-        
+
         # TODO for now
         assert y is None
 
         return [self._get_output(text)[0].loss.detach().numpy() for text in X]
 
-
     def get_loss_per_token(self, X, y=None):
-        
+
         # Only for one text for now
         raise NotImplementedError
 
         # TODO for now
         assert y is None
-        
+
         outputs, labels = self._get_output(X)
 
         shift_logits = outputs.logits[..., :-1, :].contiguous()
         shift_labels = labels[..., 1:].contiguous()
         from torch.nn import CrossEntropyLoss
+
         loss_fct = CrossEntropyLoss(reduction="none")
         loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
         return loss.view(shift_labels.size()).detach().numpy()
-
 
     def get_logits(self, text):
         if not expand:

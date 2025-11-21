@@ -8,7 +8,7 @@ from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
     def __init__(self, model, loss_fn=None):
         self.model = model
-        self.loss_fn = loss_fn if loss_fn is not None else nn.CrossEntropyLoss(reduction='none')
+        self.loss_fn = loss_fn if loss_fn is not None else nn.CrossEntropyLoss(reduction="none")
         self.device = next(model.parameters()).device
 
     def get_loss(self, X, y=None, expand=False):
@@ -20,10 +20,10 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
                 X = torch.stack(X)
             if isinstance(y, list):
                 y = torch.tensor(y)
-            
+
             X = X.to(self.device)
             y = y.to(self.device)
-            
+
             outputs = self.model(X)
             losses = self.loss_fn(outputs, y)
             return losses.cpu().numpy()
