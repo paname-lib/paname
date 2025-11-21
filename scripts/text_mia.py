@@ -26,6 +26,26 @@ if __name__ == "__main__":
     I_attack_audit = [1]*len(wikipedia_texts) + [0]*len("abcdefghijklmnopqrstuvwxyz")
 
     # dataset = load_dataset("cifar10")
+
+    #TODO current fix for text dataset so that batches return text, None
+    def text_collate_fn(batch):
+        # batch is list of (text, label) tuples from UserDataset
+        texts = [item[0] for item in batch]
+
+        if all([item[1] is None for item in batch]):
+            labels = None
+        else:
+            labels = torch.tensor([item[1] for item in batch])
+        
+        # Tokenize ? Apriori not needed as we use the model to tokenize
+        #tokenized = tokenizer(texts, return_tensors="pt", padding=True)
+        # Or if labels are None:
+        # return tokenized["input_ids"], None
+        
+        return texts, labels
+
+    
+
     
 
     ###### 2. Paname Adapters
@@ -34,7 +54,9 @@ if __name__ == "__main__":
     dataset_attack_audit = OnMemoryDataset(text_dataset_attack_audit)
 
     from torch.utils.data import DataLoader
-    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False)
+    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False, collate_fn=text_collate_fn)
+
+    a, b = next(iter(dataloader_attack_audit))
 
     # dataset = load_dataset("cifar10")
     # dataset_attack_audit = OnMemoryDataset(dataset_attack_audit)

@@ -43,18 +43,25 @@ if __name__ == "__main__":
     # Choose Attack
     #TODO Registry design pattern for attacks
     
+
+    from paname.utils import get_possible_mia
+    possible_mia = get_possible_mia(wrapped_target_model, dataset_attack_fit, I_attack_audit)
+
+    """
     # Run Paname Attack
     from paname.attacks.mia.mock_mia import MockMIA
     from paname.attacks.mia.loss_attack import LossMIA
-    
-
-    
     loss_mia = LossMIA(wrapped_target_model)
     mock_mia = MockMIA(wrapped_target_model)
-    
-    for mia in (loss_mia, mock_mia):
+    """
+
+    for mia_class in possible_mia:
+        mia = mia_class(wrapped_target_model)
         
-        mia.fit(dataset_attack_fit) # dummy fit fow now 
+        # If needed 
+        if hasattr(mia, "fit"):
+            mia.fit(dataloader_attack_audit) # dummy fit fow now 
+
         membership_scores_audit = mia.predict(dataloader_attack_audit)
     
         from paname.metrics import MIAMetrics

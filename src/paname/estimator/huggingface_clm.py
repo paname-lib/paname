@@ -36,14 +36,14 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
         outputs = self.model(**X_tokenized, labels=labels)
         return outputs, labels
 
-    def get_loss(self, X, y=None):
+    def get_loss(self, X, y=None) -> list[float]:
 
         # TODO for now
         assert y is None
 
         return [self._get_output(text)[0].loss.detach().numpy() for text in X]
 
-    def get_loss_per_token(self, X, y=None):
+    def get_loss_per_token(self, X, y=None) -> np.ndarray:
 
         # Only for one text for now
         raise NotImplementedError
