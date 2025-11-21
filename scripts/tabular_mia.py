@@ -33,6 +33,10 @@ if __name__ == "__main__":
     from paname.io.dataset import OnMemoryDataset
     dataset_attack_fit = OnMemoryDataset(X_attack_fit, y_attack_fit)
     dataset_attack_audit = OnMemoryDataset(X_attack_audit, y_attack_audit)
+
+    from torch.utils.data import DataLoader
+    dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=32, shuffle=False)
+    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=32, shuffle=False)
     
     ###### 3. Choose and Run Paname Attacks
     
@@ -43,13 +47,15 @@ if __name__ == "__main__":
     from paname.attacks.mia.mock_mia import MockMIA
     from paname.attacks.mia.loss_attack import LossMIA
     
+
+    
     loss_mia = LossMIA(wrapped_target_model)
     mock_mia = MockMIA(wrapped_target_model)
     
-    for mia in (mock_mia, loss_mia):
+    for mia in (loss_mia, mock_mia):
         
         mia.fit(dataset_attack_fit) # dummy fit fow now 
-        membership_scores_audit = mia.predict(dataset_attack_audit)
+        membership_scores_audit = mia.predict(dataloader_attack_audit)
     
         from paname.metrics import MIAMetrics
         metrics = MIAMetrics(I_attack_audit, membership_scores_audit)

@@ -12,23 +12,29 @@ packages = [
     { include = "paname", from = "src" },
 ]
 
-[[tool.poetry.source]]
-name = "pytorch_cpu"
-url = "https://download.pytorch.org/whl/cpu"
-# priority = "explicit"
+#[[tool.poetry.source]]
+#name = "pytorch_cpu"
+#url = "https://download.pytorch.org/whl/cpu"
+#priority = "explicit"
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
 numpy = "^2.3.4"
-torch = {version = "^2.9.0+cpu", source = "pytorch_cpu"}
-transformers = "^4.57.1"
+# torch = {version = "^2.9.0+cpu", source = "pytorch_cpu"}
+# torchvision = {version = "^0.24.0", source = "pytorch_cpu"}
+# transformers = "^4.57.1"
+# sentencepiece = "^0.2.1"
 datasets = "^4.4.1"
 jupyter = "^1.1.1"
 notebook = "^7.4.7"
 scikit-learn = "^1.7.2"
 matplotlib = "^3.10.7"
 protobuf = "^6.33.0"
+torch = "^2.9.1"
+torchvision = "^0.24.1"
+transformers = "^4.57.1"
 sentencepiece = "^0.2.1"
+
 
 [tool.poetry.group.dev.dependencies]
 flake8 = "^7.2"
@@ -39,7 +45,7 @@ pytest = "^8.3"
 pytest-cov = "^6.1"
 pre-commit = "^4.2"
 licensecheck = "^2025.1"
-reuse = "^6.0"
+# reuse = "^6.0"
 pyright = { extras = ["nodejs"], version = "^1.1" }
 isort = "^6.0"
 

@@ -10,8 +10,8 @@ class LossMIA(AbstractMIA):
         self.wrapped_target_model = wrapped_target_model
         self.attack_signal = ModelLoss()
 
-    def fit(self, dataset):
+    def fit(self, dataloader):
         pass
 
-    def predict(self, dataset):
-        return self.attack_signal(self.wrapped_target_model, dataset)
+    def predict(self, dataloader):
+        return self.attack_signal(self.wrapped_target_model, dataloader)
