@@ -12,31 +12,61 @@ if __name__ == "__main__":
         
     # Dataset to perform the audit
     
-    dataset_attack_audit = ["Bonjour je m'appelle", "Aujourd'hui", "9*/+8d6146z1d6qzdsqdzqdéz", "zblurbfdsj jfdsjfds jfds"]
-    #from datasets import load_dataset
-    #dataset_attack_audit = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+    # Text Dataset as list of strings
+    text_dataset_attack_audit = ["Bonjour je m'appelle", "Aujourd'hui", 
+                                 "9*/+8d6146z1d6qzdsqdzqdéz", "zblurbfdsjjfdsjfdsjfds", "aaaaaaa", "bbbbbb"]
+    
+    # Text Dataset ad Huggingface Dataset
+    
+    from datasets import load_dataset
+    wikipedia_dataset = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+    wikipedia_texts = [wikipedia_dataset[i]["text"] for i in range(20) if len(wikipedia_dataset[i]["text"])>0]
+    dummy_texts = [x*40 for x in "abcdefghijklmnopqrstuvwxyz"]
+    text_dataset_attack_audit = wikipedia_texts + dummy_texts
+    I_attack_audit = [1]*len(wikipedia_texts) + [0]*len("abcdefghijklmnopqrstuvwxyz")
+
+    # dataset = load_dataset("cifar10")
+    
 
     ###### 2. Paname Adapters
+    
+    from paname.io.dataset import OnMemoryDataset
+    dataset_attack_audit = OnMemoryDataset(text_dataset_attack_audit)
+
+    from torch.utils.data import DataLoader
+    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False)
+
+    # dataset = load_dataset("cifar10")
+    # dataset_attack_audit = OnMemoryDataset(dataset_attack_audit)
 
     from paname.estimator.huggingface_clm import HuggingfaceCLM
     myhuggingfacemodel = HuggingfaceCLM(model)
-    
-    from paname.io.dataset import OnDiskDataset
-    dataset_attack_audit = OnDiskDataset()
 
     ###### 3. Run Attack
     
     from paname.attacks.mia.loss_attack import LossMIA
     loss_mia = LossMIA(myhuggingfacemodel)
-    membership_score = loss_mia.predict(dataset_attack_audit)
-    print(membership_score)
+    membership_scores_audit = loss_mia.predict(dataloader_attack_audit)
+    print(membership_scores_audit)
+
+    
+
+    import matplotlib.pyplot as plt
+    plt.hist(membership_scores_audit[:len(wikipedia_texts)])
+    plt.hist(membership_scores_audit[len(wikipedia_texts):])
+    plt.savefig("Text_MIA.svg")
+    plt.close()
+
+    from paname.metrics import MIAMetrics
+    metrics = MIAMetrics(I_attack_audit, membership_scores_audit)
+    print(metrics)
     
     ###### 4. Bonus : Model Access
 
-    from paname.signals import ModelLoss, ModelLogits, ModelProba
-    print("Loss : ", ModelLoss()(myhuggingfacemodel, dataset_attack_audit))
-    print("Logit : ", ModelLogits()(myhuggingfacemodel, dataset_attack_audit))
-    print("Proba : ", ModelProba()(myhuggingfacemodel, dataset_attack_audit))
+    from paname.signals import ModelLoss# , ModelLogits, ModelProba
+    print("Loss : ", ModelLoss()(myhuggingfacemodel, dataloader_attack_audit))
+    # print("Logit : ", ModelLogits()(myhuggingfacemodel, dataloader_attack_audit))
+    # print("Proba : ", ModelProba()(myhuggingfacemodel, dataloader_attack_audit))
 
     # Model Instrumentation
     print(myhuggingfacemodel.generate("Les chiens ne font pas des "))

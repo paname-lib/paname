@@ -39,10 +39,11 @@ class OnMemoryDataset(Dataset):
             assert len(self.x) == len(self.y)
                 
     def __getitem__(self, index):
+        #TODO should we return a tuple or a dict ?
         if self.y is not None:
             return (self.x[index], self.y[index])
         else:
-            return self.x[index]
+            return (self.x[index]) 
     
 
 class OnDiskDataset(Dataset, TorchDataset):
