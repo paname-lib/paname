@@ -4,3 +4,18 @@
 [submodule "libs/mimir"]
 	path = libs/mimir
 	url = https://github.com/iamgroot42/mimir.git
+[submodule "libs/nlp_attacks"]
+	path = libs/nlp_attacks
+	url = https://gitlab.inria.fr/hdabadie/nlp-attacks.git
+[submodule "libs/mia_llms_benchmark"]
+	path = libs/mia_llms_benchmark
+	url = https://github.com/computationalprivacy/mia_llms_benchmark.git
+[submodule "libs/LeakPro"]
+	path = libs/LeakPro
+	url = https://github.com/aidotse/LeakPro.git
+[submodule "livs/SPV_MIA"]
+	path = livs/SPV_MIA
+	url = https://github.com/tsinghua-fib-lab/ANeurIPS2024_SPV-MIA.git
+[submodule "libs/SPV_MIA"]
+	path = libs/SPV_MIA
+	url = https://github.com/tsinghua-fib-lab/ANeurIPS2024_SPV-MIA.git
