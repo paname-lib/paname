@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -31,10 +32,10 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         return losses.cpu().numpy()
 
 
-    def get_logits(self, X) -> list[float] -> np.ndarray:
+    def get_logits(self, X) -> np.ndarray:
         outputs = self._get_outputs(X)
         return outputs.detach().cpu().numpy()
 
-    def get_proba(self, X) -> list[float] -> np.ndarray:
-        outputs = self.get_logits(self, X)
+    def get_proba(self, X) -> np.ndarray:
+        outputs = self.get_logits(X)
         return torch.softmax(outputs, dim=1).detach().cpu().numpy()

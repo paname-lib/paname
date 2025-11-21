@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 from transformers import AutoTokenizer
 
@@ -61,13 +62,13 @@ class HuggingfaceCLM(WrappedTargetModel, ClosedWeightsModelMixin):
         loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
         return loss.view(shift_labels.size()).detach().numpy()
 
-    def get_logits(self, text):
+    def get_logits(self, text, expand: bool = True):
         if not expand:
             raise NotImplementedError("Not implemented for non-expanded logits")
         outputs, _ = self._get_output(text)
         return outputs.logits.detach().numpy()
 
-    def get_proba(self, text):
+    def get_proba(self, text, expand: bool = True):
         if not expand:
             raise NotImplementedError("Not implemented for non-expanded probabilities")
         outputs, _ = self._get_output(text)
