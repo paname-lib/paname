@@ -1,26 +1,29 @@
+from abc import ABC, abstractmethod
+
+from torch.utils.data import DataLoader
+
 from paname.estimator.base_estimator import WrappedTargetModel
-from paname.io.dataset import Dataset
 from paname.metrics import MIAMetrics
 
 
-class AbstractMIA:
+class AbstractMIA(ABC):
 
     def __init__(self, wrapped_target_model: WrappedTargetModel):
         self.wrapped_target_model = wrapped_target_model
         self._is_fitted = False
         self._check_params()
 
-    def fit(self, dataset: Dataset, membership_label: list[bool] | None = None) -> None:
+    def fit(self, dataloader: DataLoader, membership_label: list[bool] | None = None) -> None:
         raise NotImplementedError
 
-    def predict(self, dataset: Dataset) -> list[float]:
+    def predict(self, dataloader: DataLoader) -> list[float]:
         raise NotImplementedError
 
-    def score(self, dataset: Dataset, membership_label: list[bool]) -> MIAMetrics:
-        membership_score = self.predict(dataset)
+    def score(self, dataloader: DataLoader, membership_label: list[bool]) -> MIAMetrics:
+        membership_score = self.predict(dataloader)
 
         # Compute metrics
-        metrics = MIAMetrics(memberhsip_label, membership_score)
+        metrics = MIAMetrics(membership_label, membership_score)
         return metrics
 
     def _check_params(self):

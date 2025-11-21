@@ -5,8 +5,11 @@ from paname.attacks.mia.abstract_mia import AbstractMIA
 
 class MockMIA(AbstractMIA):
 
-    def fit(self, dataloader: DataLoader):
+    def __init__(self, wrapped_target_model: WrappedTargetModel):
+        super().__init__(wrapped_target_model)
+
+    def fit(self, dataloader: DataLoader, membership_label: list[bool] | None = None) -> None:
         pass
 
-    def predict(self, dataloader: DataLoader):
+    def predict(self, dataloader: DataLoader) -> list[float]:
         return [0.5] * len(dataloader.dataset)

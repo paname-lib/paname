@@ -8,10 +8,10 @@ from paname.signals import ModelLoss
 class LossMIA(AbstractMIA):
 
     def __init__(self, wrapped_target_model: WrappedTargetModel):
-        self.wrapped_target_model = wrapped_target_model
+        super().__init__(wrapped_target_model)
         self.attack_signal = ModelLoss()
 
-    def fit(self, dataloader: DataLoader):
+    def fit(self, dataloader: DataLoader, membership_label: list[bool] | None = None) -> None:
         pass
 
     def predict(self, dataloader: DataLoader) -> list[float]:

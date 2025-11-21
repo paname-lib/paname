@@ -14,9 +14,8 @@ class ModelAttackSignal:
 
 class ModelLoss(ModelAttackSignal):
     def __call__(self, model: WrappedTargetModel, dataloader: DataLoader) -> List[Any]:
-        """Aggregated loss. Could be also per token for Sequence models like LLMs. TODO is this an option ?"""
+        """Full sample loss."""
+        return [loss.item() for x, y in dataloader for loss in model.get_loss(x, y)]
 
-        if dataloader.dataset.y is not None:
-            return [loss.item() for x, y in dataloader for loss in model.get_loss(x, y)]
-        else:
-            return [loss.item() for x in dataloader for loss in model.get_loss(x, None)]
+
+# TODO should we get a loss with stride for LLM ? https://huggingface.co/docs/transformers/perplexity
