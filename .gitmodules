@@ -19,3 +19,9 @@
 [submodule "libs/SPV_MIA"]
 	path = libs/SPV_MIA
 	url = https://github.com/tsinghua-fib-lab/ANeurIPS2024_SPV-MIA.git
+[submodule "libs/metric_learn"]
+	path = libs/metric_learn
+	url = https://github.com/scikit-learn-contrib/metric-learn.git
+[submodule "libs/art"]
+	path = libs/art
+	url = ssh://git@code.peren.gouv.fr:2224/peren/2025-paname/adversarial-robustness-toolbox.git
