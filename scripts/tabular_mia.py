@@ -24,12 +24,16 @@ if __name__ == "__main__":
     target_model = RandomForestClassifier(max_depth=2, random_state=0)
     target_model.fit(X_train, y_train)
     
+    # Optionnaly use shadow model training
+    def train_shadow(dataloader):
+        X, y = dataloader.dataset.X, dataloader.dataset.y
+        shadow_model = RandomForestClassifier(max_depth=2, random_state=0)
+        shadow_model.fit(X, y)
+        return shadow_model
+    
     ###### 2. Paname Adapters
     
-    # Paname adapters
-    from paname.estimator.scikitlearn import ScikitLearnEstimator
-    wrapped_target_model = ScikitLearnEstimator(target_model)
-
+    ## Data Adapters
     from paname.io.dataset import OnMemoryDataset
     dataset_attack_fit = OnMemoryDataset(X_attack_fit, y_attack_fit)
     dataset_attack_audit = OnMemoryDataset(X_attack_audit, y_attack_audit)
@@ -38,22 +42,15 @@ if __name__ == "__main__":
     dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=32, shuffle=False)
     dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=32, shuffle=False)
     
+    ## Model Adapters
+    from paname.estimator.scikitlearn import ScikitLearnEstimator
+    wrapped_target_model = ScikitLearnEstimator(target_model)
+
     ###### 3. Choose and Run Paname Attacks
     
     # Choose Attack
-    #TODO Registry design pattern for attacks
-    
-
     from paname.utils import get_possible_mia
     possible_mia = get_possible_mia(wrapped_target_model, dataset_attack_fit, I_attack_audit)
-
-    """
-    # Run Paname Attack
-    from paname.attacks.mia.mock_mia import MockMIA
-    from paname.attacks.mia.loss_attack import LossMIA
-    loss_mia = LossMIA(wrapped_target_model)
-    mock_mia = MockMIA(wrapped_target_model)
-    """
 
     for mia_class in possible_mia:
         mia = mia_class(wrapped_target_model)
@@ -69,3 +66,11 @@ if __name__ == "__main__":
         
         print(metrics)
     
+
+    """
+    # Run Paname Attack
+    from paname.attacks.mia.mock_mia import MockMIA
+    from paname.attacks.mia.loss_attack import LossMIA
+    loss_mia = LossMIA(wrapped_target_model)
+    mock_mia = MockMIA(wrapped_target_model)
+    """

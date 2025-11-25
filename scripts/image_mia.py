@@ -1,39 +1,13 @@
-if __name__ == "__main__":
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets, transforms
+from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
+import numpy as np
 
-    ###### 1. User Entry
 
-    import torch
-    import torch.nn as nn
-    import torch.optim as optim
-    from torch.utils.data import DataLoader, Subset
-    from torchvision import datasets, transforms
-    from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
-    import numpy as np
-
-    # Set random seed for reproducibility
-    torch.manual_seed(42)
-    np.random.seed(42)
-
-    # Load CIFAR-10 dataset
-    # Resize to 224x224 for MobileNetV3 (which expects ImageNet-sized inputs)
-    transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))  # ImageNet normalization
-    ])
-
-    # Download and load CIFAR-10
-    full_train_dataset = datasets.CIFAR10(root='./data', train=True, download=True, transform=transform)
-    test_dataset = datasets.CIFAR10(root='./data', train=False, download=True, transform=transform)
-
-    # Split data: some for training the target model, some for attack
-    n_samples = len(full_train_dataset)
-    train_indices = list(range(n_samples // 4))  # Use 1/4 for target model training
-    attack_fit_indices = list(range(n_samples // 2, n_samples // 2 + n_samples // 4))  # For attack fitting
-    attack_audit_member_indices = list(range(n_samples // 4, n_samples // 2))  # Members (in training)
-    attack_audit_nonmember_indices = list(range(n_samples // 2 + n_samples // 4, n_samples))  # Non-members
-
-    train_dataset = Subset(full_train_dataset, train_indices)
+def train_model(train_loader, preprocessing=None):
 
     # Create target model with pre-trained ImageNet weights
     print("Loading pre-trained MobileNetV3...")
@@ -69,39 +43,74 @@ if __name__ == "__main__":
             if i == 2: break
 
     print("Model fine-tuning complete.")
+    return model
 
-    # Combine member and non-member samples for audit
-    audit_images = []
-    audit_labels = []
-    membership_ground_truth = []
+
+if __name__ == "__main__":
     
-    for idx in attack_audit_member_indices[:100]:  # Limit to 100 for speed
-        img, label = full_train_dataset[idx]
-        audit_images.append(img)
-        audit_labels.append(label)
-        membership_ground_truth.append(1)  # Member
+    torch.manual_seed(42)
+    np.random.seed(42)
+
+    ###### 1. User Entry
+
+    ## Setup Data
+
+    # Download and load CIFAR-10
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))  # ImageNet normalization
+    ])
+    full_train_dataset = datasets.CIFAR10(root='./data', train=True, download=True, transform=transform) #TODO do we want to remove transform here ? But at least image must be converted to Tensor
+    test_dataset = datasets.CIFAR10(root='./data', train=False, download=True, transform=transform) #TODO do we want to remove transform here ? But at least image must be converted to Tensor
+    # Data used to train the model (first 25% of data)
+    n_samples = len(full_train_dataset)
+    train_indices = list(range(n_samples // 2))  # Use 1/2 for target model training
+    train_dataset = Subset(full_train_dataset, train_indices)
+    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
     
-    for idx in range(min(100, len(test_dataset))):  # Limit to 100 for speed
-        img, label = test_dataset[idx]
-        audit_images.append(img)
-        audit_labels.append(label)
-        membership_ground_truth.append(0)  # Non-member
+    # Data used to fit the attach (75% to 100%) (Same distribution, no members)
+    attack_fit_indices = list(range(n_samples // 2 + n_samples // 4, n_samples))  # For attack fitting
+    # Data used to audit the attack (25% to 75%)
+    attack_audit_member_indices = list(range(n_samples // 4, n_samples // 2))[:50]  # 25% to 50% members : first 50
+    attack_audit_nonmember_indices = list(range(n_samples // 2 + n_samples // 4, n_samples))[:50]  # 50% to 75% Non-members : first 50
+    attack_audit_indices = attack_audit_member_indices + attack_audit_nonmember_indices
+    I_audit = [1]*len(attack_audit_member_indices) + [0]*len(attack_audit_nonmember_indices)
+    
+    ## Setup Model pipeline #TODO should we consider model or full pipelines to audit ?
+    
+    # Inference pipeline : Possible Preprocessing and Model (trained on these data)
+    model = train_model(train_loader, preprocessing=None)
+    
+    # Optional if using shadow : 
+    train_shadow = train_model
 
     ###### 2. Paname Adapters
+    
+    ## Data Adapters
+    
+    from paname.io.dataset import OnMemoryDataset #TODO rather use LazyDataset here
+    dataset_attack_fit = OnMemoryDataset(
+        [full_train_dataset[i][0] for i in attack_fit_indices],  # Limit for speed
+        [full_train_dataset[i][1] for i in attack_fit_indices]
+    )
+    dataset_attack_audit = OnMemoryDataset(
+        [full_train_dataset[i][0] for i in attack_audit_indices],  # Limit for speed
+        [full_train_dataset[i][1] for i in attack_audit_indices]
+    )
+    dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=4, shuffle=False)
+    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False)
+    
+    
+    ## Model Adapters
 
     # Create a simple PyTorch vision model wrapper
     from paname.estimator.pytorch_vision import PyTorchVisionEstimator
-    wrapped_target_model = PyTorchVisionEstimator(model, nn.CrossEntropyLoss(reduction='none'))
-
-    from paname.io.dataset import OnMemoryDataset
-    dataset_attack_fit = OnMemoryDataset(
-        [full_train_dataset[i][0] for i in attack_fit_indices[:50]],  # Limit for speed
-        [full_train_dataset[i][1] for i in attack_fit_indices[:50]]
+    wrapped_target_model = PyTorchVisionEstimator(
+        model, 
+        preprocessing=None,  # /!\ TODO we trust the user to set the preprocessing in a consistent fashion with the training loop
+        loss_fn=nn.CrossEntropyLoss(reduction='none')
     )
-    dataset_attack_audit = OnMemoryDataset(audit_images, audit_labels)
-
-    dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=4, shuffle=False)
-    dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False)
 
     ###### 3. Choose and Run Paname Attacks
 
@@ -112,7 +121,7 @@ if __name__ == "__main__":
     membership_scores_audit = loss_mia.predict(dataloader_attack_audit)
 
     from paname.metrics import MIAMetrics
-    metrics = MIAMetrics(membership_ground_truth, membership_scores_audit)
+    metrics = MIAMetrics(I_audit, membership_scores_audit)
 
     print("\n=== MIA Results ===")
     print(metrics)
