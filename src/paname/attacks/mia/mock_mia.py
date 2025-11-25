@@ -1,6 +1,7 @@
 from torch.utils.data import DataLoader
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.estimator.base_estimator import WrappedTargetModel
 
 
 class MockMIA(AbstractMIA):

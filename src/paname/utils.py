@@ -9,7 +9,7 @@ from paname.io.dataset import Dataset
 
 def get_possible_mia(
     wrapped_target_model: WrappedTargetModel, dataset: Dataset, membership_indicator: List[bool] | None = None
-) -> list[Type[AbstractMIA]]:
+) -> list[AbstractMIA]:
 
     possible_attacks = [MockMIA]
 

@@ -65,23 +65,29 @@ flowchart TB
 
 # Taches Paname
 
+- /!\ Tests fonctionnels à anticiper
+  - Accès complet (cas académique)
+  - Accès minimal (cas pratique avec industriel)
+    - Ex: signaux d'entrée/sortie de modèle seulement
+  - Cas intermédiaires
+
 ```mermaid
 
 flowchart TB
 
     Initialisation
     MockMIA
-    PoCMIA
+    PoCMIA 
 
     subgraph MIA
         MIACompatibility["Threat models"]
-        MIAInstrumentation["Instrumentation (train_shadow, ...)"]
+        MIAInstrumentation["Instrumentation (train_shadow (GPU), ...)"]
         MIAMetrics
     end
 
     subgraph Coverage
-        ModelWrapperCoverage["ModelWrapper Coverage (API, BDD)"]
-        DatasetCoverage["(Huggingface text, pytorch dataset)"]
+        ModelWrapperCoverage["ModelWrapper Coverage (API, BDD ...)"]
+        DatasetCoverage["(Huggingface text, pytorch dataset ...)"]
     end
 
 

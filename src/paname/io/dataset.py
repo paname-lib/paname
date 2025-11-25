@@ -1,4 +1,3 @@
-from abc import ABC, abstractmethod
 from typing import Any, Iterator, Literal, Optional, Tuple
 
 from torch.utils.data import Dataset as TorchDataset
@@ -7,19 +6,16 @@ from torch.utils.data import Dataset as TorchDataset
 MODALITY = Literal["tabular", "image", "text"]
 
 
-class Dataset(ABC):
+class Dataset(TorchDataset):
     """TODO is this directly a pytorch dataset ?"""
 
     @property
-    @abstractmethod
     def modality(self) -> Literal["tabular", "image", "text"]:
         raise NotImplementedError
 
-    @abstractmethod
     def __len__(self) -> int:
         raise NotImplementedError
 
-    @abstractmethod
     def __getitem__(self, index: int) -> Tuple[Any, Optional[Any]]:
         pass
 
@@ -43,7 +39,7 @@ class OnMemoryDataset(Dataset):
     @property
     def modality(self) -> MODALITY:
         if self._modality is None:
-            return "tabular"
+            return Literal["tabular"]
         return self._modality
 
     def __getitem__(self, index):

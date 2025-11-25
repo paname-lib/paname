@@ -2,7 +2,6 @@ import torch
 
 from paname.estimator.base_estimator import WrappedTargetModel
 from paname.io.dataset import Dataset
-from paname.metrics import ReconstructionMetrics
 
 
 class MockReconstructionAttack:

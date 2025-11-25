@@ -21,16 +21,16 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
             outputs = self.model(X)
             return outputs
 
-    def get_loss(self, X, y=None) -> list[float]:
+    def get_loss(self, x, y=None) -> list[float]:
 
-        outputs = self._get_outputs(X)
+        outputs = self._get_outputs(x)
         if isinstance(y, list):
             y = torch.tensor(y)
-        y = y.to(self.device)
+            
+        if y is not None: y = y.to(self.device)
 
         losses = self.loss_fn(outputs, y)
         return losses.cpu().numpy()
-
 
     def get_logits(self, X) -> np.ndarray:
         outputs = self._get_outputs(X)

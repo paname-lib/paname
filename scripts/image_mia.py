@@ -2,13 +2,13 @@ if __name__ == "__main__":
 
     ###### 1. User Entry
 
+    import numpy as np
     import torch
     import torch.nn as nn
     import torch.optim as optim
     from torch.utils.data import DataLoader, Subset
     from torchvision import datasets, transforms
-    from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
-    import numpy as np
+    from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
     # Set random seed for reproducibility
     torch.manual_seed(42)
@@ -16,15 +16,17 @@ if __name__ == "__main__":
 
     # Load CIFAR-10 dataset
     # Resize to 224x224 for MobileNetV3 (which expects ImageNet-sized inputs)
-    transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))  # ImageNet normalization
-    ])
+    transform = transforms.Compose(
+        [
+            transforms.Resize((224, 224)),
+            transforms.ToTensor(),
+            transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),  # ImageNet normalization
+        ]
+    )
 
     # Download and load CIFAR-10
-    full_train_dataset = datasets.CIFAR10(root='./data', train=True, download=True, transform=transform)
-    test_dataset = datasets.CIFAR10(root='./data', train=False, download=True, transform=transform)
+    full_train_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=transform)
+    test_dataset = datasets.CIFAR10(root="./data", train=False, download=True, transform=transform)
 
     # Split data: some for training the target model, some for attack
     n_samples = len(full_train_dataset)
@@ -40,10 +42,7 @@ if __name__ == "__main__":
     model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
     # Modify the classifier for CIFAR-10 (10 classes instead of ImageNet's 1000)
     model.classifier = nn.Sequential(
-        nn.Linear(model.classifier[0].in_features, 128),
-        nn.ReLU(),
-        nn.Dropout(0.2),
-        nn.Linear(128, 10)
+        nn.Linear(model.classifier[0].in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10)
     )
 
     # Fine-tune the pre-trained model on CIFAR-10
@@ -66,7 +65,8 @@ if __name__ == "__main__":
 
             print(f"Epoch {epoch}, Step {i}, Loss {loss.item()}")
 
-            if i == 2: break
+            if i == 2:
+                break
 
     print("Model fine-tuning complete.")
 
@@ -74,13 +74,13 @@ if __name__ == "__main__":
     audit_images = []
     audit_labels = []
     membership_ground_truth = []
-    
+
     for idx in attack_audit_member_indices[:100]:  # Limit to 100 for speed
         img, label = full_train_dataset[idx]
         audit_images.append(img)
         audit_labels.append(label)
         membership_ground_truth.append(1)  # Member
-    
+
     for idx in range(min(100, len(test_dataset))):  # Limit to 100 for speed
         img, label = test_dataset[idx]
         audit_images.append(img)
@@ -91,12 +91,14 @@ if __name__ == "__main__":
 
     # Create a simple PyTorch vision model wrapper
     from paname.estimator.pytorch_vision import PyTorchVisionEstimator
-    wrapped_target_model = PyTorchVisionEstimator(model, nn.CrossEntropyLoss(reduction='none'))
+
+    wrapped_target_model = PyTorchVisionEstimator(model, nn.CrossEntropyLoss(reduction="none"))
 
     from paname.io.dataset import OnMemoryDataset
+
     dataset_attack_fit = OnMemoryDataset(
         [full_train_dataset[i][0] for i in attack_fit_indices[:50]],  # Limit for speed
-        [full_train_dataset[i][1] for i in attack_fit_indices[:50]]
+        [full_train_dataset[i][1] for i in attack_fit_indices[:50]],
     )
     dataset_attack_audit = OnMemoryDataset(audit_images, audit_labels)
 
@@ -112,8 +114,8 @@ if __name__ == "__main__":
     membership_scores_audit = loss_mia.predict(dataloader_attack_audit)
 
     from paname.metrics import MIAMetrics
+
     metrics = MIAMetrics(membership_ground_truth, membership_scores_audit)
 
     print("\n=== MIA Results ===")
     print(metrics)
-

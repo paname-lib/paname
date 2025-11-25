@@ -31,7 +31,6 @@ class MIAMetrics(Metrics):
                 raise ValueError("Threshold must be between 0 and 1")
 
     def _compute_metrics(self) -> None:
-        from sklearn.metrics import accuracy_score, roc_auc_score, roc_curve
 
         self.auc = roc_auc_score(self.membership_label, self.membership_score)
         fpr, tpr, _ = roc_curve(self.membership_label, self.membership_score)
@@ -44,7 +43,7 @@ class MIAMetrics(Metrics):
             self.tpr_at_1_percent_fpr = 0.0
 
         if self.threshold is not None:
-            predictions = self.membership_score > self.threshold
+            predictions = np.array(self.membership_score) > self.threshold
             self.accuracy = accuracy_score(self.membership_label, predictions)
         else:
             self.accuracy = None

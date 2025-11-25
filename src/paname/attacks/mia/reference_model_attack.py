@@ -1,7 +1,3 @@
-# TODO These should be externalized
-import numpy as np
-import torch
-from sklearn.ensemble import RandomForestClassifier
 from torch.utils.data import DataLoader
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
