@@ -18,22 +18,22 @@ if __name__ == "__main__":
     # To perform the audit
     X_attack_audit = X[: len(X) // 2]
     y_attack_audit = y[: len(X) // 2]
-    I_attack_audit = [1] * (len(X) // 4) + [0] * (len(X) // 4)
+    I_attack_audit = [True] * (len(X) // 4) + [False] * (len(X) // 4)
 
     from sklearn.ensemble import RandomForestClassifier
 
     target_model = RandomForestClassifier(max_depth=2, random_state=0)
     target_model.fit(X_train, y_train)
-    
+
     # Optionnaly use shadow model training
     def train_shadow(dataloader):
         X, y = dataloader.dataset.X, dataloader.dataset.y
         shadow_model = RandomForestClassifier(max_depth=2, random_state=0)
         shadow_model.fit(X, y)
         return shadow_model
-    
+
     ###### 2. Paname Adapters
-    
+
     ## Data Adapters
     from paname.io.dataset import OnMemoryDataset
 
@@ -44,9 +44,10 @@ if __name__ == "__main__":
 
     dataloader_attack_fit = DataLoader(dataset_attack_fit, batch_size=32, shuffle=False)
     dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=32, shuffle=False)
-    
+
     ## Model Adapters
     from paname.estimator.scikitlearn import ScikitLearnEstimator
+
     wrapped_target_model = ScikitLearnEstimator(target_model)
 
     ###### 3. Choose and Run Paname Attacks
@@ -70,7 +71,6 @@ if __name__ == "__main__":
         metrics = MIAMetrics(I_attack_audit, membership_scores_audit)
 
         print(metrics)
-    
 
     """
     # Run Paname Attack

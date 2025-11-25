@@ -12,10 +12,10 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         self.loss_fn = loss_fn if loss_fn is not None else nn.CrossEntropyLoss(reduction="none")
         self.device = next(model.parameters()).device
         self.preprocessing = preprocessing
-        
-    def _transform(self, X, y):
+
+    def _transform(self, X, y=None):
         if self.preprocessing is not None:
-            return self.preprocessing(X), y
+            return self.preprocessing(X, y)
         else:
             return X, y
 
@@ -33,18 +33,19 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         outputs = self._get_outputs(x)
         if isinstance(y, list):
             y = torch.tensor(y)
-            
-        if y is not None: y = y.to(self.device)
+
+        if y is not None:
+            y = y.to(self.device)
 
         losses = self.loss_fn(outputs, y)
         return losses.cpu().numpy()
 
     def get_logits(self, X) -> np.ndarray:
-        X, y = self._transform(X, y)
+        X, _ = self._transform(X, None)
         outputs = self._get_outputs(X)
         return outputs.detach().cpu().numpy()
 
     def get_proba(self, X) -> np.ndarray:
-        X, y = self._transform(X, y)
+        X, _ = self._transform(X, None)
         outputs = self.get_logits(X)
         return torch.softmax(outputs, dim=1).detach().cpu().numpy()

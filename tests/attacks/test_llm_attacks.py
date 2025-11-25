@@ -3,7 +3,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from paname.attacks.mia.loss_attack import LossMIA
 from paname.attacks.mia.mink_mia import MinKMIA
-from paname.attacks.reference_model_attack import ReferenceModelMIA
+from paname.attacks.mia.reference_model_attack import ReferenceModelMIA
 from paname.estimator.huggingface_clm import HuggingfaceCLM
 
 

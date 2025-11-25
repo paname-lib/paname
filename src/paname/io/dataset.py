@@ -39,7 +39,7 @@ class OnMemoryDataset(Dataset):
     @property
     def modality(self) -> MODALITY:
         if self._modality is None:
-            return Literal["tabular"]
+            return MODALITY.tabular
         return self._modality
 
     def __getitem__(self, index):

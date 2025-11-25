@@ -105,7 +105,7 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         else:
             raise NotImplementedError("get_logits not available for regressors.")
 
-    def get_loss(self, x, y=None) -> list[Float]:
+    def get_loss(self, x, y=None) -> list[float]:
 
         assert y is not None
 
@@ -131,10 +131,9 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
             proba = self.get_proba(X_array)
 
             return [
-                    skm.log_loss(sample_one_hot_y, sample_proba)
-                    for (sample_one_hot_y, sample_proba) in zip(one_hot_y, proba)
-                ]
-            
+                skm.log_loss(sample_one_hot_y, sample_proba)
+                for (sample_one_hot_y, sample_proba) in zip(one_hot_y, proba)
+            ]
 
         elif self._ml_task_type == "regressor":
             raise NotImplementedError("Loss computation not implemented for regressors.")

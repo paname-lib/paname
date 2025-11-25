@@ -54,7 +54,7 @@ if __name__ == "__main__":
         return texts, labels
 
     ###### 2. Paname Adapters
-    
+
     ## Data Adapters
     from paname.io.dataset import OnMemoryDataset
 
@@ -91,13 +91,11 @@ if __name__ == "__main__":
 
     # Model Instrumentation
     print(myhuggingfacemodel.generate("Les chiens ne font pas des "))
-    
+
     # Plot the result metrics
     import matplotlib.pyplot as plt
-    plt.hist(membership_scores_audit[:len(wikipedia_texts)])
-    plt.hist(membership_scores_audit[len(wikipedia_texts):])
+
+    plt.hist(membership_scores_audit[: len(wikipedia_texts)])
+    plt.hist(membership_scores_audit[len(wikipedia_texts) :])
     plt.savefig("Text_MIA.svg")
     plt.close()
-
-
-

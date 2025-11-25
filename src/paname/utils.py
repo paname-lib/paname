@@ -1,4 +1,4 @@
-from typing import List, Type
+from typing import List
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.attacks.mia.loss_attack import LossMIA
