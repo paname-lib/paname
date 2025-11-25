@@ -7,10 +7,17 @@ from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 
 
 class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
-    def __init__(self, model, loss_fn=None):
+    def __init__(self, model, preprocessing=None, loss_fn=None):
         self.model = model
         self.loss_fn = loss_fn if loss_fn is not None else nn.CrossEntropyLoss(reduction="none")
         self.device = next(model.parameters()).device
+        self.preprocessing = preprocessing
+        
+    def _transform(self, X, y):
+        if self.preprocessing is not None:
+            return self.preprocessing(X), y
+        else:
+            return X, y
 
     def _get_outputs(self, X) -> torch.Tensor:
         self.model.eval()
@@ -33,9 +40,11 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         return losses.cpu().numpy()
 
     def get_logits(self, X) -> np.ndarray:
+        X, y = self._transform(X, y)
         outputs = self._get_outputs(X)
         return outputs.detach().cpu().numpy()
 
     def get_proba(self, X) -> np.ndarray:
+        X, y = self._transform(X, y)
         outputs = self.get_logits(X)
         return torch.softmax(outputs, dim=1).detach().cpu().numpy()

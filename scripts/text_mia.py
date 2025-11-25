@@ -54,7 +54,8 @@ if __name__ == "__main__":
         return texts, labels
 
     ###### 2. Paname Adapters
-
+    
+    ## Data Adapters
     from paname.io.dataset import OnMemoryDataset
 
     dataset_attack_audit = OnMemoryDataset(text_dataset_attack_audit)
@@ -63,11 +64,7 @@ if __name__ == "__main__":
 
     dataloader_attack_audit = DataLoader(dataset_attack_audit, batch_size=4, shuffle=False, collate_fn=text_collate_fn)
 
-    a, b = next(iter(dataloader_attack_audit))
-
-    # dataset = load_dataset("cifar10")
-    # dataset_attack_audit = OnMemoryDataset(dataset_attack_audit)
-
+    ## Model Adapters
     from paname.estimator.huggingface_clm import HuggingfaceCLM
 
     myhuggingfacemodel = HuggingfaceCLM(model)
@@ -78,14 +75,6 @@ if __name__ == "__main__":
 
     loss_mia = LossMIA(myhuggingfacemodel)
     membership_scores_audit = loss_mia.predict(dataloader_attack_audit)
-    print(membership_scores_audit)
-
-    import matplotlib.pyplot as plt
-
-    plt.hist(membership_scores_audit[: len(wikipedia_texts)])
-    plt.hist(membership_scores_audit[len(wikipedia_texts) :])
-    plt.savefig("Text_MIA.svg")
-    plt.close()
 
     from paname.metrics import MIAMetrics
 
@@ -102,3 +91,13 @@ if __name__ == "__main__":
 
     # Model Instrumentation
     print(myhuggingfacemodel.generate("Les chiens ne font pas des "))
+    
+    # Plot the result metrics
+    import matplotlib.pyplot as plt
+    plt.hist(membership_scores_audit[:len(wikipedia_texts)])
+    plt.hist(membership_scores_audit[len(wikipedia_texts):])
+    plt.savefig("Text_MIA.svg")
+    plt.close()
+
+
+
