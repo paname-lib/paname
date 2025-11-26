@@ -69,7 +69,7 @@ default:
 licensing:
   extends: .check
   script:
-    - "$POETRY run licensecheck"
+    - "$POETRY run licensecheck --requirements-path ./pyproject.toml"
     - "$POETRY run reuse lint"
 
 linting:
