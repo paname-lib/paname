@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -6,29 +8,29 @@ from paname.estimator.base_estimator import WrappedTargetModel
 from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 
 
-class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
+class PyTorchVisionEstimator(ClosedWeightsModelMixin, WrappedTargetModel):
     def __init__(self, model, preprocessing=None, loss_fn=None):
         self.model = model
         self.loss_fn = loss_fn if loss_fn is not None else nn.CrossEntropyLoss(reduction="none")
         self.device = next(model.parameters()).device
         self.preprocessing = preprocessing
 
-    def _transform(self, X, y=None):
+    def _transform(self, x, y=None):
         if self.preprocessing is not None:
-            return self.preprocessing(X, y)
+            return self.preprocessing(x, y)
         else:
-            return X, y
+            return x, y
 
-    def _get_outputs(self, X) -> torch.Tensor:
+    def _get_outputs(self, x) -> torch.Tensor:
         self.model.eval()
         with torch.no_grad():
-            if isinstance(X, list):
-                X = torch.stack(X)
-            X = X.to(self.device)
-            outputs = self.model(X)
+            if isinstance(x, list):
+                x = torch.stack(x)
+            x = x.to(self.device)
+            outputs = self.model(x)
             return outputs
 
-    def get_loss(self, x, y=None) -> list[float]:
+    def get_loss(self, x, y=None) -> np.ndarray:
 
         outputs = self._get_outputs(x)
         if isinstance(y, list):
@@ -40,12 +42,12 @@ class PyTorchVisionEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         losses = self.loss_fn(outputs, y)
         return losses.cpu().numpy()
 
-    def get_logits(self, X) -> np.ndarray:
-        X, _ = self._transform(X, None)
-        outputs = self._get_outputs(X)
+    def get_logits(self, x: Any) -> np.ndarray:
+        x, _ = self._transform(x, None)
+        outputs = self._get_outputs(x)
         return outputs.detach().cpu().numpy()
 
-    def get_proba(self, X) -> np.ndarray:
-        X, _ = self._transform(X, None)
-        outputs = self.get_logits(X)
-        return torch.softmax(outputs, dim=1).detach().cpu().numpy()
+    def get_probabilities(self, x) -> np.ndarray:
+        x, _ = self._transform(x, None)
+        outputs = self.get_logits(x)
+        return torch.softmax(torch.Tensor(outputs), dim=1).detach().cpu().numpy()

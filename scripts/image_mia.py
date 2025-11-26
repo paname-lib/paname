@@ -13,9 +13,10 @@ def train_model(train_loader, preprocessing=None):
     print("Loading pre-trained MobileNetV3...")
     model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
     # Modify the classifier for CIFAR-10 (10 classes instead of ImageNet's 1000)
-    model.classifier = nn.Sequential(
-        nn.Linear(model.classifier[0].in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10)
-    )
+
+    input_features = int(model.classifier[0].in_features)  # type: ignore
+
+    model.classifier = nn.Sequential(nn.Linear(input_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
 
     # Fine-tune the pre-trained model on CIFAR-10
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -81,7 +82,7 @@ if __name__ == "__main__":
         :50
     ]  # 50% to 75% Non-members : first 50
     attack_audit_indices = attack_audit_member_indices + attack_audit_nonmember_indices
-    I_audit = [1] * len(attack_audit_member_indices) + [0] * len(attack_audit_nonmember_indices)
+    I_audit = [True] * len(attack_audit_member_indices) + [False] * len(attack_audit_nonmember_indices)
 
     ## Setup Model pipeline #TODO should we consider model or full pipelines to audit ?
 

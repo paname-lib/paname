@@ -15,24 +15,20 @@ if __name__ == "__main__":
     # Dataset to perform the audit
 
     # Text Dataset as list of strings
-    text_dataset_attack_audit = [
+    real_texts = [
         "Bonjour je m'appelle",
-        "Aujourd'hui",
-        "9*/+8d6146z1d6qzdsqdzqdéz",
-        "zblurbfdsjjfdsjfdsjfds",
-        "aaaaaaa",
-        "bbbbbb",
+        "Aujourd'hui il fait beau",
     ]
 
-    # Text Dataset ad Huggingface Dataset
+    # Text Dataset at Huggingface Dataset
+    # from datasets import load_dataset
+    # wikipedia_dataset = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+    # real_texts = [wikipedia_dataset[i]["text"] for i in range(20)
+    #                   if len(wikipedia_dataset[i]["text"]) > 0]  # type: ignore
 
-    from datasets import load_dataset
-
-    wikipedia_dataset = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
-    wikipedia_texts = [wikipedia_dataset[i]["text"] for i in range(20) if len(wikipedia_dataset[i]["text"]) > 0]
-    dummy_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
-    text_dataset_attack_audit = wikipedia_texts + dummy_texts
-    I_attack_audit = [True] * len(wikipedia_texts) + [False] * len("abcdefghijklmnopqrstuvwxyz")
+    dummy_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]  # type: ignore
+    text_dataset_attack_audit = real_texts + dummy_texts
+    I_attack_audit = [True] * len(real_texts) + [False] * len("abcdefghijklmnopqrstuvwxyz")
 
     # dataset = load_dataset("cifar10")
 
@@ -95,7 +91,7 @@ if __name__ == "__main__":
     # Plot the result metrics
     import matplotlib.pyplot as plt
 
-    plt.hist(membership_scores_audit[: len(wikipedia_texts)])
-    plt.hist(membership_scores_audit[len(wikipedia_texts) :])
+    plt.hist(membership_scores_audit[: len(real_texts)])
+    plt.hist(membership_scores_audit[len(real_texts) :])
     plt.savefig("Text_MIA.svg")
     plt.close()

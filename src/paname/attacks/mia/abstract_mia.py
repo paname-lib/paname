@@ -2,13 +2,13 @@ from abc import ABC
 
 from torch.utils.data import DataLoader
 
-from paname.estimator.base_estimator import WrappedTargetModel
+from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 from paname.metrics import MIAMetrics
 
 
 class AbstractMIA(ABC):
 
-    def __init__(self, wrapped_target_model: WrappedTargetModel):
+    def __init__(self, wrapped_target_model: ClosedWeightsModelMixin):
         self.wrapped_target_model = wrapped_target_model
         self._is_fitted = False
         self._check_params()

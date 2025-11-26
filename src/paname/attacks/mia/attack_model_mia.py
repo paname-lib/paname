@@ -1,26 +1,29 @@
-# TODO These should be externalized
-import numpy as np
-import torch
-from sklearn.ensemble import RandomForestClassifier
+from torch.utils.data import DataLoader
 
-from paname.attacks.abstract_mia import AbstractMIA
+from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.estimator.base_estimator import WrappedTargetModel
-from paname.signals import ModelLogit
 
 
 class AttackModelMIA(AbstractMIA):
 
     def __init__(self, wrapped_target_model: WrappedTargetModel):
+        """
         self.wrapped_target_model = wrapped_target_model
 
         # Default for now
+        from sklearn.ensemble import RandomForestClassifier
         self.classif_model = RandomForestClassifier()
         self.n_shadow = 5
-        self.model_attack_signal = ModelLogit()
+        self.model_attack_signal = ModelLogits()
         self._is_fitted = False
+        """
 
-    def fit(self, dataset):  # TODO or dataloader here ? What is the most relevant ???
+    def fit(
+        self, dataloader: DataLoader, membership_label: list[bool] | None = None
+    ):  # TODO or dataloader here ? What is the most relevant ???
+        raise NotImplementedError
 
+        """
         self._assert_dataset_compatibility(dataset)
 
         # Get resampling indices for shadow models #TODO move in shadow model utils
@@ -50,12 +53,15 @@ class AttackModelMIA(AbstractMIA):
         # fit classification model
         self.classif_model.fit(signals_in + signals_out, [1] * len(signals_in) + [0] * len(signals_out))
         self._is_fitted = True
+        """
 
-    def predict(self, dataset):
+    def predict(self, dataloader: DataLoader):
+        raise NotImplementedError
 
+        """
         signals = self.model_attack_signal(self.wrapped_target_model, dataset)
-
         return self.classif_model.predict(signals)
+        """
 
     def _assert_dataset_compatibility(self, dataset):
         pass

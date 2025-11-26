@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import sklearn.metrics as skm
@@ -12,7 +12,7 @@ from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 MLTaskType = Literal["classifier", "regressor"]
 
 
-class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
+class ScikitLearnEstimator(ClosedWeightsModelMixin, WrappedTargetModel):
 
     def __init__(self, model):
 
@@ -52,35 +52,35 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
 
         # TODO check for y too ?
 
-    def get_proba(self, X):
+    def get_probabilities(self, x: np.ndarray) -> np.ndarray:
 
         self._check_fitted()
-        self._check_input_shape(X)
+        self._check_input_shape(x)
 
         # Preprocessing
-        X_array = self._prepare_input(X)
+        x_array = self._prepare_input(x)
 
         if self._ml_task_type == "classifier":
             if hasattr(self.model, "predict_proba"):
-                proba = self.model.predict_proba(X_array)
+                proba = self.model.predict_proba(x_array)
                 return proba
             else:
                 raise NotImplementedError("predict_proba is not available for this model.")
         else:
             raise NotImplementedError("get_proba not available for regressors.")
 
-    def get_logits(self, X):
+    def get_logits(self, x: np.ndarray) -> np.ndarray:
 
         self._check_fitted()
-        self._check_input_shape(X)
+        self._check_input_shape(x)
 
         # Preprocessing
-        X_array = self._prepare_input(X)
+        x_array = self._prepare_input(x)
 
         if self._ml_task_type == "classifier":
             # Try to use decision_function if available (SVM, logistic regression, etc.)
             if self._has_decision_function:
-                logits = self.model.decision_function(X_array)
+                logits = self.model.decision_function(x_array)
                 # decision_function can return 1D for binary classification
                 # Ensure 2D output for consistency
                 if logits.ndim == 1:
@@ -90,7 +90,7 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
                 # Derive logits from probabilities
                 # For multi-class, logits are typically log(probabilities)
                 # For binary, we can use log-odds
-                proba = self.get_proba(X_array)
+                proba = self.get_probabilities(x_array)
                 # Avoid numerical issues with log(0)
                 proba = np.clip(proba, 1e-15, 1 - 1e-15)
 
@@ -105,7 +105,7 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
         else:
             raise NotImplementedError("get_logits not available for regressors.")
 
-    def get_loss(self, x, y=None) -> list[float]:
+    def get_loss(self, x: Any, y: Any = None) -> np.ndarray:
 
         assert y is not None
 
@@ -128,12 +128,14 @@ class ScikitLearnEstimator(WrappedTargetModel, ClosedWeightsModelMixin):
 
         if self._ml_task_type == "classifier":
             # Compute cross-entropy loss
-            proba = self.get_proba(X_array)
+            proba = self.get_probabilities(X_array)
 
-            return [
-                skm.log_loss(sample_one_hot_y, sample_proba)
-                for (sample_one_hot_y, sample_proba) in zip(one_hot_y, proba)
-            ]
+            return np.array(
+                [
+                    skm.log_loss(sample_one_hot_y, sample_proba)
+                    for (sample_one_hot_y, sample_proba) in zip(one_hot_y, proba)
+                ]
+            )
 
         elif self._ml_task_type == "regressor":
             raise NotImplementedError("Loss computation not implemented for regressors.")

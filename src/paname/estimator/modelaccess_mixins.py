@@ -3,35 +3,33 @@ from typing import Any, Optional
 
 import numpy as np
 
+from paname.estimator.base_estimator import WrappedTargetModel
 
-class ClosedWeightsModelMixin(ABC):
+
+class ClosedWeightsModelMixin(WrappedTargetModel, ABC):
 
     @abstractmethod
-    def get_loss(self, X: Any, y: Optional[Any] = None) -> float:
+    def get_loss(self, x: Any, y: Optional[Any] = None) -> np.ndarray:
         raise NotImplementedError
 
     @abstractmethod
-    def get_logits(self, X: Any) -> np.ndarray:
+    def get_logits(self, x: Any) -> np.ndarray:
         raise NotImplementedError
 
     @abstractmethod
-    def get_proba(self, X: Any) -> np.ndarray:
+    def get_probabilities(self, x: Any) -> np.ndarray:
         raise NotImplementedError
 
 
 class OpenWeightsModelMixin(ClosedWeightsModelMixin, ABC):
     @abstractmethod
-    def get_activation(self, X: Any) -> Any:
+    def get_activation(self, x: Any) -> Any:
         raise NotImplementedError
 
     @abstractmethod
-    def get_gradient(self, X: Any) -> Any:
+    def get_gradient(self, x: Any) -> Any:
         raise NotImplementedError
 
     @abstractmethod
-    def get_loss_gradient(self, X: Any, y: Optional[Any] = None) -> Any:
-        raise NotImplementedError
-
-    @abstractmethod
-    def get_hessian(self, X: Any) -> Any:
+    def get_loss_gradient(self, x: Any, y: Optional[Any] = None) -> Any:
         raise NotImplementedError

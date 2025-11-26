@@ -1,23 +1,23 @@
+from abc import ABC, abstractmethod
 from typing import Any, Iterator, Literal, Optional, Tuple
 
 from torch.utils.data import Dataset as TorchDataset
 
 
-MODALITY = Literal["tabular", "image", "text"]
+MODALITY = Literal["tabular", "image", "text", "unknown"]
 
 
-class Dataset(TorchDataset):
-    """TODO is this directly a pytorch dataset ?"""
+class Dataset(TorchDataset, ABC):
+    """Will we want to handle other types of datasets ?"""
 
     @property
-    def modality(self) -> Literal["tabular", "image", "text"]:
+    @abstractmethod
+    def modality(self) -> MODALITY:
         raise NotImplementedError
 
+    @abstractmethod
     def __len__(self) -> int:
         raise NotImplementedError
-
-    def __getitem__(self, index: int) -> Tuple[Any, Optional[Any]]:
-        pass
 
     def __iter__(self) -> Iterator[Tuple[Any, Optional[Any]]]:
         for i in range(len(self)):
@@ -27,19 +27,16 @@ class Dataset(TorchDataset):
 class OnMemoryDataset(Dataset):
     """Typically a numpy array (X,y)"""
 
-    def __init__(self, x, y=None, modality: MODALITY | None = None) -> None:
+    def __init__(self, x: Any, y: Any = None, modality: MODALITY = "unknown") -> None:
         self.x = x
         self.y = y
-        self._modality = modality
+        self._modality: MODALITY = modality
         self._check_params()
-
-    def __len__(self):
-        return len(self.x)
 
     @property
     def modality(self) -> MODALITY:
         if self._modality is None:
-            return MODALITY.tabular
+            return "unknown"
         return self._modality
 
     def __getitem__(self, index):
@@ -53,6 +50,9 @@ class OnMemoryDataset(Dataset):
         """TODO other checks"""
         if self.y is not None:
             assert len(self.x) == len(self.y)
+
+    def __len__(self) -> int:
+        return len(self.x)
 
 
 class OnDiskDataset(Dataset, TorchDataset):

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Type
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.attacks.mia.loss_attack import LossMIA
@@ -9,9 +9,9 @@ from paname.io.dataset import Dataset
 
 def get_possible_mia(
     wrapped_target_model: WrappedTargetModel, dataset: Dataset, membership_indicator: List[bool] | None = None
-) -> list[AbstractMIA]:
+) -> list[Type[AbstractMIA]]:
 
-    possible_attacks = [MockMIA]
+    possible_attacks: list[Type[AbstractMIA]] = [MockMIA]
 
     # LossMIA
     if hasattr(wrapped_target_model, "get_loss"):

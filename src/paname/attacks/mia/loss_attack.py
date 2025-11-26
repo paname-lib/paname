@@ -1,13 +1,13 @@
 from torch.utils.data import DataLoader
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.estimator.base_estimator import WrappedTargetModel
+from paname.estimator.modelaccess_mixins import ClosedWeightsModelMixin
 from paname.signals import ModelLoss
 
 
 class LossMIA(AbstractMIA):
 
-    def __init__(self, wrapped_target_model: WrappedTargetModel):
+    def __init__(self, wrapped_target_model: ClosedWeightsModelMixin):
         super().__init__(wrapped_target_model)
         self.attack_signal = ModelLoss()
 
