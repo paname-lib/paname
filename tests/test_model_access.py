@@ -10,8 +10,8 @@ from sklearn.model_selection import train_test_split
 from paname.estimator.scikitlearn import ScikitLearnEstimator
 
 
-@pytest.fixture
-def synthetic_data_and_model():
+@pytest.fixture(name="synthetic_data_and_model")
+def fixture_synthetic_data_and_model():
     # Create a simple classification dataset
     X, y = make_classification(
         n_samples=200, n_features=10, n_informative=5, n_redundant=2, n_classes=3, random_state=42
@@ -40,7 +40,7 @@ def test_scikit_learn_access_1_sample(synthetic_data_and_model):
     # Test the model access methods on a few samples
     sample_idx = 0
 
-    proba = data["wrapped_model"].get_proba(data["X_train"][sample_idx])
+    proba = data["wrapped_model"].get_probabilities(data["X_train"][sample_idx])
     print(f"Sample {sample_idx} probabilities: {proba}")
 
     logits = data["wrapped_model"].get_logits(data["X_train"][sample_idx])
@@ -56,7 +56,7 @@ def test_scikit_learn_access_N_sample(synthetic_data_and_model):
     # Test the model access methods on a few samples
     sample_idx = [0, 1, 2]
 
-    proba = data["wrapped_model"].get_proba(data["X_train"][sample_idx])
+    proba = data["wrapped_model"].get_probabilities(data["X_train"][sample_idx])
     print(f"Sample {sample_idx} probabilities: {proba}")
 
     logits = data["wrapped_model"].get_logits(data["X_train"][sample_idx])
