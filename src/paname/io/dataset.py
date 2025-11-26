@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any, Iterator, Literal, Optional, Tuple
+from collections.abc import Iterator
+from typing import Any, Literal
 
 from torch.utils.data import Dataset as TorchDataset
 
@@ -23,7 +24,7 @@ class Dataset(TorchDataset, ABC):
     def __len__(self) -> int:
         raise NotImplementedError
 
-    def __iter__(self) -> Iterator[Tuple[Any, Optional[Any]]]:
+    def __iter__(self) -> Iterator[tuple[Any, Any | None]]:
         for i in range(len(self)):
             yield self[i]
 

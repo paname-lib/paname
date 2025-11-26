@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Sized
+from collections.abc import Sized
 
 import torch
 from torch.utils.data import DataLoader

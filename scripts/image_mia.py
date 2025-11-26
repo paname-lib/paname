@@ -15,27 +15,28 @@ def train_model(train_loader, preprocessing=None):
 
     # Create target model with pre-trained ImageNet weights
     print("Loading pre-trained MobileNetV3...")
-    model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
+    base_model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
     # Modify the classifier for CIFAR-10 (10 classes instead of ImageNet's 1000)
 
-    input_features = int(model.classifier[0].in_features)  # type: ignore
+    input_features = int(base_model.classifier[0].in_features)  # type: ignore
 
-    model.classifier = nn.Sequential(nn.Linear(input_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
+    base_model.classifier = nn.Sequential(
+        nn.Linear(input_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10)
+    )
 
     # Fine-tune the pre-trained model on CIFAR-10
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = model.to(device)
+    base_model = base_model.to(device)
     criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=0.0001)  # Lower LR for fine-tuning
+    optimizer = optim.Adam(base_model.parameters(), lr=0.0001)  # Lower LR for fine-tuning
 
     print("Fine-tuning pre-trained model on CIFAR-10...")
-    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
-    model.train()
+    base_model.train()
     for epoch in range(1):  # Quick fine-tuning for demo
         for i, (images, labels) in enumerate(train_loader):
             images, labels = images.to(device), labels.to(device)
             optimizer.zero_grad()
-            outputs = model(images)
+            outputs = base_model(images)
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
@@ -46,7 +47,7 @@ def train_model(train_loader, preprocessing=None):
                 break
 
     print("Model fine-tuning complete.")
-    return model
+    return base_model
 
 
 if __name__ == "__main__":
@@ -75,8 +76,8 @@ if __name__ == "__main__":
     # Data used to train the model (first 25% of data)
     n_samples = len(full_train_dataset)
     train_indices = list(range(n_samples // 2))  # Use 1/2 for target model training
-    train_dataset = Subset(full_train_dataset, train_indices)
-    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+    TRAIN_DATASET = Subset(full_train_dataset, train_indices)
+    TRAIN_LOADER = DataLoader(TRAIN_DATASET, batch_size=32, shuffle=True)
 
     # Data used to fit the attach (75% to 100%) (Same distribution, no members)
     attack_fit_indices = list(range(n_samples // 2 + n_samples // 4, n_samples))  # For attack fitting
@@ -91,7 +92,7 @@ if __name__ == "__main__":
     ## Setup Model pipeline #TODO should we consider model or full pipelines to audit ?
 
     # Inference pipeline : Possible Preprocessing and Model (trained on these data)
-    model = train_model(train_loader, preprocessing=None)
+    model = train_model(TRAIN_LOADER, preprocessing=None)
 
     # Optional if using shadow :
     train_shadow = train_model

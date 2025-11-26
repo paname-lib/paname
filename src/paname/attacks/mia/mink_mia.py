@@ -22,10 +22,8 @@ class MinKMIA(AbstractMIA):
 
     def predict(self, dataloader: DataLoader) -> list[float]:
         raise NotImplementedError
-        """
-        TODO this could be just a Signal !!!!!  (But specific to LLM causal model because of the expand=True)
-        And cache/factorize the call to logits.
-        losses = self.attack_signal(self.wrapped_target_model, dataset, expand=True)
-        filtered_losses = [loss[:, : int(self.k_percent * len(sample))].mean() for loss, sample in zip(losses, dataset)]
-        return np.array(filtered_losses)
-        """
+        # TODO this could be just a Signal !!!!!  (But specific to LLM causal model because of the expand=True)
+        # And cache/factorize the call to logits.
+        # losses = self.attack_signal(self.wrapped_target_model, dataset, expand=True)
+        # filtered_losses = [loss[:, : int(self.k_percent * len(sampl))].mean() for loss, sampl in zip(losses, dataset)]
+        # return np.array(filtered_losses)

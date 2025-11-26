@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 import torch
@@ -35,7 +35,7 @@ class HuggingfaceCLM(ClosedWeightsModelMixin, WrappedTargetModel):
         """Preprocessing with tokenizer"""
         return self.tokenizer(text, return_tensors="pt", truncation=True, padding="max_length", max_length=16)
 
-    def _get_output(self, text, reduction=None) -> Tuple[Any, Any]:  # TODO type the huggingface ?
+    def _get_output(self, text, reduction=None) -> tuple[Any, Any]:  # TODO type the huggingface ?
         """Preprocess & apply model. TODO are there cases where we need to cache ?"""
 
         # Preprocess
@@ -66,17 +66,17 @@ class HuggingfaceCLM(ClosedWeightsModelMixin, WrappedTargetModel):
         raise NotImplementedError
 
         # TODO for now
-        assert y is None
+        # assert y is None
 
-        outputs, labels = self._get_output(X)
+        # outputs, labels = self._get_output(X)
 
-        shift_logits = outputs.logits[..., :-1, :].contiguous()
-        shift_labels = labels[..., 1:].contiguous()
-        from torch.nn import CrossEntropyLoss
+        # shift_logits = outputs.logits[..., :-1, :].contiguous()
+        # shift_labels = labels[..., 1:].contiguous()
+        # from torch.nn import CrossEntropyLoss
 
-        loss_fct = CrossEntropyLoss(reduction="none")
-        loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
-        return loss.view(shift_labels.size()).detach().numpy()
+        # loss_fct = CrossEntropyLoss(reduction="none")
+        # loss = loss_fct(shift_logits.view(-1, shift_logits.size(-1)), shift_labels.view(-1))
+        # return loss.view(shift_labels.size()).detach().numpy()
 
     def get_logits_per_token(self, x: str):
         """Note : for autoregressive modls, logits per token"""

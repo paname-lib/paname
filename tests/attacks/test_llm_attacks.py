@@ -59,7 +59,7 @@ def fixture_get_llm_loss_mia_inputs():
 def test_llm_loss_mia(get_llm_loss_mia_inputs):
 
     # Load inputs
-    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+    model, _, dataset_audit = get_llm_loss_mia_inputs
 
     myhuggingfacemodel = HuggingfaceCLM(model)
 
@@ -70,7 +70,7 @@ def test_llm_loss_mia(get_llm_loss_mia_inputs):
 def test_llm_mink_mia(get_llm_loss_mia_inputs):
 
     # Load inputs
-    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+    model, _, dataset_audit = get_llm_loss_mia_inputs
 
     myhuggingfacemodel = HuggingfaceCLM(model)
 
@@ -82,7 +82,7 @@ def test_llm_mink_mia(get_llm_loss_mia_inputs):
 def test_llm_reference_model_mia(get_llm_loss_mia_inputs):
 
     # Load inputs
-    model, tokenizer, dataset_audit = get_llm_loss_mia_inputs
+    model, _, dataset_audit = get_llm_loss_mia_inputs
 
     reference_model = AutoModelForCausalLM.from_pretrained("arnir0/Tiny-LLM")
 

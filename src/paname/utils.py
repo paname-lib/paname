@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import List, Type
-
 from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.attacks.mia.loss_attack import LossMIA
 from paname.attacks.mia.mock_mia import MockMIA
@@ -12,10 +10,10 @@ from paname.io.dataset import Dataset
 
 
 def get_possible_mia(
-    wrapped_target_model: WrappedTargetModel, dataset: Dataset, membership_indicator: List[bool] | None = None
-) -> list[Type[AbstractMIA]]:
+    wrapped_target_model: WrappedTargetModel, dataset: Dataset, membership_indicator: list[bool] | None = None
+) -> list[type[AbstractMIA]]:
 
-    possible_attacks: list[Type[AbstractMIA]] = [MockMIA]
+    possible_attacks: list[type[AbstractMIA]] = [MockMIA]
 
     # LossMIA
     if hasattr(wrapped_target_model, "get_loss"):

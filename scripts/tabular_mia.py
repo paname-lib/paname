@@ -31,9 +31,8 @@ if __name__ == "__main__":
 
     # Optionnaly use shadow model training
     def train_shadow(dataloader):
-        X, y = dataloader.dataset.X, dataloader.dataset.y
         shadow_model = RandomForestClassifier(max_depth=2, random_state=0)
-        shadow_model.fit(X, y)
+        shadow_model.fit(dataloader.dataset.X, dataloader.dataset.y)
         return shadow_model
 
     ###### 2. Paname Adapters
@@ -76,10 +75,8 @@ if __name__ == "__main__":
 
         print(metrics)
 
-    """
     # Run Paname Attack
-    from paname.attacks.mia.mock_mia import MockMIA
-    from paname.attacks.mia.loss_attack import LossMIA
-    loss_mia = LossMIA(wrapped_target_model)
-    mock_mia = MockMIA(wrapped_target_model)
-    """
+    # from paname.attacks.mia.mock_mia import MockMIA
+    # from paname.attacks.mia.loss_attack import LossMIA
+    # loss_mia = LossMIA(wrapped_target_model)
+    # mock_mia = MockMIA(wrapped_target_model)

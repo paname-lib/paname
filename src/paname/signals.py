@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Any, Generic, List, TypeVar
+from typing import Any, Generic, TypeVar
 
 from torch.utils.data import DataLoader
 
@@ -15,19 +15,19 @@ ModelT = TypeVar("ModelT", bound="WrappedTargetModel")
 
 
 class ModelAttackSignal(Generic[ModelT]):
-    def __call__(self, model: ModelT, dataloader: DataLoader) -> List[Any]:
+    def __call__(self, model: ModelT, dataloader: DataLoader) -> list[Any]:
         """To factorize getting signals from models and dataloader"""
         raise NotImplementedError
 
 
 class ModelLoss(ModelAttackSignal[ClosedWeightsModelMixin]):
-    def __call__(self, model: ClosedWeightsModelMixin, dataloader: DataLoader) -> List[Any]:
+    def __call__(self, model: ClosedWeightsModelMixin, dataloader: DataLoader) -> list[Any]:
         """Full sample loss."""
         return [loss for x, y in dataloader for loss in model.get_loss(x, y)]
 
 
 class ModelLogits(ModelAttackSignal[ClosedWeightsModelMixin]):
-    def __call__(self, model: ClosedWeightsModelMixin, dataloader: DataLoader) -> List[Any]:
+    def __call__(self, model: ClosedWeightsModelMixin, dataloader: DataLoader) -> list[Any]:
         """Full sample logits."""
         return [logits for x, _ in dataloader for logits in model.get_logits(x)]
 

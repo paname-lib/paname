@@ -27,45 +27,41 @@ class AttackModelMIA(AbstractMIA):
     ):  # TODO or dataloader here ? What is the most relevant ???
         raise NotImplementedError
 
-        """
-        self._assert_dataset_compatibility(dataset)
+        # self._assert_dataset_compatibility(dataset)
 
-        # Get resampling indices for shadow models #TODO move in shadow model utils
-        from sklearn.model_selection import KFold
+        # # Get resampling indices for shadow models #TODO move in shadow model utils
+        # from sklearn.model_selection import KFold
 
-        kf = KFold(n_splits=self.n_shadow)
-        shadow_indices = [(idx_in, idx_out) for (idx_in, idx_out) in kf.split(np.arange(len(dataset)))]
+        # kf = KFold(n_splits=self.n_shadow)
+        # shadow_indices = [(idx_in, idx_out) for (idx_in, idx_out) in kf.split(np.arange(len(dataset)))]
 
-        # Train shadow models #TODO utils like in LeakPro ?
-        shadow_models = []
-        for i, (idx_in, _) in enumerate(shadow_indices):
-            shadow_model = self.wrapped_target_model.clone_for_refitting()  # TODO leakPro vs ART approaches here
-            dataset_in = torch.utils.data.Subset(dataset, idx_in)
-            shadow_model.fit(dataset_in)
-            shadow_models.append(shadow_model)
+        # # Train shadow models #TODO utils like in LeakPro ?
+        # shadow_models = []
+        # for i, (idx_in, _) in enumerate(shadow_indices):
+        #     shadow_model = self.wrapped_target_model.clone_for_refitting()  # TODO leakPro vs ART approaches here
+        #     dataset_in = torch.utils.data.Subset(dataset, idx_in)
+        #     shadow_model.fit(dataset_in)
+        #     shadow_models.append(shadow_model)
 
-        # Transform to classification problem (our previous compute_features)
-        signals_in = [
-            self.model_attack_signal(shadow_model, dataset.subset(in_idx))
-            for shadow_model, (in_idx, _) in zip(shadow_models, shadow_indices)
-        ]
-        signals_out = [
-            self.model_attack_signal(shadow_model, dataset.subset(out_idx))
-            for shadow_model, (out_idx, _) in zip(shadow_models, shadow_indices)
-        ]
+        # # Transform to classification problem (our previous compute_features)
+        # signals_in = [
+        #     self.model_attack_signal(shadow_model, dataset.subset(in_idx))
+        #     for shadow_model, (in_idx, _) in zip(shadow_models, shadow_indices)
+        # ]
+        # signals_out = [
+        #     self.model_attack_signal(shadow_model, dataset.subset(out_idx))
+        #     for shadow_model, (out_idx, _) in zip(shadow_models, shadow_indices)
+        # ]
 
-        # fit classification model
-        self.classif_model.fit(signals_in + signals_out, [1] * len(signals_in) + [0] * len(signals_out))
-        self._is_fitted = True
-        """
+        # # fit classification model
+        # self.classif_model.fit(signals_in + signals_out, [1] * len(signals_in) + [0] * len(signals_out))
+        # self._is_fitted = True
 
     def predict(self, dataloader: DataLoader):
         raise NotImplementedError
 
-        """
-        signals = self.model_attack_signal(self.wrapped_target_model, dataset)
-        return self.classif_model.predict(signals)
-        """
+        # signals = self.model_attack_signal(self.wrapped_target_model, dataset)
+        # return self.classif_model.predict(signals)
 
     def _assert_dataset_compatibility(self, dataset):
         pass

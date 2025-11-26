@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
@@ -13,7 +13,7 @@ from paname.estimator.base_estimator import WrappedTargetModel
 class ClosedWeightsModelMixin(WrappedTargetModel, ABC):
 
     @abstractmethod
-    def get_loss(self, x: Any, y: Optional[Any] = None) -> np.ndarray:
+    def get_loss(self, x: Any, y: Any | None = None) -> np.ndarray:
         raise NotImplementedError
 
     @abstractmethod
@@ -35,5 +35,5 @@ class OpenWeightsModelMixin(ClosedWeightsModelMixin, ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get_loss_gradient(self, x: Any, y: Optional[Any] = None) -> Any:
+    def get_loss_gradient(self, x: Any, y: Any | None = None) -> Any:
         raise NotImplementedError
