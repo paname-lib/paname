@@ -168,3 +168,17 @@ package-build:
 ##########################################
 ### End of package publication section ###
 ##########################################
+
+
+#####
+## TODO[squelette]: Uncomment to enable package publishing on this repository
+#####
+# package-publish-project-dry-run:
+#   extends: .package-publish-dry-run
+#   variables:
+#     PUBLISH_IN_PROJECT_ID: $CI_PROJECT_ID
+#
+# package-publish-project:
+#   extends: .package-publish
+#   variables:
+#     PUBLISH_IN_PROJECT_ID: $CI_PROJECT_ID
