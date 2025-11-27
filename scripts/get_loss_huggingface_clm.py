@@ -15,8 +15,14 @@ import numpy as np
 from typing import Tuple
 
 def train_target_model(train_loader):
+    """ 
     
-    return base_model
+    See : 
+      - https://huggingface.co/learn/llm-course/chapter3/3
+      - https://huggingface.co/learn/llm-course/chapter3/4
+    """
+    
+    return None
 
     
  
@@ -61,6 +67,7 @@ if __name__ == "__main__":
         
     def transform(x):
         """ 
+        TODO this function is specific to fit the expected input of get_loss
         TODO : attention mask is useful, it indicates which tokens not to account for in the loss computation
         """
         preprocessed_samples = tokenizer(x, return_tensors="pt", truncation=True, padding="max_length", max_length=16)
