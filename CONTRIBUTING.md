@@ -1,5 +1,7 @@
 # Guide de contribution
 
+Cette page constitue un guide à destination des contributeurs à la librairie Paname.
+
 ## Issues
 
 ### Création
@@ -16,7 +18,13 @@ Un membre du PEReN assigne les issues aux contributeurs intéressés.
 
 Chaque contribution doit se faire via une merge request. Une merge request est systématiquement associée à une issue. Pour créer une merge request, utiliser un template existant, et s'assurer que les divers points mentionnés dans le template sont satisfaits.
 
-Pour qu'une merge request soit acceptée, elle doit nécessairement passer tous les tests d'intégration continue (voir la section plus bas sur la qualité de code).
+### Revue de code
+
+Une fois que les changements associés à la merge request sont jugés satisfaisants, il est possible de demander une revue de code en choisissant un **Relecteur** sur l'interface de merge request. Si vos changements sont toujours en construction, mais que vous voulez donner de la visibilité sur votre travail ou avoir des retours en avance, vous pouvez éditer la merge request et cliquer sur le bouton **Marquer comme brouillon**.
+
+Pour qu'une merge request soit acceptée, elle doit passer tous les tests d'intégration continue (voir la section plus bas sur la qualité de code), mais plus généralement le code implémenté doit fonctionner au-delà des tests unitaires 
+
+La revue de code permet de s'assurer que le code écrit fonctionne correctement, qu'il soit compréhensible par un tiers et qu'il respecte les standard de code de la librairie. A l'issue d'une revue de code, le relecture peut demander des modification dans le code. Une fois les modifications apportés, réassigner le même relecteur une seconde fois.
 
 ## Gestion des dépendances
 
@@ -27,6 +35,24 @@ poetry install
 ```
 
 ## Qualité de code
+
+### Ecriture de *commits*
+
+Les commits poussés sur le branche principale du projet doivent être accompagnés de messages aussi précis que possible. Idéalement chaque commit devrait 
+
+**Exemple type d'un bon message de commit:**
+
+```
+Objet de la modification
+
+Description sur plusieurs lignes des modifications
+effectuées.
+
+Il est possible de faire plusieurs paragraphes pour
+détailler au mieux les motivations et raisonnements.
+
+Fix #1 (mentionner les éventuels tickets associés pour le suivi)
+```
 
 ### Linting
 
