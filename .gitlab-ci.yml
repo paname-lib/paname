@@ -1,9 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
-# SPDX-FileCopyrightText: 2025 Commission nationale de l'informatique et des libertés <>
-# SPDX-FileCopyrightText: 2025 Agence nationale de la sécurité des systèmes d'information <>
-# SPDX-FileCopyrightText: 2025 Institut national de recherche en sciences et technologies du numérique <>
 #
-# SPDX-License-Identifier: 
+# SPDX-License-Identifier: MIT
 
 stages:
   - check
@@ -167,38 +164,6 @@ package-build:
     - *script_config_repository
     - "$POETRY publish --repository gitlab"
 
-
-#####
-## TODO[squelette]: Uncomment to enable package publishing on this repository
-#####
-# package-publish-project-dry-run:
-#   extends: .package-publish-dry-run
-#   variables:
-#     PUBLISH_IN_PROJECT_ID: $CI_PROJECT_ID
-#
-# package-publish-project:
-#   extends: .package-publish
-#   variables:
-#     PUBLISH_IN_PROJECT_ID: $CI_PROJECT_ID
-
-
-#####
-## TODO[squelette]: Uncomment to enable package publishing on the central repository
-## (The `CENTRAL_REGISTRY_ID` CI/CD variable is automatically inherited from PEReN group)
-#####
-# package-publish-central-dry-run:
-#   extends: .package-publish-dry-run
-#   rules:
-#     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CENTRAL_REGISTRY_ID
-#   variables:
-#     PUBLISH_IN_PROJECT_ID: $CENTRAL_REGISTRY_ID
-#
-# package-publish-central:
-#   extends: .package-publish
-#   rules:
-#     - if: $CI_COMMIT_TAG && $CENTRAL_REGISTRY_ID
-#   variables:
-#     PUBLISH_IN_PROJECT_ID: $CENTRAL_REGISTRY_ID
 
 ##########################################
 ### End of package publication section ###

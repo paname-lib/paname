@@ -3,4 +3,4 @@
 # SPDX-FileCopyrightText: 2025 Agence nationale de la sécurité des systèmes d'information <>
 # SPDX-FileCopyrightText: 2025 Institut national de recherche en sciences et technologies du numérique <>
 #
-# SPDX-License-Identifier: 
+# SPDX-License-Identifier:
