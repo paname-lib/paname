@@ -81,24 +81,35 @@ if __name__ == "__main__":
     # Text Dataset
     texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
     
+
+    
+    dataset_text_list_of_dict = [{"text": text, "label": 0} for i, text in enumerate(texts)]
+    
+    from datasets import Dataset
+    dataset_text = Dataset.from_list(dataset_text_list_of_dict)
+    
+    
     ########################### TRAIN MODEL #############################
     
     from datasets import load_dataset
     from transformers import AutoTokenizer, DataCollatorWithPadding
     
-    texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
+
+
+    #raw_datasets = load_dataset("glue", "mrpc")
+    #checkpoint = "bert-base-uncased"
+    #tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+
+    def tokenize_function(example):
+        return tokenizer(example["sentence1"], example["sentence2"], truncation=True)
+    
+    def tokenize_function(text):
+        return tokenizer(text, truncation=True)
     
     # Train model
     tokenized_datasets = raw_datasets.map(tokenize_function, batched=True)
     data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
     
-    raw_datasets = load_dataset("glue", "mrpc")
-    checkpoint = "bert-base-uncased"
-    tokenizer = AutoTokenizer.from_pretrained(checkpoint)
-
-
-    def tokenize_function(example):
-        return tokenizer(example["sentence1"], example["sentence2"], truncation=True)
     
     from transformers import TrainingArguments
     training_args = TrainingArguments("test-trainer")
