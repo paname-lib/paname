@@ -13,16 +13,61 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 import numpy as np
 from typing import Tuple
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
-def train_target_model(train_loader):
+
+MODEL_NAME = "gpt2"
+
+def train_target_model(texts): #TODO this is not a dataloader !!!
     """ 
     See : 
       - https://huggingface.co/learn/llm-course/chapter3/3
       - https://huggingface.co/learn/llm-course/chapter3/4
     """
-    return None
-
     
+    # Specific to training
+    from transformers import TrainingArguments
+    from transformers import Trainer
+    from transformers import DataCollatorWithPadding
+    from datasets import Dataset
+    
+    # Model
+    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME)
+    
+    # Preprocessing
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+        model.config.pad_token_id = model.config.eos_token_id
+    
+    def tokenize_function(x):
+        result =  tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
+        result["labels"] = result["input_ids"].copy()
+        return result
+    
+    # Build Dataset
+    dataset_text_list_of_dict = [{"text": text} for i, text in enumerate(texts)]
+    dataset_text = Dataset.from_list(dataset_text_list_of_dict)
+    tokenized_datasets = dataset_text.map(tokenize_function, batched=True)
+    
+    # Train
+    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    training_args = TrainingArguments("output/test-trainer-huggingface-CLM")
+    trainer = Trainer(
+        model,
+        training_args,
+        train_dataset=tokenized_datasets,
+        eval_dataset=tokenized_datasets,
+        data_collator=data_collator,
+        processing_class=tokenizer,
+    )
+    trainer.train()
+
+    return model
+    
+
+
+#TODO Add example from NLPAttack too ?    
  
 class HuggingfaceCLMCustom:
     def __init__(self, model) -> None:
@@ -49,25 +94,30 @@ class HuggingfaceCLMCustom:
 
 if __name__ == "__main__":
     
-    MODEL_NAME = "gpt2"
     
+    
+    
+
     
 
 
     
-    ########################### USER USE-CASE #############################
+    ########################### USER USE-CASE #############################    
     
+    # Text Dataset
+    texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
+
     # Model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME)
-
-    # Preprocessing
+    model = train_target_model(texts)
+    
+    # Preprocessing #TODO was already defined above
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id
-        
-    def transform(x):
+
+
+    def transform(x): #TODO not homogenous with training loop !!!
         """ 
         TODO this function is specific to fit the expected input of get_loss
         TODO : attention mask is useful, it indicates which tokens not to account for in the loss computation
@@ -78,56 +128,6 @@ if __name__ == "__main__":
         attention_mask = preprocessed_samples["attention_mask"]
         return x_preprocessed, y_preprocessed, attention_mask
     
-    # Text Dataset
-    texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
-    
-
-    
-    dataset_text_list_of_dict = [{"text": text, "label": 0} for i, text in enumerate(texts)]
-    
-    from datasets import Dataset
-    dataset_text = Dataset.from_list(dataset_text_list_of_dict)
-    
-    
-    ########################### TRAIN MODEL #############################
-    
-    from datasets import load_dataset
-    from transformers import AutoTokenizer, DataCollatorWithPadding
-    
-
-
-    #raw_datasets = load_dataset("glue", "mrpc")
-    #checkpoint = "bert-base-uncased"
-    #tokenizer = AutoTokenizer.from_pretrained(checkpoint)
-
-    def tokenize_function(example):
-        return tokenizer(example["sentence1"], example["sentence2"], truncation=True)
-    
-    def tokenize_function(text):
-        return tokenizer(text, truncation=True)
-    
-    # Train model
-    tokenized_datasets = raw_datasets.map(tokenize_function, batched=True)
-    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
-    
-    
-    from transformers import TrainingArguments
-    training_args = TrainingArguments("test-trainer")
-    
-    
-    from transformers import Trainer
-
-    trainer = Trainer(
-        model,
-        training_args,
-        train_dataset=tokenized_datasets["train"],
-        eval_dataset=tokenized_datasets["validation"],
-        data_collator=data_collator,
-        processing_class=tokenizer,
-    )
-    
-    trainer.train()
-
     ########################### USER DEFINED : Paname Adapters #############################
 
     # /!\ It assumes HuggingfaceCLMCustom.get_loss(batch) handles batches from the DATALOADER
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     
     ########################### RUN get_loss #############################
     
-    # Sampler
+    # Sampler #TODO use a dataloader here ?
     x = texts[:4]
     # Preprocessing
     x, y, attention_mask = transform(x)
