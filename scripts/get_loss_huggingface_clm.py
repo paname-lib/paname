@@ -16,12 +16,10 @@ from typing import Tuple
 
 def train_target_model(train_loader):
     """ 
-    
     See : 
       - https://huggingface.co/learn/llm-course/chapter3/3
       - https://huggingface.co/learn/llm-course/chapter3/4
     """
-    
     return None
 
     
@@ -53,6 +51,10 @@ if __name__ == "__main__":
     
     MODEL_NAME = "gpt2"
     
+    
+
+
+    
     ########################### USER USE-CASE #############################
     
     # Model
@@ -78,6 +80,42 @@ if __name__ == "__main__":
     
     # Text Dataset
     texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
+    
+    ########################### TRAIN MODEL #############################
+    
+    from datasets import load_dataset
+    from transformers import AutoTokenizer, DataCollatorWithPadding
+    
+    texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"] 
+    
+    # Train model
+    tokenized_datasets = raw_datasets.map(tokenize_function, batched=True)
+    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    
+    raw_datasets = load_dataset("glue", "mrpc")
+    checkpoint = "bert-base-uncased"
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+
+
+    def tokenize_function(example):
+        return tokenizer(example["sentence1"], example["sentence2"], truncation=True)
+    
+    from transformers import TrainingArguments
+    training_args = TrainingArguments("test-trainer")
+    
+    
+    from transformers import Trainer
+
+    trainer = Trainer(
+        model,
+        training_args,
+        train_dataset=tokenized_datasets["train"],
+        eval_dataset=tokenized_datasets["validation"],
+        data_collator=data_collator,
+        processing_class=tokenizer,
+    )
+    
+    trainer.train()
 
     ########################### USER DEFINED : Paname Adapters #############################
 
