@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+
+import numpy as np
+from sklearn.datasets import make_regression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error
+
+from paname.estimator.base import BatchFormat
+
+
+def train_target_model(X, y):  # TODO this is not a dataloader !!!
+    target_model = RandomForestRegressor(max_depth=2, random_state=0)
+    target_model.fit(X, y)
+    return target_model
+
+
+class ScikitLearnRegressor:
+    def __init__(self, model):
+        self.metric = mean_squared_error  # TODO user-defined ?
+        self.model = model
+
+    def get_loss(self, batch: BatchFormat) -> np.ndarray:
+        """Assumes a batch is consistent with an iteration yield of the associated dataloader.
+        User choose what is loss."""
+
+        x = batch.get("inputs")
+        y = batch.get("labels")
+        y_hat = self.model.predict(x)
+        return np.array(
+            [self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)]
+        )  # TODO naive element wise loss computation
+
+
+if __name__ == "__main__":
+
+    ########################### USER USE-CASE #############################
+
+    # Full data distribution
+    regression = make_regression(random_state=42)  # type: ignore
+    X_train: np.ndarray = regression[0]  # type: ignore
+    y_train: np.ndarray = regression[1]  # type: ignore
+
+    # Model
+    user_model = train_target_model(X_train, y_train)
+
+    ########################### USER DEFINED : Paname Adapters #############################
+
+    # Instanciate Model Wrapper
+    custom_wrapped_model = ScikitLearnRegressor(user_model)
+
+    ########################### RUN get_loss #############################
+
+    # Loss computation only runs on LossEstimator
+    from paname.estimator.base import LossEstimator
+
+    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+        return loss_estimator.get_loss(batch)
+
+    # Compute the get_loss
+    full_batch: BatchFormat = {"inputs": X_train, "labels": y_train}
+    full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    print(f"Loss : {full_batch_loss}")
