@@ -5,10 +5,11 @@
 from typing import Tuple
 
 import numpy as np
+import torch
 import torch.nn as nn
 from datasets import Dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorWithPadding
-from transformers import DataCollatorWithPadding, Trainer, TrainingArguments
+from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
+
 
 MODEL_NAME = "gpt2"
 
@@ -128,11 +129,7 @@ if __name__ == "__main__":
     tokenized_datasets = dataset_text.map(tokenize_function, batched=True)
 
     # Use Case 1 : Dataloader with Pytorch
-    from transformers import DataCollatorWithPadding, Trainer, TrainingArguments
-
     data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
-    import torch
-
     torch_dataset = tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
     torch_dataset = torch_dataset.with_format(type="torch")
     dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)
