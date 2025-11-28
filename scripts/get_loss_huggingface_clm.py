@@ -62,7 +62,7 @@ class HuggingfaceCLMCustom:
 
         TODO alternative is we handle text here, instead of expecting well crafted x,y. But that would imply :
             - tokenizer / preprossing is repatriated in the model wrapped
-            - we loose get_loss overall consistency over all models as tuple of arrays
+            - we loose get_loss overall typing
         """
 
         x = batch["inputs"]
