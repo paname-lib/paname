@@ -14,19 +14,19 @@ from paname.estimator.base import BatchFormat
 MODEL_NAME = "gpt2"
 
 
-def get_tokenizer_and_model(MODEL_NAME):
+def get_tokenizer_and_model(model_name):
 
-    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME)
+    model = AutoModelForCausalLM.from_pretrained(model_name)
 
     # Preprocessing
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id
     return model, tokenizer
 
 
-def finetune_target_model(model, tokenizer, tokenized_datasets, data_collator):  # TODO this is not a dataloader !!!
+def finetune_target_model(model, tokenizer, tokenized_datasets, collate_fn):  # TODO this is not a dataloader !!!
     """
     See :
       - https://huggingface.co/learn/llm-course/chapter3/3
@@ -41,8 +41,8 @@ def finetune_target_model(model, tokenizer, tokenized_datasets, data_collator): 
         model,
         training_args,
         train_dataset=tokenized_datasets,
-        eval_dataset=tokenized_datasets,
-        data_collator=data_collator,
+        eval_dataset=tokenized_datasets,  # TODO should be an eval dataset and not the same
+        data_collator=collate_fn,
         processing_class=tokenizer,
     )
     trainer.train()
@@ -65,8 +65,8 @@ class HuggingfaceCLMCustom:
             - we loose get_loss overall typing
         """
 
-        x = batch["inputs"]
-        y = batch["labels"]
+        x = batch.get("input_ids")
+        y = batch.get("labels")
         attention_mask = batch.get("attention_mask")
 
         output = self.model(input_ids=x, attention_mask=attention_mask)
@@ -85,44 +85,45 @@ if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################
 
-    # Text Dataset
-    texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
-
     # Tokenizer (necessary for dataset preprocessing)
-    model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
+    user_model, user_tokenizer = get_tokenizer_and_model(MODEL_NAME)
 
     # Build Dataset transformed
-    def tokenize_function(x):
+    def tokenize_function(x, tokenizer):
         result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
         result["labels"] = result["input_ids"].copy()
         return result
 
-    dataset_text_list_of_dict = [{"text": text} for i, text in enumerate(texts)]
-    dataset_text = Dataset.from_list(dataset_text_list_of_dict)
-    tokenized_datasets = dataset_text.map(tokenize_function, batched=True)
+    user_tokenize_function = lambda x: tokenize_function(x, user_tokenizer)
+
+    # Text Dataset
+    user_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
+    user_dataset_text_list_of_dict = [{"text": text} for i, text in enumerate(user_texts)]
+    user_dataset_text = Dataset.from_list(user_dataset_text_list_of_dict)
+    user_tokenized_datasets = user_dataset_text.map(user_tokenize_function, batched=True)
 
     # Data Collator
-    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    user_collate_fn = DataCollatorWithPadding(tokenizer=user_tokenizer)
 
     # Model
-    model = finetune_target_model(model, tokenizer, tokenized_datasets, data_collator)
+    user_model = finetune_target_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
     # /!\ It assumes HuggingfaceCLMCustom.get_loss(batch) handles batches from the DATALOADER
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = HuggingfaceCLMCustom(model)
+    custom_wrapped_model = HuggingfaceCLMCustom(user_model)
 
     ########################### RUN get_loss #############################
 
     # Use Case 1 : Dataloader with Pytorch
-    torch_dataset = tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
+    torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
     torch_dataset = torch_dataset.with_format(type="torch")
-    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    data_collator = DataCollatorWithPadding(tokenizer=user_tokenizer)
     dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)  # type: ignore
-    batch = next(iter(dataloader))
+    first_batch = next(iter(dataloader))
 
     # compute loss
-    losses = custom_wrapped_model.get_loss(batch)
-    print(f"Losses : {losses}")
+    first_batch_loss = custom_wrapped_model.get_loss(first_batch)
+    print(f"Losses : {first_batch_loss}")

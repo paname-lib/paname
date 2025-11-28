@@ -11,10 +11,14 @@ import torch
 
 class BatchFormat(TypedDict):
     # TODO Do we want to enforce some structure to the batch ? Or is this just Any and full confidence on the user ?
-    inputs: Union[np.ndarray, torch.Tensor]
+    # Torch batches
     labels: Union[np.ndarray, torch.Tensor]
-    metadata: NotRequired[Optional[dict]]
+    inputs: NotRequired[Union[np.ndarray, torch.Tensor]]
+    # Huggingface text batch specificities
+    input_ids: NotRequired[torch.Tensor]
     attention_mask: NotRequired[torch.Tensor]
+    # Metadata
+    metadata: NotRequired[Optional[dict]]
 
 
 class LossEstimator(Protocol):

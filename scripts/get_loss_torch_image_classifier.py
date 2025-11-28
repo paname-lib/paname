@@ -13,7 +13,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 from paname.estimator.base import BatchFormat
 
 
-def train_target_model(train_loader):
+def train_target_model(dataloader):
 
     N_EPOCHS = 1
 
@@ -31,7 +31,7 @@ def train_target_model(train_loader):
     # Finetuning for N_EPOCHS
     base_model.train()
     for epoch in range(N_EPOCHS):
-        for i, (images, labels) in enumerate(train_loader):
+        for i, (images, labels) in enumerate(dataloader):
             optimizer.zero_grad()
             outputs = base_model(images)
             loss = criterion(outputs, labels)
@@ -64,7 +64,7 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Preprocessing (In Dataset)
-    transform = transforms.Compose(
+    user_transform = transforms.Compose(
         [
             transforms.Resize((224, 224)),
             transforms.ToTensor(),
@@ -73,25 +73,24 @@ if __name__ == "__main__":
     )
 
     # Instanciate Dataset (With preprocessing) then dataloader
-    cifar10_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=transform)
+    cifar10_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=user_transform)
     train_indices = list(range(len(cifar10_dataset) // 100))  # Use 1% for target model training
-    TRAIN_DATASET = Subset(cifar10_dataset, train_indices)
-    TRAIN_LOADER = DataLoader(TRAIN_DATASET, batch_size=32)
+    user_dataset = Subset(cifar10_dataset, train_indices)
+    user_dataloader = DataLoader(user_dataset, batch_size=32)
 
     # Model
-    model = train_target_model(TRAIN_LOADER)
+    user_classifier_model = train_target_model(user_dataloader)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
     # /!\ It assumes PyTorchVisionEstimator.get_loss(batch) handles batches from the DATALOADER
 
     # Instanciate Model Wrapper
-    wrapped_target_model = PyTorchVisionEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    wrapped_target_model = PyTorchVisionEstimator(user_classifier_model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### RUN get_loss #############################
 
     # Compute the get_loss
-    batch = next(iter(TRAIN_LOADER))
-    loss = wrapped_target_model.get_loss(batch)
-
-    print(f"Loss : {loss}")
+    first_batch = next(iter(user_dataloader))
+    first_batch_loss = wrapped_target_model.get_loss(first_batch)
+    print(f"Loss : {first_batch_loss}")

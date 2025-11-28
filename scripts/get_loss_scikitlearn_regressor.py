@@ -25,8 +25,9 @@ class ScikitLearnRegressor:
     def get_loss(self, batch: BatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
-        x = batch["inputs"]
-        y = batch["labels"]
+
+        x = batch.get("inputs")
+        y = batch.get("labels")
         y_hat = self.model.predict(x)
         return np.array(
             [self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)]
@@ -38,22 +39,21 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Full data distribution
-    X, y = make_regression(random_state=42)  # type: ignore
-    X: np.ndarray
-    y: np.ndarray
+    regression = make_regression(random_state=42)  # type: ignore
+    X_train: np.ndarray = regression[0]  # type: ignore
+    y_train: np.ndarray = regression[1]  # type: ignore
 
     # Model
-    model = train_target_model(X, y)
+    user_model = train_target_model(X_train, y_train)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    wrapped_target_model = ScikitLearnRegressor(model)
+    wrapped_target_model = ScikitLearnRegressor(user_model)
 
     ########################### RUN get_loss #############################
 
     # Compute the get_loss
-    batch: BatchFormat = {"inputs": X, "labels": y}
-    loss = wrapped_target_model.get_loss(batch)
-
-    print(f"Loss : {loss}")
+    full_batch: BatchFormat = {"inputs": X_train, "labels": y_train}
+    full_batch_loss = wrapped_target_model.get_loss(full_batch)
+    print(f"Loss : {full_batch_loss}")
