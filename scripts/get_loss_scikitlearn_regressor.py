@@ -25,7 +25,8 @@ class ScikitLearnRegressor:
     def get_loss(self, batch: BatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
-        x, y = batch
+        x = batch["inputs"]
+        y = batch["labels"]
         y_hat = self.model.predict(x)
         return np.array(
             [self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)]
@@ -52,7 +53,7 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # Compute the get_loss
-    batch = {"inputs": X, "labels": y}
+    batch: BatchFormat = {"inputs": X, "labels": y}
     loss = wrapped_target_model.get_loss(batch)
 
     print(f"Loss : {loss}")

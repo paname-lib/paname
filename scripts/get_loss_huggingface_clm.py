@@ -67,7 +67,7 @@ class HuggingfaceCLMCustom:
 
         x = batch["inputs"]
         y = batch["labels"]
-        attention_mask = batch["attention_mask"]
+        attention_mask = batch.get("attention_mask")
 
         output = self.model(input_ids=x, attention_mask=attention_mask)
         y_hat = output["logits"]
