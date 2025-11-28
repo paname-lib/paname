@@ -2,13 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Tuple
-
 import numpy as np
 import torch
 import torch.nn as nn
 from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
+
+from paname.estimator.base import BatchFormat
 
 
 MODEL_NAME = "gpt2"
@@ -54,7 +54,7 @@ class HuggingfaceCLMCustom:
     def __init__(self, model) -> None:
         self.model = model
 
-    def get_loss(self, batch: Tuple[np.ndarray]) -> np.ndarray:
+    def get_loss(self, batch: BatchFormat) -> np.ndarray:
         """General interface : should be as agnostic as possible to be called by attack indifferently.
 
         #TODO What happend if we compute perplexity in this way ? https://huggingface.co/docs/transformers/perplexity
@@ -65,7 +65,7 @@ class HuggingfaceCLMCustom:
             - we loose get_loss overall consistency over all models as tuple of arrays
         """
 
-        x = batch["input_ids"]
+        x = batch["inputs"]
         y = batch["labels"]
         attention_mask = batch["attention_mask"]
 
@@ -116,23 +116,11 @@ if __name__ == "__main__":
 
     ########################### RUN get_loss #############################
 
-    dataset_text_list_of_dict = [{"text": text} for i, text in enumerate(texts)]
-    from datasets import Dataset
-
-    dataset_text = Dataset.from_list(dataset_text_list_of_dict)
-
-    def tokenize_function(x):
-        result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
-        result["labels"] = result["input_ids"].copy()
-        return result
-
-    tokenized_datasets = dataset_text.map(tokenize_function, batched=True)
-
     # Use Case 1 : Dataloader with Pytorch
-    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
     torch_dataset = tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
     torch_dataset = torch_dataset.with_format(type="torch")
-    dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)
+    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)  # type: ignore
     batch = next(iter(dataloader))
 
     # compute loss

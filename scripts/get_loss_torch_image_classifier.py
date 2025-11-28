@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Tuple
 
 import numpy as np
 import torch.nn as nn
@@ -10,6 +9,8 @@ import torch.optim as optim
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
+
+from paname.estimator.base import BatchFormat
 
 
 def train_target_model(train_loader):
@@ -47,7 +48,7 @@ class PyTorchVisionEstimator:
         self.model = model
         self.loss_fn = loss_fn
 
-    def get_loss(self, batch: Tuple[np.ndarray]) -> np.ndarray:
+    def get_loss(self, batch: BatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader"""
 
         self.model.eval()

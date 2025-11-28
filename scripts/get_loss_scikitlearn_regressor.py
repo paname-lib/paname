@@ -2,12 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Tuple
 
 import numpy as np
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
+
+from paname.estimator.base import BatchFormat
 
 
 def train_target_model(X, y):  # TODO this is not a dataloader !!!
@@ -21,7 +22,7 @@ class ScikitLearnRegressor:
         self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
-    def get_loss(self, batch: Tuple[np.ndarray]) -> np.ndarray:
+    def get_loss(self, batch: BatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
         x, y = batch
@@ -36,7 +37,9 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Full data distribution
-    X, y = make_regression(random_state=42)
+    X, y = make_regression(random_state=42)  # type: ignore
+    X: np.ndarray
+    y: np.ndarray
 
     # Model
     model = train_target_model(X, y)
@@ -49,7 +52,7 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # Compute the get_loss
-    batch = X, y
+    batch = {"inputs": X, "labels": y}
     loss = wrapped_target_model.get_loss(batch)
 
     print(f"Loss : {loss}")
