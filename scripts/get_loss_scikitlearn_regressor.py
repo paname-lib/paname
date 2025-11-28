@@ -7,6 +7,7 @@ from typing import Tuple
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
+from sklearn.datasets import make_regression
 
 
 def train_target_model(X, y):
@@ -17,11 +18,12 @@ def train_target_model(X, y):
 
 class ScikitLearnRegressor:
     def __init__(self, model):
-        self.metric = mean_squared_error
+        self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
     def get_loss(self, batch: Tuple[np.ndarray]) -> np.ndarray:
-        """Assumes a batch is consistent with an iteration yield of the associated dataloader"""
+        """Assumes a batch is consistent with an iteration yield of the associated dataloader.
+        User choose what is loss."""
         x, y = batch
         y_hat = self.model.predict(x)
         return np.array(
@@ -34,16 +36,12 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Full data distribution
-    from sklearn.datasets import make_regression
-
     X, y = make_regression(random_state=42)
 
     # Model
     model = train_target_model(X, y)
 
     ########################### USER DEFINED : Paname Adapters #############################
-
-    # /!\ It assumes PyTorchVisionEstimator.get_loss(batch) handles batches from the DATALOADER
 
     # Instanciate Model Wrapper
     wrapped_target_model = ScikitLearnRegressor(model)
