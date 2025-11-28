@@ -5,12 +5,12 @@
 from typing import Tuple
 
 import numpy as np
+from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
-from sklearn.datasets import make_regression
 
 
-def train_target_model(X, y):
+def train_target_model(X, y):  # TODO this is not a dataloader !!!
     target_model = RandomForestRegressor(max_depth=2, random_state=0)
     target_model.fit(X, y)
     return target_model
