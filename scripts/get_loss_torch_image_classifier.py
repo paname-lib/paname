@@ -86,11 +86,17 @@ if __name__ == "__main__":
     # /!\ It assumes PyTorchVisionEstimator.get_loss(batch) handles batches from the DATALOADER
 
     # Instanciate Model Wrapper
-    wrapped_target_model = PyTorchVisionEstimator(user_classifier_model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = PyTorchVisionEstimator(user_classifier_model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### RUN get_loss #############################
 
+    # Loss computation only runs on LossEstimator
+    from paname.estimator.base import LossEstimator
+
+    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+        return loss_estimator.get_loss(batch)
+
     # Compute the get_loss
     first_batch = next(iter(user_dataloader))
-    first_batch_loss = wrapped_target_model.get_loss(first_batch)
+    first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Loss : {first_batch_loss}")

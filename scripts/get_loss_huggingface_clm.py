@@ -124,6 +124,12 @@ if __name__ == "__main__":
     dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)  # type: ignore
     first_batch = next(iter(dataloader))
 
+    # Loss computation only runs on LossEstimator
+    from paname.estimator.base import LossEstimator
+
+    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+        return loss_estimator.get_loss(batch)
+
     # compute loss
-    first_batch_loss = custom_wrapped_model.get_loss(first_batch)
+    first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Losses : {first_batch_loss}")

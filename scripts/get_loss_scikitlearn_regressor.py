@@ -49,11 +49,17 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    wrapped_target_model = ScikitLearnRegressor(user_model)
+    custom_wrapped_model = ScikitLearnRegressor(user_model)
 
     ########################### RUN get_loss #############################
 
+    # Loss computation only runs on LossEstimator
+    from paname.estimator.base import LossEstimator
+
+    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+        return loss_estimator.get_loss(batch)
+
     # Compute the get_loss
     full_batch: BatchFormat = {"inputs": X_train, "labels": y_train}
-    full_batch_loss = wrapped_target_model.get_loss(full_batch)
+    full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     print(f"Loss : {full_batch_loss}")
