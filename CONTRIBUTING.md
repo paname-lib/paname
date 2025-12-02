@@ -67,9 +67,7 @@ poetry install
 
 ### Ecriture de *commits*
 
-Les commits poussés sur le branche principale du projet doivent être accompagnés de messages aussi précis que possible. Idéalement chaque commit devrait 
-
-**Exemple type d'un bon message de commit:**
+Les commits poussés sur la branche principale du projet doivent être accompagnés de messages aussi précis que possible. Idéalement chaque commit devrait prendre la forme suivante : 
 
 ```
 Objet de la modification
