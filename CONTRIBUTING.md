@@ -16,7 +16,36 @@ Un membre du PEReN assigne les issues aux contributeurs intéressés.
 
 ## Merge requests
 
-Chaque contribution doit se faire via une merge request. Une merge request est systématiquement associée à une issue. Pour créer une merge request, utiliser un template existant, et s'assurer que les divers points mentionnés dans le template sont satisfaits.
+Chaque contribution doit se faire via une merge request. Une merge request est systématiquement associée à une issue. La branche correspondante doit avoir pour nom `<issue_number>-<branch_name>` (où `<branch_name>` constitue un résumé simplifié du contenu de la branche).
+
+<details>
+  <summary>Création d'une branche</summary>
+Pour créer une branche à partir de la branche `origin/main`, utilisez par exemple les commandes
+
+```bash
+git fetch origin
+git checkout -b <issue_number>-<branch_name> origin/main
+```
+</details>
+
+Pour créer une merge request, utiliser un template existant, et s'assurer que les divers points mentionnés dans le template sont satisfaits.
+
+<details>
+  <summary>Conflits de fusion</summary>
+Si il existe des conflits entre des modifications apportées dans votre branche et dans la branche `origin/main`, il faudra les résoudre avant de pouvoir effectuer la fusion. Des éléments sur la manière de résoudre des tels conflits sont données dans [la documentation de Github par exemple](https://docs.github.com/fr/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/). Un workflow possible est le suivant:
+
+```bash
+# Ensure main us up to date
+git checkout main
+git pull
+
+# Merge on main & solve potential conflicts
+git checkout -b <issue_number>-<branch_name>
+git merge main
+
+# Open MR on Gitlab
+```
+</details>
 
 ### Revue de code
 
@@ -58,14 +87,19 @@ Fix #1 (mentionner les éventuels tickets associés pour le suivi)
 
 Les outils `black` et `isort` sont utilisés pour le formatting du code. `flake8` et `pylint`, ainsi que `pyright` sont utilisé pour de l'analyse de code complémentaire. Le code est testé avec les linters (ainsi qu'avec `pytest`, voir infra) dans le pipeline d'intégration continue associé au projet, et une *merge request* n'est admissible que lorsque tous les tests passent.
 
+### Test unitaires
+
+La librairie `pytest` est utilisée pour les tests unitaires. Le code contribué à la librairie doit être systématiquement testé, par exemple à l'aide de la commande
+
+```bash
+poetry run pytest tests/
+```
+
 ### `pre-commit`
 
-`pre-commit` permet de mettre en place des *hooks* pour tester le code au moment d'un *commit* ou d'un *push*. Pour initialiser ces hooks, une fois l'utilitaire [installé](https://pre-commit.com/#install):
+`pre-commit` permet de mettre en place des *hooks* pour tester le code au moment d'un *commit* ou d'un *push*. Les pre-commits hooks permettent d'effectuer les mêmes tests que ceux effectués dans le pipeline d'intégration continue. Pour initialiser ces hooks, une fois l'utilitaire [installé](https://pre-commit.com/#install):
 
 ```bash
 poetry run pre-commit install
 ```
 
-### Test unitaires
-
-La librairie `pytest` est utilisée pour les tests unitaires. Le code contribué à la librairie doit être systématiquement testé.
