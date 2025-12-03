@@ -30,19 +30,23 @@ flowchart TB
         subgraph ModelWrapperInterfacePriority["Priority"]
             ModelAccessProtocol["#14 Model Access Protocol"]:::orange
 
-            subgraph SignalCoverage["Model signal access coverage"]
+            subgraph MinimalSignalCoverage["Model signal minimal coverage"]
                 Logits
                 Prediction["#5 Prediction"]:::yellow
                 loss["#14 Loss"]:::orange
-                gradients
-                SignalList["List required signals"]:::purple
             end
 
         end
         subgraph ModelWrapperInterfaceNonPriority["Non-Priority"]
             
+            subgraph ExtendSignalCoverage["Model signal extend coverage"]
+                gradients
+                SignalList["List required signals"]:::purple
+            end
+
+
             subgraph ModelWrapperCoverage["Wrapped Model Coverage (if relevant)"]
-                ClassicalBackendModelCoverage["Classical Backends (scikit, torch, hf ...)"]
+                ClassicalBackendModelCoverage["Handle natively classical Backends (scikit, torch, hf ...)"]
                 SpecificEnv["External model env (.venv, docker ...)"]
                 APIModelCoverage["API (Rest ...)"]
                 BDDModelCoverage["BDD (Precomputed signalx)"]
@@ -59,6 +63,8 @@ flowchart TB
                 Pytorch["Pytorch Dataset/Dataloader"]
                 Scikit["(X,y)"]
             end
+
+            MinimalSignalCoverage --> ExtendSignalCoverage
 
         end
 
@@ -151,5 +157,7 @@ flowchart TB
     OpenMR["Open MR"]:::orange
     Done:::green
     SpecTechnique["Possible besoin validation spec technique"]:::purple
+
+
 
 ```
