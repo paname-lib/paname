@@ -2,13 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
+from typing import Any, TypedDict, Union
+
 import numpy as np
 import torch
 import torch.nn as nn
 from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
 
-from paname.estimator.base import BatchFormat
+from paname.estimator.base import LossEstimator
 
 
 MODEL_NAME = "gpt2"
@@ -50,19 +52,24 @@ def finetune_target_model(model, tokenizer, tokenized_datasets, collate_fn):  # 
     return model
 
 
-class HuggingfaceCLMCustom:
+class HuggingfaceCLMCustomBatchFormat(TypedDict):
+    # TODO should it be used also in the train / train_shadow / finetune function to get the model ?
+    input_ids: torch.Tensor
+    labels: Union[np.ndarray, torch.Tensor]
+    attention_mask: torch.Tensor
+
+
+class HuggingfaceCLMCustom(LossEstimator):
     def __init__(self, model) -> None:
         self.model = model
+        # TODO do we want to save it here ? Or we know it is already in the signature of get_loss method ?
+        self.input_format = HuggingfaceCLMCustomBatchFormat
 
-    def get_loss(self, batch: BatchFormat) -> np.ndarray:
+    def get_loss(self, batch: HuggingfaceCLMCustomBatchFormat) -> np.ndarray:
         """General interface : should be as agnostic as possible to be called by attack indifferently.
 
         #TODO What happend if we compute perplexity in this way ? https://huggingface.co/docs/transformers/perplexity
         Aren't we limited by the truncation of the tokenizer ?
-
-        TODO alternative is we handle text here, instead of expecting well crafted x,y. But that would imply :
-            - tokenizer / preprossing is repatriated in the model wrapped
-            - we loose get_loss overall typing
         """
 
         x = batch.get("input_ids")
@@ -122,14 +129,14 @@ if __name__ == "__main__":
     torch_dataset = torch_dataset.with_format(type="torch")
     data_collator = DataCollatorWithPadding(tokenizer=user_tokenizer)
     dataloader = torch.utils.data.DataLoader(torch_dataset, batch_size=4, collate_fn=data_collator)  # type: ignore
-    first_batch = next(iter(dataloader))
 
     # Loss computation only runs on LossEstimator
-    from paname.estimator.base import LossEstimator
-
-    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+    def compute_loss(
+        loss_estimator: LossEstimator, batch: Any
+    ):  # TODO is batch typed here with e.g. and abstract class ?
         return loss_estimator.get_loss(batch)
 
     # compute loss
+    first_batch: HuggingfaceCLMCustomBatchFormat = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Losses : {first_batch_loss}")

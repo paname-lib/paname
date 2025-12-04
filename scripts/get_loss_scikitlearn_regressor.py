@@ -2,13 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+from typing import Any, Tuple
 
 import numpy as np
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
 
-from paname.estimator.base import BatchFormat
+from paname.estimator.base import LossEstimator
 
 
 def train_target_model(X, y):  # TODO this is not a dataloader !!!
@@ -17,17 +18,21 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
     return target_model
 
 
-class ScikitLearnRegressor:
+# TODO should it be used also in the train / train_shadow / finetune function to get the model ?
+ScikitLearnRegressorBatchFormat = Tuple[np.ndarray, np.ndarray]
+
+
+class ScikitLearnRegressor(LossEstimator):
     def __init__(self, model):
         self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
-    def get_loss(self, batch: BatchFormat) -> np.ndarray:
+    def get_loss(self, batch: ScikitLearnRegressorBatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
 
-        x = batch.get("inputs")
-        y = batch.get("labels")
+        x, y = batch
+
         y_hat = self.model.predict(x)
         return np.array(
             [self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)]
@@ -56,10 +61,10 @@ if __name__ == "__main__":
     # Loss computation only runs on LossEstimator
     from paname.estimator.base import LossEstimator
 
-    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+    def compute_loss(loss_estimator: LossEstimator, batch: Any):
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: BatchFormat = {"inputs": X_train, "labels": y_train}
+    full_batch: ScikitLearnRegressorBatchFormat = X_train, y_train
     full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     print(f"Loss : {full_batch_loss}")

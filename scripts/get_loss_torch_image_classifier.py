@@ -2,15 +2,17 @@
 #
 # SPDX-License-Identifier: MIT
 
+from typing import Any, TypedDict
 
 import numpy as np
+import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.estimator.base import BatchFormat
+from paname.estimator.base import LossEstimator
 
 
 def train_target_model(dataloader):
@@ -43,12 +45,18 @@ def train_target_model(dataloader):
     return base_model
 
 
-class PyTorchVisionEstimator:
+# TODO should it be used also in the train / train_shadow / finetune function to get the model ?
+class PyTorchVisionEstimatorBatchFormat(TypedDict):
+    inputs: torch.Tensor
+    labels: torch.Tensor
+
+
+class PyTorchVisionEstimator(LossEstimator):
     def __init__(self, model, loss_fn):
         self.model = model
         self.loss_fn = loss_fn
 
-    def get_loss(self, batch: BatchFormat) -> np.ndarray:
+    def get_loss(self, batch: PyTorchVisionEstimatorBatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader"""
 
         self.model.eval()
@@ -91,12 +99,10 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # Loss computation only runs on LossEstimator
-    from paname.estimator.base import LossEstimator
-
-    def compute_loss(loss_estimator: LossEstimator, batch: BatchFormat):
+    def compute_loss(loss_estimator: LossEstimator, batch: Any):
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    first_batch = next(iter(user_dataloader))
+    first_batch: PyTorchVisionEstimatorBatchFormat = next(iter(user_dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Loss : {first_batch_loss}")
