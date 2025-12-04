@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
+import json
+import logging
+import logging.config
 from typing import Any, TypedDict
 
 import numpy as np
@@ -12,7 +15,12 @@ from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+from paname.config import env_config
 from paname.estimator.base import LossEstimator
+
+
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
 
 
 def train_target_model(dataloader):
@@ -39,8 +47,8 @@ def train_target_model(dataloader):
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            print(f"Epoch {epoch}, Step {i}, Loss {loss.item()}")
-    print("Model fine-tuning complete.")
+            logging.info(f"Epoch {epoch}, Step {i}, Loss {loss.item()}")
+    logging.info("Model fine-tuning complete.")
 
     return base_model
 
@@ -105,4 +113,4 @@ if __name__ == "__main__":
     # Compute the get_loss
     first_batch: PyTorchVisionEstimatorDataBatchFormat = next(iter(user_dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
-    print(f"Loss : {first_batch_loss}")
+    logger.info(f"Loss : {first_batch_loss}")
