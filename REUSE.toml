@@ -14,3 +14,8 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["notebooks/*.ipynb"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/slidev/"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"

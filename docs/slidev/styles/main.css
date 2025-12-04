@@ -1,0 +1,52 @@
+.no-bullet>ul>li {
+    margin-left: 0;
+    margin-top: 0.7em;
+    list-style: none;
+}
+
+li li {
+    font-size: 90%;
+    list-style: circle;
+}
+
+h2 {
+    margin-bottom: 0.5em;
+}
+
+thead>tr {
+    background-color: var(--slidev-theme-primary);
+    color: white;
+}
+
+tbody>tr:nth-child(even) {
+    background-color: hsl(0, 0%, 95%);
+}
+
+thead th,
+.quant-results tbody td:first-of-type {
+    font-weight: bold !important;
+}
+
+table {
+    margin-bottom: 1em;
+}
+
+.quant-results h4 {
+    display: none;
+}
+
+.quant-results h4~p {
+    font-size: smaller;
+    text-align: justify;
+    color: #999;
+    margin: 0.15em !important;
+}
+
+.rablte-container>.rabbit-container:first-child {
+    /* arrival flag */
+    display: none;
+}
+
+.rabbit-container svg {
+    --slidev-current-color: white;
+}

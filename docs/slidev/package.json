@@ -1,0 +1,24 @@
+{
+  "name": "iptracking_presentations",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "slidev --log info --open",
+    "export-clicks": "slidev export --with-clicks --format pdf",
+    "export-no-clicks": "slidev export --format pdf",
+    "build-root": "slidev build --download",
+    "build-lab": "slidev build --base \"/user/${USER}/proxy/${PORT:-4040}/\" --download",
+    "serve-lab": "vite preview --port ${PORT:-4040} --strictPort --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@slidev/cli": "^51.1.0",
+    "@slidev/theme-seriph": "^0.25.0",
+    "slidev-addon-rabbit": "^0.4.0",
+    "slidev-theme-frankfurt": "^1.0.6"
+  },
+  "devDependencies": {
+    "@iconify-json/fa-brands": "^1.2.1",
+    "@iconify-json/logos": "^1.2.4",
+    "playwright-chromium": "^1.50.1"
+  }
+}
