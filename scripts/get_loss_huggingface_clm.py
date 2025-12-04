@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
+import json
+import logging
+import logging.config
 from typing import Any, TypedDict, Union
 
 import numpy as np
@@ -10,8 +13,12 @@ import torch.nn as nn
 from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorWithPadding, Trainer, TrainingArguments
 
+from paname.config import env_config
 from paname.estimator.base import LossEstimator
 
+
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
 
 MODEL_NAME = "gpt2"
 
@@ -139,4 +146,4 @@ if __name__ == "__main__":
     # compute loss
     first_batch: HuggingfaceCLMCustomDataBatchFormat = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
-    print(f"Losses : {first_batch_loss}")
+    logger.info(f"Losses : {first_batch_loss}")

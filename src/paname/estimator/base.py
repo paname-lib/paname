@@ -10,5 +10,5 @@ import numpy as np
 
 class LossEstimator(ABC):
     @abstractmethod
-    def get_loss(self, batch: Any) -> np.ndarray:
+    def get_loss(self, batch: Any) -> np.ndarray:  # TODO is it any or do we add an abstrat class here ?
         raise NotImplementedError

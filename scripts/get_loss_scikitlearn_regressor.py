@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
+import json
+import logging
+import logging.config
 from typing import Any, Tuple
 
 import numpy as np
@@ -9,7 +12,12 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
 
+from paname.config import env_config
 from paname.estimator.base import LossEstimator
+
+
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
 
 
 def train_target_model(X, y):  # TODO this is not a dataloader !!!
@@ -67,4 +75,4 @@ if __name__ == "__main__":
     # Compute the get_loss
     full_batch: ScikitLearnRegressorDataBatchFormat = X_train, y_train
     full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
-    print(f"Loss : {full_batch_loss}")
+    logger.info(f"Loss : {full_batch_loss}")

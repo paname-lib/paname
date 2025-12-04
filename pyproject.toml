@@ -35,6 +35,8 @@ torchvision = "^0.24.1"
 transformers = "^4.57.1"
 sentencepiece = "^0.2.1"
 accelerate = "^1.12.0"
+pydantic = "^2.12.5"
+pydantic-settings = "^2.12.0"
 
 
 [tool.poetry.group.dev.dependencies]
