@@ -52,7 +52,7 @@ def finetune_target_model(model, tokenizer, tokenized_datasets, collate_fn):  # 
     return model
 
 
-class HuggingfaceCLMCustomBatchFormat(TypedDict):
+class HuggingfaceCLMCustomDataBatchFormat(TypedDict):
     # TODO should it be used also in the train / train_shadow / finetune function to get the model ?
     input_ids: torch.Tensor
     labels: Union[np.ndarray, torch.Tensor]
@@ -63,9 +63,9 @@ class HuggingfaceCLMCustom(LossEstimator):
     def __init__(self, model) -> None:
         self.model = model
         # TODO do we want to save it here ? Or we know it is already in the signature of get_loss method ?
-        self.input_format = HuggingfaceCLMCustomBatchFormat
+        self.input_format = HuggingfaceCLMCustomDataBatchFormat
 
-    def get_loss(self, batch: HuggingfaceCLMCustomBatchFormat) -> np.ndarray:
+    def get_loss(self, batch: HuggingfaceCLMCustomDataBatchFormat) -> np.ndarray:
         """General interface : should be as agnostic as possible to be called by attack indifferently.
 
         #TODO What happend if we compute perplexity in this way ? https://huggingface.co/docs/transformers/perplexity
@@ -137,6 +137,6 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # compute loss
-    first_batch: HuggingfaceCLMCustomBatchFormat = next(iter(dataloader))
+    first_batch: HuggingfaceCLMCustomDataBatchFormat = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Losses : {first_batch_loss}")

@@ -46,7 +46,7 @@ def train_target_model(dataloader):
 
 
 # TODO should it be used also in the train / train_shadow / finetune function to get the model ?
-class PyTorchVisionEstimatorBatchFormat(TypedDict):
+class PyTorchVisionEstimatorDataBatchFormat(TypedDict):
     inputs: torch.Tensor
     labels: torch.Tensor
 
@@ -56,7 +56,7 @@ class PyTorchVisionEstimator(LossEstimator):
         self.model = model
         self.loss_fn = loss_fn
 
-    def get_loss(self, batch: PyTorchVisionEstimatorBatchFormat) -> np.ndarray:
+    def get_loss(self, batch: PyTorchVisionEstimatorDataBatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader"""
 
         self.model.eval()
@@ -103,6 +103,6 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    first_batch: PyTorchVisionEstimatorBatchFormat = next(iter(user_dataloader))
+    first_batch: PyTorchVisionEstimatorDataBatchFormat = next(iter(user_dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     print(f"Loss : {first_batch_loss}")

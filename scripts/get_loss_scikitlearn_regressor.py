@@ -19,7 +19,7 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
 
 
 # TODO should it be used also in the train / train_shadow / finetune function to get the model ?
-ScikitLearnRegressorBatchFormat = Tuple[np.ndarray, np.ndarray]
+ScikitLearnRegressorDataBatchFormat = Tuple[np.ndarray, np.ndarray]
 
 
 class ScikitLearnRegressor(LossEstimator):
@@ -27,7 +27,7 @@ class ScikitLearnRegressor(LossEstimator):
         self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
-    def get_loss(self, batch: ScikitLearnRegressorBatchFormat) -> np.ndarray:
+    def get_loss(self, batch: ScikitLearnRegressorDataBatchFormat) -> np.ndarray:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
 
@@ -65,6 +65,6 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: ScikitLearnRegressorBatchFormat = X_train, y_train
+    full_batch: ScikitLearnRegressorDataBatchFormat = X_train, y_train
     full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     print(f"Loss : {full_batch_loss}")
