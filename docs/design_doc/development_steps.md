@@ -19,8 +19,9 @@ flowchart TB
         end
         subgraph RepoInitNonPriority["Non-Priority"]
             Docker
-            Doc-MkDocs
+            Doc_MkDocs
             #13_License
+            #23_How_to_contribute:::yellow
         end
         RepoInitPriority --> RepoInitNonPriority
     end
@@ -87,7 +88,7 @@ flowchart TB
     end
 
         SignalCoverage --> ModelSignalsAutoregressive
-        ModelAccessProtocol --> ModelWrapperCoverage
+        ModelAccessMixin --> ModelWrapperCoverage
         ModelWrapperInterfacePriority --> ModelWrapperInterfaceNonPriority
     end
 
