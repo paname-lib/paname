@@ -5,9 +5,8 @@
 import json
 import logging
 import logging.config
-from typing import Any, TypedDict
+from typing import Sequence
 
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -23,8 +22,28 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 
-def train_target_model(dataloader):
+TorchBatchT = tuple[torch.Tensor, torch.Tensor]
+TorchBatchLossT = Sequence[float]
 
+
+class TorchLossEstimator(LossEstimator[TorchBatchT, TorchBatchLossT]):
+    def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
+        self.model = model
+        self.model.eval()
+        self.loss_fn = loss_fn
+
+    def get_loss(self, batch: TorchBatchT) -> TorchBatchLossT:
+        # batch is a tuple as returned by a torch DataLoader
+        x, y = batch
+        B = x.shape[0]
+
+        out = self.model(x)
+        losses = self.loss_fn(out, y)
+        assert losses.shape[0] == B
+        return losses.detach().numpy().tolist()
+
+
+def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
     # Define model
@@ -53,33 +72,12 @@ def train_target_model(dataloader):
     return base_model
 
 
-# TODO should it be used also in the train / train_shadow / finetune function to get the model ?
-class PyTorchVisionEstimatorDataBatchFormat(TypedDict):
-    inputs: torch.Tensor
-    labels: torch.Tensor
-
-
-class PyTorchVisionEstimator(LossEstimator):
-    def __init__(self, model, loss_fn):
-        self.model = model
-        self.loss_fn = loss_fn
-
-    def get_loss(self, batch: PyTorchVisionEstimatorDataBatchFormat) -> np.ndarray:
-        """Assumes a batch is consistent with an iteration yield of the associated dataloader"""
-
-        self.model.eval()
-        x, y = batch
-        outputs = self.model(x)
-        losses = self.loss_fn(outputs, y)
-
-        return losses.detach().numpy()
-
 
 if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################
 
-    # Preprocessing (In Dataset)
+    # Preprocessing
     user_transform = transforms.Compose(
         [
             transforms.Resize((224, 224)),
@@ -87,30 +85,18 @@ if __name__ == "__main__":
             transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
         ]
     )
-
-    # Instanciate Dataset (With preprocessing) then dataloader
+    # Instanciate Dataset (with preprocessing) and create dataloader
     cifar10_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=user_transform)
-    train_indices = list(range(len(cifar10_dataset) // 100))  # Use 1% for target model training
-    user_dataset = Subset(cifar10_dataset, train_indices)
-    user_dataloader = DataLoader(user_dataset, batch_size=32)
+    train_indices = list(range(len(cifar10_dataset) // 100))
+    dataset = Subset(cifar10_dataset, train_indices)
+    dataloader = DataLoader(dataset, batch_size=32)
 
-    # Model
-    user_classifier_model = train_target_model(user_dataloader)
+    # Train model
+    model = train_target_model(dataloader)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
-    # /!\ It assumes PyTorchVisionEstimator.get_loss(batch) handles batches from the DATALOADER
-
-    # Instanciate Model Wrapper
-    custom_wrapped_model = PyTorchVisionEstimator(user_classifier_model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
-
-    ########################### RUN get_loss #############################
-
-    # Loss computation only runs on LossEstimator
-    def compute_loss(loss_estimator: LossEstimator, batch: Any):
-        return loss_estimator.get_loss(batch)
-
-    # Compute the get_loss
-    first_batch: PyTorchVisionEstimatorDataBatchFormat = next(iter(user_dataloader))
-    first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
+    target_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    batch: TorchBatchT = next(iter(dataloader))
+    first_batch_loss = target_model.get_loss(batch)
     logger.info(f"Loss : {first_batch_loss}")
