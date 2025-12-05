@@ -12,9 +12,9 @@ flowchart TB
         subgraph RepoInitPriority["Priority"]
             Squelette:::green
             CI:::green
-            #12_Doc-Contribute:::orange
-            #15_Doc-Readme:::yellow
-            #16_Doc-TemplateMR&Issues:::yellow
+            #12_Doc-Contribute:::green
+            #15_Doc-Readme:::orange
+            #16_Doc-TemplateMR&Issues:::orange
 
         end
         subgraph RepoInitNonPriority["Non-Priority"]
@@ -28,7 +28,20 @@ flowchart TB
 
     subgraph ModelWrapperInterface["2. Model Wrapper Interface"]
         subgraph ModelWrapperInterfacePriority["Priority"]
-            ModelAccessProtocol["#14 Model Access Protocol"]:::orange
+
+
+            subgraph InterfaceDataModel["Interface Model & Data"]
+                ModelAccessMixin["#14 Model Access Mixin & 3 base use cases"]:::orange
+                AddUseCases["#20 Add use cases"]
+                UseCase21["#21 Perplexity with sliding window on CLM"]
+                UseCase22["#22 Loss on MLM"]
+
+                ModelAccessMixin --> AddUseCases
+                AddUseCases --> UseCase21
+                AddUseCases --> UseCase22
+            end
+
+            
 
             subgraph MinimalSignalCoverage["Model signal minimal coverage"]
                 Logits
@@ -157,7 +170,5 @@ flowchart TB
     OpenMR["Open MR"]:::orange
     Done:::green
     SpecTechnique["Possible besoin validation spec technique"]:::purple
-
-
 
 ```
