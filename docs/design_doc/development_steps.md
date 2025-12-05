@@ -87,7 +87,7 @@ flowchart TB
             ModelSignalsAutoregressive["Model signal : autoregressive vs non-autoregressive models"]
     end
 
-        SignalCoverage --> ModelSignalsAutoregressive
+        MinimalSignalCoverage --> ModelSignalsAutoregressive
         ModelAccessMixin --> ModelWrapperCoverage
         ModelWrapperInterfacePriority --> ModelWrapperInterfaceNonPriority
     end
