@@ -121,7 +121,7 @@ flowchart TB
             MultiGPUShadowModelTraining["Multi GPU Shadow training"]:::purple
             subgraph MIAAttackCoverage["Increase MIA Attack Coverage"]
                 #10_MinkProb
-                #4_Neighbourhood["#4 Neighbourhood (LLMs)"]
+                #4_Neighbourhood["#4 Neighbourhood (LLMs) : Access and process Data pre-transformation"]:::yellow
                 LeakPro["Bonus : LeakPro adapters"]
                 ART["Bonus : ART adapters"]
             end
