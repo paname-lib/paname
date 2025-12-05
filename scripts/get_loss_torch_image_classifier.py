@@ -72,7 +72,6 @@ def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     return base_model
 
 
-
 if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################

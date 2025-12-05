@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import TypeVar, Generic
+from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
@@ -11,7 +11,7 @@ BatchLossT = TypeVar("BatchLossT")
 
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
-    
+
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
         raise NotImplementedError
