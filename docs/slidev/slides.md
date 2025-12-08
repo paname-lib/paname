@@ -53,29 +53,55 @@ hideInToc: true
 section: Synchro Dev 4/12/25
 ---
 
-- Revue des tickets 
-  - label ok ?
-- Revue des MR
-
---- 
-
-# Accès standardisé modèle : `get_loss`
+- Standardize access to model : `get_loss` -> Use `Mixin` rather than `Protocol`
 
 
 ---
-section: Introduction
+section: Examples
 ---
 
---- 
-section: Issues
+# Attacks
+
+- MIA
+  - Loss
+  - AttackModel 
+  - RMIA 
+  - RAMIA 
+- MIA Text specific
+  - SPV-MIA
+  - Neighboor Loss 
+- Reconstruction (=Model Inversion)
+  - Gradients (Geiping 2020)
+
+
 ---
 
-# Typage des modèles & Données
+# Model access requirement
+
+
+- MIA
+  - Loss : Loss
+  - Neighboor Loss : Loss
+  - AttackModel : Loss, Logit, Gradient ...
+  - RMIA : Logit
+  - RAMIA : Logit
+- Reconstruction (=Model Inversion)
+  - InvertingGradients  : Gradients
+
 
 ---
 
-# 
+# Data transformation pipeline access requirement
+
+```mermaid
+
+X
 
 
 
-# Test
+
+```
+
+
+
+
