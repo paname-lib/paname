@@ -115,4 +115,5 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    logger.info("Score loss mia : %s", score_mia)

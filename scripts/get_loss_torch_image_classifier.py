@@ -49,7 +49,7 @@ class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
         return losses.detach().numpy().tolist()
 
 
-def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
+def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
     # Define model
@@ -123,7 +123,7 @@ if __name__ == "__main__":
     next(iter(dataloader))
 
     # Train model
-    model = train_target_model(dataloader)
+    model = train_custom_wrapped_model(dataloader)
 
     ######################## USER DEFINED : PANAME ADAPTERS ###############################
 
@@ -145,7 +145,7 @@ if __name__ == "__main__":
     def user_transform_hf(sample):
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
-    def get_dataloader_from_arrow_dataset(arrow_dataset, user_transform, batch_size=32):
+    def get_dataloader(arrow_dataset, user_transform=user_transform_hf, batch_size=32):
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
@@ -157,7 +157,7 @@ if __name__ == "__main__":
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)
 
     ## Instanciate Target Model Wrapper
-    target_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -167,7 +167,7 @@ if __name__ == "__main__":
 
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
-    first_batch_loss = compute_loss(target_model, batch)
+    first_batch_loss = compute_loss(custom_wrapped_model, batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
@@ -190,10 +190,21 @@ if __name__ == "__main__":
     dataset_neighboors = arrow_dataset.map(build_neighboor, batched=False)
 
     # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)
+    dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
     batch: TorchBatch = next(iter(dataloader_neighboors))
-    first_batch_loss = target_model.get_loss(batch)
+    first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
+
+    ########################### RUN LOSS MIA #############################
+
+    from paname.io.dataset import MIADataset
+
+    mia_dataset = MIADataset(arrow_dataset)
+    from paname.attacks.mia.loss_mia import LossMIA
+
+    loss_mia = LossMIA(custom_wrapped_model)
+    score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    logger.info("Score loss mia : %s", score_mia)
 
     ## Option 2 : dynamically build neighboors in the dataloader
 

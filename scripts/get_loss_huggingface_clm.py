@@ -122,7 +122,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = CLMLossEstimator(user_model)
+    custom_wrapped_model = CLMLossEstimator(user_model)
 
     # Dataset already defined
 
@@ -130,11 +130,11 @@ if __name__ == "__main__":
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
     # Build dataloader from dataset
-    def get_dataloader_huggingface_text_dataset(
-        dataset: Dataset, tokenizer: PreTrainedTokenizer, batch_size: int = 4
+    def get_dataloader(
+        dataset: Dataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
         user_tokenized_datasets = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
+        torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels", "membership"])
         torch_dataset = torch_dataset.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
         # TODO type that the batches are HFTextBatchT ??
@@ -143,17 +143,17 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader_huggingface_text_dataset(arrow_dataset, user_tokenizer)
+    dataloader = get_dataloader(arrow_dataset, user_tokenizer)
 
     # Loss computation only runs on LossEstimator
     def compute_loss(
-        loss_estimator: LossEstimator, batch: Any
+        custom_wrapped_model: LossEstimator, batch: Any
     ):  # TODO is batch typed here with e.g. an abstract class ?
-        return loss_estimator.get_loss(batch)
+        return custom_wrapped_model.get_loss(batch)
 
     # compute loss
     batch: HFTextBatch = next(iter(dataloader))
-    batch_loss = loss_estimator.get_loss(batch)
+    batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)
 
     ###### Compute losses on neighbors of input data #######
@@ -165,9 +165,20 @@ if __name__ == "__main__":
         return x
 
     neighboor_dataset_text = arrow_dataset.map(dummy_neighbor, batched=False)
-    dataloader_neighboors = get_dataloader_huggingface_text_dataset(neighboor_dataset_text, user_tokenizer)
+    dataloader_neighboors = get_dataloader(neighboor_dataset_text)
 
     # Dataset from neighboor dataset
     batch: HFTextBatch = next(iter(dataloader_neighboors))
-    batch_loss = loss_estimator.get_loss(batch)
+    batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)
+
+    ########################### RUN LOSS MIA #############################
+
+    from paname.io.dataset import MIADataset
+
+    mia_dataset = MIADataset(arrow_dataset)
+    from paname.attacks.mia.loss_mia import LossMIA
+
+    loss_mia = LossMIA(custom_wrapped_model)
+    score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    logger.info("Score loss mia : %s", score_mia)
