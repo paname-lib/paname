@@ -58,13 +58,37 @@ hideInToc: true
 section: Overview
 ---
 
-# Paname
+# Paname project tree
+
+```bash
+├── CONTRIBUTING.md
+├── logs
+│   └── scripts.log
+├── poetry.lock
+├── pyproject.toml
+├── README.md
+├── REUSE.toml
+├── scripts
+│   ├── get_loss_huggingface_clm.py
+│   ├── get_loss_scikitlearn_regressor.py
+│   └── get_loss_torch_image_classifier.py
+├── src
+│   └── paname
+│       ├── config.py
+│       ├── estimator
+│       │   ├── base.py
+│       │   └── torch_loss.py
+│       ├── __init__.py
+│       └── io
+│           ├── dataset.py
+│           └── __init__.py
+└── tests
+```
 
 ---
 
-# Scripts
+# Scripts for first use-cases : standardized computation of the loss
 
-- scripts : `get_loss_huggingface_clm.py`, `get_loss_scikitlearn_regressor.py`, `get_loss_torch_image_classifier.py`
 
   <!-- TODO : Add more information on Paname internals -->
 
@@ -73,7 +97,7 @@ flowchart LR
 
 subgraph PanameAdapters["Paname Adapters"]
   direction LR
-  ArrowTable
+  MIADataset
   DataProcessingPaname["Data Processing"]
   ModelWrapper["Model Wrapper"]
 end
@@ -99,29 +123,28 @@ direction LR
   PreprocessedData --> DataLoader
   DataLoader --> Batch
   Batch --> MLModel
-  MLModel --> Pgreeniction
+  MLModel --> Prediction
 end
 
 
 
 
-RawData --"With membership information"--> ArrowTable
+RawData --"With membership information"--> MIADataset
 DataProcessing --> DataProcessingPaname
 MLModel --> ModelWrapper
 
 
   subgraph Paname["Paname"]
     PanameAttacks@{ shape: rect, label: "Paname Attacks" }
-    PanameAttacks <--"Standardized access to model signal (eg: loss)"--> ModelWrapper
-    PanameAttacks <--"Coupled with ArrowTable <br> yields DataLoader"--> DataProcessingPaname
-    PanameAttacks <--"Access raw data <br> (eg: neighboors, raw text)"--> ArrowTable
+    PanameAttacks --"Standardized access to model signal (eg: loss)"--> ModelWrapper
+    PanameAttacks --"Coupled with MIADataset <br> yields DataLoader"--> DataProcessingPaname
+    PanameAttacks --"Access raw data <br> (eg: neighboors, raw text)"--> MIADataset
+
+
   end
 
 
 ```
-
----
-
 
 
 
@@ -131,8 +154,23 @@ section: How to contribute
 
 # Contributing
 
+- Issues
+  - Templates : `feature-request` (default) or `bug`
+  - name dedicated branch `<issue_number>-<summary>`
+  - contribute
+  - solve conflicts
+  - pass static code analysis (black, isort, pylint, flake8, pyright, licensecheck)
+- Merge Requests (MR)
+  - Template
+  - Draft may be used for visibility
+  - pass CI pipeline
+  - To ask for review : status::review-ready & choose reviewer
+    - (⚠️ Current limitation : only 1 reviewer at the same time (default : automatic assignment to @Raphael))
+  - Once approved & CI pass, MR is merged into main
 
-- ⚠️ Current limitation : only 1 reviewer at the same time (default : automatic assignment to @Raphael)
+--- 
+
+# Contribution example : add neighboorhood attack
 
 
 ---
