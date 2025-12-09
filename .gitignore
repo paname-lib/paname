@@ -170,3 +170,5 @@ node_modules/
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 .idea/
 data/
+.hf_cache/
+output/
