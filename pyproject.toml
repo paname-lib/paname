@@ -37,6 +37,7 @@ sentencepiece = "^0.2.1"
 accelerate = "^1.12.0"
 pydantic = "^2.12.5"
 pydantic-settings = "^2.12.0"
+jaxtyping = "^0.3.3"
 
 
 [tool.poetry.group.dev.dependencies]
