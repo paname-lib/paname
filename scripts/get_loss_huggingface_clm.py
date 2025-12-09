@@ -127,7 +127,7 @@ if __name__ == "__main__":
     # Dataset already defined
 
     # (Optional) Add the membership information
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
     # Build dataloader from dataset
     def get_dataloader_huggingface_text_dataset(

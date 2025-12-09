@@ -139,7 +139,7 @@ if __name__ == "__main__":
     )  # type: ignore
 
     # (Optional) Add the membership information
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
     ## Function to build COMPATIBLE dataloader from arrow dataset
     def user_transform_hf(sample):

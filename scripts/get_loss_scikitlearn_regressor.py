@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
     # (Optional) Add the membership information
     ones = [1] * len(arrow_dataset)
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
     # Function to build dataloader (returns X,y tuples)
     def get_dataloader(arrow_dataset: ArrowDataset, batch_size=32):
@@ -106,3 +106,13 @@ if __name__ == "__main__":
     full_batch: ScikitBatch = next(iter(dataloader_neighboors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
+
+    ########################### RUN LOSS MIA #############################
+
+    from paname.io.dataset import MIADataset
+
+    mia_dataset = MIADataset(arrow_dataset)
+    from paname.attacks.mia.loss_mia import LossMIA
+
+    loss_mia = LossMIA(custom_wrapped_model)
+    loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
