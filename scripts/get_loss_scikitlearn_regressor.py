@@ -30,7 +30,8 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
 ScikitLearnRegressorDataBatchFormat = Tuple[np.ndarray, np.ndarray]
 
 
-class ScikitLearnRegressor(LossEstimator):
+class ScikitLearnRegressionLossEstimator(LossEstimator):
+
     def __init__(self, model):
         self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
@@ -62,7 +63,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = ScikitLearnRegressor(user_model)
+    custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
 
     ########################### RUN get_loss #############################
 
