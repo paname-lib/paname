@@ -14,3 +14,13 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["notebooks/*.ipynb"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [".gitlab/issue_templates/*.md"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [".gitlab/merge_request_templates/*.md"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"
