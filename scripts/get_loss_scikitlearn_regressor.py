@@ -2,15 +2,20 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import json
 import logging
 import logging.config
-from typing import Any, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
+import torch
+from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_squared_error
+from torch.utils.data import DataLoader
 
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
@@ -26,25 +31,21 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
     return target_model
 
 
-# TODO should it be used also in the train / train_shadow / finetune function to get the model ?
-ScikitLearnRegressorDataBatchFormat = Tuple[np.ndarray, np.ndarray]
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = Sequence[float]
 
 
-class ScikitLearnRegressor(LossEstimator):
+class ScikitLearnRegressionLossEstimator(LossEstimator):
     def __init__(self, model):
-        self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
-    def get_loss(self, batch: ScikitLearnRegressorDataBatchFormat) -> np.ndarray:
+    def get_loss(self, batch: ScikitBatch) -> BatchLoss:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
 
         x, y = batch
-
         y_hat = self.model.predict(x)
-        return np.array(
-            [self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)]
-        )  # TODO naive element wise loss computation
+        return list((y - y_hat) ** 2)
 
 
 if __name__ == "__main__":
@@ -61,18 +62,47 @@ if __name__ == "__main__":
 
     ########################### USER DEFINED : Paname Adapters #############################
 
-    # Instanciate Model Wrapper
-    custom_wrapped_model = ScikitLearnRegressor(user_model)
+    # Arrow Dataset Tabular
+    arrow_dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
 
-    ########################### RUN get_loss #############################
+    # (Optional) Add the membership information
+    ones = [1] * len(arrow_dataset)
+    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+
+    # Function to build dataloader (returns X,y tuples)
+    def get_dataloader(arrow_dataset: ArrowDataset, batch_size=32):
+        def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
+            x_batch = torch.stack([item["x"] for item in batch]).numpy()
+            y_batch = torch.stack([item["y"] for item in batch]).numpy()
+            return x_batch, y_batch
+
+        arrow_dataset = arrow_dataset.with_format("torch")
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+
+    # Instanciate Target Model Wrapper
+    custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
+
+    ########################### MODEL ACCESS  #############################
 
     # Loss computation only runs on LossEstimator
-    from paname.estimator.base import LossEstimator
-
     def compute_loss(loss_estimator: LossEstimator, batch: Any):
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: ScikitLearnRegressorDataBatchFormat = X_train, y_train
-    full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
-    logger.info(f"Loss : {full_batch_loss}")
+    full_batch: ScikitBatch = next(iter(get_dataloader(arrow_dataset)))
+    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    logger.info("Loss : %s", first_batch_loss)
+
+    ########################### ORIGINAL DATA ACCESS #############################
+
+    def generate_tabular_neighboor(sample):
+        sample["x"] = list(np.array(sample["x"]) + np.random.normal())
+        return sample
+
+    arrow_dataset_neighboors = arrow_dataset.map(generate_tabular_neighboor, batched=False)
+    dataloader_neighboors = get_dataloader(arrow_dataset_neighboors)
+
+    # Compute the get_loss on neighboors
+    full_batch: ScikitBatch = next(iter(dataloader_neighboors))
+    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    logger.info("Loss : %s", first_batch_loss)
