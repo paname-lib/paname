@@ -12,7 +12,6 @@ import torch
 from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_squared_error
 from torch.utils.data import DataLoader
 
 from paname.config import env_config
@@ -35,7 +34,6 @@ ScikitBatchLossT = Sequence[float]
 
 class ScikitLearnRegressor(LossEstimator):
     def __init__(self, model):
-        self.metric = mean_squared_error  # TODO user-defined ?
         self.model = model
 
     def get_loss(self, batch: ScikitBatchT) -> ScikitBatchLossT:
@@ -43,11 +41,8 @@ class ScikitLearnRegressor(LossEstimator):
         User choose what is loss."""
 
         x, y = batch
-
         y_hat = self.model.predict(x)
-        return list(
-            np.array([self.metric([y_i], [y_hat_i]) for y_i, y_hat_i in zip(y, y_hat)])
-        )  # TODO naive element wise loss computation
+        return list((y - y_hat) ** 2)
 
 
 if __name__ == "__main__":
