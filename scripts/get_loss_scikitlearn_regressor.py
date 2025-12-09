@@ -31,15 +31,15 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
     return target_model
 
 
-ScikitBatchT = tuple[np.ndarray, np.ndarray]
-ScikitBatchLossT = Sequence[float]
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = Sequence[float]
 
 
-class ScikitLearnRegressor(LossEstimator):
+class ScikitLearnRegressionLossEstimator(LossEstimator):
     def __init__(self, model):
         self.model = model
 
-    def get_loss(self, batch: ScikitBatchT) -> ScikitBatchLossT:
+    def get_loss(self, batch: ScikitBatch) -> BatchLoss:
         """Assumes a batch is consistent with an iteration yield of the associated dataloader.
         User choose what is loss."""
 
@@ -71,7 +71,7 @@ if __name__ == "__main__":
 
     # Function to build dataloader (returns X,y tuples)
     def get_dataloader(arrow_dataset: ArrowDataset, batch_size=32):
-        def data_collate(batch: Any) -> ScikitBatchT:  # TODO type the raw Arrow dataset batch ?
+        def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
             x_batch = torch.stack([item["x"] for item in batch]).numpy()
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
@@ -80,7 +80,7 @@ if __name__ == "__main__":
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
-    custom_wrapped_model = ScikitLearnRegressor(user_model)
+    custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
 
     ########################### MODEL ACCESS  #############################
 
@@ -89,7 +89,7 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: ScikitBatchT = next(iter(get_dataloader(arrow_dataset)))
+    full_batch: ScikitBatch = next(iter(get_dataloader(arrow_dataset)))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
 
@@ -103,6 +103,6 @@ if __name__ == "__main__":
     dataloader_neighboors = get_dataloader(arrow_dataset_neighboors)
 
     # Compute the get_loss on neighboors
-    full_batch: ScikitBatchT = next(iter(dataloader_neighboors))
+    full_batch: ScikitBatch = next(iter(dataloader_neighboors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)

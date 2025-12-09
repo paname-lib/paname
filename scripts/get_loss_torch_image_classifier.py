@@ -28,17 +28,17 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 
-TorchBatchT = tuple[torch.Tensor, torch.Tensor]
-TorchBatchLossT = Sequence[float]
+TorchBatch = tuple[torch.Tensor, torch.Tensor]
+BatchLoss = Sequence[float]
 
 
-class TorchLossEstimator(LossEstimator[TorchBatchT, TorchBatchLossT]):
+class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
     def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
         self.model = model
         self.model.eval()
         self.loss_fn = loss_fn
 
-    def get_loss(self, batch: TorchBatchT) -> TorchBatchLossT:
+    def get_loss(self, batch: TorchBatch) -> BatchLoss:
         # batch is a tuple as returned by a torch DataLoader
         x, y = batch
         B = x.shape[0]
@@ -146,7 +146,7 @@ if __name__ == "__main__":
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
     def get_dataloader_from_arrow_dataset(arrow_dataset, user_transform, batch_size=32):
-        def data_collate(batch: Any) -> TorchBatchT:  # TODO type the raw input batch here ?
+        def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
                 torch.LongTensor([sample["y"] for sample in batch]),
@@ -166,7 +166,7 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     ## Model Access : example of Loss
-    batch: TorchBatchT = next(iter(dataloader))
+    batch: TorchBatch = next(iter(dataloader))
     first_batch_loss = compute_loss(target_model, batch)
     logger.info("Loss : %s", first_batch_loss)
 
@@ -191,7 +191,7 @@ if __name__ == "__main__":
 
     # dataloader from neighboor dataset
     dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)
-    batch: TorchBatchT = next(iter(dataloader_neighboors))
+    batch: TorchBatch = next(iter(dataloader_neighboors))
     first_batch_loss = target_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
