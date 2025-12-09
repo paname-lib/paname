@@ -3,12 +3,15 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any
-
-import numpy as np
+from typing import Generic, TypeVar
 
 
-class LossEstimator(ABC):
+BatchT = TypeVar("BatchT")
+BatchLossT = TypeVar("BatchLossT")
+
+
+class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
+
     @abstractmethod
-    def get_loss(self, batch: Any) -> np.ndarray:  # TODO is it any or do we add an abstrat class here ?
+    def get_loss(self, batch: BatchT) -> BatchLossT:
         raise NotImplementedError
