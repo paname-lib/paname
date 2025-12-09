@@ -10,11 +10,14 @@ from typing import Sequence
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader, Subset
+from datasets import Dataset as ArrowDataset
+from torch.utils.data import DataLoader
+from torch.utils.data import Dataset as TorchDataset
+from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import env_config
+from paname.config import _HF_CACHE_DIR, env_config
 from paname.estimator.base import LossEstimator
 
 
@@ -74,9 +77,14 @@ def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
 
 if __name__ == "__main__":
 
-    ########################### USER USE-CASE #############################
+    ########################### USER DEFINED : TRAINING SCENARIO (OPTIONAL) #############################
 
-    # Preprocessing
+    # Instanciate Dataset with raw data
+    cifar10_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=None)
+    train_indices = list(range(len(cifar10_dataset) // 100))
+    original_dataset = Subset(cifar10_dataset, train_indices)
+
+    # Pre-processing & augmentation from user
     user_transform = transforms.Compose(
         [
             transforms.Resize((224, 224)),
@@ -84,18 +92,113 @@ if __name__ == "__main__":
             transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
         ]
     )
-    # Instanciate Dataset (with preprocessing) and create dataloader
-    cifar10_dataset = datasets.CIFAR10(root="./data", train=True, download=True, transform=user_transform)
-    train_indices = list(range(len(cifar10_dataset) // 100))
-    dataset = Subset(cifar10_dataset, train_indices)
-    dataloader = DataLoader(dataset, batch_size=32)
+
+    # Pre-processed Dataset
+
+    class TorchPreprocessedDataset(TorchDataset):
+        """
+        Applies a transform to a dataset (or subset) on the fly.
+        """
+
+        def __init__(self, dataset, transform):
+            self.dataset = dataset
+            self.transform = transform
+
+        def __getitem__(self, idx):
+            x, y = self.dataset[idx]
+            if self.transform:
+                x = self.transform(x)
+            return x, y
+
+        def __len__(self):
+            return len(self.dataset)
+
+    preprocessed_dataset: TorchDataset = TorchPreprocessedDataset(original_dataset, user_transform)
+
+    # dataloader
+    dataloader = DataLoader(preprocessed_dataset, batch_size=8)
+    next(iter(dataloader))
 
     # Train model
     model = train_target_model(dataloader)
 
-    ########################### USER DEFINED : Paname Adapters #############################
+    ######################## USER DEFINED : PANAME ADAPTERS ###############################
 
+    ## Get original dataset as arrow dataset
+    (_HF_CACHE_DIR).mkdir(exist_ok=True, parents=True)
+
+    def original_dataset_generator(dataset):
+        for x, y in dataset:
+            yield {"x": x, "y": y}
+
+    hf_image_dataset: ArrowDataset = ArrowDataset.from_generator(
+        original_dataset_generator(original_dataset), cache_dir=_HF_CACHE_DIR  # type: ignore
+    )  # type: ignore
+
+    ## Function to build COMPATIBLE dataloader from arrow dataset
+    def user_transform_hf(sample):
+        return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
+
+    def get_dataloader_from_arrow_dataset(arrow_dataset, user_transform, batch_size=32):
+        def data_collate(batch):
+            return (
+                torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
+                torch.LongTensor([sample["y"] for sample in batch]),
+            )
+
+        arrow_dataset = arrow_dataset.with_format("torch")
+        arrow_dataset = arrow_dataset.with_transform(user_transform)
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)
+
+    ## Instanciate Target Model Wrapper
     target_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+
+    ########################### MODEL ACCESS  #############################
+
+    ## Model Access : example of Loss
     batch: TorchBatchT = next(iter(dataloader))
     first_batch_loss = target_model.get_loss(batch)
     logger.info(f"Loss : {first_batch_loss}")
+
+    ########################### ORIGINAL DATA ACCESS #############################
+
+    ## Data Access : example of Loss on data points neighboors
+
+    ## Option 1 : Neighboors & transforms in dataset
+
+    # Neighboor computation (from original data)
+    from torchvision.transforms import v2
+
+    transform_neighboor_image = v2.Compose(
+        [transforms.Resize((224, 224)), transforms.ToTensor(), v2.RandomHorizontalFlip(p=0.5), transforms.ToPILImage()]
+    )
+
+    def build_neighboor(sample):
+        sample["x"] = transform_neighboor_image(sample["x"])
+        return sample
+
+    dataset_neighboors = hf_image_dataset.map(build_neighboor, batched=False)
+
+    # dataloader from neighboor dataset
+    dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)
+    batch: TorchBatchT = next(iter(dataloader_neighboors))
+    first_batch_loss = target_model.get_loss(batch)
+    logger.info(f"Loss : {first_batch_loss}")
+
+    ## Option 2 : dynamically build neighboors in the dataloader
+
+"""
+    #### Allow flexibility to work on raw data (e.g. : neighboors)
+    from abc import ABC, abstractmethod
+    from typing import Generic, Sequence
+
+    from paname.estimator.base import BatchT
+
+    class NeighboorSampler(ABC, Generic[BatchT]):
+        @abstractmethod
+        def __call__(self, batch: BatchT) -> BatchT:
+            raise NotImplementedError
+
+        def Compose():
+            raise NotImplementedError
+    """
