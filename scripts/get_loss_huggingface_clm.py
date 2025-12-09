@@ -2,10 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import json
 import logging
 import logging.config
-from typing import Any, Dict, Sequence, TypedDict, Union
+from collections.abc import Sequence
+from typing import Any, TypedDict, Union
 
 import numpy as np
 import torch
@@ -152,12 +155,12 @@ if __name__ == "__main__":
     # compute loss
     first_batch: HFTextBatchT = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
-    logger.info(f"Losses : {first_batch_loss}")
+    logger.info("Loss : %s", first_batch_loss)
 
     ###### Compute losses on neighboors of input data #######
 
     # Build sample neighboor on samples (pre-dataloader & preprocessing)
-    def build_dummy_neighboor_text(x: Dict[str, str]):
+    def build_dummy_neighboor_text(x: dict[str, str]):
         """Non-batchable for now"""
         x["text"] = "aaa" + x["text"]
         return x
@@ -170,4 +173,4 @@ if __name__ == "__main__":
     # Dataset from neighboor dataset
     first_batch: HFTextBatchT = next(iter(dataloader_neighboors))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
-    logger.info(f"Losses neighboors : {first_batch_loss}")
+    logger.info("Loss : %s", first_batch_loss)

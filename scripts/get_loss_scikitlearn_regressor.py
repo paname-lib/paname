@@ -2,10 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import json
 import logging
 import logging.config
-from typing import Any, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import torch
@@ -28,7 +31,7 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
     return target_model
 
 
-ScikitBatchT = Tuple[np.ndarray, np.ndarray]
+ScikitBatchT = tuple[np.ndarray, np.ndarray]
 ScikitBatchLossT = Sequence[float]
 
 
@@ -87,8 +90,8 @@ if __name__ == "__main__":
 
     # Compute the get_loss
     full_batch: ScikitBatchT = next(iter(get_dataloader(arrow_dataset)))
-    full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
-    logger.info(f"Loss : {full_batch_loss}")
+    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
@@ -101,5 +104,5 @@ if __name__ == "__main__":
 
     # Compute the get_loss on neighboors
     full_batch: ScikitBatchT = next(iter(dataloader_neighboors))
-    full_batch_loss = compute_loss(custom_wrapped_model, full_batch)
-    logger.info(f"Loss : {full_batch_loss}")
+    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    logger.info("Loss : %s", first_batch_loss)

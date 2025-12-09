@@ -2,10 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import json
 import logging
 import logging.config
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import torch
 import torch.nn as nn
@@ -69,7 +72,7 @@ def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            logging.info(f"Epoch {epoch}, Step {i}, Loss {loss.item()}")
+            logging.info("Epoch %s, Step %s, Loss %s", epoch, i, loss.item())
     logging.info("Model fine-tuning complete.")
 
     return base_model
@@ -165,7 +168,7 @@ if __name__ == "__main__":
     ## Model Access : example of Loss
     batch: TorchBatchT = next(iter(dataloader))
     first_batch_loss = compute_loss(target_model, batch)
-    logger.info(f"Loss : {first_batch_loss}")
+    logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
@@ -190,7 +193,7 @@ if __name__ == "__main__":
     dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)
     batch: TorchBatchT = next(iter(dataloader_neighboors))
     first_batch_loss = target_model.get_loss(batch)
-    logger.info(f"Loss : {first_batch_loss}")
+    logger.info("Loss : %s", first_batch_loss)
 
     ## Option 2 : dynamically build neighboors in the dataloader
 

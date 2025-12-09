@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Sequence, Tuple
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
@@ -19,7 +19,7 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
 
 
 # TODO Already in scripts
-ScikitBatchT = Tuple[np.ndarray, np.ndarray]
+ScikitBatchT = tuple[np.ndarray, np.ndarray]
 ScikitBatchLossT = Sequence[float]
 
 
@@ -37,25 +37,25 @@ class ScikitLearnRegressor(LossEstimator):
         return list((y - y_hat) ** 2)
 
 
-@pytest.fixture
-def synthetic_data():
+@pytest.fixture(name="synthetic_data")
+def fixture_synthetic_data():
     """Generates simple X, y data for regression."""
     X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
     y = np.array([10.0, 20.0, 30.0])
     return X, y
 
 
-@pytest.fixture
-def model(synthetic_data):
+@pytest.fixture(name="rf_model")
+def fixture_rf_model(synthetic_data):
     """Returns a trained Random Forest model."""
     X, y = synthetic_data
     return train_target_model(X, y)
 
 
-@pytest.fixture
-def regressor(model):
+@pytest.fixture(name="regressor")
+def fixture_regressor(rf_model):
     """Returns the Paname wrapper instance."""
-    return ScikitLearnRegressor(model)
+    return ScikitLearnRegressor(rf_model)
 
 
 # --- TESTS ---
@@ -73,4 +73,4 @@ def test_get_loss_batch_consistency(regressor, synthetic_data):
     # Loss should be non-negative
     assert all(loss >= 0.0 for loss in batch_loss)
     # Assert loss values
-    assert pytest.approx(sum(batch_loss - np.array([16, 3.60999, 14.440000])) ** 2, abs=1e-3) == 0
+    assert pytest.approx(np.sum(np.array(batch_loss) - np.array([16, 3.60999, 14.440000])) ** 2, abs=1e-3) == 0
