@@ -27,7 +27,7 @@ hideInToc: true
 
 <style>
   .slidev-page-1 {
-    background-image: url('public/temp_logo.png');
+    background-image: url('');
     background-size: cover;
     background-position: center;
   }
