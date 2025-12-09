@@ -5,7 +5,7 @@
 import json
 import logging
 import logging.config
-from typing import Sequence
+from typing import Any, Sequence
 
 import torch
 import torch.nn as nn
@@ -127,13 +127,16 @@ if __name__ == "__main__":
     ## Get original dataset as arrow dataset
     (_HF_CACHE_DIR).mkdir(exist_ok=True, parents=True)
 
-    def original_dataset_generator(dataset):
-        for x, y in dataset:
+    def original_dataset_generator():
+        for x, y in original_dataset:  # type: ignore
             yield {"x": x, "y": y}
 
-    hf_image_dataset: ArrowDataset = ArrowDataset.from_generator(
-        original_dataset_generator(original_dataset), cache_dir=_HF_CACHE_DIR  # type: ignore
+    arrow_dataset: ArrowDataset = ArrowDataset.from_generator(
+        original_dataset_generator, cache_dir=_HF_CACHE_DIR  # type: ignore
     )  # type: ignore
+
+    # (Optional) Add the membership information
+    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
 
     ## Function to build COMPATIBLE dataloader from arrow dataset
     def user_transform_hf(sample):
@@ -155,9 +158,13 @@ if __name__ == "__main__":
 
     ########################### MODEL ACCESS  #############################
 
+    # Loss computation only runs on LossEstimator
+    def compute_loss(loss_estimator: LossEstimator, batch: Any):
+        return loss_estimator.get_loss(batch)
+
     ## Model Access : example of Loss
     batch: TorchBatchT = next(iter(dataloader))
-    first_batch_loss = target_model.get_loss(batch)
+    first_batch_loss = compute_loss(target_model, batch)
     logger.info(f"Loss : {first_batch_loss}")
 
     ########################### ORIGINAL DATA ACCESS #############################
@@ -177,7 +184,7 @@ if __name__ == "__main__":
         sample["x"] = transform_neighboor_image(sample["x"])
         return sample
 
-    dataset_neighboors = hf_image_dataset.map(build_neighboor, batched=False)
+    dataset_neighboors = arrow_dataset.map(build_neighboor, batched=False)
 
     # dataloader from neighboor dataset
     dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)

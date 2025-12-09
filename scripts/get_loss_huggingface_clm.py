@@ -98,8 +98,8 @@ if __name__ == "__main__":
 
     # Text Dataset
     user_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
-    user_dataset_text_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
-    user_dataset_text = Dataset.from_list(user_dataset_text_list_of_dict)
+    arrow_dataset_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
+    arrow_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 
     # Preprocessing
     user_model, user_tokenizer = get_tokenizer_and_model(MODEL_NAME)
@@ -115,13 +115,18 @@ if __name__ == "__main__":
     user_collate_fn = DataCollatorWithPadding(tokenizer=user_tokenizer)
 
     # Model training / fine-tuning
-    user_tokenized_datasets = user_dataset_text.map(user_tokenize_function, batched=True)
+    user_tokenized_datasets = arrow_dataset.map(user_tokenize_function, batched=True)
     user_model = finetune_target_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
     custom_wrapped_model = HuggingfaceCLMCustom(user_model)
+
+    # Dataset already defined
+
+    # (Optional) Add the membership information
+    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
 
     # Build dataloader from dataset
     def get_dataloader_huggingface_text_dataset(dataset, tokenizer, user_tokenize_function, batch_size=4):
@@ -132,16 +137,10 @@ if __name__ == "__main__":
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
         return DataLoader(torch_dataset, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
 
-    # Build sample neighboor on samples (pre-dataloader & preprocessing)
-    def build_dummy_neighboor_text(x: Dict[str, str]):
-        """Non-batchable for now"""
-        x["text"] = "aaa" + x["text"]
-        return x
-
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader_huggingface_text_dataset(user_dataset_text, user_tokenizer, user_tokenize_function)
+    dataloader = get_dataloader_huggingface_text_dataset(arrow_dataset, user_tokenizer, user_tokenize_function)
 
     # Loss computation only runs on LossEstimator
     def compute_loss(
@@ -156,11 +155,18 @@ if __name__ == "__main__":
 
     ###### Compute losses on neighboors of input data #######
 
-    # TODO the map is specific to the dataset type
-    neighboor_dataset_text = user_dataset_text.map(build_dummy_neighboor_text, batched=False)
+    # Build sample neighboor on samples (pre-dataloader & preprocessing)
+    def build_dummy_neighboor_text(x: Dict[str, str]):
+        """Non-batchable for now"""
+        x["text"] = "aaa" + x["text"]
+        return x
+
+    neighboor_dataset_text = arrow_dataset.map(build_dummy_neighboor_text, batched=False)
+    dataloader_neighboors = get_dataloader_huggingface_text_dataset(
+        neighboor_dataset_text, user_tokenizer, user_tokenize_function
+    )
 
     # Dataset from neighboor dataset
-    dataloader = get_dataloader_huggingface_text_dataset(neighboor_dataset_text, user_tokenizer, user_tokenize_function)
-    first_batch: HFTextBatchT = next(iter(dataloader))
+    first_batch: HFTextBatchT = next(iter(dataloader_neighboors))
     first_batch_loss = compute_loss(custom_wrapped_model, first_batch)
     logger.info(f"Losses neighboors : {first_batch_loss}")
