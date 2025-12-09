@@ -73,7 +73,7 @@ if __name__ == "__main__":
 
     # Function to build dataloader (returns X,y tuples)
     def get_dataloader(arrow_dataset: ArrowDataset, batch_size=32):
-        def data_collate(batch):
+        def data_collate(batch: Any) -> ScikitBatchT:  # TODO type the raw Arrow dataset batch ?
             x_batch = torch.stack([item["x"] for item in batch]).numpy()
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch

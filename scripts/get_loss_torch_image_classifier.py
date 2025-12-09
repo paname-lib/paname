@@ -143,7 +143,7 @@ if __name__ == "__main__":
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
     def get_dataloader_from_arrow_dataset(arrow_dataset, user_transform, batch_size=32):
-        def data_collate(batch):
+        def data_collate(batch: Any) -> TorchBatchT:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
                 torch.LongTensor([sample["y"] for sample in batch]),

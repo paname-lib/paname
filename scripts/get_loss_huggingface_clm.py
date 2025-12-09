@@ -135,6 +135,7 @@ if __name__ == "__main__":
         torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
         torch_dataset = torch_dataset.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+        # TODO type that the batches are HFTextBatchT ??
         return DataLoader(torch_dataset, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
 
     ########################### RUN get_loss #############################
