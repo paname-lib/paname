@@ -55,7 +55,28 @@ hideInToc: true
 section: Overview
 ---
 
+---
 
+# Scripts
+
+```mermaid
+flowchart LR
+
+
+RawData
+PreprocessedData
+Prediction
+
+Preprocessing
+MLModel
+
+RawData --> Preprocessing
+Preprocessing --> PreprocessedData
+PreprocessedData --> MLModel
+MLModel --> Prediction
+
+
+```
 
 
 ---
