@@ -154,7 +154,7 @@ section: How to contribute
 
 # Contributing
 
-- Issues
+- Issues (built only during meetins apriori, **lead PEReN for now**)
   - Templates : `feature-request` (default) or `bug`
   - name dedicated branch `<issue_number>-<summary>`
   - contribute
@@ -171,6 +171,126 @@ section: How to contribute
 --- 
 
 # Contribution example : add neighboorhood attack
+
+- Choose issue
+- Assign youtself on issue
+- set label so status::wip
+
+
+
+<img src="/public/ticket_list.png" alt="drawing" width="360"/>
+
+--- 
+
+# Build branch
+
+![public/buildbranch.png](/public/buildbranch.png)
+
+--- 
+
+# Implement feature
+
+```python
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+from typing import Callable
+
+import numpy as np
+
+from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
+from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
+
+def build_dummy_neighbor(x: dict[str, str]):
+    """Non-batchable for now"""
+    x["text"] = "aaa" + x["text"]
+    return x
+```
+
+--- 
+
+# Part 2
+
+```python
+
+
+class NeighboorhoodMIA(AbstractMIA):
+
+    def __init__(self, estimator: LossEstimator):
+        super().__init__(estimator)
+
+    def fit(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> None:
+        raise NotImplementedError
+
+    def predict(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> MIAScore:
+        
+        # Build neighboorhood dataset
+        neighboor_dataset = mia_dataset.map(build_dummy_neighbor, batched=False)
+
+        # Assume user provided dataloader builder from arrow table dataset
+        dataloader = dataloader_builder(mia_dataset)
+        dataloader_neighboor = dataloader_builder(neighboor_dataset)
+
+        # compute loss for batches
+        all_batch_difference_losses = []
+        for batch, batch_neighboor in zip(dataloader, dataloader_neighboor):
+            all_batch_difference_losses.append(np.array(self.estimator.get_loss(batch)) - np.array(self.estimator.get_loss(batch_neighboor)))
+
+        return [loss for batch_losses in all_batch_difference_losses for loss in batch_losses]
+```
+
+
+--- 
+
+# Add tests (+optionnaly script)
+
+```python
+neighboorhood_mia = NeighboorhoodMIA(custom_wrapped_model)
+score_mia = neighboorhood_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+logger.info("Score loss mia : %s", score_mia)
+```
+
+---
+
+# Static code analysis
+
+`pre-commit run --all-files (static code analysis)`
+
+![public/static_code_problem.png](/public/static_code_problem.png)
+
+---
+
+# Static code analysis
+
+`black .`
+
+`pre-commit run --all-files (static code analysis)`
+
+![public/static_code_pass.png](/public/static_code_pass.png)
+
+
+---
+
+# Commit & publish branch
+
+![public/commit.png](/public/commit.png)
+
+
+---
+
+# Merge Request
+
+- Open MR, fill MR, ask for review, set for review::ready
+
+- Get reviews, comment and perform modifications
+
+- Once approved, MR will be merged
+
+
+
+
 
 
 ---
@@ -444,3 +564,14 @@ flowchart LR
 ---
 
 # Questions  ?
+
+TODO
+- Test/Run existing use-cases to onboard
+- Implement your own use-case : does the adapter work ?
+- Overall review of current minimal interfaces : does it hold for you ?
+- Step 1 : (to Onboard)
+  - Use-case coverage
+  - Model Mixin coverage
+  - Signal coverage
+- Step 2 : 
+  - Implement MIA
