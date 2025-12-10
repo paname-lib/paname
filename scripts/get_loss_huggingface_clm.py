@@ -182,3 +182,11 @@ if __name__ == "__main__":
     loss_mia = LossMIA(custom_wrapped_model)
     score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)
+
+    ########################### RUN NEIGHBOORHOOD MIA #############################
+
+    from paname.attacks.mia.neighboorhood_attack import NeighboorhoodMIA
+
+    neighboorhood_mia = NeighboorhoodMIA(custom_wrapped_model)
+    score_mia = neighboorhood_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    logger.info("Score loss mia : %s", score_mia)
