@@ -26,7 +26,7 @@ TorchBatchT = tuple[torch.Tensor, torch.Tensor]
 TorchBatchPredictionT = Sequence[float]
 
 
-def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
+def train_target_model(dataloader: DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
     # Define model
