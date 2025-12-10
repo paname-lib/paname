@@ -15,3 +15,10 @@ class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
         raise NotImplementedError
+
+
+class PredictionEstimator(ABC, Generic[BatchT, BatchLossT]):
+
+    @abstractmethod
+    def get_prediction(self, batch: BatchT) -> BatchLossT:
+        raise NotImplementedError
