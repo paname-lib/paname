@@ -5,7 +5,7 @@
 import json
 import logging
 import logging.config
-from typing import Sequence
+from collections.abc import Sequence
 
 import torch
 import torch.nn as nn
@@ -26,7 +26,7 @@ TorchBatchT = tuple[torch.Tensor, torch.Tensor]
 TorchBatchPredictionT = Sequence[float]
 
 
-def train_target_model(dataloader: DataLoader) -> nn.Module:
+def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
     # Define model
@@ -61,7 +61,7 @@ class TorchPredictionEstimator(PredictionEstimator[TorchBatchT, TorchBatchPredic
         self.model.eval()
 
     def get_prediction(self, batch: TorchBatchT) -> TorchBatchPredictionT:
-        x, y = batch
+        x, _ = batch
 
         outputs = self.model(x)
         # here, prediction = max probability index: do we want to provide the probability? to make it configurable?
