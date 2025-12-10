@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: MIT
 -->
 
+# Guide de contribution
+
 # Contributing
 
 This page is a guide for all contributors to the Paname library.
