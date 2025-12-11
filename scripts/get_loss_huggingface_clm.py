@@ -125,32 +125,28 @@ if __name__ == "__main__":
     # Instanciate Model Wrapper
     custom_wrapped_model = CLMLossEstimator(user_model)
 
-    # Dataset already defined
-
-    # (Optional) Add the membership information
+    # Add the membership information and build the MIADataset
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
-    mia_dataset = MIADataset(arrow_dataset)
+    dataset = MIADataset(arrow_dataset)
 
     # Build dataloader from dataset
     def get_dataloader(
-        mia_dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
+        dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
-        mia_dataset_tokenized = mia_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        mia_dataset_tokenized = mia_dataset_tokenized.select_columns(
-            ["input_ids", "attention_mask", "labels", "membership"]
-        )
-        mia_dataset_tokenized = mia_dataset_tokenized.with_format(type="torch")
+        dataset_tokenized = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
+        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
+        dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
 
         # TODO type that the batches are HFTextBatchT ??
-        dataloader = DataLoader(mia_dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+        dataloader = DataLoader(dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
 
         return dataloader
 
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader(mia_dataset, user_tokenizer)
+    dataloader = get_dataloader(dataset, user_tokenizer)
 
     # Loss computation only runs on LossEstimator
     def compute_loss(
@@ -171,8 +167,8 @@ if __name__ == "__main__":
         x["text"] = "aaa" + x["text"]
         return x
 
-    mia_dataset_neighboor = mia_dataset.map(dummy_neighbor, batched=False)
-    dataloader_neighboors = get_dataloader(mia_dataset_neighboor)
+    dataset_neighboor = dataset.map(dummy_neighbor, batched=False)
+    dataloader_neighboors = get_dataloader(dataset_neighboor)
 
     # Dataset from neighboor dataset
     batch: HFTextBatch = next(iter(dataloader_neighboors))
@@ -183,5 +179,5 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)

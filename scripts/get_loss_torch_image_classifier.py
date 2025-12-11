@@ -142,24 +142,24 @@ if __name__ == "__main__":
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
     # Build Paname MIA Dataset
-    mia_dataset = MIADataset(arrow_dataset)
+    dataset = MIADataset(arrow_dataset)
 
     ## Function to build COMPATIBLE dataloader from arrow dataset
     def user_transform_hf(sample):
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
-    def get_dataloader(mia_dataset: MIADataset, user_transform=user_transform_hf, batch_size=32):
+    def get_dataloader(dataset: MIADataset, user_transform=user_transform_hf, batch_size=32):
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
                 torch.LongTensor([sample["y"] for sample in batch]),
             )
 
-        mia_dataset = mia_dataset.with_transform(user_transform)
-        mia_dataset = mia_dataset.with_format("torch")
+        dataset = dataset.with_transform(user_transform)
+        dataset = dataset.with_format("torch")
 
         # TODO dataset type incompatibility to FIX
-        dataloader = DataLoader(mia_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        dataloader = DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
         return dataloader
 
@@ -194,10 +194,10 @@ if __name__ == "__main__":
         sample["x"] = transform_neighboor_image(sample["x"])
         return sample
 
-    mia_dataset_neighboors = mia_dataset.map(build_neighboor, batched=False)
+    dataset_neighboors = dataset.map(build_neighboor, batched=False)
 
     # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader(mia_dataset_neighboors, user_transform_hf)
+    dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
     batch: TorchBatch = next(iter(dataloader_neighboors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
@@ -207,7 +207,7 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)
 
     ## Option 2 : dynamically build neighboors in the dataloader

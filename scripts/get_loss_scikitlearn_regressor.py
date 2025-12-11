@@ -64,22 +64,21 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Arrow Dataset Tabular
-    mia_dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
-    mia_dataset = MIADataset(mia_dataset)
-
-    # (Optional) Add the membership information
-    ones = [1] * len(mia_dataset)
-    mia_dataset = mia_dataset.map(lambda sample: {"membership": 1})
+    dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
+    # Add the membership information and build the MIADataset
+    ones = [1] * len(dataset)
+    dataset = dataset.map(lambda sample: {"membership": 1})
+    dataset = MIADataset(dataset)
 
     # Function to build dataloader (returns X,y tuples)
-    def get_dataloader(mia_dataset: MIADataset, batch_size=32):
+    def get_dataloader(dataset: MIADataset, batch_size=32):
         def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
             x_batch = torch.stack([item["x"] for item in batch]).numpy()
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
 
-        mia_dataset = mia_dataset.with_format("torch")
-        return DataLoader(mia_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        dataset = dataset.with_format("torch")
+        return DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
     custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
@@ -91,7 +90,7 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: ScikitBatch = next(iter(get_dataloader(mia_dataset)))
+    full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
 
@@ -101,8 +100,8 @@ if __name__ == "__main__":
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    mia_dataset_neighboors = mia_dataset.map(generate_tabular_neighboor, batched=False)
-    dataloader_neighboors = get_dataloader(mia_dataset_neighboors)
+    dataset_neighboors = dataset.map(generate_tabular_neighboor, batched=False)
+    dataloader_neighboors = get_dataloader(dataset_neighboors)
 
     # Compute the get_loss on neighboors
     full_batch: ScikitBatch = next(iter(dataloader_neighboors))
@@ -114,5 +113,5 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)
