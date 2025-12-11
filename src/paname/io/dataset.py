@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from functools import wraps
-from typing import Any, Callable, Iterable, Optional, Protocol, Union
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Protocol, Union
 
 import datasets
 
@@ -37,7 +37,7 @@ class MIADataset:
                 result = attr(*args, **kwargs)
                 # if the result is a datasets.Dataset, rewrap
                 if isinstance(result, datasets.Dataset):
-                    return MIADataset(result)
+                    return self.__class__(result)
                 return result
 
             return _wrapped
@@ -49,14 +49,25 @@ class MIADataset:
     def from_dict(cls, mapping: dict) -> "MIADataset":
         return cls(datasets.Dataset.from_dict(mapping=mapping))
 
-    # supported functionalities
-    def map(self, *args, **kwargs):
-        ds2 = self._ds.map(*args, **kwargs)
-        return MIADataset(ds2)
+    # type checking for the one we use TODO maybe add more
+    if TYPE_CHECKING:
+        # Return MIADataset instead of Huggingface Dataset
+        def map(self, *args, **kwargs) -> "MIADataset": ...
+        def select(self, *args, **kwargs) -> "MIADataset": ...
+        def filter(self, *args, **kwargs) -> "MIADataset": ...
+        def shuffle(self, *args, **kwargs) -> "MIADataset": ...
+        def with_format(self, type: Optional[str] = None, **kwargs) -> "MIADataset": ...
 
-    def select(self, *args, **kwargs):
-        ds2 = self._ds.select(*args, **kwargs)
-        return MIADataset(ds2)
+        def select_columns(
+            self, column_names: Union[str, list[str]], new_fingerprint: Optional[str] = None
+        ) -> "MIADataset": ...
+
+        def with_transform(
+            self,
+            transform: Optional[Callable],
+            columns: Optional[list] = None,
+            output_all_columns: bool = False,
+        ) -> "MIADataset": ...
 
     # methods to behave like wrapped dataset
     def __len__(self):
@@ -64,20 +75,6 @@ class MIADataset:
 
     def __getitem__(self, item):
         return self._ds[item]
-
-    def with_format(self, str):
-        return self.__class__(self._ds.with_format(str))
-
-    def with_transform(
-        self,
-        transform: Optional[Callable],
-        columns: Optional[list] = None,
-        output_all_columns: bool = False,
-    ):
-        return self.__class__(self._ds.with_transform(transform, columns, output_all_columns))
-
-    def select_columns(self, column_names: Union[str, list[str]], new_fingerprint: Optional[str] = None):
-        return self._ds.select_columns(column_names, new_fingerprint)
 
 
 class DataloaderBuilder(Protocol):

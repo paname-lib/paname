@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import torch
 import torch.nn as nn
@@ -155,8 +155,8 @@ if __name__ == "__main__":
                 torch.LongTensor([sample["y"] for sample in batch]),
             )
 
-        dataset = dataset.with_transform(user_transform)
         dataset = dataset.with_format("torch")
+        dataset = dataset.with_transform(user_transform)
 
         # TODO dataset type incompatibility to FIX
         dataloader = DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
@@ -195,6 +195,8 @@ if __name__ == "__main__":
         return sample
 
     dataset_neighboors = dataset.map(build_neighboor, batched=False)
+    # TODO FIX to ensure this is a MIADataset
+    dataset_neighboors = cast(MIADataset, dataset_neighboors)
 
     # dataloader from neighboor dataset
     dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)

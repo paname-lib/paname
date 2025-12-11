@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -101,6 +101,8 @@ if __name__ == "__main__":
         return sample
 
     dataset_neighboors = dataset.map(generate_tabular_neighboor, batched=False)
+    # TODO Quick fix to ensure map yields a MIADataset
+    dataset_neighboors = cast(MIADataset, dataset_neighboors)
     dataloader_neighboors = get_dataloader(dataset_neighboors)
 
     # Compute the get_loss on neighboors
