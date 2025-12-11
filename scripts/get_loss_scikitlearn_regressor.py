@@ -66,7 +66,6 @@ if __name__ == "__main__":
     # Arrow Dataset Tabular
     dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
     # Add the membership information and build the MIADataset
-    ones = [1] * len(dataset)
     dataset = dataset.map(lambda sample: {"membership": 1})
     dataset = MIADataset(dataset)
 
