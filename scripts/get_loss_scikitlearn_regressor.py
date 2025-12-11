@@ -106,11 +106,3 @@ if __name__ == "__main__":
     full_batch: ScikitBatch = next(iter(dataloader_neighboors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
-
-    ########################### RUN LOSS MIA #############################
-
-    from paname.attacks.mia.loss_mia import LossMIA
-
-    loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
-    logger.info("Score loss mia : %s", score_mia)
