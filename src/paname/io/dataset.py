@@ -69,8 +69,8 @@ class MIADataset:
         def select_columns(self, *args, **kwargs) -> "MIADataset": ...
         def with_transform(self, *args, **kwargs) -> "MIADataset": ...
 
-        # def map(self, *args, **kwargs) -> "MIADataset": ... redefined after
-        # def select(self, *args, **kwargs) -> "MIADataset": ... redefined after
+        # def map(self, *args, **kwargs) -> "MIADataset": ... TODO redefined after : is it necessary ?
+        # def select(self, *args, **kwargs) -> "MIADataset": ... TODO redefined after : is it necessary .
 
     # supported functionalities
     def map(self, *args, **kwargs):
