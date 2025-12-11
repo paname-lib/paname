@@ -188,7 +188,7 @@ section: How to contribute
 
 --- 
 
-# Implement feature
+# Implement feature : Part 1
 
 ```python
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
@@ -211,7 +211,7 @@ def build_dummy_neighbor(x: dict[str, str]):
 
 --- 
 
-# Part 2
+# Implement feature : Part 2
 
 ```python
 
@@ -300,7 +300,7 @@ section: Next Steps
 # Next Steps & Dependencies
 
 - Challenge : **standardize model & data** access for Paname attacks to access to
-- [Mermaid dependency diagram](https://mermaid.live/edit#pako:eNqdGYtu2kr2V44ctUoloLxCCLtaLYV2iwQpoql6dW9W0WAfzChmTMc2Cbfqv--ZGQN-jEm6SG095zVnznumPx039NAZOPdiFYRP7prJGO4-3It7AfSLkqUv2XYNC9yGE8Hjv-6dVkOvQC05C_jfLOahuHf-a1isbHPJQ8njPbEfPnMM6vf1R4IBxjEOBgNf4j6PHU2s4ItW-2EcuvVRKGLJl0kF90XrSpMtkHmblARFkaanae5wsw1YjLPF20kUJRjZJbY7D5_Dp4c4fHDLe59oUXhn7HIbioxpaFWvNA-p9oiyBHuYPdLfUfEonYcpd1FEmEdU6FV0E9Tr_7LpaDg0aylCZhRHwXf63KKciBjlirlIh2o3DApSHByR9pCxyqmKn_uCD49SjpxjFjMtkliPwFSjt6CwJUurnyYYui5G0Yw_c0HcF61uymfgoBEkpANLFiEk9Melj4gEWkNGe4w2NOxKYrurAeAGTMmbDI-sxeBUv6HnfYtwpLbQzE0FyW1b5kkZ2i3N0YI5ym2Az8rHTzxeQxRwjwufFsILnyAUMJrOzkpqa0ltmIakMtHPUvqXbaijKnOIV3KcTHbWJJr2eNzXk7bzpGlw25Mm70EtRq8_M-EFZMZRuEPJfKwMyxkXfMOCr9wXLDhQk0ENADYGDe5Bjs0R09DnscUWc4ked1UtVh66yqxNVAXcX8fLIMEyaxCaeKQIV26tCuCCbeylzZq_v1HnKiz38Tmm_aoMhxp73m4kx-MobKYzUqY8Uv1N_QMSfyScDAiRRqUm2SYqeyri1giJhkkcSiTjRRHfnVSMYBVKyCNho_giuEQftsfEfFfSPldwzxo8YxkD8dKSdUDAJV_R4QLcMRG_s9pppIoRd1nwgVHHEZ4WkBGsgx1BUNvfYbA3xUvRQ8pAB4pc_sjjGtBp3XUN1itoNBr27b5u0eUr7n4UOxKu3Cx1Kmi1UezgsrGjf2rg6QZYLWg4nxRVJRBcLpD8Wcn1YTwuchEILil73HCzpaZ-iIFnu4C5DL1Ep1lRzglTcsKX29s_aielCqPOOQfoopOxWZE5l5Qmnyojx1a6SG_Tks6l0ufE94lHZfYdpZ4KihPEbqW9DgVlFfNljwUdNipn9Ec9QCZFVTrkEtBWV7WpbHWjVMTM8s2bF4aQkESpkdeMheosBwgY0FHVN28O8m8RPdMuqNyRiVigzKuGkRUM45g8_N4Ex1M6HgliAGYaTBzCgQs85ZXLJVIZQdhK3MpQ0ZDR31m2PVuRzIYmqmEALF-UdhEIKtDMVqoyOxW8UO2BalUy3LbGbytsBZaqObHEb-tEuWm2UFLdR5rGyFSdxmFRNa1q5GvuN0eeT1xGsRGvP9XgZ5_eTIAQOjtQX7T6MFxGsWSuZtWzbmXiqX5OREaS4X7Qo5s5EljqfyhciTF-D-UjRZdSjvgOUHgyYD0z6O0HYKp9PWbL9zq363zjv1-v6jHVBnv2lg9J8lfcVzuZNRUgBUikvl1SPd571LG4-w7-uZRUARFhPK53G53GVXVvJvVmSHczV8lVum7MCi6H30Y1-DRf_Ptuvig3h6OOtuCYfxkZ53Ub6hsqY8MQ_lZopLZg0iv7xaN5xHST6aIqVO7WElmsA38iqFJstPUyVjUEaT-qMOpQCHxunZ94hhHN0dGIOiTtsOSBOeBFq5ViIIeCy-M8tcnUnshsG26VkrTeG-xbXeri_Rajore7jZf0OmcGcwEpa_5iB831qDWjm5KWfScZVT3hq5P3Qa8g0uhiuawel02Q_MZ8bE64QJ_GVLlP4zr17gFaYpolQcz_M_9mV15jgdDp4SBOcdW2PhXAQ23JDBATVSrUlTij2ujcPHHRaj5QA3mkiWlpwXYfbpEuL8swkesw9JS5u5ADweV0OqNoGRzu5jTVQNohzRWbOmadjiWiYzi8eCuaIlMaqYkwFElEwlMIMI9tqSBXFO3FXYaFVtXkpVA7WvMTFXfyv3lbU40iXdNdn5yn7xLKuEwTUz0zLwhrTjamAryvQRLzIKoBNvyGpg74IwZc20q9VlAicha9szu40NotQWP6a3VQZdnzZVBzloK-utouaAwXFNNmkB7qwnvVKIDhrQoz8wZH7XCFEoWLaehFVU-TBcHVb0zWwM_z2-6EKkvP05AdzpGUwuPUJ6jnWHe0ImibEjwn-2y_-0wZMsWdKqWnIaTX0HAIFAL4-Se9soTXNMXRdJIHqAdJqW4HaopUOezSTVaBwEeBsvwMXTyWWVgeO6uGxXx4vjRxaim5cfDAlwMaynxWGEJLppSitJKybOTTvQbGuOICIYr3weHdTVcMgsMeg4Bq_ooHweDiE_2azRrtGD7i4KLT6dTcMAjl4KLZbP6jwKnfKY-Mw6v_i7HZ_I0dTaVKOftE0LdyrlYry5b7I1__9XzH_pAyD8fj_sdetbql9Jmin8m1IziKWZxknqK-T-Z_Gdhg8MS3Fa3pyxbFbEEpcCCVuOP4VKd26-2tj8dj3T4O5F4osPy6l9FPvSzcobsW_Eei8lxdX8EA1AuPQsOOBdzLtNBs-ziKcmrOBqnTcs8ZOD8V7N6J17ih7Qf06dGNhdrHvXMvfhGpumx-3QvXGVCoY82RYeKvncGKZkRaJVvaDseckek2B5ItE3-GYXbpDH46z86g3b5ptJrd_nWnd3XdbveuejVnT-CrVqN7077pXLX6zV6v2-z9qjl_awnNxs3Ndbt_3Wv3es1-v3XdqTm-VJqn2tCp1BU0ETHJabVJIHqc-vHM_N-Z_i-0X_8DSvFkvw) *(for lack of a better support)*
+- [Mermaid dependency diagram](https://mermaid.live/edit#pako:eNqdWQGP2rgS_iujrFrtSkAJsJTLPT09Cu0VCbaI3apP7_ZpZZIBrA0OdRJ2uar__cZ2gIQ47PaQ2sYz843H4_HM2P3h-FGAjufci0UYPfkrJhO4-3Av7gXQL07nS8k2K5jhJhoJnvx577gNPQI15Czkf7GER-Le-b-BWGFTySPJkx3B958FgPrdfk8xxCRBz_OWEndF7mBkJV-4rYdh5NcHkUgkn6cV6Av3WovNkAXrKpGuFrnD9SZkCU5mb0dxnGJsl261Hz5HTw9J9OCXpz7KogjOuOUmEjnP0Khe6R0y7RFlifYweaS_49OltB_G3EcRY5FRYdfpLkG9_m-bjQahoaUAmVAYhd_oc4NyJBKUC-YjLarVMCzIeHBg2iPGqqcqfPKeLmg5IIcsYVolQQ_EzKK3oLglT6ufFuj7PsbxhD9zQegLt5PhDB00g5S0Yc5ihJT--PQRk0JryOgdowkNXGlsdTQB_JApfaP-OWg_CL7GOFAzaGxTUQqzljEZoOVqhAtTlJsQn9UWP_FkBXHIAy6WNBBB9ASRgMF4clZTS2tqwTgii0l-ksm_7EIdVLlFvBJx9NhZl2jZw3JfL9oqimaxbT8zxQ3UavT4MxNBSG4cRFuUbImVUTnhgq9ZeMuXgoV7aXKoIcDasMHf67FtxDha8sTii6nEgPsqE6sdus6NTVCFfLlK5mGKZWgYmXCkAFfbei4IFf8PyQKOIjnrOXvesx7uX0iCFX79-JzQfFVuRc0971UjOuaxKnDqH5D4PeXkQ4g1K_PKJlUHqCJ0jZK4nyaRRPJfHPPt0Y4YFpGEIhPWChfDJS5hczibVyUTCyn3rFdzyzeUIEtaewZc8gUtLsQtE8mV1RkDlY64z8IPjGqOCLSCnGId7wiC6v4Ww51JX0oeMgAtKPb5I09qQKv1VzVYLaDRaNinu92gzxfc_yi2pFztpdSnQZuNYguXjS39U4NAl8BqRf3p6NRUIsHlDGk_K1EfhsNTFJHgkg6QH603VNb3MfBsVzCVUZDqk3aq58gpbcKXm5v_1o5GnfQ65zZA552cz07BhZNnDs2pyJs3h9ix5S-y3JSlqhPz5o36-3O6XBJKHeE7OmMqMI6UCsx0pwNC-cZ8Vcjd6vBRZ0d_1ENkUlhkLfnammS102xpopSzzDDnIXtDEpEq1f2aFlGtZ08BQzoYaxakfjeIgakdlN3IUSxUblaNyQL6SUJ7_c6EyVPWKgkCADPVJolgj4JA7c7lHCmhIGwkbmSkZMj1V5Zpz-YmM6GJb_CAFdPTNgZB-ZjZklZuppNdqN6BalNyaFsXYEtxJ5CqnrGEtxWeQmd7klz9R-rMyFXtxn5Q1blq5muuOgfMJy7jxKjXn6oJtLdyJkCInW-uL9we9OdxIpmvobrvzY6fqeEo7EWchI1Go-VB93P5DtQGpEuWLzHBb5F8pGBTthJ8T4UnQ9b9hLbGA1MG6gmbv9PHvc7Xy3erRT2hhFE5VSmDGUtpngVfqhnNmPKTIqRS3z8pYe8CKmncv4J_zSWlSEQYDuudRrtxXV28ycwJ0vXNV3qVzWszgsv-10ENPk1n_7mbzsrV42CjLWamXwZmTzsN9Q2VIWMEfyliMl8wGZT3J6CGxZSb8awqgu5WElmiz8NIUAJZa-_lvGoEsoJV4dS-EPjsnm-J-jH12vGASijNMOehWeCF62YcKLDg8tBwrXMpKTbTRhtlJI13hvtWZ8Bkt8H4dLc7jZfsOucGc0kpW_5iiS00NCtGtymt-04ySoZiqVbeAz2CWLNPs2h102yC5Be6ZLPCGS6pj5W7LK6z3d1TS6BJGib8j-lXu_GaC8TOFgdJxqv29TEv7lNNrr8YqZShbs050wbnGvQLt_lAdeWRWqq5hdt5uEG64MyjVK6iKFDu7kCBBJfj8YSixdtf36npgaxwmls4FdI6LUvEh3B48eY0RqYsUi1jJNKYlGcUYAHbUJ6uyOWzuxyERtXipVA7ePMT5Xzaf_P6pupHNkZQL3r6sqGcy7Qw5TPzyLDi5GNKxLsapAkP4xpgY9nQ0iF_xJBrX6kHDTqInMVX9g0-qfiWoDFltzqo8vBiGtTIUtBXZ9sZ9emCYtp02n2deK8bJ2R4q8LMPNNRlVygROFjFnpx1ePlieLqZyhr4BfxtkujOqXnZcgP50RK4XGsE1RzrDNaGTRNiV7QfbbefaYTMsatSqXH3qTb0HQIFQP4-Ve_sobXFMXBeFQkqDdLqa4NqrlUZ9inq64iwRIFyvJD9emyzMDyHlrVQxbD86VGVGspdIl7XIFoJIunwghaTkopSisly04-XndgiAsuEOJkF-7f5nTGIDrsMAwp5y94GHoXn-jXbNZoxugRvYt2u13zozCS3kWz2fz9BKm7uwOwf_2PgM3mL8xoMlWG7JFAz4pcLBaWKXcHXO_1uEN9yMD94bD3sVttbun4jHGZO2sHcpywJM299H0bTf80NM974puK0vRlg2IyoyOwF5W45fhUp3Ib7Kwt91CXj714EAksvwDm7FNPD3forwT_nqpzrm61YAjqCUixYctCHuRKaL58HFQ5NWeNVGl54HjOD0W7d5IVrml6jz4DushQ-bh37sVPElV30Nud8B2PQh1rjozS5crxFtQj0ijd0HQ45Ixct96LbJj4XxTlh473w3l2vFa30Wu2XLfT6XW7v3Xa7W7N2TleveV2ifOb67rtVs9tXf-sOX9pBa1Gt9Vsd3vX3V6v_d59_75Tc5ZSGZ4ZQ4tSF9NUJI53XXMw4FSLJ-Z_1vR_sP38G_tIbcg) *(for lack of a better support)*
 
 
 
@@ -325,7 +325,7 @@ flowchart LR
             Squelette:::grey
             CI:::grey
             #12_Doc-Contribute:::grey
-            #15_Doc-Readme:::green
+            #15_Doc-Readme:::grey
             #16_Doc-TemplateMR&Issues:::grey
             #23_How_to_contribute:::grey
 
@@ -334,11 +334,9 @@ flowchart LR
             Docker
             Doc_MkDocs
             #13_License
-            Minimize_dependencies
             
         end
         RepoInitPriority --> RepoInitNonPriority
-
 
     %% Define styles
     classDef yellow fill:#FFFF00,stroke:#333,color:#000;
@@ -369,17 +367,17 @@ transition: slide-bottom
 
 # Step 2 : Model Wrapper Interface
 
-
+<div class="flex justify-center transform scale-250 origin-top mt-5">
 
 ```mermaid
-flowchart LR
+flowchart TB
     
         subgraph ModelWrapperInterfacePriority["Priority"]
 
 
             subgraph InterfaceDataModel["Interface Model & Data"]
                 ModelAccessMixin["#14 Model Access Mixin & 3 base use cases"]:::grey
-                DataAccess["#24 Data class MIA"]:::green
+                DataAccess["#24 Data class MIA"]:::grey
                 AddUseCases["#20 Add use cases"]
                 UseCase21["#21 Perplexity with sliding window on CLM"]
                 UseCase22["#22 Loss on MLM"]
@@ -395,16 +393,16 @@ flowchart LR
 
             subgraph MinimalSignalCoverage["Signal minimal coverage"]
                 Logits
-                Pgreeniction["#5 Pgreeniction"]:::lightblue
+                Prediction["#5 Prediction"]:::lightblue
                 loss["#14 Loss"]:::grey
+                LossGradient
             end
 
         end
         subgraph ModelWrapperInterfaceNonPriority["Non-Priority"]
             
             subgraph ExtendSignalCoverage["Signal extend coverage"]
-                gradients
-                SignalList["List requigreen signals"]:::purple
+                SignalList["List required signals"]:::purple
                 ModelSignalsAutoregressive["Signals for Autoregressive models (eg perplexity)"]
             end
 
@@ -422,11 +420,11 @@ flowchart LR
             
 
 
-            subgraph DataHandlingCoverage["Data coverage"]
-                HuggingfaceText["Huggingface"]
-                Pytorch["Pytorch"]
-                Scikit["Scikit-learn"]
-            end
+            %%subgraph DataHandlingCoverage["Data coverage"]
+            %%    HuggingfaceText["Huggingface"]
+            %%    Pytorch["Pytorch"]
+            %%    Scikit["Scikit-learn"]
+            %%end
 
             MinimalSignalCoverage --> ExtendSignalCoverage
 
@@ -450,7 +448,7 @@ flowchart LR
     
 ```
 
-
+</div>
 
 ---
 transition: slide-bottom
@@ -460,11 +458,11 @@ transition: slide-bottom
 
 ```mermaid
 flowchart LR
-subgraph MockMIAPriority["Priority"]
+        subgraph MockMIAPriority["Priority"]
             subgraph FirstMIA["First MIAs"]
-                AttackMIAInterface["#18 Abstract MIA Inteface"]
-                LossMIAAttack["#18_Loss MIA"] 
-                ConcreteWorkingMIAs["Concrete working loss MIA : scikit-tab/torch-img/hf-text"]
+                AttackMIAInterface["#18 Abstract MIA Inteface"]:::green
+                LossMIAAttack["#18_Loss MIA"]:::green
+                ConcreteWorkingMIAs["Concrete working loss MIA : scikit-tab/torch-img/hf-text"]:::green
             end
             AttackConfigs["Attack configuration (Pydantic) <br> See DD-4.3.5"]:::purple
             MIAMetrics["MIA metrics (AUC, FPR@TPR ...)"]
@@ -485,11 +483,14 @@ transition: slide-bottom
 
 ```mermaid
 flowchart LR
-subgraph POCMIAPriority["Priority"]
+     
+
+
+        subgraph POCMIAPriority["Priority"]
             subgraph AttackCard
                 direction LR
                 AttackThreatModelInformations["Attack Threat Model (Pydantic) <br> See DD-Annex1"]:::purple
-                AssessCompatibility["#11 Assess Compatibility (requigreen model signals <br> optionnaly model&data types) <br> See DD-4.4.1"]:::purple
+                AssessCompatibility["#11 Assess Compatibility (required model signals <br> optionnaly model&data types) <br> See DD-4.4.1"]:::purple
                 AttackThreatModelInformations --> AssessCompatibility
             end
             
@@ -510,6 +511,10 @@ subgraph POCMIAPriority["Priority"]
         ShadowModelTraining --> MultiGPUShadowModelTraining
 
         POCMIAPriority --> POCMIANonPriority
+    
+
+
+
     %% Define styles
     classDef lightblue fill:#FFFF00,stroke:#333,color:#000;
     classDef green fill:#FFA500,stroke:#333,color:#000;

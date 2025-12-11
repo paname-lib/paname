@@ -4,14 +4,13 @@
 # SPDX-License-Identifier: MIT
 -->
 
-<!-- See https://mermaid.live/edit#pako:eNqdGYtu2kr2V44ctUoloLxCCLtaLYV2iwQpoql6dW9W0WAfzChmTMc2Cbfqv--ZGQN-jEm6SG095zVnznumPx039NAZOPdiFYRP7prJGO4-3It7AfSLkqUv2XYNC9yGE8Hjv-6dVkOvQC05C_jfLOahuHf-a1isbHPJQ8njPbEfPnMM6vf1R4IBxjEOBgNf4j6PHU2s4ItW-2EcuvVRKGLJl0kF90XrSpMtkHmblARFkaanae5wsw1YjLPF20kUJRjZJbY7D5_Dp4c4fHDLe59oUXhn7HIbioxpaFWvNA-p9oiyBHuYPdLfUfEonYcpd1FEmEdU6FV0E9Tr_7LpaDg0aylCZhRHwXf63KKciBjlirlIh2o3DApSHByR9pCxyqmKn_uCD49SjpxjFjMtkliPwFSjt6CwJUurnyYYui5G0Yw_c0HcF61uymfgoBEkpANLFiEk9Melj4gEWkNGe4w2NOxKYrurAeAGTMmbDI-sxeBUv6HnfYtwpLbQzE0FyW1b5kkZ2i3N0YI5ym2Az8rHTzxeQxRwjwufFsILnyAUMJrOzkpqa0ltmIakMtHPUvqXbaijKnOIV3KcTHbWJJr2eNzXk7bzpGlw25Mm70EtRq8_M-EFZMZRuEPJfKwMyxkXfMOCr9wXLDhQk0ENADYGDe5Bjs0R09DnscUWc4ked1UtVh66yqxNVAXcX8fLIMEyaxCaeKQIV26tCuCCbeylzZq_v1HnKiz38Tmm_aoMhxp73m4kx-MobKYzUqY8Uv1N_QMSfyScDAiRRqUm2SYqeyri1giJhkkcSiTjRRHfnVSMYBVKyCNho_giuEQftsfEfFfSPldwzxo8YxkD8dKSdUDAJV_R4QLcMRG_s9pppIoRd1nwgVHHEZ4WkBGsgx1BUNvfYbA3xUvRQ8pAB4pc_sjjGtBp3XUN1itoNBr27b5u0eUr7n4UOxKu3Cx1Kmi1UezgsrGjf2rg6QZYLWg4nxRVJRBcLpD8Wcn1YTwuchEILil73HCzpaZ-iIFnu4C5DL1Ep1lRzglTcsKX29s_aielCqPOOQfoopOxWZE5l5Qmnyojx1a6SG_Tks6l0ufE94lHZfYdpZ4KihPEbqW9DgVlFfNljwUdNipn9Ec9QCZFVTrkEtBWV7WpbHWjVMTM8s2bF4aQkESpkdeMheosBwgY0FHVN28O8m8RPdMuqNyRiVigzKuGkRUM45g8_N4Ex1M6HgliAGYaTBzCgQs85ZXLJVIZQdhK3MpQ0ZDR31m2PVuRzIYmqmEALF-UdhEIKtDMVqoyOxW8UO2BalUy3LbGbytsBZaqObHEb-tEuWm2UFLdR5rGyFSdxmFRNa1q5GvuN0eeT1xGsRGvP9XgZ5_eTIAQOjtQX7T6MFxGsWSuZtWzbmXiqX5OREaS4X7Qo5s5EljqfyhciTF-D-UjRZdSjvgOUHgyYD0z6O0HYKp9PWbL9zq363zjv1-v6jHVBnv2lg9J8lfcVzuZNRUgBUikvl1SPd571LG4-w7-uZRUARFhPK53G53GVXVvJvVmSHczV8lVum7MCi6H30Y1-DRf_Ptuvig3h6OOtuCYfxkZ53Ub6hsqY8MQ_lZopLZg0iv7xaN5xHST6aIqVO7WElmsA38iqFJstPUyVjUEaT-qMOpQCHxunZ94hhHN0dGIOiTtsOSBOeBFq5ViIIeCy-M8tcnUnshsG26VkrTeG-xbXeri_Rajore7jZf0OmcGcwEpa_5iB831qDWjm5KWfScZVT3hq5P3Qa8g0uhiuawel02Q_MZ8bE64QJ_GVLlP4zr17gFaYpolQcz_M_9mV15jgdDp4SBOcdW2PhXAQ23JDBATVSrUlTij2ujcPHHRaj5QA3mkiWlpwXYfbpEuL8swkesw9JS5u5ADweV0OqNoGRzu5jTVQNohzRWbOmadjiWiYzi8eCuaIlMaqYkwFElEwlMIMI9tqSBXFO3FXYaFVtXkpVA7WvMTFXfyv3lbU40iXdNdn5yn7xLKuEwTUz0zLwhrTjamAryvQRLzIKoBNvyGpg74IwZc20q9VlAicha9szu40NotQWP6a3VQZdnzZVBzloK-utouaAwXFNNmkB7qwnvVKIDhrQoz8wZH7XCFEoWLaehFVU-TBcHVb0zWwM_z2-6EKkvP05AdzpGUwuPUJ6jnWHe0ImibEjwn-2y_-0wZMsWdKqWnIaTX0HAIFAL4-Se9soTXNMXRdJIHqAdJqW4HaopUOezSTVaBwEeBsvwMXTyWWVgeO6uGxXx4vjRxaim5cfDAlwMaynxWGEJLppSitJKybOTTvQbGuOICIYr3weHdTVcMgsMeg4Bq_ooHweDiE_2azRrtGD7i4KLT6dTcMAjl4KLZbP6jwKnfKY-Mw6v_i7HZ_I0dTaVKOftE0LdyrlYry5b7I1__9XzH_pAyD8fj_sdetbql9Jmin8m1IziKWZxknqK-T-Z_Gdhg8MS3Fa3pyxbFbEEpcCCVuOP4VKd26-2tj8dj3T4O5F4osPy6l9FPvSzcobsW_Eei8lxdX8EA1AuPQsOOBdzLtNBs-ziKcmrOBqnTcs8ZOD8V7N6J17ih7Qf06dGNhdrHvXMvfhGpumx-3QvXGVCoY82RYeKvncGKZkRaJVvaDseckek2B5ItE3-GYXbpDH46z86g3b5ptJrd_nWnd3XdbveuejVnT-CrVqN7077pXLX6zV6v2-z9qjl_awnNxs3Ndbt_3Wv3es1-v3XdqTm-VJqn2tCp1BU0ETHJabVJIHqc-vHM_N-Z_i-0X_8DSvFkvw -->
+<!-- See https://mermaid.live/edit#pako:eNqdWQ9v2zoO_yqEiw0tkGT507Sp73C4LNneAiRdkHbY4V4PhWIzjlBHzmQ7bd6w7_4oyUnsWE67C7DNIvmjKIoiKe2n40U-Oq7zIBZh9OwtmUzg_uODeBBAvzidB5KtlzDDdTQSPPnzwWk19AjUkLOQ_8USHokH538GYoVNJY8kT7YE330WAOp39yPFEJMEXdcNJG6L3MHISj5rtR-HkVcfRCKRfJ5WoM9aXS02Q-avqkSutMg9rtYhS3Ayez-K4xRju3S78_glen5MokevPPVBFoV_wi23kch5hkb1Su-QaU8oS7THyRP9HR8vpfM45h6KGIuMCruOdwnq9X_ZbDQIDS0FyITCKPxOn2uUI5GgXDAPaVHthmFBxoM90x4xVj1V4ZP3dEHLHjlkCdMqCbonZha9B8UteVr9tEDf8zCOJ_yFC0KftS4znKGDZpCSDsxZjJDSH48-YlJoDRm9YzShgSuN7UtNAC9kSt-ofwra9_1vMQ7UDBrbVJTCrGVMBmi3NKIFU5TrEF_UFj_zZAlxyH0uAhoIP3qGSMBgPDmpqa01tWEckcUkP8nkX3ehDqrcIt6IOHjspEu07H65bxdtF0Wz2LafmeIGajV6_IUJPyQ3DqINShZgZVROuOArFt7xQLBwJ00ONQRYGTZ4Oz22jRhHAU8svphK9LmnMrHaoW5ubIIq5MEymYcplqFhZMKRAlxt66kgVPw_JPM5iuSk5-x5z3q4fyMJVvj100tC81W5FTX3tFeN6JjHqsCpf0Dij5STDyHWrMwr61QdoIrQNUrifppEEsl_ccw3BztiWEQSikxYKVwM5xjAen82L0omFlLuSa_mlm8ofpa0dgw45wtaXIgbJpILqzMGKh1xj4UfGdUc4WsFOcU63hEE1f0NhluTvpQ8ZABaUOzxJ57UgFbrLWuwXECj0bBPd7dGjy-490lsSLnaS6lPgzYbxQbOGxv6pwa-LoHVivrT0bGpRILzGdJ-VqI-DofHKCLBOR0gL1qtqazvYuDFrmAqIz_VJ-1Yz4FT2oSvt7f_qR2MOup1Tm2Azjs5nx2DCyfPHJpjkXfv9rFjy19kuSlLVSfm3Tv195c0CAiljvA9nTEVGAdKBWa61QGhfGO-KuTudPios6M_6iEyKSyylnxtTbLaabY0UcpZZpjzkL0hiUiV6n5Ni6jWs6OAIe2NNQtSv1tE39QOym7kKBYqN6vGZAH9JKG9_mDC5DlrlQQBgJlqk0SwQ4Gvdud8jpRQENYS1zJSMuT6C8u0J3OTmdDEN7jAiulpE4OgfMxsSSs309EuVO9AtSk5tK0LsKW4I0hVz1jC2wpPobM9Sq7eE3Vm5KpOYzeo6lw18y1XnT3mM5dxYtTrT9UE2ls5EyDEzjfXZ60e9OdxIpmnobrvzY6fqeEo7EWchI1Go-VR93P5DtQGpEuWJzHB75F8omBTthJ8R4VnQ9b9hLbGBVMG6gmbf9DHvc5XwYflop5QwqicqpTBjKU0z4IHakYzpvykCKnU909K2FufShr3LuCfc0kpEhGGw_plo9PoVhdvMnOCdH3zlF5l88qM4Lz_bVCDz9PZv--ns3L12Ntoi5np14HZ08uG-obKkDGCvxUxmS-Y9Mv741PDYsrNeFYVQfdLiSzR52EkKIGstPdyXjUCWcGqcGpfCHxpnW6J-jH12vGASijNMOehWeBZq5VxoMCC833DtcqlpNhMG62VkTTeGu57nQGT7Rrj492-bLxm1yk3mEtK2fJXS2yhoVkyuk1p3feSUTIUgVp5D_QIYs0-zqLVTbMJkt_oks0KZxhQHyu3WVxnu7ujlkCTNEz4H9NvduM1F4idLQ6SjFft60Ne3KWaXH8xUilD3Zpzpg1ONehnreYj1ZUnaqnmFu7l4y3SBWcepXIZRb5y9yUUSHA-Hk8oWtzd9Z2aHsgKp7mFUyGt07JEvA-HV29OY2TKItUyRiKNSXlGAeazNeXpilw-u89BaFQtXgq1vTc_U86n_Tevb6p-ZGME9aKnLxvKuUwLUz4zjwxLTj6mRLytQZrwMK4BNoKGlg75E4Zc-0o9aNBB5Cy-sG_wUcW3BI0pu9VBlYcX06BGloK-OtvOqE8XFNOm0-7rxNttHJHhvQoz80xHVXKBEoWHWejFVY-XR4qrn6GsgV_E2y6N6pSeliE_nBIphcehTlDNsc5oZdA0JXpB98l694VOyBg3KpUeepOrhqZDqBjAT7_6lTW8pSgOxqMiQb1ZSnVtUM2lOsMeXXUVCQIUKMsP1cfLMgPLe2hVD1kMz9caUa2l0CXucAWikSyeCiNoOSmlKK2ULDv5cN2BIS64QIiTbbh7m9MZg-iwxTCknL_gYeiefaZfs1mjGaMndM86nU7Ni8JIumfNZvMfR0jd3e2B_e7_BWw2f2NGk6kyZI8EelbkYrGwTLnd43pvx-3rQwbuD4e9T1fV5paOzxiD3Fnbk-OEJWnupe_7aPqnobnuM19XlKavaxSTGR2BnajEDcfnOpVbf2ttuYe6fOzE_Uhg-QUwZ596erhHbyn4j1Sdc3WrBUNQT0CKDRsWcj9XQvPlY6_KqTkrpErLfcd1firag5MscUXTu_Tp00WGyseD8yB-kai6g95thee4FOpYc2SUBkvHXVCPSKN0TdPhkDNy3Wonsmbiv1GUHzruT-fFceutm26n0bq57jZvrq-6V-1uzdk6bqvba7Savevrm5vmdbtNjF815y-tod24ajc7V73uVa_XuW5dX1_WnEAqyzNraFXqZpqKxHG7N72agz6ncjwx_7mm_4_t199D_26L -->
 
 
 <div class="flex justify-center transform scale-140 origin-top mt-5">
 
 ```mermaid
 %%{init: {'themeVariables': { 'fontSize': '25px'}}}%%
-
 
 
 flowchart TB
@@ -21,7 +20,7 @@ flowchart TB
             Squelette:::grey
             CI:::grey
             #12_Doc-Contribute:::grey
-            #15_Doc-Readme:::green
+            #15_Doc-Readme:::grey
             #16_Doc-TemplateMR&Issues:::grey
             #23_How_to_contribute:::grey
 
@@ -42,7 +41,7 @@ flowchart TB
 
             subgraph InterfaceDataModel["Interface Model & Data"]
                 ModelAccessMixin["#14 Model Access Mixin & 3 base use cases"]:::grey
-                DataAccess["#24 Data class MIA"]:::green
+                DataAccess["#24 Data class MIA"]:::grey
                 AddUseCases["#20 Add use cases"]
                 UseCase21["#21 Perplexity with sliding window on CLM"]
                 UseCase22["#22 Loss on MLM"]
@@ -60,13 +59,13 @@ flowchart TB
                 Logits
                 Prediction["#5 Prediction"]:::lightblue
                 loss["#14 Loss"]:::grey
+                LossGradient
             end
 
         end
         subgraph ModelWrapperInterfaceNonPriority["Non-Priority"]
             
             subgraph ExtendSignalCoverage["Signal extend coverage"]
-                gradients
                 SignalList["List required signals"]:::purple
                 ModelSignalsAutoregressive["Signals for Autoregressive models (eg perplexity)"]
             end
@@ -85,11 +84,11 @@ flowchart TB
             
 
 
-            subgraph DataHandlingCoverage["Data coverage"]
-                HuggingfaceText["Huggingface"]
-                Pytorch["Pytorch"]
-                Scikit["Scikit-learn"]
-            end
+            %%subgraph DataHandlingCoverage["Data coverage"]
+            %%    HuggingfaceText["Huggingface"]
+            %%    Pytorch["Pytorch"]
+            %%    Scikit["Scikit-learn"]
+            %%end
 
             MinimalSignalCoverage --> ExtendSignalCoverage
 
@@ -108,9 +107,9 @@ flowchart TB
     subgraph MockMIA["3. MockMIA"]
         subgraph MockMIAPriority["Priority"]
             subgraph FirstMIA["First MIAs"]
-                AttackMIAInterface["#18 Abstract MIA Inteface"]
-                LossMIAAttack["#18_Loss MIA"] 
-                ConcreteWorkingMIAs["Concrete working loss MIA : scikit-tab/torch-img/hf-text"]
+                AttackMIAInterface["#18 Abstract MIA Inteface"]:::green
+                LossMIAAttack["#18_Loss MIA"]:::green
+                ConcreteWorkingMIAs["Concrete working loss MIA : scikit-tab/torch-img/hf-text"]:::green
             end
             AttackConfigs["Attack configuration (Pydantic) <br> See DD-4.3.5"]:::purple
             MIAMetrics["MIA metrics (AUC, FPR@TPR ...)"]
@@ -190,6 +189,7 @@ flowchart TB
       end
       SpecTechnique["Need Technical Spec validation"]:::purple
     end
+    
     
 ```
 
