@@ -27,6 +27,7 @@ from transformers import (
 
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -128,22 +129,28 @@ if __name__ == "__main__":
 
     # (Optional) Add the membership information
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
+    mia_dataset = MIADataset(arrow_dataset)
 
     # Build dataloader from dataset
     def get_dataloader(
-        dataset: Dataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
+        mia_dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
-        user_tokenized_datasets = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels", "membership"])
-        torch_dataset = torch_dataset.with_format(type="torch")
+        mia_dataset_tokenized = mia_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
+        mia_dataset_tokenized = mia_dataset_tokenized.select_columns(
+            ["input_ids", "attention_mask", "labels", "membership"]
+        )
+        mia_dataset_tokenized = mia_dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+
         # TODO type that the batches are HFTextBatchT ??
-        return DataLoader(torch_dataset, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+        dataloader = DataLoader(mia_dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+
+        return dataloader
 
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader(arrow_dataset, user_tokenizer)
+    dataloader = get_dataloader(mia_dataset, user_tokenizer)
 
     # Loss computation only runs on LossEstimator
     def compute_loss(
@@ -164,8 +171,8 @@ if __name__ == "__main__":
         x["text"] = "aaa" + x["text"]
         return x
 
-    neighboor_dataset_text = arrow_dataset.map(dummy_neighbor, batched=False)
-    dataloader_neighboors = get_dataloader(neighboor_dataset_text)
+    mia_dataset_neighboor = mia_dataset.map(dummy_neighbor, batched=False)
+    dataloader_neighboors = get_dataloader(mia_dataset_neighboor)
 
     # Dataset from neighboor dataset
     batch: HFTextBatch = next(iter(dataloader_neighboors))
@@ -173,12 +180,8 @@ if __name__ == "__main__":
     logger.info("Loss : %s", batch_loss)
 
     ########################### RUN LOSS MIA #############################
-
-    from paname.io.dataset import MIADataset
-
-    mia_dataset = MIADataset(arrow_dataset)
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(mia_dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)

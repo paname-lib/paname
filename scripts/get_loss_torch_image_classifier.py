@@ -22,6 +22,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -137,24 +138,30 @@ if __name__ == "__main__":
     arrow_dataset: ArrowDataset = ArrowDataset.from_generator(
         original_dataset_generator, cache_dir=_HF_CACHE_DIR  # type: ignore
     )  # type: ignore
-
-    # (Optional) Add the membership information
+    # Add the membership information
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
+
+    # Build Paname MIA Dataset
+    mia_dataset = MIADataset(arrow_dataset)
 
     ## Function to build COMPATIBLE dataloader from arrow dataset
     def user_transform_hf(sample):
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
-    def get_dataloader(arrow_dataset, user_transform=user_transform_hf, batch_size=32):
+    def get_dataloader(mia_dataset: MIADataset, user_transform=user_transform_hf, batch_size=32):
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
                 torch.LongTensor([sample["y"] for sample in batch]),
             )
 
-        arrow_dataset = arrow_dataset.with_format("torch")
-        arrow_dataset = arrow_dataset.with_transform(user_transform)
-        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)
+        mia_dataset = mia_dataset.with_transform(user_transform)
+        mia_dataset = mia_dataset.with_format("torch")
+
+        # TODO dataset type incompatibility to FIX
+        dataloader = DataLoader(mia_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+
+        return dataloader
 
     ## Instanciate Target Model Wrapper
     custom_wrapped_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
@@ -187,23 +194,20 @@ if __name__ == "__main__":
         sample["x"] = transform_neighboor_image(sample["x"])
         return sample
 
-    dataset_neighboors = arrow_dataset.map(build_neighboor, batched=False)
+    mia_dataset_neighboors = mia_dataset.map(build_neighboor, batched=False)
 
     # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
+    dataloader_neighboors = get_dataloader(mia_dataset_neighboors, user_transform_hf)
     batch: TorchBatch = next(iter(dataloader_neighboors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### RUN LOSS MIA #############################
 
-    from paname.io.dataset import MIADataset
-
-    mia_dataset = MIADataset(arrow_dataset)
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.predict(mia_dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(mia_dataset, lambda dataset: get_dataloader(dataset))
     logger.info("Score loss mia : %s", score_mia)
 
     ## Option 2 : dynamically build neighboors in the dataloader

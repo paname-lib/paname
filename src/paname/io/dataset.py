@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from functools import wraps
+from typing import Any, Callable, Iterable, Optional, Protocol, Union
 
 import datasets
 
@@ -63,3 +64,21 @@ class MIADataset:
 
     def __getitem__(self, item):
         return self._ds[item]
+
+    def with_format(self, str):
+        return self.__class__(self._ds.with_format(str))
+
+    def with_transform(
+        self,
+        transform: Optional[Callable],
+        columns: Optional[list] = None,
+        output_all_columns: bool = False,
+    ):
+        return self.__class__(self._ds.with_transform(transform, columns, output_all_columns))
+
+    def select_columns(self, column_names: Union[str, list[str]], new_fingerprint: Optional[str] = None):
+        return self._ds.select_columns(column_names, new_fingerprint)
+
+
+class DataloaderBuilder(Protocol):
+    def __call__(self, dataset: MIADataset) -> Iterable[Any]: ...

@@ -2,11 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Callable
-
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.estimator.base import LossEstimator
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
 class LossMIA(AbstractMIA):
@@ -14,18 +12,8 @@ class LossMIA(AbstractMIA):
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
 
-    def fit(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         raise NotImplementedError
 
-    def predict(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> MIAScore:
-        # TODO do we pass the dataloader_builder here ?
-
-        # Assume user provided dataloader builder from arrow table dataset
-        dataloader = dataloader_builder(mia_dataset)
-
-        # compute loss for batches$
-        all_batch_losses = []
-        for batch in dataloader:
-            all_batch_losses.append(self.estimator.get_loss(batch))
-
-        return [loss for batch_losses in all_batch_losses for loss in batch_losses]
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> MIAScore:
+        return self.compute_signal(mia_dataset, dataloader_builder, "get_loss")
