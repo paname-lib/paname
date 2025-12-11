@@ -7,8 +7,8 @@
 import json
 import logging
 import logging.config
-from collections.abc import Sequence
-from typing import Any, Callable, TypedDict, Union
+from collections.abc import Callable, Sequence
+from typing import Any, TypedDict, Union
 
 import numpy as np
 import torch
@@ -179,5 +179,5 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
     logger.info("Score loss mia : %s", score_mia)

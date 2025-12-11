@@ -2,8 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
+from collections.abc import Iterable
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Protocol, Union
+from typing import TYPE_CHECKING, Any, Protocol
 
 import datasets
 
@@ -37,7 +38,7 @@ class MIADataset:
                 result = attr(*args, **kwargs)
                 # if the result is a datasets.Dataset, rewrap
                 if isinstance(result, datasets.Dataset):
-                    return self.__class__(result)
+                    return MIADataset(result)
                 return result
 
             return _wrapped
@@ -49,32 +50,36 @@ class MIADataset:
     def from_dict(cls, mapping: dict) -> "MIADataset":
         return cls(datasets.Dataset.from_dict(mapping=mapping))
 
-    # type checking for the one we use TODO maybe add more
-    if TYPE_CHECKING:
-        # Return MIADataset instead of Huggingface Dataset
-        def map(self, *args, **kwargs) -> "MIADataset": ...
-        def select(self, *args, **kwargs) -> "MIADataset": ...
-        def filter(self, *args, **kwargs) -> "MIADataset": ...
-        def shuffle(self, *args, **kwargs) -> "MIADataset": ...
-        def with_format(self, type: Optional[str] = None, **kwargs) -> "MIADataset": ...
-
-        def select_columns(
-            self, column_names: Union[str, list[str]], new_fingerprint: Optional[str] = None
-        ) -> "MIADataset": ...
-
-        def with_transform(
-            self,
-            transform: Optional[Callable],
-            columns: Optional[list] = None,
-            output_all_columns: bool = False,
-        ) -> "MIADataset": ...
-
     # methods to behave like wrapped dataset
     def __len__(self):
         return len(self._ds)
 
     def __getitem__(self, item):
         return self._ds[item]
+
+    # type checking for the one we use TODO maybe add more
+    if TYPE_CHECKING:
+        # pylint: disable=unused-argument, redefined-builtin
+
+        # To return MIADataset instead of Huggingface Dataset. Removed from pylint because
+        # "disable=unused-argument" : we know it is unused.
+        def filter(self, *args, **kwargs) -> "MIADataset": ...
+        def shuffle(self, *args, **kwargs) -> "MIADataset": ...
+        def with_format(self, *args, **kwargs) -> "MIADataset": ...
+        def select_columns(self, *args, **kwargs) -> "MIADataset": ...
+        def with_transform(self, *args, **kwargs) -> "MIADataset": ...
+
+        # def map(self, *args, **kwargs) -> "MIADataset": ... redefined after
+        # def select(self, *args, **kwargs) -> "MIADataset": ... redefined after
+
+    # supported functionalities
+    def map(self, *args, **kwargs):
+        ds2 = self._ds.map(*args, **kwargs)
+        return MIADataset(ds2)
+
+    def select(self, *args, **kwargs):
+        ds2 = self._ds.select(*args, **kwargs)
+        return MIADataset(ds2)
 
 
 class DataloaderBuilder(Protocol):

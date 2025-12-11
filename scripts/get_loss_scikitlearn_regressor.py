@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Sequence
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 import torch
@@ -101,8 +101,6 @@ if __name__ == "__main__":
         return sample
 
     dataset_neighboors = dataset.map(generate_tabular_neighboor, batched=False)
-    # TODO Quick fix to ensure map yields a MIADataset
-    dataset_neighboors = cast(MIADataset, dataset_neighboors)
     dataloader_neighboors = get_dataloader(dataset_neighboors)
 
     # Compute the get_loss on neighboors
@@ -115,5 +113,5 @@ if __name__ == "__main__":
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(dataset, lambda dataset: get_dataloader(dataset))
+    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
     logger.info("Score loss mia : %s", score_mia)
