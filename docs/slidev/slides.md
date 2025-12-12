@@ -304,7 +304,7 @@ logger.info("Score loss mia : %s", score_mia)
 
 
 ---
-section: Next Steps
+section: Roadmap
 ---
 
 # Next Steps & Dependencies
@@ -577,8 +577,14 @@ flowchart LR
 </div>
 
 ---
+section: Next steps
+---
 
-# Questions  ?
+# Onboarding
+
+
+
+
 
 TODO
 - Test/Run existing use-cases to onboard
