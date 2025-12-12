@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+from collections.abc import Sequence
+
+import numpy as np
+import pytest
+from sklearn.ensemble import RandomForestRegressor
+
+from paname.estimator.base import LossEstimator
+
+
+# TODO already in scripts
+def train_target_model(X, y):  # TODO this is not a dataloader !!!
+    target_model = RandomForestRegressor(max_depth=2, random_state=0)
+    target_model.fit(X, y)
+    return target_model
+
+
+# TODO Already in scripts
+ScikitBatchT = tuple[np.ndarray, np.ndarray]
+ScikitBatchLossT = Sequence[float]
+
+
+# TODO already in scripts
+class ScikitLearnRegressor(LossEstimator):
+    def __init__(self, model):
+        self.model = model
+
+    def get_loss(self, batch: ScikitBatchT) -> ScikitBatchLossT:
+        """Assumes a batch is consistent with an iteration yield of the associated dataloader.
+        User choose what is loss."""
+
+        x, y = batch
+        y_hat = self.model.predict(x)
+        return list((y - y_hat) ** 2)
+
+
+@pytest.fixture(name="synthetic_data")
+def fixture_synthetic_data():
+    """Generates simple X, y data for regression."""
+    X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    y = np.array([10.0, 20.0, 30.0])
+    return X, y
+
+
+@pytest.fixture(name="rf_model")
+def fixture_rf_model(synthetic_data):
+    """Returns a trained Random Forest model."""
+    X, y = synthetic_data
+    return train_target_model(X, y)
+
+
+@pytest.fixture(name="regressor")
+def fixture_regressor(rf_model):
+    """Returns the Paname wrapper instance."""
+    return ScikitLearnRegressor(rf_model)
+
+
+# --- TESTS ---
+
+
+def test_get_loss_batch_consistency(regressor, synthetic_data):
+    """Test get_loss with a full batch of real data."""
+    X, y = synthetic_data
+    batch = (X, y)
+
+    batch_loss = regressor.get_loss(batch)
+
+    # Expect one loss value per sample
+    assert len(batch_loss) == len(y)
+    # Loss should be non-negative
+    assert all(loss >= 0.0 for loss in batch_loss)
+    # Assert loss values
+    assert pytest.approx(np.sum(np.array(batch_loss) - np.array([16, 3.60999, 14.440000])) ** 2, abs=1e-3) == 0
