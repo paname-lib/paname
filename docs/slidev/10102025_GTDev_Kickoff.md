@@ -198,9 +198,14 @@ section: How to contribute
 
 --- 
 
-# Implement feature : Part 1
+# Implement feature
+
+- `src/paname/attacks/mia/neighborhood_mia.py`
+
+<div class="flex justify-center transform scale-40 origin-top mt-5">
 
 ```python
+
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: MIT
@@ -217,13 +222,6 @@ def build_dummy_neighbor(x: dict[str, str]):
     """Non-batchable for now"""
     x["text"] = "aaa" + x["text"]
     return x
-```
-
---- 
-
-# Implement feature : Part 2
-
-```python
 
 
 class NeighboorhoodMIA(AbstractMIA):
@@ -250,11 +248,14 @@ class NeighboorhoodMIA(AbstractMIA):
 
         return [loss for batch_losses in all_batch_difference_losses for loss in batch_losses]
 ```
+</div>
 
 
 --- 
 
 # Add tests (+optionnaly script)
+
+- `tests/tests_functional/tests_attacks/tests_mia/tests_neighborhood_mia.py`
 
 ```python
 neighboorhood_mia = NeighboorhoodMIA(custom_wrapped_model)
@@ -307,7 +308,7 @@ logger.info("Score loss mia : %s", score_mia)
 section: Roadmap
 ---
 
-# Next Steps & Dependencies
+# Roadmap
 
 - Challenge : **standardize model & data** access for Paname attacks to access to
 - [Mermaid dependency diagram](https://mermaid.live/edit#pako:eNqdWQGP2rgS_iujrFrtSkAJsJTLPT09Cu0VCbaI3apP7_ZpZZIBrA0OdRJ2uar__cZ2gIQ47PaQ2sYz843H4_HM2P3h-FGAjufci0UYPfkrJhO4-3Av7gXQL07nS8k2K5jhJhoJnvx577gNPQI15Czkf7GER-Le-b-BWGFTySPJkx3B958FgPrdfk8xxCRBz_OWEndF7mBkJV-4rYdh5NcHkUgkn6cV6Av3WovNkAXrKpGuFrnD9SZkCU5mb0dxnGJsl261Hz5HTw9J9OCXpz7KogjOuOUmEjnP0Khe6R0y7RFlifYweaS_49OltB_G3EcRY5FRYdfpLkG9_m-bjQahoaUAmVAYhd_oc4NyJBKUC-YjLarVMCzIeHBg2iPGqqcqfPKeLmg5IIcsYVolQQ_EzKK3oLglT6ufFuj7PsbxhD9zQegLt5PhDB00g5S0Yc5ihJT--PQRk0JryOgdowkNXGlsdTQB_JApfaP-OWg_CL7GOFAzaGxTUQqzljEZoOVqhAtTlJsQn9UWP_FkBXHIAy6WNBBB9ASRgMF4clZTS2tqwTgii0l-ksm_7EIdVLlFvBJx9NhZl2jZw3JfL9oqimaxbT8zxQ3UavT4MxNBSG4cRFuUbImVUTnhgq9ZeMuXgoV7aXKoIcDasMHf67FtxDha8sTii6nEgPsqE6sdus6NTVCFfLlK5mGKZWgYmXCkAFfbei4IFf8PyQKOIjnrOXvesx7uX0iCFX79-JzQfFVuRc0971UjOuaxKnDqH5D4PeXkQ4g1K_PKJlUHqCJ0jZK4nyaRRPJfHPPt0Y4YFpGEIhPWChfDJS5hczibVyUTCyn3rFdzyzeUIEtaewZc8gUtLsQtE8mV1RkDlY64z8IPjGqOCLSCnGId7wiC6v4Ww51JX0oeMgAtKPb5I09qQKv1VzVYLaDRaNinu92gzxfc_yi2pFztpdSnQZuNYguXjS39U4NAl8BqRf3p6NRUIsHlDGk_K1EfhsNTFJHgkg6QH603VNb3MfBsVzCVUZDqk3aq58gpbcKXm5v_1o5GnfQ65zZA552cz07BhZNnDs2pyJs3h9ix5S-y3JSlqhPz5o36-3O6XBJKHeE7OmMqMI6UCsx0pwNC-cZ8Vcjd6vBRZ0d_1ENkUlhkLfnammS102xpopSzzDDnIXtDEpEq1f2aFlGtZ08BQzoYaxakfjeIgakdlN3IUSxUblaNyQL6SUJ7_c6EyVPWKgkCADPVJolgj4JA7c7lHCmhIGwkbmSkZMj1V5Zpz-YmM6GJb_CAFdPTNgZB-ZjZklZuppNdqN6BalNyaFsXYEtxJ5CqnrGEtxWeQmd7klz9R-rMyFXtxn5Q1blq5muuOgfMJy7jxKjXn6oJtLdyJkCInW-uL9we9OdxIpmvobrvzY6fqeEo7EWchI1Go-VB93P5DtQGpEuWLzHBb5F8pGBTthJ8T4UnQ9b9hLbGA1MG6gmbv9PHvc7Xy3erRT2hhFE5VSmDGUtpngVfqhnNmPKTIqRS3z8pYe8CKmncv4J_zSWlSEQYDuudRrtxXV28ycwJ0vXNV3qVzWszgsv-10ENPk1n_7mbzsrV42CjLWamXwZmTzsN9Q2VIWMEfyliMl8wGZT3J6CGxZSb8awqgu5WElmiz8NIUAJZa-_lvGoEsoJV4dS-EPjsnm-J-jH12vGASijNMOehWeCF62YcKLDg8tBwrXMpKTbTRhtlJI13hvtWZ8Bkt8H4dLc7jZfsOucGc0kpW_5iiS00NCtGtymt-04ySoZiqVbeAz2CWLNPs2h102yC5Be6ZLPCGS6pj5W7LK6z3d1TS6BJGib8j-lXu_GaC8TOFgdJxqv29TEv7lNNrr8YqZShbs050wbnGvQLt_lAdeWRWqq5hdt5uEG64MyjVK6iKFDu7kCBBJfj8YSixdtf36npgaxwmls4FdI6LUvEh3B48eY0RqYsUi1jJNKYlGcUYAHbUJ6uyOWzuxyERtXipVA7ePMT5Xzaf_P6pupHNkZQL3r6sqGcy7Qw5TPzyLDi5GNKxLsapAkP4xpgY9nQ0iF_xJBrX6kHDTqInMVX9g0-qfiWoDFltzqo8vBiGtTIUtBXZ9sZ9emCYtp02n2deK8bJ2R4q8LMPNNRlVygROFjFnpx1ePlieLqZyhr4BfxtkujOqXnZcgP50RK4XGsE1RzrDNaGTRNiV7QfbbefaYTMsatSqXH3qTb0HQIFQP4-Ve_sobXFMXBeFQkqDdLqa4NqrlUZ9inq64iwRIFyvJD9emyzMDyHlrVQxbD86VGVGspdIl7XIFoJIunwghaTkopSisly04-XndgiAsuEOJkF-7f5nTGIDrsMAwp5y94GHoXn-jXbNZoxugRvYt2u13zozCS3kWz2fz9BKm7uwOwf_2PgM3mL8xoMlWG7JFAz4pcLBaWKXcHXO_1uEN9yMD94bD3sVttbun4jHGZO2sHcpywJM299H0bTf80NM974puK0vRlg2IyoyOwF5W45fhUp3Ib7Kwt91CXj714EAksvwDm7FNPD3forwT_nqpzrm61YAjqCUixYctCHuRKaL58HFQ5NWeNVGl54HjOD0W7d5IVrml6jz4DushQ-bh37sVPElV30Nud8B2PQh1rjozS5crxFtQj0ijd0HQ45Ixct96LbJj4XxTlh473w3l2vFa30Wu2XLfT6XW7v3Xa7W7N2TleveV2ifOb67rtVs9tXf-sOX9pBa1Gt9Vsd3vX3V6v_d59_75Tc5ZSGZ4ZQ4tSF9NUJI53XXMw4FSLJ-Z_1vR_sP38G_tIbcg) *(for lack of a better support)*
@@ -580,8 +581,9 @@ flowchart LR
 section: Next steps
 ---
 
+# Next steps
 
-- I : Use lib
+- I : Check if you can use the lib / run the scripts
 - II : Add a use-case (paname model+data interface) in scripts/ or notebooks/
 - III : Previous experience with inference attack libs ?
 
@@ -608,17 +610,15 @@ section: Next steps
 
 # II. First Onboarding issues
 
-> While PEReN proposes the first MIA interface
-
 - Do you have an **(industrial) use-case in mind ?**
-- If so, could you implement Paname adapters as in `scripts/` just to access in an agnostic way a model signal (e.g. the loss) ?
+- If so, could you implement Paname adapters as in `scripts/` to access a model signal (e.g. the loss) ?
 
-**To add your script : **
+**To add your script:**
 
 - See issue [#20](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/20), 
-  - create a dedicated child issue for your use-case
-  - set "onboarding" & "status::wip" labels on the issue
-- Follow [CONTRIBUDING.md](CONTRIBUDING.md) or tutorial video in the videos folder `docs/videos`
+  - create a dedicated child issue of issue #20 for your use-case
+  - set dedicated issue labels : "onboarding" & "status::wip"
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md) or [tutorial video]([docs/videos/](https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/main/docs/videos/Tuto_Collaboration_PANAME_PEReN.mp4?ref_type=heads))
 - write your script in `scripts/` (or notebook in `notebooks` of you prefer)
   - build a `MIADataset`
   - build a `get_dataloader(mia_dataset: MIADataset)`
@@ -626,7 +626,12 @@ section: Next steps
   - compute model signal
 - handle static code analysis, conflicts, & create MR !
 
-**Give feedback : **
+---
+
+# II. First Onboarding issues : give feedback
+
+
+**Give feedback:**
 - contributing to the repository (static code analysis, gitlab ...) : where are the pain points ?
 - about Paname Adapters
   - Did you manage to successfully build adapters ?
@@ -641,6 +646,13 @@ section: Next steps
 
 - Do you have experience with the other inference attacks library ? 
   - Studied the code
-  - Used the lib ? If so could you list succintly
+  - Used the lib ? If so,  could you list succintly:
     - **the main issues**
     - **the good things**
+
+---
+
+# Next meeting on 19/12/2025
+
+- Feedbacks on I, II, III
+- Current state of MIA interface

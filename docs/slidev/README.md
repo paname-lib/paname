@@ -3,10 +3,13 @@
 To start the slide show:
 
 - `npm install`
-- `npm run dev`
+- `npm run dev 10102025_GTDev_Kickoff.md`
 - visit <http://localhost:3030>
 
 Edit the [slides.md](./slides_legacy) to see the changes.
+
+To export to pdf: (better read with firefox)
+- `npm run export-clicks 10102025_GTDev_Kickoff.md --format pdf --output 10122025_GTDev_Kickoff.pdf`
 
 For production:
 
