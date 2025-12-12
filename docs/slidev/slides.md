@@ -580,23 +580,67 @@ flowchart LR
 section: Next steps
 ---
 
-# Onboarding
 
-- Begin 
-
-
-
+- I : Use lib
+- II : Add a use-case (paname model+data interface) in scripts/ or notebooks/
+- III : Previous experience with inference attack libs ?
 
 
 
+---
 
-TODO
-- Test/Run existing use-cases to onboard
-- Implement your own use-case : does the adapter work ?
-- Overall review of current minimal interfaces : does it hold for you ?
-- Step 1 : (to Onboard)
-  - Use-case coverage
-  - Model Mixin coverage
-  - Signal coverage
-- Step 2 : 
-  - Implement MIA
+# I. First interraction with the lib
+
+## Check it runs
+- download lib
+- install poetry environment
+- you should be able to 
+  - run existing `scripts/`
+  - run tests `tests/`
+
+## Have a look at current structure (⚠️ WORK IN PROGRESS)
+- current code in main branch
+  - do you anticipate limitations ?
+- current MR (don't hesitate to comment MRs currently under review)
+
+
+---
+
+# II. First Onboarding issues
+
+> While PEReN proposes the first MIA interface
+
+- Do you have an **(industrial) use-case in mind ?**
+- If so, could you implement Paname adapters as in `scripts/` just to access in an agnostic way a model signal (e.g. the loss) ?
+
+**To add your script : **
+
+- See issue [#20](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/20), 
+  - create a dedicated child issue for your use-case
+  - set "onboarding" & "status::wip" labels on the issue
+- Follow [CONTRIBUDING.md](CONTRIBUDING.md) or tutorial video in the videos folder `docs/videos`
+- write your script in `scripts/` (or notebook in `notebooks` of you prefer)
+  - build a `MIADataset`
+  - build a `get_dataloader(mia_dataset: MIADataset)`
+  - build a `ModelWrapper`
+  - compute model signal
+- handle static code analysis, conflicts, & create MR !
+
+**Give feedback : **
+- contributing to the repository (static code analysis, gitlab ...) : where are the pain points ?
+- about Paname Adapters
+  - Did you manage to successfully build adapters ?
+  - Do you anticipate future issues with these adapters ?
+    - Is information paased to Paname enough for attacks ? (detail if not)
+
+
+
+---
+
+# III. Previous experience 
+
+- Do you have experience with the other inference attacks library ? 
+  - Studied the code
+  - Used the lib ? If so could you list succintly
+    - **the main issues**
+    - **the good things**
