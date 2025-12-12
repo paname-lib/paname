@@ -60,6 +60,8 @@ section: Overview
 
 # Paname project tree
 
+<div class="flex justify-center transform scale-75 origin-top mt-5">
+
 ```bash
 ├── CONTRIBUTING.md
 ├── logs
@@ -77,13 +79,19 @@ section: Overview
 │       ├── config.py
 │       ├── estimator
 │       │   ├── base.py
-│       │   └── torch_loss.py
+│       │   └── torch.py
+│       ├── attack
+│       │   └── mia
+│       │        ├── abstract_mia.py
+│       │        └── loss_mia.py
 │       ├── __init__.py
 │       └── io
 │           ├── dataset.py
 │           └── __init__.py
 └── tests
 ```
+
+</div> 
 
 ---
 
@@ -154,9 +162,11 @@ section: How to contribute
 
 # Contributing
 
-- Issues (built only during meetins apriori, **lead PEReN for now**)
+- Issues 
+  - created during meetings  (**lead PEReN for now**)
+  - Assigned during meetings or via tchap
   - Templates : `feature-request` (default) or `bug`
-  - name dedicated branch `<issue_number>-<summary>`
+- To solve issues in dedicated branch `<issue_number>-<summary>`
   - contribute
   - solve conflicts
   - pass static code analysis (black, isort, pylint, flake8, pyright, licensecheck)
