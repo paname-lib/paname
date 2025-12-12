@@ -16,4 +16,4 @@ class LossMIA(AbstractMIA):
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> MIAScore:
-        return self.compute_signal(mia_dataset, dataloader_builder, "get_loss")
+        return self.compute_signal(mia_dataset, dataloader_builder, self.estimator.get_loss)
