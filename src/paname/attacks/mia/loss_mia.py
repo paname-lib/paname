@@ -5,7 +5,6 @@
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.estimator.base import BatchT, LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from .abstract_mia import SignalT
 
 
 class LossMIA(AbstractMIA[BatchT, float]):
@@ -17,4 +16,9 @@ class LossMIA(AbstractMIA[BatchT, float]):
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        return self.compute_signal(mia_dataset, dataloader_builder, self.estimator.get_loss)
+
+        # Assume user provided dataloader builder from arrow table dataset
+        dataloader = dataloader_builder(mia_dataset)
+
+        # Compute signal, which is used directly as MIA Score
+        return self.compute_signal(dataloader, self.estimator.get_loss)

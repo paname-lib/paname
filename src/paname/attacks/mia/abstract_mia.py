@@ -5,7 +5,7 @@
 import itertools
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any, Callable, Generic, Iterable, TypeVar
 
 from paname.estimator.base import BatchT
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -22,28 +22,25 @@ class AbstractMIA(ABC, Generic[BatchT, SignalT]):
 
     @abstractmethod
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        # TODO do we pass the dataloader_builder here ? Temporarily yes.
         raise NotImplementedError
 
     @abstractmethod
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        # TODO do we pass the dataloader_builder here ? Temporarily yes.
+        # TODO maybe build 2 types of mia : one that need dataset or one which can rely only on dataloader
         raise NotImplementedError
 
     def compute_signal(
         self,
-        mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
-        signal_fn: Callable[[BatchT], SignalT],
+        dataloader: Iterable[BatchT],
+        signal_fn: Callable[[BatchT], Iterable[SignalT]],
     ) -> list[SignalT]:
 
-        # Assume user provided dataloader builder from arrow table dataset
-        dataloader = dataloader_builder(mia_dataset)
-
         # compute loss for batches
-        all_batch_losses: list[SignalT] = []
+        all_batch_losses: list[Iterable[SignalT]] = []
         for batch in dataloader:
             all_batch_losses.append(signal_fn(batch))
+
+        # concatenate losses
         losses = list(itertools.chain.from_iterable(all_batch_losses))
 
         return losses

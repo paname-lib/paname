@@ -4,7 +4,7 @@
 
 from collections.abc import Iterable
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 import datasets
 
@@ -82,8 +82,8 @@ class MIADataset:
         return MIADataset(ds2)
 
 
-T = TypeVar("T")
+BatchT = TypeVar("BatchT", covariant=True)
 
 
-class DataloaderBuilder(Protocol[T]):
-    def __call__(self, dataset: MIADataset) -> Iterable[T]: ...
+class DataloaderBuilder(Protocol[BatchT]):
+    def __call__(self, dataset: MIADataset) -> Iterable[BatchT]: ...
