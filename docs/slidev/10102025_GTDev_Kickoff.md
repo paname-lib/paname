@@ -584,7 +584,10 @@ section: Next steps
 # Next steps
 
 - I : Check if you can use the lib / run the scripts
-- II : Add a use-case (paname model+data interface) in scripts/ or notebooks/
+- II : Add a use-case in `scripts/` or `notebooks/`
+  - user-defined custom paname model adapter to wrap target model
+  - MIADataset to wrap mia data
+  - run (agnostic) compute loss  
 - III : Previous experience with inference attack libs ?
 
 
@@ -600,8 +603,8 @@ section: Next steps
   - run existing `scripts/`
   - run tests `tests/`
 
-## Have a look at current structure (⚠️ WORK IN PROGRESS)
-- current code in main branch
+## Optional : Have a look at current structure (⚠️ WORK IN PROGRESS)
+- current code in main branch `attacks`, `io`, `estimator`
   - do you anticipate limitations ?
 - current MR (don't hesitate to comment MRs currently under review)
 
