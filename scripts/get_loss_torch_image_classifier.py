@@ -155,11 +155,13 @@ if __name__ == "__main__":
                 torch.LongTensor([sample["y"] for sample in batch]),
             )
 
-        dataset = dataset.with_format("torch")
-        dataset = dataset.with_transform(user_transform)
+        # Get the arrow dataset encapsulated in MIADataset
+        arrow_dataset = dataset.dataset
+        arrow_dataset = arrow_dataset.with_format("torch")
+        arrow_dataset = arrow_dataset.with_transform(user_transform)
 
         # TODO dataset type incompatibility to FIX
-        dataloader = DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        dataloader = DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
         return dataloader
 
@@ -194,21 +196,13 @@ if __name__ == "__main__":
         sample["x"] = transform_neighboor_image(sample["x"])
         return sample
 
-    dataset_neighboors = dataset.map(build_neighboor, batched=False)
+    dataset_neighboors = MIADataset(dataset.dataset.map(build_neighboor, batched=False))
 
     # dataloader from neighboor dataset
     dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
     batch: TorchBatch = next(iter(dataloader_neighboors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
-
-    ########################### RUN LOSS MIA #############################
-
-    from paname.attacks.mia.loss_mia import LossMIA
-
-    loss_mia = LossMIA(custom_wrapped_model)
-    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
-    logger.info("Score loss mia : %s", score_mia)
 
     ## Option 2 : dynamically build neighboors in the dataloader
 

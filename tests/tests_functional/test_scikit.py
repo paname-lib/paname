@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
-from datasets import Dataset as ArrowDataset
+from datasets import Dataset
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
@@ -79,8 +79,9 @@ def fixture_get_dataloader(rf_model):
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
 
-        dataset = dataset.with_format("torch")
-        return DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        arrow_dataset = dataset.dataset
+        arrow_dataset = arrow_dataset.with_format("torch")
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     return get_dataloader
 
@@ -108,7 +109,7 @@ def test_run_loss_mia(regressor, synthetic_data, get_dataloader):
 
     # Build dataset
     X, y = synthetic_data
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    dataset = Dataset.from_dict({"x": X, "y": y})
     # Add the membership information and build the MIADataset
     dataset = dataset.map(lambda sample: {"membership": 1})
     dataset = MIADataset(dataset)
