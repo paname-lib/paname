@@ -28,6 +28,7 @@ from transformers import (
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -76,7 +77,7 @@ class HFTextBatch(TypedDict):
     attention_mask: torch.Tensor
 
 
-class CLMLossEstimator(LossEstimator):
+class CLMLossEstimator(LossEstimator[HFTextBatch, BatchLoss]):
     def __init__(self, model: PreTrainedModel) -> None:
         self.model = model
 
@@ -130,9 +131,11 @@ if __name__ == "__main__":
     dataset = MIADataset(arrow_dataset)
 
     # Build dataloader from dataset
+    # Build dataloader from dataset
     def get_dataloader(
-        dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
+        dataset: MIADataset, batch_size: int = 4, **kwargs
     ) -> DataLoader:
+        tokenizer = kwargs.get("tokenizer", user_tokenizer)
 
         arrow_dataset = dataset.dataset
 
@@ -149,13 +152,7 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader(dataset, user_tokenizer)
-
-    # Loss computation only runs on LossEstimator
-    def compute_loss(
-        custom_wrapped_model: LossEstimator, batch: Any
-    ):  # TODO is batch typed here with e.g. an abstract class ?
-        return custom_wrapped_model.get_loss(batch)
+    dataloader = get_dataloader(dataset, tokenizer=user_tokenizer)
 
     # compute loss
     batch: HFTextBatch = next(iter(dataloader))
@@ -164,16 +161,16 @@ if __name__ == "__main__":
 
     ###### Compute losses on neighbors of input data #######
 
-    # Build sample neighboor on samples (pre-dataloader & preprocessing)
+    # Build sample neighbor on samples (pre-dataloader & preprocessing)
     def dummy_neighbor(x: dict[str, str]):
         """Non-batchable for now"""
         x["text"] = "aaa" + x["text"]
         return x
 
-    dataset_neighboor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
-    dataloader_neighboors = get_dataloader(dataset_neighboor)
+    dataset_neighbor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbor)
 
-    # Dataset from neighboor dataset
-    batch: HFTextBatch = next(iter(dataloader_neighboors))
+    # Dataset from neighbor dataset
+    batch: HFTextBatch = next(iter(dataloader_neighbors))
     batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)

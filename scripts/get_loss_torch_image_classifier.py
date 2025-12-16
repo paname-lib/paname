@@ -22,7 +22,9 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.estimator.base import LossEstimator
+from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -148,7 +150,8 @@ if __name__ == "__main__":
     def user_transform_hf(sample):
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
-    def get_dataloader(dataset: MIADataset, user_transform=user_transform_hf, batch_size=32):
+    def get_dataloader(dataset: MIADataset, batch_size: int = 32, **kwargs) -> DataLoader:
+        user_transform = kwargs.get("user_transform", user_transform_hf)
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
@@ -170,41 +173,37 @@ if __name__ == "__main__":
 
     ########################### MODEL ACCESS  #############################
 
-    # Loss computation only runs on LossEstimator
-    def compute_loss(loss_estimator: LossEstimator, batch: Any):
-        return loss_estimator.get_loss(batch)
-
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
-    first_batch_loss = compute_loss(custom_wrapped_model, batch)
+    first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
     ## Data Access : example of Loss on data points neighboors
 
-    ## Option 1 : Neighboors & transforms in dataset
+    ## Option 1 : Neighbors & transforms in dataset
 
-    # Neighboor computation (from original data)
+    # Neighbor computation (from original data)
     from torchvision.transforms import v2
 
-    transform_neighboor_image = v2.Compose(
+    transform_neighbor_image = v2.Compose(
         [transforms.Resize((224, 224)), transforms.ToTensor(), v2.RandomHorizontalFlip(p=0.5), transforms.ToPILImage()]
     )
 
-    def build_neighboor(sample):
-        sample["x"] = transform_neighboor_image(sample["x"])
+    def build_neighbor(sample):
+        sample["x"] = transform_neighbor_image(sample["x"])
         return sample
 
-    dataset_neighboors = MIADataset(dataset.dataset.map(build_neighboor, batched=False))
+    dataset_neighbors = MIADataset(dataset.dataset.map(build_neighbor, batched=False))
 
-    # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
-    batch: TorchBatch = next(iter(dataloader_neighboors))
+    # dataloader from neighbor dataset
+    dataloader_neighbors = get_dataloader(dataset_neighbors, user_transform=user_transform_hf)
+    batch: TorchBatch = next(iter(dataloader_neighbors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
-    ## Option 2 : dynamically build neighboors in the dataloader
+    ## Option 2 : dynamically build neighbors in the dataloader
 
 """
     #### Allow flexibility to work on raw data (e.g. : neighboors)

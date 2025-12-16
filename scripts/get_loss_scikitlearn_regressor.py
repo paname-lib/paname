@@ -20,6 +20,7 @@ from torch.utils.data import DataLoader
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -36,8 +37,8 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
 
 
-class ScikitLearnRegressionLossEstimator(LossEstimator):
-    def __init__(self, model):
+class ScikitLearnRegressionLossEstimator(LossEstimator[ScikitBatch, BatchLoss]):
+    def __init__(self, model: RandomForestRegressor) -> None:
         self.model = model
 
     def get_loss(self, batch: ScikitBatch) -> BatchLoss:
@@ -70,7 +71,7 @@ if __name__ == "__main__":
     dataset = MIADataset(dataset)
 
     # Function to build dataloader (returns X,y tuples)
-    def get_dataloader(dataset: MIADataset, batch_size=32):
+    def get_dataloader(dataset: MIADataset, batch_size: int = 32, **kwargs) -> DataLoader:
         def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
             x_batch = torch.stack([item["x"] for item in batch]).numpy()
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
@@ -91,19 +92,19 @@ if __name__ == "__main__":
 
     # Compute the get_loss
     full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))
-    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    first_batch_loss = custom_wrapped_model.get_loss(full_batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
-    def generate_tabular_neighboor(sample):
+    def generate_tabular_neighbors(sample):
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    dataset_neighboors = MIADataset(dataset.dataset.map(generate_tabular_neighboor, batched=False))
-    dataloader_neighboors = get_dataloader(dataset_neighboors)
+    dataset_neighbors = MIADataset(dataset.dataset.map(generate_tabular_neighbors, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbors)
 
-    # Compute the get_loss on neighboors
-    full_batch: ScikitBatch = next(iter(dataloader_neighboors))
-    first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
+    # Compute the get_loss on neighbors
+    full_batch: ScikitBatch = next(iter(dataloader_neighbors))
+    first_batch_loss = custom_wrapped_model.get_loss(full_batch)
     logger.info("Loss : %s", first_batch_loss)

@@ -9,6 +9,7 @@ from typing import Any, Callable, Generic, Iterable, TypeVar
 
 from paname.estimator.base import BatchT
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signals import SignalExtractor, SignalT
 
 
 MIAScore = Sequence[float]
@@ -32,13 +33,13 @@ class AbstractMIA(ABC, Generic[BatchT, SignalT]):
     def compute_signal(
         self,
         dataloader: Iterable[BatchT],
-        signal_fn: Callable[[BatchT], Iterable[SignalT]],
+        signal_extractor: SignalExtractor[BatchT, SignalT],
     ) -> list[SignalT]:
 
         # compute loss for batches
         all_batch_losses: list[Iterable[SignalT]] = []
         for batch in dataloader:
-            all_batch_losses.append(signal_fn(batch))
+            all_batch_losses.append(signal_extractor.extract(self.estimator, batch))
 
         # concatenate losses
         losses = list(itertools.chain.from_iterable(all_batch_losses))

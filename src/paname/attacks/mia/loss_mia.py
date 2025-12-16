@@ -5,12 +5,14 @@
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.estimator.base import BatchT, LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signals import LossSignal, SignalExtractor
 
 
 class LossMIA(AbstractMIA[BatchT, float]):
 
-    def __init__(self, estimator: LossEstimator):
+    def __init__(self, estimator: LossEstimator, signal_extractor: SignalExtractor | None = None) -> None:
         super().__init__(estimator)
+        self.signal_extractor = signal_extractor or LossSignal()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         raise NotImplementedError
@@ -21,4 +23,4 @@ class LossMIA(AbstractMIA[BatchT, float]):
         dataloader = dataloader_builder(mia_dataset)
 
         # Compute signal, which is used directly as MIA Score
-        return self.compute_signal(dataloader, self.estimator.get_loss)
+        return self.compute_signal(dataloader, self.signal_extractor)

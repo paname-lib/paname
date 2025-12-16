@@ -123,6 +123,7 @@ disable = [
 ]
 
 [tool.pytest.ini_options]
+norecursedirs = ["libs"]
 log_cli = true
 log_cli_level = "DEBUG"
 log_cli_format = "%(asctime)s,%(msecs)03d:%(name)s:%(levelname)s:%(filename)s@%(lineno)s:%(message)s"
