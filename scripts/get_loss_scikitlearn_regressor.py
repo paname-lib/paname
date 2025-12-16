@@ -76,8 +76,9 @@ if __name__ == "__main__":
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
 
-        dataset = dataset.with_format("torch")
-        return DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        arrow_dataset = dataset.dataset
+        arrow_dataset = arrow_dataset.with_format("torch")
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
     custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
@@ -99,7 +100,7 @@ if __name__ == "__main__":
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    dataset_neighboors = dataset.map(generate_tabular_neighboor, batched=False)
+    dataset_neighboors = MIADataset(dataset.dataset.map(generate_tabular_neighboor, batched=False))
     dataloader_neighboors = get_dataloader(dataset_neighboors)
 
     # Compute the get_loss on neighboors

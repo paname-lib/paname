@@ -78,8 +78,9 @@ def fixture_get_dataloader(rf_model):
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
 
-        dataset = dataset.with_format("torch")
-        return DataLoader(dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+        arrow_dataset = dataset.dataset
+        arrow_dataset = arrow_dataset.with_format("torch")
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     return get_dataloader
 

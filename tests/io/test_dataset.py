@@ -4,6 +4,7 @@
 
 import numpy as np
 import pytest
+from datasets import Dataset
 from sklearn.datasets import make_regression
 
 from paname.io import MIADataset
@@ -27,10 +28,11 @@ def data_dict_no_membership():
 
 
 def test_from_dict(data_dict):
-    dataset = MIADataset.from_dict(data_dict)
+    dataset = Dataset.from_dict(data_dict)
+    dataset = MIADataset(dataset)
     assert len(dataset) == 100
 
 
 def test_from_dict_no_membership(data_dict_no_membership):
     with pytest.raises(KeyError):
-        MIADataset.from_dict(data_dict_no_membership)
+        MIADataset(Dataset.from_dict(data_dict_no_membership))

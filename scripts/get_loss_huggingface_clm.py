@@ -133,7 +133,10 @@ if __name__ == "__main__":
     def get_dataloader(
         dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
-        dataset_tokenized = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
+
+        arrow_dataset = dataset.dataset
+
+        dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
         dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
         dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
@@ -167,7 +170,7 @@ if __name__ == "__main__":
         x["text"] = "aaa" + x["text"]
         return x
 
-    dataset_neighboor = dataset.map(dummy_neighbor, batched=False)
+    dataset_neighboor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
     dataloader_neighboors = get_dataloader(dataset_neighboor)
 
     # Dataset from neighboor dataset
