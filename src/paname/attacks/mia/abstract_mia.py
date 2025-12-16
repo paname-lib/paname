@@ -34,12 +34,14 @@ class AbstractMIA(ABC, Generic[BatchT, SignalT]):
         self,
         dataloader: Iterable[BatchT],
         signal_extractor: SignalExtractor[BatchT, SignalT],
+        estimator: Any = None,
     ) -> list[SignalT]:
 
+        estimator = estimator or self.estimator
         # compute loss for batches
         all_batch_losses: list[Iterable[SignalT]] = []
         for batch in dataloader:
-            all_batch_losses.append(signal_extractor.extract(self.estimator, batch))
+            all_batch_losses.append(signal_extractor.extract(estimator, batch))
 
         # concatenate losses
         losses = list(itertools.chain.from_iterable(all_batch_losses))

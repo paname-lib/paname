@@ -35,6 +35,9 @@ class MIADataset:
     def __getitem__(self, item):
         return self._ds[item]
 
+    def select(self, indices: Iterable[int]) -> "MIADataset":
+        return MIADataset(self._ds.select(indices))
+
 
 BatchT = TypeVar("BatchT", covariant=True)
 

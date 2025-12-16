@@ -20,11 +20,10 @@ from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+from paname.attacks.mia.loss_mia import LossMIA
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.estimator.base import LossEstimator
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
-from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -152,6 +151,7 @@ if __name__ == "__main__":
 
     def get_dataloader(dataset: MIADataset, batch_size: int = 32, **kwargs) -> DataLoader:
         user_transform = kwargs.get("user_transform", user_transform_hf)
+
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),

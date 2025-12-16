@@ -17,10 +17,10 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
+from paname.attacks.mia.loss_mia import LossMIA
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
-from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

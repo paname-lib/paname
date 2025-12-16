@@ -25,10 +25,10 @@ from transformers import (
     TrainingArguments,
 )
 
+from paname.attacks.mia.loss_mia import LossMIA
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
-from paname.attacks.mia.loss_mia import LossMIA
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -132,9 +132,7 @@ if __name__ == "__main__":
 
     # Build dataloader from dataset
     # Build dataloader from dataset
-    def get_dataloader(
-        dataset: MIADataset, batch_size: int = 4, **kwargs
-    ) -> DataLoader:
+    def get_dataloader(dataset: MIADataset, batch_size: int = 4, **kwargs) -> DataLoader:
         tokenizer = kwargs.get("tokenizer", user_tokenizer)
 
         arrow_dataset = dataset.dataset
