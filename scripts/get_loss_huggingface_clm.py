@@ -164,16 +164,16 @@ if __name__ == "__main__":
 
     ###### Compute losses on neighbors of input data #######
 
-    # Build sample neighboor on samples (pre-dataloader & preprocessing)
+    # Build sample neighbor on samples (pre-dataloader & preprocessing)
     def dummy_neighbor(x: dict[str, str]):
         """Non-batchable for now"""
         x["text"] = "aaa" + x["text"]
         return x
 
-    dataset_neighboor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
-    dataloader_neighboors = get_dataloader(dataset_neighboor)
+    dataset_neighbor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbor)
 
-    # Dataset from neighboor dataset
-    batch: HFTextBatch = next(iter(dataloader_neighboors))
+    # Dataset from neighbor dataset
+    batch: HFTextBatch = next(iter(dataloader_neighbors))
     batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)

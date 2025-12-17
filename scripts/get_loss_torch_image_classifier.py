@@ -181,39 +181,39 @@ if __name__ == "__main__":
 
     ########################### ORIGINAL DATA ACCESS #############################
 
-    ## Data Access : example of Loss on data points neighboors
+    ## Data Access : example of Loss on data points neighbors
 
-    ## Option 1 : Neighboors & transforms in dataset
+    ## Option 1 : neighbors & transforms in dataset
 
-    # Neighboor computation (from original data)
+    # neighbor computation (from original data)
     from torchvision.transforms import v2
 
-    transform_neighboor_image = v2.Compose(
+    transform_neighbor_image = v2.Compose(
         [transforms.Resize((224, 224)), transforms.ToTensor(), v2.RandomHorizontalFlip(p=0.5), transforms.ToPILImage()]
     )
 
-    def build_neighboor(sample):
-        sample["x"] = transform_neighboor_image(sample["x"])
+    def build_neighbor(sample):
+        sample["x"] = transform_neighbor_image(sample["x"])
         return sample
 
-    dataset_neighboors = MIADataset(dataset.dataset.map(build_neighboor, batched=False))
+    dataset_neighbors = MIADataset(dataset.dataset.map(build_neighbor, batched=False))
 
-    # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader(dataset_neighboors, user_transform_hf)
-    batch: TorchBatch = next(iter(dataloader_neighboors))
+    # dataloader from neighbor dataset
+    dataloader_neighbors = get_dataloader(dataset_neighbors, user_transform_hf)
+    batch: TorchBatch = next(iter(dataloader_neighbors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
-    ## Option 2 : dynamically build neighboors in the dataloader
+    ## Option 2 : dynamically build neighbors in the dataloader
 
 """
-    #### Allow flexibility to work on raw data (e.g. : neighboors)
+    #### Allow flexibility to work on raw data (e.g. : neighbors)
     from abc import ABC, abstractmethod
     from typing import Generic, Sequence
 
     from paname.estimator.base import BatchT
 
-    class NeighboorSampler(ABC, Generic[BatchT]):
+    class neighborSampler(ABC, Generic[BatchT]):
         @abstractmethod
         def __call__(self, batch: BatchT) -> BatchT:
             raise NotImplementedError

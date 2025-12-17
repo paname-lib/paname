@@ -96,14 +96,14 @@ if __name__ == "__main__":
 
     ########################### ORIGINAL DATA ACCESS #############################
 
-    def generate_tabular_neighboor(sample):
+    def generate_tabular_neighbor(sample):
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    dataset_neighboors = MIADataset(dataset.dataset.map(generate_tabular_neighboor, batched=False))
-    dataloader_neighboors = get_dataloader(dataset_neighboors)
+    dataset_neighbors = MIADataset(dataset.dataset.map(generate_tabular_neighbor, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbors)
 
-    # Compute the get_loss on neighboors
-    full_batch: ScikitBatch = next(iter(dataloader_neighboors))
+    # Compute the get_loss on neighbors
+    full_batch: ScikitBatch = next(iter(dataloader_neighbors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
