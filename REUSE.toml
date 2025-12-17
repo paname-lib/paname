@@ -84,3 +84,8 @@ SPDX-License-Identifier = "MIT"
 path = ["docs/videos/*.mp4"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/slidev/scripts/*.pickle"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"

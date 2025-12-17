@@ -17,3 +17,8 @@ For production:
 - `npm run serve xxx/`
 
 Learn more about Slidev at the [documentation](https://sli.dev/).
+
+
+To generate dependency graph of paname issues run 
+
+`poetry run python ./docs/slidev/scripts/build_dependency_graph.py`

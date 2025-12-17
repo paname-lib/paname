@@ -57,9 +57,9 @@ flowchart TB
 
             subgraph MinimalSignalCoverage["Signal minimal coverage"]
                 Logits
-                Prediction["#5 Prediction"]:::lightblue
-                loss["#14 Loss"]:::grey
-                LossGradient
+                Prediction["#5 Prediction (**)"]:::lightblue
+                loss["#14 Loss (*)"]:::grey
+                LossGradient["#31 LossGradient (**)"]
             end
 
         end
