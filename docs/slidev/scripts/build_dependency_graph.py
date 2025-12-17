@@ -29,7 +29,7 @@ REGEX_PARENT = r"child\s+of\s+#(\d+)"
 PRIORITY_LABEL = "Priority::High"
 
 # Styles
-STYLE_MAP = {"status::wip": "lightblue", "status::ready_to_contribute": "lightgreen", "status::review_ready": "green"}
+STYLE_MAP = {"status::wip": "lightblue", "status::ready_to_contribute": "lightgreen", "review::ready": "green"}
 
 
 def clean_filename(s):

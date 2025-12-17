@@ -319,263 +319,39 @@ section: Roadmap
 src: ../design_doc/development_steps.md
 ---
 
-
+---
+transition: slide-bottom
+src: /public/mermaids/Milestone_1._Repo_initialization.md
+---
 
 
 ---
 transition: slide-bottom
+src: /public/mermaids/Milestone_2._Interface_daccès_modèle_standardisée.md
 ---
-
-
-# Step 1 : Repository initialization
-
-```mermaid
-flowchart LR
-
-        subgraph RepoInitPriority["Priority"]
-            Squelette:::grey
-            CI:::grey
-            #12_Doc-Contribute:::grey
-            #15_Doc-Readme:::grey
-            #16_Doc-TemplateMR&Issues:::grey
-            #23_How_to_contribute:::grey
-
-        end
-        subgraph RepoInitNonPriority["Non-Priority"]
-            Docker
-            Doc_MkDocs
-            #13_License
-            
-        end
-        RepoInitPriority --> RepoInitNonPriority
-
-    %% Define styles
-    classDef yellow fill:#FFFF00,stroke:#333,color:#000;
-    classDef lightblue fill:#0000FF,stroke:#333,color:#fff;
-    classDef orange fill:#FFA500,stroke:#333,color:#000;
-    classDef green fill:#00FF00,stroke:#333,color:#000;
-    classDef purple fill:#800080,stroke:#333,color:#fff;
-    classDef red fill:#FF0000,stroke:#333,color:#fff;
-    classDef lightblue fill:#ADD8E6,stroke:#333,color:#000;
-    classDef grey fill:#808080,stroke:#333,color:#fff;
-
-    subgraph Legend
-      subgraph status
-        WIP[status::wip]:::lightblue
-        OpenMR["status::review-ready"]:::green
-        Don["status::done"]:::grey
-      end
-      SpecTechnique["Need Technical Spec validation"]:::purple
-    end
-    
-```
-
-<!-- TODO annimation to bottom & automatic generation of these slides from the main mermaid -->
 
 ---
 transition: slide-bottom
+src: /public/mermaids/Milestone_3._MockMIA.md
 ---
 
-# Step 2 : Model Wrapper Interface
-
-<div class="flex justify-center transform scale-250 origin-top mt-5">
-
-```mermaid
-flowchart TB
-    
-        subgraph ModelWrapperInterfacePriority["Priority"]
-
-
-            subgraph InterfaceDataModel["Interface Model & Data"]
-                ModelAccessMixin["#14 Model Access Mixin & 3 base use cases"]:::grey
-                DataAccess["#24 Data class MIA"]:::grey
-                AddUseCases["#20 Add use cases"]
-                UseCase21["#21 Perplexity with sliding window on CLM"]
-                UseCase22["#22 Loss on MLM"]
-
-                ModelAccessMixin --> AddUseCases
-                ModelAccessMixin --> DataAccess
-                AddUseCases --> UseCase21
-                AddUseCases --> UseCase22
-            end
-
-            
-            DataAccess -->  DataHandlingCoverage
-
-            subgraph MinimalSignalCoverage["Signal minimal coverage"]
-                Logits
-                Prediction["#5 Prediction"]:::lightblue
-                loss["#14 Loss"]:::grey
-                LossGradient
-            end
-
-        end
-        subgraph ModelWrapperInterfaceNonPriority["Non-Priority"]
-            
-            subgraph ExtendSignalCoverage["Signal extend coverage"]
-                SignalList["List required signals"]:::purple
-                ModelSignalsAutoregressive["Signals for Autoregressive models (eg perplexity)"]
-            end
-
-
-            subgraph ModelWrapperCoverage["Wrapped Model Coverage (if relevant)"]
-                ClassicalBackendModelCoverage["Handle natively classical Backends (scikit, torch, hf ...)"]
-                SpecificEnv["External model env (.venv, docker ...)"]
-                APIModelCoverage["API (Rest ...)"]
-                BDDModelCoverage["BDD (Precomputed signalx)"]
-                ProductionModelCoverage["Production Model Coverage (ONNX, ...)"]
-
-            ClassicalBackendModelCoverage --> SpecificEnv
-
-            end
-            
-
-
-            %%subgraph DataHandlingCoverage["Data coverage"]
-            %%    HuggingfaceText["Huggingface"]
-            %%    Pytorch["Pytorch"]
-            %%    Scikit["Scikit-learn"]
-            %%end
-
-            MinimalSignalCoverage --> ExtendSignalCoverage
-
-        end
-
-    %%subgraph ModelWrapperInterfacePotentialIssues["Potential Issues"]
-    %%        NeedAccessoriginalData["If Attack/Model wrapper need access to original data (before preprocessing)"]
-    %%        ModelSignalsAutoregressive["Model signal : autoregressive vs non-autoregressive models"]
-    %%end
-
-        MinimalSignalCoverage --> ModelSignalsAutoregressive
-        ModelAccessMixin --> ModelWrapperCoverage
-        ModelWrapperInterfacePriority --> ModelWrapperInterfaceNonPriority
-    
-    
-    %% Define styles
-    classDef lightblue fill:#FFFF00,stroke:#333,color:#000;
-    classDef green fill:#FFA500,stroke:#333,color:#000;
-    classDef grey fill:#00FF00,stroke:#333,color:#000;
-    classDef purple fill:#800080,stroke:#333,color:#fff;
-    
-```
-
-</div>
 
 ---
 transition: slide-bottom
+src: /public/mermaids/Milestone_4._PoC_MIA.md
 ---
 
-# Step 3 : LossMIA
-
-```mermaid
-flowchart LR
-        subgraph MockMIAPriority["Priority"]
-            subgraph FirstMIA["First MIAs"]
-                AttackMIAInterface["#18 Abstract MIA Inteface"]:::green
-                LossMIAAttack["#18_Loss MIA"]:::green
-                ConcreteWorkingMIAs["Concrete working loss MIA : scikit-tab/torch-img/hf-text"]:::green
-            end
-            AttackConfigs["Attack configuration (Pydantic) <br> See DD-4.3.5"]:::purple
-            MIAMetrics["MIA metrics (AUC, FPR@TPR ...)"]
-        end
-    %% Define styles
-    classDef lightblue fill:#FFFF00,stroke:#333,color:#000;
-    classDef green fill:#FFA500,stroke:#333,color:#000;
-    classDef grey fill:#00FF00,stroke:#333,color:#000;
-    classDef purple fill:#800080,stroke:#333,color:#fff;
-    
-```
 
 ---
 transition: slide-bottom
+src: Milestone_5._Reconstruction__AIA_extraction_techniques.md
 ---
-
-# Step 4 : POCMIA
-
-```mermaid
-flowchart LR
-     
-
-
-        subgraph POCMIAPriority["Priority"]
-            subgraph AttackCard
-                direction LR
-                AttackThreatModelInformations["Attack Threat Model (Pydantic) <br> See DD-Annex1"]:::purple
-                AssessCompatibility["#11 Assess Compatibility (required model signals <br> optionnaly model&data types) <br> See DD-4.4.1"]:::purple
-                AttackThreatModelInformations --> AssessCompatibility
-            end
-            
-            ShadowModelTraining["#8 Train shadow models"]
-        end
-        subgraph POCMIANonPriority["Non-Priority"]
-            AttackRegistry["MIA Attack Registry"]
-            MultiGPUShadowModelTraining["Multi GPU Shadow training"]:::purple
-            subgraph MIAAttackCoverage["Increase MIA Attack Coverage"]
-                #10_MinkProb
-                #4_Neighbourhood["#4 Neighbourhood (LLMs) : Access and process Data pre-transformation"]:::lightblue
-                LeakPro["Bonus : LeakPro adapters"]
-                ART["Bonus : ART adapters"]
-            end
-            MIAAttackFactorization["Factorize code for MIA attacks (class hierarchy, utils, e.g. for likelihood based mias)"]:::purple
-        end
-
-        ShadowModelTraining --> MultiGPUShadowModelTraining
-
-        POCMIAPriority --> POCMIANonPriority
-    
-
-
-
-    %% Define styles
-    classDef lightblue fill:#FFFF00,stroke:#333,color:#000;
-    classDef green fill:#FFA500,stroke:#333,color:#000;
-    classDef grey fill:#00FF00,stroke:#333,color:#000;
-    classDef purple fill:#800080,stroke:#333,color:#fff;
-    
-```
 
 ---
 transition: slide-bottom
+src: Milestone_5._Reconstruction__AIA_extraction_techniques.md
 ---
 
-# Step 5&6 : Extend extraction technique type + high level interface
-
-<div class="flex justify-center transform scale-180 origin-top mt-5">
-
-```mermaid
-flowchart LR
-    subgraph ReconstructionAIA["5. Reconstruction & Attribute Inference Attacks"]
-        subgraph ReconstructionAIAPriority["Priority"]
-
-            subgraph Reconstruction
-                MockReconstruction
-                POCReconstruction
-            end
-            subgraph AIA
-                MockAIA
-                POCAIA
-            end
-        end
-    end
-
-    subgraph HighLevelInterface["6. High level interface"]
-        subgraph HighLevelInterfacePriority["Priority"]
-            CLI
-            Report["Automatic report generation"]
-        end
-    end
-
-    ReconstructionAIA --> HighLevelInterface
-
-    %% Define styles
-    classDef lightblue fill:#FFFF00,stroke:#333,color:#000;
-    classDef green fill:#FFA500,stroke:#333,color:#000;
-    classDef grey fill:#00FF00,stroke:#333,color:#000;
-    classDef purple fill:#800080,stroke:#333,color:#fff;
-    classDef lightblue fill:#0000FF,stroke:#333,color:#fff;
-```
-
-</div>
 
 ---
 section: Next steps

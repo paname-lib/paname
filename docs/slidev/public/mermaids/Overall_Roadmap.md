@@ -26,7 +26,9 @@ flowchart TB
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
+            style ticket_25 fill:green,stroke:#333,color:#fff
             ticket_24["#24 Add Dataset class for MIAs (**)"]
+            style ticket_24 fill:green,stroke:#333,color:#fff
             ticket_14["#14 Workflow scripts to abstract model loss access on user dataset"]
             style ticket_14 fill:#d3d3d3,stroke:#333
         end
@@ -56,6 +58,7 @@ flowchart TB
             subgraph ticket_20["#20 [PARENT ISSUE] Add Use-Cases in scripts (***)"]
                 direction TB
                 ticket_22["#22 Add Use-case in scripts : Masked Language Model (*)"]
+                style ticket_22 fill:green,stroke:#333,color:#fff
                 ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
                 style ticket_21 fill:lightgreen,stroke:#333,color:#000
             end
@@ -68,6 +71,7 @@ flowchart TB
             ticket_44["#44 Add MIA Metrics (**)"]
             ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
+            style ticket_18 fill:green,stroke:#333,color:#fff
             ticket_6["#6 Add first Tests Pytest (**)"]
         end
     end

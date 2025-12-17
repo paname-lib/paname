@@ -8,6 +8,7 @@ flowchart TB
             ticket_44["#44 Add MIA Metrics (**)"]
             ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
+            style ticket_18 fill:green,stroke:#333,color:#fff
             ticket_6["#6 Add first Tests Pytest (**)"]
         end
     end
