@@ -29,5 +29,5 @@ Numbered steps to set up and validate the change.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
-/assigne me
+/assign me
 /reviewer @rcouronne
