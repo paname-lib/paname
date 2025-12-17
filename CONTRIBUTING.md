@@ -110,7 +110,7 @@ To run the static analysis tools (checkers), use:
 ```bash
 poetry run flake8 . # runs flake8 for code style checking
 poetry run pylint . # runs pylint for code analysis & scoring
-poetry run pyright . # runs pyright for type checking
+poetry run pyright . # runs pyright for type checking. Use # type: ignore to ignore a specific line
 ```
 
 ### Unit tests
@@ -141,9 +141,10 @@ To manually run the hooks on all files:
 poetry run pre-commit run --all-files
 ```
 
-With pre-commit, each commit is automatically analyzed. To temporarily bypass the pre-commit hooks, you can push using:
+With pre-commit, each commit is automatically analyzed. To temporarily bypass the pre-commit hooks, you can commit&push using ` --no-verify`:
 
 ```bash
+git commit -m "Commit message" --no-verify
 git push --no-verify
 ```
 
