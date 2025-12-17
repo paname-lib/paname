@@ -17,8 +17,6 @@ class MIADataset:
     _ds: datasets.Dataset
 
     def __post_init__(self):
-        if not isinstance(self.huggingface_dataset, datasets.Dataset):
-            raise TypeError("ds must be a datasets.Dataset")
         self._ensure_column()
 
     def _ensure_column(self) -> None:
