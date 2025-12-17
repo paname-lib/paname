@@ -27,12 +27,19 @@ def data_dict_no_membership():
     return {"X": X, "y": y}
 
 
-def test_from_dict(data_dict):
+def test_get_item(data_dict):
+    dataset = Dataset.from_dict(data_dict)
+    dataset = MIADataset(dataset)
+    assert pytest.approx(np.sum(dataset[2]["X"])) == 8.66373066
+    assert pytest.approx(np.sum(dataset[2]["y"])) == -135.1086
+
+
+def test_len(data_dict):
     dataset = Dataset.from_dict(data_dict)
     dataset = MIADataset(dataset)
     assert len(dataset) == 100
 
 
-def test_from_dict_no_membership(data_dict_no_membership):
+def test_init_missing_required_column(data_dict_no_membership):
     with pytest.raises(KeyError):
         MIADataset(Dataset.from_dict(data_dict_no_membership))

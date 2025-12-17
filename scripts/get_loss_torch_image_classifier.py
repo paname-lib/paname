@@ -156,7 +156,7 @@ if __name__ == "__main__":
             )
 
         # Get the arrow dataset encapsulated in MIADataset
-        arrow_dataset = dataset.dataset
+        arrow_dataset = dataset.huggingface_dataset
         arrow_dataset = arrow_dataset.with_format("torch")
         arrow_dataset = arrow_dataset.with_transform(user_transform)
 
@@ -196,7 +196,7 @@ if __name__ == "__main__":
         sample["x"] = transform_neighbor_image(sample["x"])
         return sample
 
-    dataset_neighbors = MIADataset(dataset.dataset.map(build_neighbor, batched=False))
+    dataset_neighbors = MIADataset(dataset.huggingface_dataset.map(build_neighbor, batched=False))
 
     # dataloader from neighbor dataset
     dataloader_neighbors = get_dataloader(dataset_neighbors, user_transform_hf)

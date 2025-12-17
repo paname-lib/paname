@@ -76,7 +76,7 @@ if __name__ == "__main__":
             y_batch = torch.stack([item["y"] for item in batch]).numpy()
             return x_batch, y_batch
 
-        arrow_dataset = dataset.dataset
+        arrow_dataset = dataset.huggingface_dataset
         arrow_dataset = arrow_dataset.with_format("torch")
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
@@ -100,7 +100,7 @@ if __name__ == "__main__":
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    dataset_neighbors = MIADataset(dataset.dataset.map(generate_tabular_neighbor, batched=False))
+    dataset_neighbors = MIADataset(dataset.huggingface_dataset.map(generate_tabular_neighbor, batched=False))
     dataloader_neighbors = get_dataloader(dataset_neighbors)
 
     # Compute the get_loss on neighbors

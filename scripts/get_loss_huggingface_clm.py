@@ -134,7 +134,7 @@ if __name__ == "__main__":
         dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
 
-        arrow_dataset = dataset.dataset
+        arrow_dataset = dataset.huggingface_dataset
 
         dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
         dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
@@ -170,7 +170,7 @@ if __name__ == "__main__":
         x["text"] = "aaa" + x["text"]
         return x
 
-    dataset_neighbor = MIADataset(dataset.dataset.map(dummy_neighbor, batched=False))
+    dataset_neighbor = MIADataset(dataset.huggingface_dataset.map(dummy_neighbor, batched=False))
     dataloader_neighbors = get_dataloader(dataset_neighbor)
 
     # Dataset from neighbor dataset
