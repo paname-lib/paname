@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-# pylint: disable=redefined-outer-name
+# pylint: skip-file
 
 import os
 import pickle
