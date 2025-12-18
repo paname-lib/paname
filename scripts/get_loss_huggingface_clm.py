@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Callable, Sequence
-from typing import Any, TypedDict, Union
+from typing import Any, TypedDict
 
 import numpy as np
 import torch
@@ -72,13 +72,14 @@ BatchLoss = Sequence[float]
 
 class HFTextBatch(TypedDict):
     input_ids: torch.Tensor
-    labels: Union[np.ndarray, torch.Tensor]
+    labels: torch.Tensor
     attention_mask: torch.Tensor
 
 
 class CLMLossEstimator(LossEstimator):
     def __init__(self, model: PreTrainedModel) -> None:
         self.model = model
+        self.model.eval()
 
     def get_loss(self, batch: HFTextBatch) -> BatchLoss:
         x = batch.get("input_ids")
