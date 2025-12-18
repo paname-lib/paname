@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
@@ -114,3 +115,22 @@ def test_get_loss_batch_consistency(regressor, synthetic_data, get_dataloader):
     assert all(loss >= 0.0 for loss in batch_loss)
     # Assert loss values
     assert pytest.approx(np.sum(np.array(batch_loss) - np.array([16, 3.60999, 14.440000])) ** 2, abs=1e-3) == 0
+
+
+def test_run_loss_mia(regressor, synthetic_data, get_dataloader):
+    """Test get_loss with a full batch of real data."""
+
+    # Build dataset
+    X, y = synthetic_data
+    dataset = Dataset.from_dict({"x": X, "y": y})
+
+    # Add the membership information and build the MIADataset
+    dataset = dataset.map(lambda sample: {"membership": 1})
+    dataset = MIADataset(dataset)
+
+    from paname.attacks.mia.loss_mia import LossMIA
+
+    loss_mia = LossMIA(regressor)
+    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
+
+    assert pytest.approx(np.sum(score_mia), abs=0.1) == 34.05
