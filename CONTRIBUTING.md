@@ -148,6 +148,6 @@ git commit --no-verify
 git push --no-verify
 ```
 
-If needed you can also remove hooks by deleting the folder `.git/hooks`.
+As this project uses also Git LFS you may encounter conflicts with pre-push hooks if you configure Git LFS after `pre-commit`. Remove hooks (by deleting the folder `.git/hooks`), then re-install Git LFS and finally run `pre-commit install`. 
 
 
