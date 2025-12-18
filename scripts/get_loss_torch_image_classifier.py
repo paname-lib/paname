@@ -33,23 +33,6 @@ TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
 
 
-class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
-    def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
-        self.model = model
-        self.model.eval()
-        self.loss_fn = loss_fn
-
-    def get_loss(self, batch: TorchBatch) -> BatchLoss:
-        # batch is a tuple as returned by a torch DataLoader
-        x, y = batch
-        B = x.shape[0]
-
-        out = self.model(x)
-        losses = self.loss_fn(out, y)
-        assert losses.shape[0] == B
-        return losses.detach().numpy().tolist()
-
-
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
@@ -164,8 +147,10 @@ if __name__ == "__main__":
 
         return dataloader
 
-    ## Instanciate Target Model Wrapper
-    custom_wrapped_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
+    from paname.estimator.torch_signal_estimator import TorchSignalEstimator
+
+    custom_wrapped_model = TorchSignalEstimator(model, criterion=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
