@@ -141,10 +141,10 @@ To manually run the hooks on all files:
 poetry run pre-commit run --all-files
 ```
 
-With pre-commit, each commit is automatically analyzed. To temporarily bypass the pre-commit hooks, you can commit&push using ` --no-verify`:
+To temporarily bypass commit or push hooks, you can add the `--no-verify` flag:
 
 ```bash
-git commit -m "Commit message" --no-verify
+git commit --no-verify
 git push --no-verify
 ```
 
