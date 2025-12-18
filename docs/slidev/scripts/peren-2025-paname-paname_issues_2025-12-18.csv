@@ -1,0 +1,572 @@
+Title,Description,Issue ID,URL,State,Author,Author Username,Assignee,Assignee Username,Confidential,Locked,Due Date,Created At (UTC),Updated At (UTC),Closed At (UTC),Milestone,Weight,Labels,Time Estimate,Time Spent
+Add MIA Attack : Neighboorhood LLM (**),"Objectif : voir si on arrive à générer des voisins des données à travers nos interfaces.
+
+
+Dans MIMIR 2.4 : 
+- papier : https://arxiv.org/pdf/2402.07841
+- code : https://github.com/iamgroot42/mimir
+
+Du papier originel : 
+- papier : https://arxiv.org/pdf/2305.18462
+- code : https://github.com/mireshghallah/neighborhood-curvature-mia
+
+
+Bonus : 
+- est-ce qu'on peut gérer le neighboorhood à la façon de SPV-MIA ? https://github.com/tsinghua-fib-lab/ANeurIPS2024_SPV-MIA
+- cette attaque est-elle extensible à d'autres modalités ? (Si cela fait du sens : Image, Tabulaire ...)
+
+Child of #42",4,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/4,Open,Raphaël Couronné,rcouronne,Tom Seimandi,tseimandi,No,No,,2025-11-25 15:48:03,2025-12-17 18:31:22,,4. PoC MIA,,"feature-request,type::dev-scientific",0,0
+Add Signal : Torch Model Prediction (**),"'- [ ] Mixin : the most generic, `BaseEstimator` ? That implements get_prediction
+- [ ] Wrapper : add in scripts in the user-defined wrapper the get_prediction
+
+
+ /!\ How to handle LLMs ?
+    - [ ] LLM inference hyperparam (e.g. temperature) --> where to store ?
+    - [ ] 1 token or more ? (need n_tokens param)
+
+
+Requires #25
+Child of #50",5,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/5,Open,Raphaël Couronné,rcouronne,Joris Dugueperoux,jdugueperoux,No,No,,2025-11-25 15:53:06,2025-12-17 18:38:23,,2. Interface d'accès modèle standardisée,,"feature-request,status::wip,type::ml-ops",0,0
+Add first Tests Pytest (**),"'- [ ] Add exhaustive tests once first interface is defined
+  - [ ] functional tests : leverage scripts
+  - [ ] unit tests : dataset, model wrapper, mia
+
+
+Requires #18",6,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/6,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-11-25 15:54:13,2025-12-17 17:44:50,,3. MockMIA,,"priority::high,type::tests",0,0
+[PARENT ISSUE] Add Model Wrapper Instrumentation : train shadow models (***),"
+- [ ] #30 (***) Implement Trainer object, to be provided by user (nearly impossible to guess right the training loop that works) to train its model on same distribution data
+  - [ ] add scripts/tests for small shadow training
+- [ ] #29 (***) GPU / multi-GPU 
+
+Problems
+- Problem 1 : is the training loop still valid on same distribution data, but different samples / number of samples ?
+- Problem 2 : is the training loop still valid on **connex distribution data** (e.g. data from same ml task on public academic dataset an attacker could leverage)",8,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/8,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-11-25 15:59:15,2025-12-17 18:30:39,,4. PoC MIA,,"feature-request,type::ml-ops",0,0
+Add MIA Attack : Min-k prob LLM (*),"'- Implies to build a signal that extract probabilities for all tokens consecutively (so not a simple Proba Signal but something like CausalProba for lack of a better name ...)
+
+- Implies compatibility habndling (e.g. via checking that the ModelWrapper has access to this signal)
+
+- Est-ce qu'on passe par ModelProbabilities puis on fait le tri en % dans l'attaque. Ou est-ce qu'on fait un signal ModelMinKProbabilities ?
+- De base pour les LLM. Est-ce que ça fait du sens pour d'autres modalités/modèles ? Sinon il faut gérer la non compatibilité.
+
+MIMIR : 2.5 https://arxiv.org/pdf/2402.07841
+Papier originel : https://swj0419.github.io/detect-pretrain.github.io/
+
+Child of #42",10,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/10,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-11-25 16:58:05,2025-12-17 18:26:55,,4. PoC MIA,,"feature-request,type::ml-ops",0,0
+Compatibility Check : WrappedModel-Attack ? (***),"Temporary planned solution is : 
+
+- Use Mixins for compability handling (e.g. LossMIA requires a LossEstimator, that is required to implement a get_loss method)
+
+
+Problem : 
+- [ ] Is it enough to check compability only via the required signals ? There is also the finetuning/training capability to use",11,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/11,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-11-26 10:49:38,2025-12-17 17:20:30,,4. PoC MIA,,"feature-request,priority::high,type::ml-ops",0,0
+License & authors (*),"'- [ ] Quel header de files ?
+- [ ] Quelle licence (temporaire) ?
+
+Pour l'instant : 
+
+```python
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+```",13,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/13,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-11-27 13:03:04,2025-12-17 15:31:13,,1. Repo initialization,,type::documentation,0,0
+Add first MIA Attack : abstract_mia & loss_mia (**),"Ajouter une première loss_mia pour 
+- faire la jonction avec le modèle enrobé et les données
+- définir l'interface de la classe abstraite de MIA",18,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/18,Open,Raphaël Couronné,rcouronne,Raphaël Couronné,rcouronne,No,No,,2025-11-28 15:34:12,2025-12-17 17:20:25,,3. MockMIA,,"feature-request,priority::high,review::ready,type::ml-ops",0,0
+[PARENT ISSUE] Add Use-Cases in scripts (***),"# Feature request
+
+⚠️ Parent issue. To participate, please add your own issue as child of this issue (see below) !
+
+## How is your feature request or suggestion related to this project ?
+
+Add use-cases to anticipate industrial tests & increase coverage (model, data, ml-task), to give insights to build our abstractions.
+For now we only aims at building adapters to reach model signal (loss, logits...), and leave attacks for further development.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- Increase coverage of scripts/
+
+
+Ideas : 
+- Object Detection
+- Semantic Segmentation
+- Pose Estimation
+- GAN (first then diffusion model ?)
+- Neural Machine Translation
+
+
+You may find inspiration from : 
+- https://gitlab.inria.fr/hdabadie/nlp-attacks/-/tree/mia_only?ref_type=heads NLPAttack par @lmagnana sur des MIA sur des MaskedLanguageModel (MLM)
+- https://github.com/aidotse/LeakPro/tree/main/examples/mia
+- https://forge.peren.fr/peren/2025-memberattack/adversarial-robustness-toolbox/-/tree/main/notebooks?ref_type=heads
+
+Requires #14",20,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/20,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-04 16:19:43,2025-12-17 18:43:27,,2. Interface d'accès modèle standardisée,,"status::ready_to_contribute,type::dev-scientific",0,0
+Add Use-case in scripts/ : Perplexity LLM (*),"# Feature request
+
+Child of #20 
+
+- [ ] in `scripts/get_loss_huggingface_clm.py` compute perplexity via a get_perplexity (in a similar fashion to get_loss)
+
+## How is your feature request or suggestion related to this project ?
+
+Add use-cases to anticipate industrial tests & increase coverage (model, data, ml-task), to give insights to build our abstractions.
+For now we only aims at building adapters to reach model signal (loss, logits...), and leave attacks for further development.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- Compute perplexity signal of a LLM (e.g. as in https://huggingface.co/docs/transformers/perplexity)
+- Problem : How to handle parameters for perplexity signal computation ?
+
+Child of #20",21,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/21,Open,Raphaël Couronné,rcouronne,Tom Seimandi,tseimandi,No,No,,2025-12-04 16:20:37,2025-12-17 18:26:31,,2. Interface d'accès modèle standardisée,,"onboarding,status::ready_to_contribute,type::dev-scientific",0,0
+Add Use-case in scripts : Masked Language Model (*),"# Feature request
+
+Child of #20 
+
+## How is your feature request or suggestion related to this project ?
+
+Add use-cases to anticipate industrial tests & increase coverage (model, data, ml-task), to give insights to build our abstractions.
+For now we only aims at building adapters to reach model signal (loss, logits...), and leave attacks for further development.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- Compute loss (or another model signal) for a MaskedLanguageModel
+
+See for example : 
+- https://gitlab.inria.fr/hdabadie/nlp-attacks/-/tree/mia_only?ref_type=heads
+- https://github.com/aidotse/LeakPro/tree/main/examples/gia/pii_inverting_masked_text",22,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/22,Open,Raphaël Couronné,rcouronne,Lucas Magnana,lmagnana,No,No,,2025-12-04 16:22:08,2025-12-17 17:20:01,,2. Interface d'accès modèle standardisée,,"feature-request,review::ready,type::dev-scientific",0,0
+Add Dataset class for MIAs (**),"Implement a `MIADataset` base class. At first this base class will extend `datasets.Dataset`, but eventually it should extend `pyarrow.Table` ? If no specific connection to the HF hub is required.
+
+First extension:
+`MIADataset`'s arrow `Table` must have a membership `bool` column",24,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/24,Open,Raphaël Couronné,rcouronne,Tom Seimandi,tseimandi,No,No,,2025-12-09 14:04:46,2025-12-17 17:19:54,,2. Interface d'accès modèle standardisée,,"feature-request,priority::high,review::ready,type::ml-ops",0,0
+Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**),"'- [X] Model Mixins
+  - [X] LossEstimator
+  - [X] LogitsEstimator
+- [ ] Pytorch Model Wrapper that implements get_loss, get_logits and inherits from both the above mentionned Mixins
+
+Note : Use LeakPro (or ART) for reference",25,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/25,Open,Raphaël Couronné,rcouronne,Samy Chali,schali,No,No,,2025-12-09 14:10:49,2025-12-17 18:37:24,,2. Interface d'accès modèle standardisée,,"feature-request,priority::high,review::ready,type::ml-ops",0,0
+"Attack Settings, Registry & Metadata (**)","# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- [ ] Add a mia attack registry
+Setup a convention for 
+- [ ] mia attack settings
+- [ ] mia attack metadata (paper link, threat_model)
+
+Requires #18",26,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/26,Open,Raphaël Couronné,rcouronne,Raphaël Couronné,rcouronne,No,No,,2025-12-12 14:56:28,2025-12-18 09:21:55,,3. MockMIA,,"feature-request,priority::high,type::ml-ops",0,0
+Update CONTRIBUTING.md (*),"# Feature request
+
+- [X] Clarify pre-commit hooks
+- [ ] Clarify in [README.md](README.md) the overall process
+
+
+cc @rcouronne",27,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/27,Open,Raphaël Couronné,rcouronne,Raphaël Couronné,rcouronne,No,No,,2025-12-16 09:15:18,2025-12-17 15:25:17,,1. Repo initialization,,"feature-request,status::wip,type::documentation",0,0
+Dockerfile (**),"# Feature request
+
+
+## How is your feature request or suggestion related to this project ?
+
+Facilite portability / reproducibility.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+Add a Docker image for the project (e.g. with the poetry 1.3.1 and install environment)
+
+## Describe potential alternatives
+
+- Do we install .venv in docker or not (then via mounting in disk) ? 
+
+## Provide additional context if necessary
+
+cc @rcouronne",28,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/28,Open,Raphaël Couronné,rcouronne,Gaspard Defréville,gdefreville,No,No,,2025-12-16 14:48:33,2025-12-17 18:26:46,,1. Repo initialization,,"feature-request,status::ready_to_contribute",10800,6300
+First Shadow Trainer (***),"# Feature request
+
+This is the default template. Please select the ""Bug"" template if it is more appropriate.
+
+## How is your feature request or suggestion related to this project ?
+
+*Please describe the problem you want to solve.*
+
+## Describe the feature or suggestion you'd like to be implemented
+
+*Please describe the desired behavior.*
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Child of #8 
+
+cc @rcouronne",29,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/29,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 14:39:52,2025-12-17 18:30:51,,4. PoC MIA,,"feature-request,priority::high,type::ml-ops",0,0
+multi-GPU  Shadow Trainer (***),"# Feature request
+
+
+## How is your feature request or suggestion related to this project ?
+
+
+
+## Describe the feature or suggestion you'd like to be implemented
+
+*Please describe the desired behavior.*
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Child of #8 
+
+cc @rcouronne",30,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/30,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 14:40:08,2025-12-17 18:30:38,,4. PoC MIA,,"feature-request,priority::high,type::ml-ops",0,0
+Add Signal : Gradient Loss (**),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+*Please describe the problem you want to solve.*
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] Mixin : `LossGradientEstimator` ? That implements get_loss_gradient
+- [ ] Wrapper : add in scripts (torch&huggingface) in the user-defined wrapper the get_loss_gradient
+
+Child of #50 
+
+## Note
+
+See leakPro & ART for references
+
+cc @rcouronne",31,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/31,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 15:48:15,2025-12-17 18:37:56,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+[PARENT ISSUE] Model Wrapper signal extraction : add native support (***),"# Feature request
+
+- Reduce the burden/boilerplate code of the user to build adapters for common models.
+
+## How is your feature request or suggestion related to this project ?
+
+- #34 LLM API
+- #33 Huggingface LLM
+- #32 Scikit-learn
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- build `src/estimator/xxx_signal_estimator` that propose methods for get_loss, get_prediction... depending on the model.
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+- See ART & LeakPro for references
+
+Requires #50
+
+cc @rcouronne",35,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/35,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:04:28,2025-12-17 18:38:55,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Model Wrapper signal extraction : add native sklearn wrapper (***),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- Reduce the burden / code boilerplate of the user. If it has a sklearn model, it can wrap it easily.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] write a `src/estimator/sklearn_signal_estimator.py` generic wrapper
+  - [ ] can it handle both classifier & regressors ?
+  - [ ] can it handle pilelines / transforms (vs just raw sklearn estimator)
+- [ ] Use it in  `scripts/get_loss_scikitlearn_regressor.py`
+- [ ] Add a dedicated functional test
+
+## Provide additional context if necessary
+
+- refer to `src/estimator/torch_signal_estimator.py` from #25 
+- reger to `scripts/get_loss_scikitlearn_regressor.py` for an example (and update it)
+- Use LeakPro & ART for external reference
+
+Child of #35
+
+cc @rcouronne",36,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/36,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:10:59,2025-12-17 18:34:10,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Model Wrapper signal extraction : add LLM API wrapper (***),"
+# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- Reduce the burden / code boilerplate of the user.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] write a `src/estimator/llm_api_estimator.py` generic wrapper
+  - [ ] How generic can it be ? (try a few LLM API providers)
+- [ ] Optional : Add a dedicated script
+- [ ] Add a dedicated functional test
+
+## Provide additional context if necessary
+
+- Use LeakPro & ART for external reference
+
+Child of #35
+
+cc @rcouronne",37,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/37,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:11:11,2025-12-17 18:34:05,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Model Wrapper signal extraction : add native Huggingface LLM wrapper (***),"
+# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- Reduce the burden / code boilerplate of the user. If it has a sklearn model, it can wrap it easily.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] write a `src/estimator/huggingface_llm_signal_estimator.py` generic wrapper
+  - [ ] is there issues with the tokenizer ?
+- [ ] Use it in `scripts/get_loss_huggingface_clm.py` & `scripts/get_loss_huggingface_mlm.py`
+- [ ] Add a dedicated functional test
+
+## Provide additional context if necessary
+
+- refer to `src/estimator/torch_signal_estimator.py` from #25 
+- refer to  `scripts/get_loss_huggingface_clm.py` for an example (and update it)
+- Use LeakPro & ART for external reference
+
+Child of #35
+
+cc @rcouronne",38,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/38,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:11:21,2025-12-17 18:33:59,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Model Wrapper signal extraction : add native ONNX wrapper (**),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- Reduce the burden / code boilerplate of the user.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] write a `src/estimator/onnx_signal_estimator.py` generic wrapper
+  - [ ] how generic can it be ?
+- [ ] Use it in  `scripts/get_loss_onnx.py`
+- [ ] Add a dedicated functional test
+
+## Provide additional context if necessary
+
+- refer to `src/estimator/torch_signal_estimator.py` from #25 
+
+Child of #35
+
+cc @rcouronne",39,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/39,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:16:24,2025-12-17 18:33:53,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Model Wrapper signal extraction : add native pre-computed signal wrapper (***),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+- Reduce the burden / code boilerplate of the user.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] write a `src/estimator/precomputed_signal_estimator.py` generic wrapper
+  - [ ] how generic can it be ?
+  - [ ] use map ?
+  - [ ] handle database ? 
+- [ ] Use it in `scripts/get_loss_precomputed.py`
+- [ ] Add a dedicated functional test
+
+## Provide additional context if necessary
+
+- refer to `src/estimator/precomputed_signal_estimator.py` from #25 
+
+Child of #35
+
+cc @rcouronne",40,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/40,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:18:39,2025-12-17 18:42:45,,2. Interface d'accès modèle standardisée,,"feature-request,status::ready_to_contribute,type::ml-ops",0,0
+Handle RangeMIA Task (***),"# Feature request
+
+This is the default template. Please select the ""Bug"" template if it is more appropriate.
+
+## How is your feature request or suggestion related to this project ?
+
+Can we perform range mia with the current interface ? If not is it : 
+- a MIA ?
+- Build another RaMIA task ?
+
+Or is it just a fuzzy matching metric to use ?
+
+## Describe the feature or suggestion you'd like to be implemented
+
+Range MIA allow for a fuzzy MIA matching (which is not the original, stricter, MIA definition)
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+https://arxiv.org/abs/2408.05131
+
+Child of #42 
+
+cc @rcouronne",41,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/41,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:38:26,2025-12-17 18:24:48,,4. PoC MIA,,"feature-request,type::ml-ops",0,0
+[PARENT ISSUE] Add MIA Attacks (***),"# Feature request
+
+Add MIA attacks to assess if interfaces hold.
+
+## How is your feature request or suggestion related to this project ?
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- Neighborhood MIA
+- RMIA, LIRA, Reference Model MIA with LLMs
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",42,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/42,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:39:57,2025-12-17 18:40:40,,4. PoC MIA,,"feature-request,type::dev-scientific",0,0
+Add MIA Attack : RMIA (***),"# Feature request
+
+
+## How is your feature request or suggestion related to this project ?
+
+
+
+## Describe the feature or suggestion you'd like to be implemented
+
+Add implementation in `src/attacks/mia/rmia.py`
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Requires #29 
+Child of #42
+
+paper link : https://arxiv.org/abs/2312.03262
+
+See LeakPro & ML privacy meter for implementation
+
+cc @rcouronne",43,https://code.peren.gouv.fr/peren/2025-paname/paname/-/work_items/43,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:41:59,2025-12-17 18:40:38,,4. PoC MIA,,"feature-request,type::dev-scientific",0,0
+Add MIA Metrics (**),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+Compute MIA metrics from mia_score & membership label
+
+## Describe the feature or suggestion you'd like to be implemented
+
+from mia_score & membership label, store them in a mia_result object, and returns exhaustive metrics : AUC, TPR@FPR for various TPR. 
+
+Question : do we want to store a threshold ? (unblocking computation of ACC, which can then be used as optimisation goal if relevant (unsure about that))
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Requires #18 
+
+cc @rcouronne",44,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/44,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:46:46,2025-12-18 09:21:55,,3. MockMIA,,"feature-request,priority::high,type::ml-ops",0,0
+First Reconstruction attack & abstract reconstruction attack (***),"# Feature request
+
+
+## How is your feature request or suggestion related to this project ?
+
+Propose a first interfac for reconstruction attacks.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] `src/attacks/reconstruction/abstract_reconstruction_attack.py`
+- [ ] `src/attacks/reconstruction/my_first_reconstruction_attack.py`
+- [ ] dedicated tests
+- [ ] optional : script ?
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",45,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/45,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:50:24,2025-12-17 17:21:00,,5. Reconstruction & AIA extraction techniques,,"feature-request,priority::high,type::ml-ops",0,0
+First Attribute Inference Attack & Abstract class (***),"# Feature request
+
+
+## How is your feature request or suggestion related to this project ?
+
+Propose a first interface for attribute interface attacks.
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] `src/attacks/aia/abstract_aia.py`
+- [ ] `src/attacks/aia/my_first_aia.py`
+- [ ] dedicated tests
+- [ ] optional : script ?
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",46,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/46,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:51:20,2025-12-17 17:20:44,,5. Reconstruction & AIA extraction techniques,,"feature-request,type::ml-ops",0,0
+Paname CLI (**),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+Propose a CLI to run a full audit pipeline
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- `poetry run python src/paname/audit.py my_audit_config.yaml`
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",47,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/47,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:52:54,2025-12-17 17:17:54,,6. High level interface : CLI & Report generation,,"feature-request,type::dev",0,0
+Automatic report generation (**),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+Build an object that generates a report (.md, .pdf + figures) from a `Result` object (a.g. a `MIAResult` object).
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- `src/paname/io/report_generator.py`
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",48,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/48,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:54:40,2025-12-17 17:17:46,,6. High level interface : CLI & Report generation,,"feature-request,type::dev",0,0
+Build Adapters to instrument LeakPro (***),"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+Intrument LeakPro to access its attack implementations. Can we manage ?
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] `src/paname/attacks/mia/leakpro_adapter.py`
+- [ ] `src/paname/attacks/mia/rmia_leakpro.py`
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+cc @rcouronne",49,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/49,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 16:57:44,2025-12-17 17:14:30,,4. PoC MIA,,"feature-request,type::ml-ops",0,0
+Extend Torch Model Wrapper for signal extraction,"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+Extend the signal computation to be exhaustive for torch
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- [ ] Prediction get_prediction
+- [ ] Gradient Loss get_loss_gradient
+
+Others ?
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Requires #25 
+
+cc @rcouronne",50,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/50,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-17 18:37:23,2025-12-17 18:41:08,,2. Interface d'accès modèle standardisée,,feature-request,0,0
+Add scripts : full mia pipelines,"# Feature request
+
+## How is your feature request or suggestion related to this project ?
+
+""Test"" the lib (implementing minimal attacks) like a user : is it user-friendly enough ?
+
+## Describe the feature or suggestion you'd like to be implemented
+
+- `scripts/my_mia_pipeline_example.py` (or update existing scripts)
+
+## Describe potential alternatives
+
+## Provide additional context if necessary
+
+Requires #44
+Requires #26
+
+cc @rcouronne",51,https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/51,Open,Raphaël Couronné,rcouronne,"","",No,No,,2025-12-18 09:21:53,2025-12-18 09:21:53,,3. MockMIA,,"feature-request,priority::high",0,0

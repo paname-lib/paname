@@ -316,7 +316,7 @@ section: Roadmap
 
 
 ---
-src: ../design_doc/development_steps.md
+src: /public/mermaids/Overall_Roadmap.md
 ---
 
 ---
@@ -344,12 +344,12 @@ src: /public/mermaids/Milestone_4._PoC_MIA.md
 
 ---
 transition: slide-bottom
-src: Milestone_5._Reconstruction__AIA_extraction_techniques.md
+src: /public/mermaids/Milestone_5._Reconstruction__AIA_extraction_techniques.md
 ---
 
 ---
 transition: slide-bottom
-src: Milestone_5._Reconstruction__AIA_extraction_techniques.md
+src: /public/mermaids/Milestone_6._High_level_interface__CLI__Report_generation.md
 ---
 
 

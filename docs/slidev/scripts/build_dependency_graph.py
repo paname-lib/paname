@@ -2,11 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import os
 import pickle
 import re
+from datetime import datetime
 
-import gitlab
+import numpy as np
 from dotenv import load_dotenv
 
 from paname.config import _ROOT_PATH
@@ -38,49 +41,116 @@ def clean_filename(s):
     return re.sub(r"(?u)[^-\w.]", "", s)
 
 
-def fetch_gitlab_data():
-    """Fetches data and processes relationships once."""
-    if not PRIVATE_TOKEN or not PROJECT_ID:
-        raise ValueError("Please set .env variables")
+def fetch_gitlab_data(force_download=False):
 
-    try:
-        print("Fetching issues from GitLab...")
-        raise ValueError
-        gl = gitlab.Gitlab(GITLAB_URL, private_token=PRIVATE_TOKEN)
-        project = gl.projects.get(PROJECT_ID)
-        issues = project.issues.list(all=True)
+    if force_download:
 
-        print("Saving on disk issues from GitLab...")
-        with open(SCRIPT_PATH / "issues.pickle", "wb") as handle:
-            # Save issues
-            pickle.dump(issues, handle, protocol=pickle.HIGHEST_PROTOCOL)
+        try:
 
-    except:
+            """Fetches data and processes relationships once."""
+            if not PRIVATE_TOKEN or not PROJECT_ID:
+                raise ValueError("Please set .env variables")
 
-        print("Revert to loading issues from save on local disk ...")
-        with open(SCRIPT_PATH / "issues.pickle", "rb") as handle:
-            # TODO TEMPORARY FIX
-            data = pickle.load(handle)
+            import gitlab
 
-            if len(data) == 2:
-                issues, _ = data
-            else:
-                issues = data
+            print("Fetching issues from GitLab...")
+            gl = gitlab.Gitlab(GITLAB_URL, private_token=PRIVATE_TOKEN)
+            project = gl.projects.get(PROJECT_ID)
+            issues = project.issues.list(all=True)
+
+            print("Saving on disk issues from GitLab...")
+            filename = f"issues_{datetime.now().strftime('%Y-%m-%d')}.pkl"
+            with open(SCRIPT_PATH / filename, "wb") as handle:
+                # Save issues
+                pickle.dump(issues, handle, protocol=pickle.HIGHEST_PROTOCOL)
+
+        except Exception as e:
+            print(f"Tried to download but problem occured with exception {e}.")
+
+    print("loading issues from save on local disk ...")
+    pickle_files = list((SCRIPT_PATH).glob("issues_*.pkl"))
+    latest_file = max(pickle_files, key=lambda x: datetime.strptime(x.name.split("_")[1].split(".")[0], "%Y-%m-%d"))
+
+    with open(latest_file, "rb") as handle:
+        # TODO TEMPORARY FIX
+        issues = pickle.load(handle)
 
     all_issues = {}
     for issue in issues:
         iid_str = str(issue.iid)
-        labels_lower = [l.lower() for l in issue.labels]
+        labels_lower = [issue_label.lower() for issue_label in issue.labels]
+
+        double_quote = '"'
+        single_quote = "'"
 
         all_issues[iid_str] = {
             "id": f"ticket_{iid_str}",
-            "label": f"#{iid_str} {issue.title.replace('"', "'")}",
+            "label": f"#{iid_str} {issue.title.replace(double_quote, single_quote)}",
             "state": issue.state,
             "milestone": issue.milestone["title"] if issue.milestone else "Backlog",
-            "priority": "priority" if any(l == PRIORITY_LABEL.lower() for l in labels_lower) else "non_priority",
+            "priority": (
+                "priority" if any(label == PRIORITY_LABEL.lower() for label in labels_lower) else "non_priority"
+            ),
             "raw_desc": issue.description or "",
             "labels": labels_lower,
         }
+    return all_issues
+
+
+def fetch_gitlab_csv_from_disk():
+
+    import pandas as pd
+
+    csv_files = list((SCRIPT_PATH).glob("peren-2025-paname-paname_issues_*.csv"))
+
+    if len(csv_files) == 0:
+        raise ValueError("No .csv found for issues")
+
+    def extract_date_and_suffix(filename):
+        stem = filename.stem
+        # Split into date and suffix
+        date_part = stem.split("paname_issues_")[1]
+        # Extract date
+        date_str = date_part.split("(")[0]
+        date = datetime.strptime(date_str, "%Y-%m-%d")
+        # Extract suffix number if present, default to 0
+        suffix = re.search(r"\((\d+)\)$", stem)
+        suffix_num = int(suffix.group(1)) if suffix else 0
+        return date, suffix_num
+
+    latest_file = max(csv_files, key=lambda x: extract_date_and_suffix(x))
+
+    df = pd.read_csv(latest_file)
+    df.columns = df.columns.str.lower()
+
+    def get_priority(labels):
+        if np.isnan(df.iloc[6]["labels"]):
+            return "non_priority"
+        else:
+            return "priority" if "priority::high" in labels else "non_priority"
+
+    df["id"] = df["issue id"].astype(str).apply(lambda x: f"ticket_{x}")
+    df["priority"] = df["labels"].apply(get_priority)
+
+    df = df.rename(columns={"title": "label", "description": "raw_desc"})
+    df["state"] = df["state"].replace({"Open": "opened", "Closed": "closed"})
+
+    # Replace nans with ""
+    df["label"] = df["label"].fillna("")
+    df["milestone"] = df["milestone"].fillna("")
+    df["raw_desc"] = df["raw_desc"].fillna("")
+
+    issues = {
+        x: v
+        for (x, v) in df[["id", "label", "state", "milestone", "priority", "raw_desc", "labels", "issue id"]]
+        .set_index("issue id")
+        .iterrows()
+    }
+
+    return issues
+
+
+def process_issues(all_issues):
 
     # Process Relations
     parent_map = {}
@@ -246,34 +316,64 @@ def generate_mermaid_string(data_pkg, target_milestones=None):
     return "\n".join(lines)
 
 
-def save_to_md(filename, mermaid_code, title):
+def save_to_md(filename, mermaid_code, title, scale=None, font_size=None):
     with open(filename, "w", encoding="utf-8") as f:
         f.write(f"# {title}\n\n")
+
+        if scale is not None:
+            f.write(f'\n <div class="flex justify-center transform scale-{scale} origin-top mt-5"> \n \n')
+
         f.write("```mermaid\n")
+
+        if font_size is not None:
+            f.write(f"%%{{init: {{'themeVariables': {{ 'fontSize': '{font_size}px'}}}}}}%%")
+
         f.write(mermaid_code)
         f.write("\n```\n")
+
+        if scale is not None:
+            f.write("\n </div> \n")
+
     print(f"Saved: {filename}")
 
 
 # --- EXECUTION ---
 if __name__ == "__main__":
     try:
-        data = fetch_gitlab_data()
+
+        # TODO dependencies & inheritence not working yet
+        # issues = fetch_gitlab_csv_from_disk()
+        issues = fetch_gitlab_data(force_download=False)
+
+        # Process the issues
+        issues = process_issues(issues)
 
         # 1. Generate Overall Graph
         print("Generating Overall Graph...")
-        overall_code = generate_mermaid_string(data, target_milestones=None)
-        save_to_md(SAVE_PATH / "Overall_Roadmap.md", overall_code, "Project Roadmap")
+        overall_code = generate_mermaid_string(issues, target_milestones=None)
+        save_to_md(SAVE_PATH / "Overall_Roadmap.md", overall_code, "Project Roadmap", scale=110, font_size=20)
 
         # 2. Generate Individual Milestone Graphs
+
+        # TODO control font_size as well
+        milestones_scale_dict = {
+            "1. Repo initialization": None,
+            "2. Interface d'accès modèle standardisée": None,
+            "3. MockMIA": 140,
+            "4. PoC MIA": 120,
+            "5. Reconstruction & AIA extraction techniques": None,
+            "6. High level interface : CLI & Report generation": None,
+        }
+
         print("Generating Milestone Graphs...")
-        for m_title in data["milestones_map"].keys():
+        for m_title in issues["milestones_map"].keys():
             # Generate code specifically for this milestone
-            m_code = generate_mermaid_string(data, target_milestones=[m_title])
+            m_code = generate_mermaid_string(issues, target_milestones=[m_title])
 
             # Save file
+            scale = milestones_scale_dict[m_title]
             safe_name = clean_filename(m_title)
-            save_to_md(SAVE_PATH / f"Milestone_{safe_name}.md", m_code, f"Milestone: {m_title}")
+            save_to_md(SAVE_PATH / f"Milestone_{safe_name}.md", m_code, f"Milestone: {m_title}", scale=scale)
 
         print("Done.")
 

@@ -9,7 +9,7 @@ To start the slide show:
 Edit the [slides.md](./slides_legacy) to see the changes.
 
 To export to pdf: (better read with firefox)
-- `npm run export-clicks 10102025_GTDev_Kickoff.md --format pdf --output 10122025_GTDev_Kickoff.pdf`
+- `npm run export-clicks 20251210_GTDev_Kickoff_edit.md --format pdf --output 20251210_GTDev_Kickoff_edit.pdf`
 
 For production:
 
