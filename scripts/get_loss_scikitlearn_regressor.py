@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-import torch
 from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
@@ -72,12 +71,12 @@ if __name__ == "__main__":
     # Function to build dataloader (returns X,y tuples)
     def get_dataloader(dataset: MIADataset, batch_size=32):
         def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
-            x_batch = torch.stack([item["x"] for item in batch]).numpy()
-            y_batch = torch.stack([item["y"] for item in batch]).numpy()
+            x_batch = np.stack([item["x"] for item in batch])
+            y_batch = np.stack([item["y"] for item in batch])
             return x_batch, y_batch
 
         arrow_dataset = dataset.huggingface_dataset
-        arrow_dataset = arrow_dataset.with_format("torch")
+        arrow_dataset = arrow_dataset.with_format("numpy")
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper

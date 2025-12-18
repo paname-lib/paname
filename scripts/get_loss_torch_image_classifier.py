@@ -157,7 +157,6 @@ if __name__ == "__main__":
 
         # Get the arrow dataset encapsulated in MIADataset
         arrow_dataset = dataset.huggingface_dataset
-        arrow_dataset = arrow_dataset.with_format("torch")
         arrow_dataset = arrow_dataset.with_transform(user_transform)
 
         # TODO dataset type incompatibility to FIX
