@@ -2,14 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import TypeVar
+from typing import Sequence, TypeVar
 
-from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
+from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
 BatchT = TypeVar("BatchT")
+MIAScore = Sequence[float]
 
 
 class LossMIA(AbstractMIA[BatchT, float]):
@@ -20,10 +21,5 @@ class LossMIA(AbstractMIA[BatchT, float]):
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         raise NotImplementedError
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-
-        # Assume user provided dataloader builder from arrow table dataset
-        dataloader = dataloader_builder(mia_dataset)
-
-        # Compute signal, which is used directly as MIA Score
-        return self.compute_signal(dataloader, self.estimator.get_loss)
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        return self.estimator.get_loss(batch)
