@@ -8,6 +8,14 @@ from typing import Generic, TypeVar
 
 BatchT = TypeVar("BatchT")
 BatchLossT = TypeVar("BatchLossT")
+BatchPredictionT = TypeVar("BatchPredictionT")
+
+
+class BaseEstimator(ABC, Generic[BatchT, BatchPredictionT]):
+
+    @abstractmethod
+    def get_prediction(self, batch: BatchT) -> BatchPredictionT:
+        raise NotImplementedError
 
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
