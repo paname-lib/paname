@@ -4,8 +4,6 @@
 # SPDX-License-Identifier: MIT
 -->
 
-# Guide de contribution
-
 # Contributing
 
 This page is a guide for all contributors to the Paname library.
@@ -22,12 +20,11 @@ A member of the PEReN team assigns issues to interested contributors.
 
 ## Merge requests
 
-Each contribution must be made via a merge request. Each merge request must be associated to an existing issue. 
+Each contribution must be made via a merge request. Each merge request must be associated to an existing issue.
 
 Our current convention for branch names is the following: `<issue_number>-<summary>` (where `<summary>` simplified summary of the contents of the git branch).
 
-<details>
-  <summary>Creating a branch</summary>
+<details> <summary>Creating a branch</summary>
 
 From `origin/main`, you could run the following:
 
@@ -35,12 +32,12 @@ From `origin/main`, you could run the following:
 git fetch origin
 git checkout -b <issue_number>-<summary> origin/main
 ```
+
 </details>
 
 When creating a merge request, abide by an existing MR template and make sure to follow its guidelines (e.g. acceptance checklist).
 
-<details>
-  <summary>Merge conflicts</summary>
+<details> <summary>Merge conflicts</summary>
 
 If there are conflicts between changes made in your branch and in the `origin/main` branch, you will need to resolve them before you can perform the merge.  
 Information on how to resolve such conflicts can be found in [the GitHub documentation](https://docs.github.com/fr/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/). One possible workflow could be as follows:
@@ -56,13 +53,14 @@ git merge main
 
 # Open MR on Gitlab
 ```
+
 </details>
 
 ### Code review
 
 Once the changes associated with the merge request are deemed satisfactory, you can request a code review by selecting a **Reviewer** on the merge request interface. If your changes are still in progress, but you want to give visibility to your work or get feedback in advance, you can edit the merge request and click the **Mark as draft** button.
 
-For a merge request to be accepted, it must pass all continuous integration tests (see the section below on code quality), but more generally, the implemented code must work beyond unit tests. 
+For a merge request to be accepted, it must pass all continuous integration tests (see the section below on code quality), but more generally, the implemented code must work beyond unit tests.
 
 Code review ensures that the code written works correctly, is understandable to a third party, and complies with the library's code standards. At the end of a code review, the reviewer may request changes to the code. Once the changes have been made, the contributor must request another review from the same reviewer.
 
@@ -74,13 +72,30 @@ This project uses [`poetry`](https://python-poetry.org/). To setup the project a
 poetry install
 ```
 
+### Dockerfile
+
+At PEReN we use oldstable version of Debian.
+We provide a Dockerfile to mimick this environment we also use in CI (python 3.11, poetry v1.3.2).
+
+To run interactively in a container:
+
+```bash
+# uncomment the following line to use podman instead of docker
+# https://docs.podman.io/en/latest/#what-is-podman
+# alias docker=podman
+docker build -t paname .
+# use the image you built
+docker container run -it --rm paname:latest
+# and run `poetry install` inside the container
+```
+
 ## Code quality
 
 ### Commit messages
 
-Commits added to main should have precise messages. Ideally, each commit should take the following form: 
+Commits added to main should have precise messages. Ideally, each commit should take the following form:
 
-```
+```git
 Purpose of the change
 
 Description of the changes made, over several lines.
@@ -113,4 +128,3 @@ poetry run pytest tests/
 ```bash
 poetry run pre-commit install
 ```
-
