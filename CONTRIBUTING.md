@@ -43,7 +43,7 @@ If there are conflicts between changes made in your branch and in the `origin/ma
 Information on how to resolve such conflicts can be found in [the GitHub documentation](https://docs.github.com/fr/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/). One possible workflow could be as follows:
 
 ```bash
-# Ensure main us up to date
+# Ensure main is up to date
 git checkout main
 git pull
 
@@ -66,7 +66,7 @@ Code review ensures that the code written works correctly, is understandable to 
 
 ## Dependencies
 
-This project uses [`poetry`](https://python-poetry.org/). To setup the project and install its dependencies:
+This project uses [`poetry`](https://python-poetry.org/) (version 1.3.2, debian oldstable version). Poetry may be installed in the system (e.g. in `/usr/bin/poetry` on debian) or via pipx (e.g. `pipx install poetry`). To setup the project and install its dependencies:
 
 ```bash
 poetry install
@@ -113,6 +113,21 @@ The code is tested with linters (as well as `pytest`, see below) in the continuo
 - `black` and `isort` for code formatting,
 - `flake8`, `pylint` and `pyright` for additional code analysis.
 
+To automatically format the code and fix import sorting, you can run:
+
+```bash
+poetry run black . # formats the code
+poetry run isort . # fixes import sorting
+```
+
+To run the static analysis tools (checkers), use:
+
+```bash
+poetry run flake8 . # runs flake8 for code style checking
+poetry run pylint . # runs pylint for code analysis & scoring
+poetry run pyright . # runs pyright for type checking. Use # type: ignore to ignore a specific line
+```
+
 ### Unit tests
 
 The `pytest` library is used for unit testing. Code contributed to the library must be systematically tested with an extensive coverage. To test locally:
@@ -123,8 +138,29 @@ poetry run pytest tests/
 
 ### `pre-commit`
 
-[`pre-commit`](https://pre-commit.com/) run our custom hooks on every commit and push to automatically point out issues in code. These hooks run the same linting and licensing tests as the CI pipeline hence help keeping clean and efficient MRs. To initialize pre-commit, please run:
+[`pre-commit`](https://pre-commit.com/) runs our custom hooks on every commit and push to automatically point out issues in code. These hooks run the same linting and licensing tests as the CI pipeline (see `.pre-commit-config.yaml`) hence help keeping clean and efficient MRs.
+
+> [!NOTE]
+> The `pre-commit` hooks are configured to run in **check-only** mode. They will not modify your code automatically. You must run the formatters manually (see above) if the hooks fail.
+> Also note that `pylint` and `reuse` (license check) are configured to run only on `pre-push` to save time during local development.
+
+To initialize pre-commit, please run:
 
 ```bash
 poetry run pre-commit install
 ```
+
+To manually run the hooks on all files:
+
+```bash
+poetry run pre-commit run --all-files
+```
+
+To temporarily bypass commit or push hooks, you can add the `--no-verify` flag:
+
+```bash
+git commit --no-verify
+git push --no-verify
+```
+
+As this project uses also Git LFS you may encounter conflicts with pre-push hooks if you configure Git LFS after `pre-commit`. Remove hooks (by deleting the folder `.git/hooks`), then re-install Git LFS and finally run `pre-commit install`.
