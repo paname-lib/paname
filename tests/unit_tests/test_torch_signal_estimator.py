@@ -9,8 +9,6 @@ import numpy as np
 import pytest
 import torch
 import torchvision
-import torchvision.datasets as ds
-import torchvision.transforms as tf
 
 from paname.estimator.torch_signal_estimator import TorchSignalEstimator
 
@@ -37,22 +35,10 @@ def fixture_torch_signal_estimator():
 
 
 @pytest.fixture(name="torch_batch")
-def fixture_torch_dataloader_tinyimagenet():
-
-    transform_mean = np.array([0.485, 0.456, 0.406])
-    transform_std = np.array([0.229, 0.224, 0.225])
-
-    train_transform = tf.Compose(
-        [
-            tf.ToTensor(),
-            tf.Normalize(mean=transform_mean, std=transform_std),
-        ]
-    )
-
-    train_set = ds.ImageFolder(root="/datasets/tiny-imagenet-200/train", transform=train_transform)
-    train_loader = torch.utils.data.DataLoader(train_set, batch_size=8, shuffle=False)
-    batch = next(iter(train_loader))
-    return batch
+def fixture_troch_batch():
+    x = torch.normal(mean=0, std=1, size=(8, 3, 64, 64))
+    y = torch.LongTensor([0, 0, 0, 0, 0, 0, 0, 0])
+    return x, y
 
 
 def test_get_loss(torch_signal_estimator, torch_batch):
@@ -60,7 +46,7 @@ def test_get_loss(torch_signal_estimator, torch_batch):
     Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
     """
     batch_loss = torch_signal_estimator.get_loss(torch_batch)
-    assert pytest.approx(batch_loss.sum()) == 53.624615
+    assert pytest.approx(batch_loss.sum()) == 52.42558288574219
     assert len(batch_loss) == 8
 
 
@@ -69,7 +55,7 @@ def test_get_logits(torch_signal_estimator, torch_batch):
     Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
     """
     batch_logits = torch_signal_estimator.get_logits(torch_batch)
-    assert pytest.approx(batch_logits.sum()) == -420.2785
+    assert pytest.approx(batch_logits.sum()) == 364.6418762207031
     assert len(batch_logits) == 8
 
 
