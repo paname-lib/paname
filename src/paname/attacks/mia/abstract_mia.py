@@ -11,11 +11,11 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
 MIAScore = Sequence[float]
-SignalT = TypeVar("SignalT")
 BatchT = TypeVar("BatchT")
+# SignalT = TypeVar("SignalT")
 
 
-class AbstractMIA(ABC, Generic[BatchT, SignalT]):
+class AbstractMIA(ABC, Generic[BatchT]):
 
     def __init__(self, estimator: Any):
         self.estimator = estimator
