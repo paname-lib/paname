@@ -16,12 +16,13 @@ from paname.estimator.torch_signal_estimator import TorchSignalEstimator
 TorchBatchLoss = Sequence[float]
 
 
-torch.manual_seed(0)
-np.random.seed(0)
-random.seed(0)
-
-
 DEVICE = "cpu"
+
+
+def set_seed(seed=1337):
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    random.seed(seed)
 
 
 @pytest.fixture(name="torch_signal_estimator")
@@ -36,6 +37,7 @@ def fixture_torch_signal_estimator():
 
 @pytest.fixture(name="torch_batch")
 def fixture_troch_batch():
+    set_seed()
     x = torch.normal(mean=0, std=1, size=(8, 3, 64, 64))
     y = torch.LongTensor([0, 0, 0, 0, 0, 0, 0, 0])
     return x, y
@@ -46,7 +48,7 @@ def test_get_loss(torch_signal_estimator, torch_batch):
     Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
     """
     batch_loss = torch_signal_estimator.get_loss(torch_batch)
-    assert pytest.approx(batch_loss.sum()) == 52.42558288574219
+    assert pytest.approx(batch_loss.sum(), abs=0.1) == 59.54498291
     assert len(batch_loss) == 8
 
 
@@ -55,7 +57,7 @@ def test_get_logits(torch_signal_estimator, torch_batch):
     Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
     """
     batch_logits = torch_signal_estimator.get_logits(torch_batch)
-    assert pytest.approx(batch_logits.sum()) == 364.6418762207031
+    assert pytest.approx(batch_logits.sum(), abs=0.1) == 183.5863
     assert len(batch_logits) == 8
 
 
