@@ -8,7 +8,7 @@ flowchart TB
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:green,stroke:#333,color:#fff
             ticket_24["#24 Add Dataset class for MIAs (**)"]
-            style ticket_24 fill:green,stroke:#333,color:#fff
+            style ticket_24 fill:#d3d3d3,stroke:#333
             ticket_14["#14 Workflow scripts to abstract model loss access on user dataset"]
             style ticket_14 fill:#d3d3d3,stroke:#333
         end

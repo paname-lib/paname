@@ -12,10 +12,12 @@
             style ticket_15 fill:#d3d3d3,stroke:#333
         end
         subgraph M_1Repoinitialization_NP["Non-Priority"]
+            ticket_53["#53 Update Readme.md for project management tools"]
+            ticket_52["#52 Reduce burden on CI"]
             ticket_28["#28 Dockerfile (**)"]
-            style ticket_28 fill:lightgreen,stroke:#333,color:#000
+            style ticket_28 fill:#d3d3d3,stroke:#333
             ticket_27["#27 Update CONTRIBUTING.md (*)"]
-            style ticket_27 fill:lightblue,stroke:#333,color:#000
+            style ticket_27 fill:#d3d3d3,stroke:#333
             ticket_23["#23 Tutorial (video) : how to contribute"]
             style ticket_23 fill:#d3d3d3,stroke:#333
             ticket_16["#16 Templates : MR & issues"]
@@ -31,7 +33,7 @@
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:green,stroke:#333,color:#fff
             ticket_24["#24 Add Dataset class for MIAs (**)"]
-            style ticket_24 fill:green,stroke:#333,color:#fff
+            style ticket_24 fill:#d3d3d3,stroke:#333
             ticket_14["#14 Workflow scripts to abstract model loss access on user dataset"]
             style ticket_14 fill:#d3d3d3,stroke:#333
         end

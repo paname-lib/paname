@@ -9,10 +9,12 @@ flowchart TB
             style ticket_15 fill:#d3d3d3,stroke:#333
         end
         subgraph M_1Repoinitialization_NP["Non-Priority"]
+            ticket_53["#53 Update Readme.md for project management tools"]
+            ticket_52["#52 Reduce burden on CI"]
             ticket_28["#28 Dockerfile (**)"]
-            style ticket_28 fill:lightgreen,stroke:#333,color:#000
+            style ticket_28 fill:#d3d3d3,stroke:#333
             ticket_27["#27 Update CONTRIBUTING.md (*)"]
-            style ticket_27 fill:lightblue,stroke:#333,color:#000
+            style ticket_27 fill:#d3d3d3,stroke:#333
             ticket_23["#23 Tutorial (video) : how to contribute"]
             style ticket_23 fill:#d3d3d3,stroke:#333
             ticket_16["#16 Templates : MR & issues"]
