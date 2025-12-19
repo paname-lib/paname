@@ -1146,14 +1146,14 @@ graph TD
     llmexample --> ShadowUtils
     llmexample --> WrapperAPI
     ShadowUtils --> RMIALIRA
-    llmexample --> NeighboorhoodAttack
+    llmexample --> NeighborhoodAttack
 
     subgraph PhaseIII [MIA Avancé, explorer les possibles besoins d'accès et instrumentation modèle]
         MetriquesMIA[Métriques MIA]
         ShadowUtils[Utilitaires Shadow Models]
         RMIALIRA[Implémenter RMIA/LiRA]
         WrapperAPI["Wrapper pour API (ex OpenAI)"]
-        NeighboorhoodAttack
+        NeighborhoodAttack
         ListerBesoinAcces["(Théorie/doc) <br> Liste exhaustive des besoins d'accès modèle"]
         AutresMIAs
     end
@@ -1168,7 +1168,7 @@ graph TD
 
     PhaseII ---> PhaseIV
 
-    ListerBesoinAcces --> NeighboorhoodAttack
+    ListerBesoinAcces --> NeighborhoodAttack
     ListerBesoinAcces --> AutresMIAs
 
     InterfaceAIAReconstruction --> Reconstruction

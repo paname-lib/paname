@@ -2,13 +2,22 @@
 #
 # SPDX-License-Identifier: MIT
 
+
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pytest
+import torch
 from sklearn.ensemble import RandomForestRegressor
+from torch.utils.data import DataLoader
 
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
+
+
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = Sequence[float]
 
 
 # TODO already in scripts
@@ -58,14 +67,45 @@ def fixture_regressor(rf_model):
     return ScikitLearnRegressor(rf_model)
 
 
+@pytest.fixture(name="get_dataloader")
+def fixture_get_dataloader():
+    """Returns the Paname wrapper instance."""
+
+    # Function to build dataloader (returns X,y tuples)
+    def get_dataloader(dataset: MIADataset, batch_size=32):
+        def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
+            x_batch = torch.stack([item["x"] for item in batch]).numpy()
+            y_batch = torch.stack([item["y"] for item in batch]).numpy()
+            return x_batch, y_batch
+
+        arrow_dataset = dataset.huggingface_dataset
+        arrow_dataset = arrow_dataset.with_format("torch")
+        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+
+    return get_dataloader
+
+
 # --- TESTS ---
 
 
-def test_get_loss_batch_consistency(regressor, synthetic_data):
+def test_get_loss_batch_consistency(regressor, synthetic_data, get_dataloader):
     """Test get_loss with a full batch of real data."""
-    X, y = synthetic_data
-    batch = (X, y)
 
+    X, y = synthetic_data
+
+    # Use MIADataset
+    from datasets import Dataset as ArrowDataset
+
+    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    # Add the membership information and build the MIADataset
+    dataset = dataset.map(lambda sample: {"membership": 1})
+    dataset = MIADataset(dataset)
+
+    # Build dataloader & get first batch
+    dataloader = get_dataloader(dataset)
+    batch = next(iter(dataloader))
+
+    # Compute loss
     batch_loss = regressor.get_loss(batch)
 
     # Expect one loss value per sample

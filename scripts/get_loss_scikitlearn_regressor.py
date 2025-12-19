@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-import torch
 from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
@@ -19,6 +18,7 @@ from torch.utils.data import DataLoader
 
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -63,20 +63,20 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Arrow Dataset Tabular
-    arrow_dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
-
-    # (Optional) Add the membership information
-    ones = [1] * len(arrow_dataset)
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    dataset = ArrowDataset.from_dict({"x": X_train, "y": y_train})
+    # Add the membership information and build the MIADataset
+    dataset = dataset.map(lambda sample: {"membership": 1})
+    dataset = MIADataset(dataset)
 
     # Function to build dataloader (returns X,y tuples)
-    def get_dataloader(arrow_dataset: ArrowDataset, batch_size=32):
+    def get_dataloader(dataset: MIADataset, batch_size=32):
         def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
-            x_batch = torch.stack([item["x"] for item in batch]).numpy()
-            y_batch = torch.stack([item["y"] for item in batch]).numpy()
+            x_batch = np.stack([item["x"] for item in batch])
+            y_batch = np.stack([item["y"] for item in batch])
             return x_batch, y_batch
 
-        arrow_dataset = arrow_dataset.with_format("torch")
+        arrow_dataset = dataset.huggingface_dataset
+        arrow_dataset = arrow_dataset.with_format("numpy")
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
@@ -89,20 +89,20 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Compute the get_loss
-    full_batch: ScikitBatch = next(iter(get_dataloader(arrow_dataset)))
+    full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
-    def generate_tabular_neighboor(sample):
+    def generate_tabular_neighbor(sample):
         sample["x"] = list(np.array(sample["x"]) + np.random.normal())
         return sample
 
-    arrow_dataset_neighboors = arrow_dataset.map(generate_tabular_neighboor, batched=False)
-    dataloader_neighboors = get_dataloader(arrow_dataset_neighboors)
+    dataset_neighbors = MIADataset(dataset.huggingface_dataset.map(generate_tabular_neighbor, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbors)
 
-    # Compute the get_loss on neighboors
-    full_batch: ScikitBatch = next(iter(dataloader_neighboors))
+    # Compute the get_loss on neighbors
+    full_batch: ScikitBatch = next(iter(dataloader_neighbors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)

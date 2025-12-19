@@ -7,8 +7,8 @@
 import json
 import logging
 import logging.config
-from collections.abc import Sequence
-from typing import Any, Callable, TypedDict, Union
+from collections.abc import Callable, Sequence
+from typing import Any, TypedDict
 
 import numpy as np
 import torch
@@ -27,6 +27,7 @@ from transformers import (
 
 from paname.config import env_config
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -71,13 +72,14 @@ BatchLoss = Sequence[float]
 
 class HFTextBatch(TypedDict):
     input_ids: torch.Tensor
-    labels: Union[np.ndarray, torch.Tensor]
+    labels: torch.Tensor
     attention_mask: torch.Tensor
 
 
 class CLMLossEstimator(LossEstimator):
     def __init__(self, model: PreTrainedModel) -> None:
         self.model = model
+        self.model.eval()
 
     def get_loss(self, batch: HFTextBatch) -> BatchLoss:
         x = batch.get("input_ids")
@@ -122,52 +124,57 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = CLMLossEstimator(user_model)
+    custom_wrapped_model = CLMLossEstimator(user_model)
 
-    # Dataset already defined
-
-    # (Optional) Add the membership information
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    # Add the membership information and build the MIADataset
+    arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
+    dataset = MIADataset(arrow_dataset)
 
     # Build dataloader from dataset
-    def get_dataloader_huggingface_text_dataset(
-        dataset: Dataset, tokenizer: PreTrainedTokenizer, batch_size: int = 4
+    def get_dataloader(
+        dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
     ) -> DataLoader:
-        user_tokenized_datasets = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "labels"])
-        torch_dataset = torch_dataset.with_format(type="torch")
+
+        arrow_dataset = dataset.huggingface_dataset
+
+        dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
+        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
+        dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+
         # TODO type that the batches are HFTextBatchT ??
-        return DataLoader(torch_dataset, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+        dataloader = DataLoader(dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+
+        return dataloader
 
     ########################### RUN get_loss #############################
 
     # Dataloader with Pytorch
-    dataloader = get_dataloader_huggingface_text_dataset(arrow_dataset, user_tokenizer)
+    dataloader = get_dataloader(dataset, user_tokenizer)
 
     # Loss computation only runs on LossEstimator
     def compute_loss(
-        loss_estimator: LossEstimator, batch: Any
+        custom_wrapped_model: LossEstimator, batch: Any
     ):  # TODO is batch typed here with e.g. an abstract class ?
-        return loss_estimator.get_loss(batch)
+        return custom_wrapped_model.get_loss(batch)
 
     # compute loss
     batch: HFTextBatch = next(iter(dataloader))
-    batch_loss = loss_estimator.get_loss(batch)
+    batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)
 
     ###### Compute losses on neighbors of input data #######
 
-    # Build sample neighboor on samples (pre-dataloader & preprocessing)
+    # Build sample neighbor on samples (pre-dataloader & preprocessing)
     def dummy_neighbor(x: dict[str, str]):
         """Non-batchable for now"""
         x["text"] = "aaa" + x["text"]
         return x
 
-    neighboor_dataset_text = arrow_dataset.map(dummy_neighbor, batched=False)
-    dataloader_neighboors = get_dataloader_huggingface_text_dataset(neighboor_dataset_text, user_tokenizer)
+    dataset_neighbor = MIADataset(dataset.huggingface_dataset.map(dummy_neighbor, batched=False))
+    dataloader_neighbors = get_dataloader(dataset_neighbor)
 
-    # Dataset from neighboor dataset
-    batch: HFTextBatch = next(iter(dataloader_neighboors))
-    batch_loss = loss_estimator.get_loss(batch)
+    # Dataset from neighbor dataset
+    batch: HFTextBatch = next(iter(dataloader_neighbors))
+    batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)

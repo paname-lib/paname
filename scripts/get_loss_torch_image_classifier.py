@@ -22,6 +22,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.estimator.base import LossEstimator
+from paname.io.dataset import MIADataset
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -49,7 +50,7 @@ class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
         return losses.detach().numpy().tolist()
 
 
-def train_target_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
+def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
     N_EPOCHS = 1
 
     # Define model
@@ -123,7 +124,7 @@ if __name__ == "__main__":
     next(iter(dataloader))
 
     # Train model
-    model = train_target_model(dataloader)
+    model = train_custom_wrapped_model(dataloader)
 
     ######################## USER DEFINED : PANAME ADAPTERS ###############################
 
@@ -137,27 +138,34 @@ if __name__ == "__main__":
     arrow_dataset: ArrowDataset = ArrowDataset.from_generator(
         original_dataset_generator, cache_dir=_HF_CACHE_DIR  # type: ignore
     )  # type: ignore
+    # Add the membership information
+    arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
 
-    # (Optional) Add the membership information
-    arrow_dataset = arrow_dataset.map(lambda sample: {"member": 1})
+    # Build Paname MIA Dataset
+    dataset = MIADataset(arrow_dataset)
 
     ## Function to build COMPATIBLE dataloader from arrow dataset
     def user_transform_hf(sample):
         return {"x": [user_transform(x) for x in sample["x"]], "y": sample["y"]}
 
-    def get_dataloader_from_arrow_dataset(arrow_dataset, user_transform, batch_size=32):
+    def get_dataloader(dataset: MIADataset, user_transform=user_transform_hf, batch_size=32):
         def data_collate(batch: Any) -> TorchBatch:  # TODO type the raw input batch here ?
             return (
                 torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
                 torch.LongTensor([sample["y"] for sample in batch]),
             )
 
-        arrow_dataset = arrow_dataset.with_format("torch")
+        # Get the arrow dataset encapsulated in MIADataset
+        arrow_dataset = dataset.huggingface_dataset
         arrow_dataset = arrow_dataset.with_transform(user_transform)
-        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)
+
+        # TODO dataset type incompatibility to FIX
+        dataloader = DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
+
+        return dataloader
 
     ## Instanciate Target Model Wrapper
-    target_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -167,44 +175,44 @@ if __name__ == "__main__":
 
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
-    first_batch_loss = compute_loss(target_model, batch)
+    first_batch_loss = compute_loss(custom_wrapped_model, batch)
     logger.info("Loss : %s", first_batch_loss)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
-    ## Data Access : example of Loss on data points neighboors
+    ## Data Access : example of Loss on data points neighbors
 
-    ## Option 1 : Neighboors & transforms in dataset
+    ## Option 1 : neighbors & transforms in dataset
 
-    # Neighboor computation (from original data)
+    # neighbor computation (from original data)
     from torchvision.transforms import v2
 
-    transform_neighboor_image = v2.Compose(
+    transform_neighbor_image = v2.Compose(
         [transforms.Resize((224, 224)), transforms.ToTensor(), v2.RandomHorizontalFlip(p=0.5), transforms.ToPILImage()]
     )
 
-    def build_neighboor(sample):
-        sample["x"] = transform_neighboor_image(sample["x"])
+    def build_neighbor(sample):
+        sample["x"] = transform_neighbor_image(sample["x"])
         return sample
 
-    dataset_neighboors = arrow_dataset.map(build_neighboor, batched=False)
+    dataset_neighbors = MIADataset(dataset.huggingface_dataset.map(build_neighbor, batched=False))
 
-    # dataloader from neighboor dataset
-    dataloader_neighboors = get_dataloader_from_arrow_dataset(dataset_neighboors, user_transform_hf)
-    batch: TorchBatch = next(iter(dataloader_neighboors))
-    first_batch_loss = target_model.get_loss(batch)
+    # dataloader from neighbor dataset
+    dataloader_neighbors = get_dataloader(dataset_neighbors, user_transform_hf)
+    batch: TorchBatch = next(iter(dataloader_neighbors))
+    first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
 
-    ## Option 2 : dynamically build neighboors in the dataloader
+    ## Option 2 : dynamically build neighbors in the dataloader
 
 """
-    #### Allow flexibility to work on raw data (e.g. : neighboors)
+    #### Allow flexibility to work on raw data (e.g. : neighbors)
     from abc import ABC, abstractmethod
     from typing import Generic, Sequence
 
     from paname.estimator.base import BatchT
 
-    class NeighboorSampler(ABC, Generic[BatchT]):
+    class neighborSampler(ABC, Generic[BatchT]):
         @abstractmethod
         def __call__(self, batch: BatchT) -> BatchT:
             raise NotImplementedError
