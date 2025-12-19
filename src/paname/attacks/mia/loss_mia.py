@@ -13,7 +13,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = Sequence[float]
 
 
-class LossMIA(AbstractMIA[BatchT, float]):
+class LossMIA(AbstractMIA[BatchT]):
 
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
