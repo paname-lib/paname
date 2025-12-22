@@ -192,6 +192,7 @@ if __name__ == "__main__":
     first_batch_loss = compute_loss(custom_wrapped_model, batch)
     logger.info(f"Loss : {first_batch_loss}")
 
+    # Exemple of prediction
     first_batch_prediction = compute_prediction(custom_wrapped_model, batch)
     logger.info(f"Prediction : {first_batch_prediction}")
 
