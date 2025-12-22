@@ -17,7 +17,7 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.config import env_config
-from paname.estimator.base import LossEstimator
+from paname.estimator.base import BaseEstimator, LossEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -35,7 +35,7 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
 
 
-class ScikitLearnRegressionLossEstimator(LossEstimator):
+class ScikitLearnRegressionEstimator(LossEstimator, BaseEstimator):
     def __init__(self, model):
         self.model = model
 
@@ -46,6 +46,13 @@ class ScikitLearnRegressionLossEstimator(LossEstimator):
         x, y = batch
         y_hat = self.model.predict(x)
         return list((y - y_hat) ** 2)
+
+    def get_prediction(self, batch: ScikitBatch) -> np.ndarray:
+        # Assumes a batch is consistent with an iteration yield of the associated dataloader.
+
+        x, _ = batch
+        y_hat = self.model.predict(x)
+        return y_hat
 
 
 if __name__ == "__main__":
@@ -80,7 +87,7 @@ if __name__ == "__main__":
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
-    custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
+    custom_wrapped_model = ScikitLearnRegressionEstimator(user_model)
 
     ########################### MODEL ACCESS  #############################
 
@@ -92,6 +99,15 @@ if __name__ == "__main__":
     full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
+
+    # Prediction computation
+    def compute_prediction(pred_estimator: BaseEstimator, batch: Any):
+        return pred_estimator.get_prediction(batch)
+
+    # Compute the get_prediction
+    x_batch: ScikitBatch = X_train, y_train
+    full_batch_prediction = compute_prediction(custom_wrapped_model, full_batch)
+    logger.info(f"Predictions : {full_batch_prediction}")
 
     ########################### ORIGINAL DATA ACCESS #############################
 
