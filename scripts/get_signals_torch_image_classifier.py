@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
-from paname.estimator.base import LossEstimator
+from paname.estimator.base import BaseEstimator, LossEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -31,9 +31,10 @@ logger = logging.getLogger(name="scripts")
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
+BatchBase = Sequence[float]
 
 
-class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
+class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBatch, BatchBase]):
     def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
         self.model = model
         self.model.eval()
@@ -48,6 +49,15 @@ class TorchLossEstimator(LossEstimator[TorchBatch, BatchLoss]):
         losses = self.loss_fn(out, y)
         assert losses.shape[0] == B
         return losses.detach().numpy().tolist()
+
+    def get_prediction(self, batch: TorchBatch) -> BatchBase:
+        x, _ = batch
+
+        outputs = self.model(x)
+
+        # here, prediction = max probability index: do we want to provide the probability? to make it configurable?
+        _, predicted = torch.max(outputs.data, 1)
+        return predicted.tolist()
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
@@ -165,7 +175,7 @@ if __name__ == "__main__":
         return dataloader
 
     ## Instanciate Target Model Wrapper
-    custom_wrapped_model = TorchLossEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -173,10 +183,17 @@ if __name__ == "__main__":
     def compute_loss(loss_estimator: LossEstimator, batch: Any):
         return loss_estimator.get_loss(batch)
 
+    # Prediction computation
+    def compute_prediction(pred_estimator: BaseEstimator, batch: Any):
+        return pred_estimator.get_prediction(batch)
+
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, batch)
-    logger.info("Loss : %s", first_batch_loss)
+    logger.info(f"Loss : {first_batch_loss}")
+
+    first_batch_prediction = compute_prediction(custom_wrapped_model, batch)
+    logger.info(f"Prediction : {first_batch_prediction}")
 
     ########################### ORIGINAL DATA ACCESS #############################
 
