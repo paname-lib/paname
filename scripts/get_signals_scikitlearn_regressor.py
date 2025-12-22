@@ -105,9 +105,8 @@ if __name__ == "__main__":
         return pred_estimator.get_prediction(batch)
 
     # Compute the get_prediction
-    x_batch: ScikitBatch = X_train, y_train
-    full_batch_prediction = compute_prediction(custom_wrapped_model, full_batch)
-    logger.info(f"Predictions : {full_batch_prediction}")
+    first_batch_prediction = compute_prediction(custom_wrapped_model, full_batch)
+    logger.info(f"Predictions : {first_batch_prediction}")
 
     ########################### ORIGINAL DATA ACCESS #############################
 
