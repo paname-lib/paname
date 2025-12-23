@@ -17,8 +17,9 @@ Please evaluate this MR against this checklist :
 
 - [ ] Linting and typing are OK,
 - [ ] Licenses are OK (`licensecheck` + integration with `reuse` with the proper licenses),
-- [ ] Your MR pipeline passes (all stages),
 - [ ] You have tested this MR locally,
+- [ ] Your MR pipeline passes (all stages),
+  - You need to manually trigger the check and test stages by clicking on the :arrow_forward: and :gear: buttons on the interface of the pipeline
 - [ ] You have considered performance issues,
 - [ ] You have considered availability and reliability risks,
 - [ ] You have updated documentation if necessary.
