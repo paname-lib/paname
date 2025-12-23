@@ -75,6 +75,7 @@ class HFTextBatch(TypedDict):
     input_ids: torch.Tensor
     labels: torch.Tensor
     attention_mask: torch.Tensor
+    membership: list[bool]
 
 
 class CLMEstimator(LossEstimator, BaseEstimator):
@@ -98,13 +99,13 @@ class CLMEstimator(LossEstimator, BaseEstimator):
 
     def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchBase:
         # TODO : better typing for parameters?
-        # hotfix as current batch don't match the HFTextBatch
-        batch = {i: batch[i] for i in batch if i != "membership"}  # type: ignore
+        x = batch.get("input_ids")
+        attention_mask = batch.get("attention_mask")
 
         # do we want to return the input + generation or only the output?
         # currently returns input (prompt) + generation
-        # not sure why it currently outputs a typing error: "Object of type "Tensor" is not callable"
-        generated_ids = self.model.generate(**batch, **parameters)  # type: ignore
+        # TODO : not sure why it currently outputs a typing error: "Object of type "Tensor" is not callable"
+        generated_ids = self.model.generate(input_ids=x, attention_mask=attention_mask, **parameters)  # type: ignore
         return generated_ids
 
 
