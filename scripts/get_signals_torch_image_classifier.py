@@ -31,10 +31,10 @@ logger = logging.getLogger(name="scripts")
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
-BatchBase = Sequence[float]
+BatchPred = torch.Tensor
 
 
-class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBatch, BatchBase]):
+class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBatch, BatchPred]):
     def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
         self.model = model
         self.model.eval()
@@ -50,14 +50,14 @@ class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBa
         assert losses.shape[0] == B
         return losses.detach().numpy().tolist()
 
-    def get_prediction(self, batch: TorchBatch) -> BatchBase:
+    def get_prediction(self, batch: TorchBatch) -> BatchPred:
         x, _ = batch
 
         outputs = self.model(x)
 
         # here, prediction = max probability index: do we want to provide the probability? to make it configurable?
         _, predicted = torch.max(outputs.data, 1)
-        return predicted.tolist()
+        return predicted
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:

@@ -68,7 +68,7 @@ def finetune_model(
 
 
 BatchLoss = Sequence[float]
-BatchBase = Sequence[float]
+BatchPred = torch.Tensor
 
 
 class HFTextBatch(TypedDict):
@@ -97,7 +97,7 @@ class CLMEstimator(LossEstimator, BaseEstimator):
         ]
         return list(np.array(losses))
 
-    def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchBase:
+    def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchPred:
         # TODO : better typing for parameters?
         x = batch.get("input_ids")
         attention_mask = batch.get("attention_mask")

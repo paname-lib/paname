@@ -33,6 +33,7 @@ def train_target_model(X, y):  # TODO this is not a dataloader !!!
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
+BatchPred = np.ndarray
 
 
 class ScikitLearnRegressionEstimator(LossEstimator, BaseEstimator):
@@ -47,7 +48,7 @@ class ScikitLearnRegressionEstimator(LossEstimator, BaseEstimator):
         y_hat = self.model.predict(x)
         return list((y - y_hat) ** 2)
 
-    def get_prediction(self, batch: ScikitBatch) -> np.ndarray:
+    def get_prediction(self, batch: ScikitBatch) -> BatchPred:
         # Assumes a batch is consistent with an iteration yield of the associated dataloader.
 
         x, _ = batch
