@@ -114,7 +114,6 @@ if __name__ == "__main__":
 
     # Text Dataset
     user_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
-    user_texts = ["Hi, I'm Paul, and I'm going to teach you"]
     arrow_dataset_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
     arrow_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 
@@ -174,7 +173,7 @@ if __name__ == "__main__":
     # compute loss
     batch: HFTextBatch = next(iter(dataloader))
     batch_loss = custom_wrapped_model.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)
+    logger.info("Loss : {batch_loss}")
 
     # Prediction computation
     def compute_prediction(pred_estimator: BaseEstimator, batch: Any, parameters: dict):

@@ -98,7 +98,7 @@ if __name__ == "__main__":
     # Compute the get_loss
     full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
-    logger.info("Loss : %s", first_batch_loss)
+    logger.info("Loss : {first_batch_loss}")
 
     # Prediction computation
     def compute_prediction(pred_estimator: BaseEstimator, batch: Any):
