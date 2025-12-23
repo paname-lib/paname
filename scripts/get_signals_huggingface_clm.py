@@ -26,7 +26,7 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.base import LossEstimator
+from paname.estimator.base import BaseEstimator, LossEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -68,6 +68,7 @@ def finetune_model(
 
 
 BatchLoss = Sequence[float]
+BatchBase = Sequence[float]
 
 
 class HFTextBatch(TypedDict):
@@ -76,7 +77,7 @@ class HFTextBatch(TypedDict):
     attention_mask: torch.Tensor
 
 
-class CLMLossEstimator(LossEstimator):
+class CLMEstimator(LossEstimator, BaseEstimator):
     def __init__(self, model: PreTrainedModel) -> None:
         self.model = model
         self.model.eval()
@@ -95,6 +96,17 @@ class CLMLossEstimator(LossEstimator):
         ]
         return list(np.array(losses))
 
+    def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchBase:
+        # TODO : better typing for parameters?
+        # hotfix as current batch don't match the HFTextBatch
+        batch = {i: batch[i] for i in batch if i != "membership"}  # type: ignore
+
+        # do we want to return the input + generation or only the output?
+        # currently returns input (prompt) + generation
+        # not sure why it currently outputs a typing error: "Object of type "Tensor" is not callable"
+        generated_ids = self.model.generate(**batch, **parameters)  # type: ignore
+        return generated_ids
+
 
 if __name__ == "__main__":
 
@@ -102,6 +114,7 @@ if __name__ == "__main__":
 
     # Text Dataset
     user_texts = [x * 40 for x in "abcdefghijklmnopqrstuvwxyz"]
+    user_texts = ["Hi, I'm Paul, and I'm going to teach you"]
     arrow_dataset_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
     arrow_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 
@@ -124,7 +137,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = CLMLossEstimator(user_model)
+    custom_wrapped_model = CLMEstimator(user_model)
 
     # Add the membership information and build the MIADataset
     arrow_dataset = arrow_dataset.map(lambda sample: {"membership": 1})
@@ -162,6 +175,15 @@ if __name__ == "__main__":
     batch: HFTextBatch = next(iter(dataloader))
     batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)
+
+    # Prediction computation
+    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, parameters: dict):
+        return pred_estimator.get_prediction(batch)
+
+    # compute prediction with example parameter
+    parameters = {"temperature": 0.5}
+    first_batch_prediction = compute_prediction(custom_wrapped_model, batch, parameters)
+    logger.info(f"Prediction : {first_batch_prediction}")
 
     ###### Compute losses on neighbors of input data #######
 
