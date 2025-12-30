@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Callable, Sequence
-from typing import TypedDict, Union
+from typing import TypedDict, Union, Any
 
 import torch
 import torch.nn as nn
@@ -33,6 +33,7 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 MODEL_NAME = "gpt2"
+
 
 class LLMGenerationParameters(TypedDict, total=False):
     """
@@ -129,9 +130,10 @@ class CLMEstimator(LossEstimator, BaseEstimator):
         input_ids = batch.get("input_ids")
         attention_mask = batch.get("attention_mask")
 
-        generated_ids = self.model.generate(input_ids=input_ids, attention_mask=attention_mask, **params) # type: ignore
+        generated_ids = self.model.generate(
+            input_ids=input_ids, attention_mask=attention_mask, **params
+        )  # type: ignore
         return generated_ids
-
 
 
 if __name__ == "__main__":
@@ -152,7 +154,7 @@ if __name__ == "__main__":
     # TODO: type
     def tokenize(x, tokenizer: PreTrainedTokenizer):
         result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
-        result["labels"] = result["input_ids"].copy() # type: ignore
+        result["labels"] = result["input_ids"].copy()  # type: ignore
         return result
 
     # Data Collator
@@ -181,7 +183,7 @@ if __name__ == "__main__":
         arrow_dataset = dataset.huggingface_dataset
 
         dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels","membership"])
+        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
         dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
         dataloader = DataLoader(dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
@@ -204,12 +206,12 @@ if __name__ == "__main__":
     logger.info("Loss : %s", batch_loss)
 
     # Prediction computation
-    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, parameters: dict):
-        return pred_estimator.get_prediction(batch)
+    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, params: LLMGenerationParameters):
+        return pred_estimator.get_prediction(batch, params=params)
 
     # compute prediction with example parameter
-    parameters = {"temperature": 0.5}
-    first_batch_prediction = compute_prediction(custom_wrapped_model, batch, parameters)
+    params = LLMGenerationParameters(temperature=0.5)
+    first_batch_prediction = compute_prediction(custom_wrapped_model, batch, params)
     logger.info(f"Prediction : {first_batch_prediction}")
 
     ###### Compute losses on neighbors of input data #######

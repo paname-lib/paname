@@ -50,7 +50,7 @@ class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBa
         assert losses.shape[0] == B
         return losses.detach().numpy().tolist()
 
-    def get_prediction(self, batch: TorchBatch) -> BatchPred:
+    def get_prediction(self, batch: TorchBatch, **kwargs) -> BatchPred:
         x, _ = batch
 
         outputs = self.model(x)
