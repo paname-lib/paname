@@ -125,13 +125,13 @@ class CLMEstimator(LossEstimator, BaseEstimator):
 
         return losses
 
-    def get_prediction(self, batch: HFTextBatch, params: LLMGenerationParameters = {}) -> BatchPred:
+    def get_prediction(self, batch: HFTextBatch, **kwargs) -> BatchPred:
 
-        input_ids = batch.get("input_ids")
-        attention_mask = batch.get("attention_mask")
+        input_ids = batch.get("input_ids").to(self.device)
+        attention_mask = batch.get("attention_mask").to(self.device)
 
         generated_ids = self.model.generate(
-            input_ids=input_ids, attention_mask=attention_mask, **params
+            input_ids=input_ids, attention_mask=attention_mask, **kwargs
         )  # type: ignore
         return generated_ids
 
@@ -161,8 +161,8 @@ if __name__ == "__main__":
     user_collate_fn = DataCollatorWithPadding(tokenizer=user_tokenizer)
 
     # Model training / fine-tuning
-    user_tokenized_datasets = full_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-    user_model = finetune_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)
+    # user_tokenized_datasets = full_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
+    # user_model = finetune_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)
 
     ########################### USER DEFINED : Paname Adapters #############################
 
@@ -206,8 +206,12 @@ if __name__ == "__main__":
     logger.info("Loss : %s", batch_loss)
 
     # Prediction computation
-    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, params: LLMGenerationParameters):
-        return pred_estimator.get_prediction(batch, params=params)
+    def compute_prediction(
+        pred_estimator: BaseEstimator, batch: Any, params: Union[LLMGenerationParameters, None] = None
+    ):
+        if params is None:
+            params = {}
+        return pred_estimator.get_prediction(batch, **params)
 
     # compute prediction with example parameter
     params = LLMGenerationParameters(temperature=0.5)
