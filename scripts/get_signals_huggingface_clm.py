@@ -152,6 +152,7 @@ if __name__ == "__main__":
     # TODO: type
     def tokenize(x, tokenizer: PreTrainedTokenizer):
         result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
+        result["labels"] = result["input_ids"].copy() # type: ignore
         return result
 
     # Data Collator
@@ -180,7 +181,7 @@ if __name__ == "__main__":
         arrow_dataset = dataset.huggingface_dataset
 
         dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "membership"])
+        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels","membership"])
         dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
         dataloader = DataLoader(dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
