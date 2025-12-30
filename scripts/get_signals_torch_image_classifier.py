@@ -55,7 +55,7 @@ class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBa
 
         outputs = self.model(x)
 
-        # here, prediction = max probability index: do we want to provide the probability? to make it configurable?
+        # TODO here, prediction = max probability index: do we want to provide the probability? to make it configurable?
         _, predicted = torch.max(outputs.data, 1)
         return predicted
 

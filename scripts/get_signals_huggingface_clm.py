@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Callable, Sequence
-from typing import TypedDict
+from typing import TypedDict, Union
 
 import torch
 import torch.nn as nn
@@ -33,6 +33,24 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 MODEL_NAME = "gpt2"
+
+class LLMGenerationParameters(TypedDict, total=False):
+    """
+    Arbitrary set of generation hyperparameters.
+    See Huggingface documentation :
+    - https://huggingface.co/docs/transformers/main_classes/text_generation
+    """
+
+    max_new_tokens: int
+    min_new_tokens: int
+    do_sample: bool
+    temperature: float
+    top_p: float
+    top_k: int
+    num_beams: int
+    repetition_penalty: float
+    pad_token_id: int
+    eos_token_id: Union[int, list[int]]
 
 
 def get_tokenizer_and_model(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -106,27 +124,14 @@ class CLMEstimator(LossEstimator, BaseEstimator):
 
         return losses
 
-    def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchPred:
-        # TODO : better typing for parameters?
-        x = batch.get("input_ids")
+    def get_prediction(self, batch: HFTextBatch, params: LLMGenerationParameters = {}) -> BatchPred:
+
+        input_ids = batch.get("input_ids")
         attention_mask = batch.get("attention_mask")
 
-        # do we want to return the input + generation or only the output?
-        # currently returns input (prompt) + generation
-        # TODO : not sure why it currently outputs a typing error: "Object of type "Tensor" is not callable"
-        generated_ids = self.model.generate(input_ids=x, attention_mask=attention_mask, **parameters)  # type: ignore
+        generated_ids = self.model.generate(input_ids=input_ids, attention_mask=attention_mask, **params) # type: ignore
         return generated_ids
 
-    def get_prediction(self, batch: HFTextBatch, parameters: dict = {}) -> BatchPred:
-        # TODO : better typing for parameters?
-        x = batch.get("input_ids")
-        attention_mask = batch.get("attention_mask")
-
-        # do we want to return the input + generation or only the output?
-        # currently returns input (prompt) + generation
-        # TODO : not sure why it currently outputs a typing error: "Object of type "Tensor" is not callable"
-        generated_ids = self.model.generate(input_ids=x, attention_mask=attention_mask, **parameters)  # type: ignore
-        return generated_ids
 
 
 if __name__ == "__main__":
@@ -196,7 +201,6 @@ if __name__ == "__main__":
     batch_loss = custom_wrapped_model.get_loss(batch)
 
     logger.info("Loss : %s", batch_loss)
-
 
     # Prediction computation
     def compute_prediction(pred_estimator: BaseEstimator, batch: Any, parameters: dict):
