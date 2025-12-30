@@ -131,6 +131,6 @@ def test_run_loss_mia(regressor, synthetic_data, get_dataloader):
     from paname.attacks.mia.loss_mia import LossMIA
 
     loss_mia = LossMIA(regressor)
-    score_mia = loss_mia.compute_mia_score(dataset, get_dataloader)
+    score_mia = loss_mia.compute_mia_score_from_dataset(dataset, get_dataloader)
 
     assert pytest.approx(np.sum(score_mia), abs=0.1) == 34.05

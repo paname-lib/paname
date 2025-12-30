@@ -106,3 +106,13 @@ if __name__ == "__main__":
     full_batch: ScikitBatch = next(iter(dataloader_neighbors))
     first_batch_loss = compute_loss(custom_wrapped_model, full_batch)
     logger.info("Loss : %s", first_batch_loss)
+
+    from paname.attacks.mia.loss_mia import LossMIA
+    loss_mia = LossMIA(custom_wrapped_model)
+    mia_scores = loss_mia.compute_mia_score(get_dataloader(dataset))
+    logger.info("Loss MIA : %s", mia_scores)
+
+    from paname.attacks.mia.loss_mia import NeighborhoodLossMIA
+    neighbor_loss_mia = NeighborhoodLossMIA(custom_wrapped_model, generate_tabular_neighbor)
+    mia_scores = neighbor_loss_mia.compute_mia_score_from_dataset(dataset, get_dataloader)
+    logger.info("Neighborhood Loss MIA : %s", mia_scores)
