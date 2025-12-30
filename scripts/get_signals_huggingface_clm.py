@@ -8,7 +8,7 @@ import json
 import logging
 import logging.config
 from collections.abc import Callable, Sequence
-from typing import TypedDict, Union, Any
+from typing import Any, TypedDict, Union
 
 import torch
 import torch.nn as nn
