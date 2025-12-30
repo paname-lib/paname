@@ -14,7 +14,7 @@ class MIADataset:
     """Encapsulate a Huggingface dataset (arrow table) object. May be further extended later (other format, viewers)."""
 
     REQUIRED_COLUMN = "membership"
-    ds: datasets.Dataset
+    ds: datasets.Dataset  # TODO handle also DatasetDict ?
 
     def __post_init__(self):
         self._ensure_column()

@@ -190,11 +190,11 @@ if __name__ == "__main__":
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, batch)
-    logger.info(f"Loss : {first_batch_loss}")
+    logger.info("Loss : %s", first_batch_loss)
 
     # Exemple of prediction
     first_batch_prediction = compute_prediction(custom_wrapped_model, batch)
-    logger.info(f"Prediction : {first_batch_prediction}")
+    logger.info("Predictions : %s", first_batch_prediction)
 
     ########################### ORIGINAL DATA ACCESS #############################
 
