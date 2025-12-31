@@ -148,9 +148,9 @@ if __name__ == "__main__":
         return dataloader
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.estimator.torch_signal_estimator import TorchSignalEstimator
+    from paname.estimator.torch_classifier_wrapper import TorchClassifierWrapper
 
-    custom_wrapped_model = TorchSignalEstimator(model, criterion=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchClassifierWrapper(model, criterion=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 

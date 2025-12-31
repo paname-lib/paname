@@ -14,9 +14,12 @@ from paname.estimator.base import LogitsEstimator, LossEstimator
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 TorchBatchLoss = Sequence[float]
 TorchBatchLogits = np.ndarray
+TorchBatchLossGradients = dict[str, np.ndarray]
+TorchBatchActivations = dict[str, np.ndarray]
+TorchBatchPrediction = list[int]  # TODO for now classes are int only
 
 
-class TorchSignalEstimator(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEstimator[TorchBatch, TorchBatchLogits]):
+class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEstimator[TorchBatch, TorchBatchLogits]):
     def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
         self.model = model
         self.model.eval()
@@ -51,3 +54,18 @@ class TorchSignalEstimator(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEsti
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
+
+    def get_prediction(self, batch: TorchBatch) -> TorchBatchPrediction:
+        raise NotImplementedError
+
+    def get_loss_gradients(self, batch: TorchBatch) -> TorchBatchLossGradients:
+        """See for ref
+        https://github.com/Trusted-AI/adversarial-robustness-toolbox/blob/main/art/estimators/classification/pytorch.py
+        """
+        raise NotImplementedError
+
+    def get_activations(self, batch: TorchBatch) -> TorchBatchActivations:
+        """See for ref
+        https://github.com/Trusted-AI/adversarial-robustness-toolbox/blob/main/art/estimators/classification/pytorch.py
+        """
+        raise NotImplementedError
