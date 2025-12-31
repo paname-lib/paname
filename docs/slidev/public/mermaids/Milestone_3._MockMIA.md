@@ -22,7 +22,6 @@ flowchart TB
     ticket_26 --> ticket_51
     ticket_18 --> ticket_44
     ticket_18 --> ticket_26
-    ticket_18 --> ticket_6
 
     %% Styles
     classDef grey fill:#d3d3d3,stroke:#333,stroke-width:1px;

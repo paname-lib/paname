@@ -13,6 +13,7 @@ flowchart TB
                 direction TB
                 ticket_30["#30 multi-GPU  Shadow Trainer (***)"]
                 ticket_29["#29 First Shadow Trainer (***)"]
+                style ticket_29 fill:lightblue,stroke:#333,color:#000
             end
             style ticket_8 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end

@@ -32,7 +32,7 @@ REGEX_PARENT = r"child\s+of\s+#(\d+)"
 PRIORITY_LABEL = "Priority::High"
 
 # Styles
-STYLE_MAP = {"status::wip": "lightblue", "status::ready_to_contribute": "lightgreen", "review::ready": "green"}
+STYLE_MAP = {"status::wip": "blue", "status::ready_to_contribute": "lightblue", "status::review-ready": "green"}
 
 
 def clean_filename(s):
@@ -363,6 +363,7 @@ if __name__ == "__main__":
             "4. PoC MIA": 120,
             "5. Reconstruction & AIA extraction techniques": None,
             "6. High level interface : CLI & Report generation": None,
+            "7. Deployment": None,
         }
 
         print("Generating Milestone Graphs...")
