@@ -47,6 +47,16 @@ class ScikitLearnRegressionLossEstimator(LossEstimator):
         y_hat = self.model.predict(x)
         return list((y - y_hat) ** 2)
 
+# Function to build dataloader (returns X,y tuples)
+def get_dataloader(dataset: MIADataset, batch_size=32):
+    def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
+        x_batch = np.stack([item["x"] for item in batch])
+        y_batch = np.stack([item["y"] for item in batch])
+        return x_batch, y_batch
+
+    arrow_dataset = dataset.huggingface_dataset
+    arrow_dataset = arrow_dataset.with_format("numpy")
+    return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
 if __name__ == "__main__":
 
@@ -67,17 +77,6 @@ if __name__ == "__main__":
     # Add the membership information and build the MIADataset
     dataset = dataset.map(lambda sample: {"membership": 1})
     dataset = MIADataset(dataset)
-
-    # Function to build dataloader (returns X,y tuples)
-    def get_dataloader(dataset: MIADataset, batch_size=32):
-        def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
-            x_batch = np.stack([item["x"] for item in batch])
-            y_batch = np.stack([item["y"] for item in batch])
-            return x_batch, y_batch
-
-        arrow_dataset = dataset.huggingface_dataset
-        arrow_dataset = arrow_dataset.with_format("numpy")
-        return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
     custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)

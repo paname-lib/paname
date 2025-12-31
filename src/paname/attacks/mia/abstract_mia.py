@@ -66,26 +66,27 @@ class AbstractMIA(ABC, Generic[BatchT]):
         Exemple : RMIA, LIRA, SPV-MIA, Reference-Based Model.
         """
         return False
+      
+    @property
+    def requires_fitting(self) -> bool:
+        """Override this in subclasses if the attack needs a fit step."""
+        return False
 
-    def fit_mia_2(self, dataloader: DataLoader):
+    def fit_mia(self, dataset: Any, **kwargs):
         """
         Default no-op fit. Overridden by stateful attacks (Shadow, LiRA, RMIA).
         """
         if not self.requires_fitting:
-            # Optionally log: "Attack is stateless, skipping fit."
+            print("Attack is stateless, skipping fit.")
             self._is_fitted = True
             return
+        
+        self._fit_logic(dataset, **kwargs)
+        self._is_fitted = True
 
-    def fit_mia(self, dataloader: DataLoader) -> None:
-        """
-        Fit MIA directly from dataloader in the cases where original data is not required at training time.
-        Example : RMIA, LIRA.
-
-        # TODO neighborhood case is not handled for now. It requires access to raw/original data. Either via
-        - fit_mia_from_dataset(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        - rich batch (preprocessed + raw)
-        """
-        raise NotImplementedError("Stateful attacks must implement fit_mia.")
+    def _fit_logic(self, dataset: Any, **kwargs):
+        """Internal method for stateful subclasses to implement."""
+        raise NotImplementedError("Stateful attacks must implement _fit_logic.")
 
     ## Compute MIA scores methods
 
