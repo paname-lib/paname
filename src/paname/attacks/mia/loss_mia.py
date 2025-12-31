@@ -18,7 +18,7 @@ class LossMIA(AbstractMIA[BatchT]):
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia_from_dataset(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         raise NotImplementedError
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
