@@ -5,6 +5,8 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol, TypeVar
+from typing import TypedDict, Any, List, Optional
+import torch
 
 import datasets
 
@@ -41,3 +43,12 @@ BatchT = TypeVar("BatchT", covariant=True)
 
 class DataloaderBuilder(Protocol[BatchT]):
     def __call__(self, dataset: MIADataset) -> Iterable[BatchT]: ...
+
+
+class RichBatch(TypedDict):
+    # What the model sees before inference (e.g., input_ids or normalized tensors)
+    model_inputs: Any 
+    # For the Perturber (e.g., raw strings or PIL images). Can happen in Neighborhood attack, RAMIA
+    raw_data: List[Any] 
+    # Track original indices
+    indices: torch.Tensor

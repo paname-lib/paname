@@ -91,7 +91,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
     ## Compute MIA scores methods
 
     @abstractmethod
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def _compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """
         Default behaviour is to compute directly a mia score per batch.
         """
@@ -106,9 +106,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         - compute_mia_score_from_dataset(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         - rich batch (preprocessed + raw)
         """
-        all_batch_mia_score: list[MIAScore] = []
-        for batch in dataloader:
-            all_batch_mia_score.append(self.compute_batch_mia_score(batch))
+        batch_scores = (self.compute_batch_mia_score(batch) for batch in dataloader)
 
         # Return concatenation
-        return list(itertools.chain.from_iterable(all_batch_mia_score))
+        return list(itertools.chain.from_iterable(batch_scores))

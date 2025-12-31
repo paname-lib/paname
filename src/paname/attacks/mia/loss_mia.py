@@ -22,5 +22,5 @@ class LossMIA(AbstractMIA[BatchT]):
     def requires_fitting(self) -> bool:
         return False
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def _compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         return self._estimator.get_loss(batch)

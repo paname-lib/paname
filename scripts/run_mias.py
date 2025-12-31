@@ -35,9 +35,14 @@ class ScikitLearnRegressionLossEstimator(LossEstimator):
 # Function to build dataloader (returns X,y tuples)
 def get_dataloader(dataset: MIADataset, batch_size=32):
     def data_collate(batch: Any) -> ScikitBatch:  # TODO type the raw Arrow dataset batch ?
-        x_batch = np.stack([item["x"] for item in batch])
-        y_batch = np.stack([item["y"] for item in batch])
-        return x_batch, y_batch
+        
+        raw_x = [item["x"] for item in batch]
+        raw_y = [item["y"] for item in batch]
+        
+        x_batch = np.stack(raw_x)
+        y_batch = np.stack(raw_y)
+        
+        return {"x": x_batch, "y": y_batch, "raw_data": raw_x}
 
     arrow_dataset = dataset.huggingface_dataset
     arrow_dataset = arrow_dataset.with_format("numpy")
@@ -67,12 +72,32 @@ dataloader = get_dataloader(dataset)
 user_model = train_target_model(X_train, y_train)
 custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
 
+# MIAs
+from paname.attacks.mia.neighborhood_mia import NeighborhoodMIA
+class Perturber:
+    def perturb(self, x):
+        return x + np.random.normal(0,1)
+def preprocess(x):
+    return x
+mia_neighbor = NeighborhoodMIA(
+    estimator=custom_wrapped_model,
+    perturber=Perturber(),
+    preprocess_fn=preprocess,
+    num_neighbors=3
+)
+
+
 # Run MIA
-attacks = [LossMIA(custom_wrapped_model)]#, RMIA(target, ref)]
+attacks = [mia_neighbor, LossMIA(custom_wrapped_model)]#, RMIA(target, ref)]
 
 for attack in attacks:
     attack.fit_mia(dataloader)
 
 for batch in dataloader:
-    results = {type(a).__name__: a.compute_batch_mia_score(batch) for a in attacks}
+    results = {type(a).__name__: a._compute_batch_mia_score(batch) for a in attacks}
     print(results)
+    
+    
+    
+
+
