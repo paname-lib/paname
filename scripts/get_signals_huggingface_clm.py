@@ -206,16 +206,12 @@ if __name__ == "__main__":
     logger.info("Loss : %s", batch_loss)
 
     # Prediction computation
-    def compute_prediction(
-        pred_estimator: BaseEstimator, batch: Any, params: Union[LLMGenerationParameters, None] = None
-    ):
-        if params is None:
-            params = {}
-        return pred_estimator.get_prediction(batch, **params)
+    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, **kwargs):
+        return pred_estimator.get_prediction(batch, **kwargs)
 
     # compute prediction with example parameter
     params = LLMGenerationParameters(temperature=0.5)
-    first_batch_prediction = compute_prediction(custom_wrapped_model, batch, params)
+    first_batch_prediction = compute_prediction(custom_wrapped_model, batch, **params)
     logger.info(f"Prediction : {first_batch_prediction}")
 
     ###### Compute losses on neighbors of input data #######

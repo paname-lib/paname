@@ -12,12 +12,10 @@ BatchPredictionT = TypeVar("BatchPredictionT")
 
 
 class BaseEstimator(ABC, Generic[BatchT, BatchPredictionT]):
-    """
-    kwargs for inference-time paramerters (e.g. LLM temperature)
-    """
 
     @abstractmethod
     def get_prediction(self, batch: BatchT, **kwargs) -> BatchPredictionT:
+        """kwargs for inference-time paramerters (e.g. LLM temperature)"""
         raise NotImplementedError
 
 
