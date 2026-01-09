@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: MIT
 
 
-from collections.abc import Sequence
-
 import numpy as np
 import torch
 
@@ -12,11 +10,8 @@ from paname.estimator.base import LogitsEstimator, LossEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
-TorchBatchLoss = Sequence[float]
+TorchBatchLoss = np.ndarray
 TorchBatchLogits = np.ndarray
-TorchBatchLossGradients = dict[str, np.ndarray]
-TorchBatchActivations = dict[str, np.ndarray]
-TorchBatchPrediction = list[int]  # TODO for now classes are int only
 
 
 class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEstimator[TorchBatch, TorchBatchLogits]):
@@ -31,9 +26,9 @@ class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEs
         Standardized access to the loss
 
         :param batch: input batch made of features and labels
-        :type batch: TorchBatchT
+        :type batch: TorchBatch
         :return: loss (self.criterion) for each individual item (features) in the input batch
-        :rtype: TorchBatchLossT
+        :rtype: TorchBatchLoss
         """
         x, y = batch
         with torch.no_grad():
@@ -46,7 +41,7 @@ class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEs
         Standardized access to the logits
 
         :param batch: input batch made of features and labels
-        :type batch: TorchBatchT
+        :type batch: TorchBatch
         :return: logits of the model for each feature in the input batch
         :rtype: TorchBatchLogits
         """
@@ -54,18 +49,3 @@ class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEs
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
-
-    def get_prediction(self, batch: TorchBatch) -> TorchBatchPrediction:
-        raise NotImplementedError
-
-    def get_loss_gradients(self, batch: TorchBatch) -> TorchBatchLossGradients:
-        """See for ref
-        https://github.com/Trusted-AI/adversarial-robustness-toolbox/blob/main/art/estimators/classification/pytorch.py
-        """
-        raise NotImplementedError
-
-    def get_activations(self, batch: TorchBatch) -> TorchBatchActivations:
-        """See for ref
-        https://github.com/Trusted-AI/adversarial-robustness-toolbox/blob/main/art/estimators/classification/pytorch.py
-        """
-        raise NotImplementedError
