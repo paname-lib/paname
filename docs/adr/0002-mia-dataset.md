@@ -1,3 +1,10 @@
+<!--
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+-->
+
+
 # ADR-002: MIA Datasets : how to access raw data for attacks and type membership ?
 
 **Status:** Accepted 
