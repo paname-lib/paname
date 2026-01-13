@@ -7,7 +7,7 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
-BatchLossT = TypeVar("BatchLossT")
+BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
 
 
@@ -15,6 +15,8 @@ class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
+        """Computes loss per sample of the batch, returned as a 1D array (e.g. ensure reduction=None for torch).
+        Note that BatchT are required to incorporate both features & labels to compute the loss."""
         raise NotImplementedError
 
 
