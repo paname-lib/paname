@@ -12,6 +12,7 @@ To export to pdf: (better read with firefox)
 - `npm run export-clicks 20251210_GTDev_Kickoff_edit.md --format pdf --output 20251210_GTDev_Kickoff_edit.pdf`
 - `npm run export-clicks 20251219_GTDev.md --format pdf --output 20251219_GTDev.pdf`
 - `npm run export-clicks 20251219_GTDev.md --format pdf --output GTDev-latest.pdf`
+- `npm run export-clicks 20260113_GTDev.md --format pdf --output GTDev-latest.pdf`
 
 For production:
 
