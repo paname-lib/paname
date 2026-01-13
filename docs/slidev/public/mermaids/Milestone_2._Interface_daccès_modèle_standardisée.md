@@ -6,7 +6,7 @@ flowchart TB
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
-            style ticket_25 fill:green,stroke:#333,color:#fff
+            style ticket_25 fill:#d3d3d3,stroke:#333
             ticket_24["#24 Add Dataset class for MIAs (**)"]
             style ticket_24 fill:#d3d3d3,stroke:#333
             ticket_14["#14 Workflow scripts to abstract model loss access on user dataset"]

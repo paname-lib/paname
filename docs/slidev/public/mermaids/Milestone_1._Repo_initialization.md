@@ -10,6 +10,7 @@ flowchart TB
         end
         subgraph M_1Repoinitialization_NP["Non-Priority"]
             ticket_53["#53 Update Readme.md to point more clearly project tools & processes"]
+            style ticket_53 fill:#d3d3d3,stroke:#333
             ticket_52["#52 Reduce burden on CI"]
             style ticket_52 fill:#d3d3d3,stroke:#333
             ticket_28["#28 Dockerfile (**)"]
