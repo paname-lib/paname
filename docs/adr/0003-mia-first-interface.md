@@ -51,3 +51,5 @@ class AbstractMIA(ABC, Generic[BatchT]):
 - Tradeoff we accept
   - fit/predict equivalent has 2 arguments instead of 1
   - requires the `MIADataset` data abstraction
+
+
