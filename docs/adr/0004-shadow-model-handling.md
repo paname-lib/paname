@@ -48,10 +48,9 @@ Optional features
 
 ## Propositions
 
-Pool design pattern (singleton extension to handling multiple sub-objects) for the offline case. For online a bit less relevant,
-but stick to same for consistency ?
 
 
+User provided (or may be natively supported in simple cases)
 
 ```python
 
@@ -71,6 +70,9 @@ def train_fn(model, dataloader):
     return model
 ```
 
+
+Pool design pattern (singleton extension to handling multiple sub-objects) for the offline case. For online a bit less relevant,
+but stick to same for consistency ?
 
 
 ```python
