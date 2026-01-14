@@ -127,7 +127,7 @@ class ShadowModelPool(Generic[BatchT]):
 
         Returns :
             np.ndarray of shape (batch_size, self.n_shadow_models)
-        """"
+        """
 
     def get_membership_mask(self) -> np.ndarray:
         """ 
