@@ -13,9 +13,9 @@
 ## Context
 
 Some MIA attack rely on training models in a similar fashion to the target model, to extrapolate the behaviour of shadow models to
-the target model [1,2]. This has 2 main advantages ; 
-    - works even if we have unlabeled data : a "population" dataset without membership information
-    - bagging strategy to reduce variance (in RMIA each sample used in training of half of shadow models) 
+the target model [1,2]. This has 2 main advantages :
+- works even if we have unlabeled data : a "population" dataset without membership information
+- bagging strategy to reduce variance (in RMIA each sample used in training of half of shadow models) 
 
 ## Decisions made so far related to the Shadow Model Handler
 
