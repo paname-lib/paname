@@ -65,7 +65,14 @@ class ModelFactory():
     return MyWrapper(target_model)
 
 def train_fn(model, dataloader):
-    """ PyTorch, Scikit-Learn, TensorFlow Keras), training mutates the object in-place, but functional frameworks (JAX/Flax) do not. Since we want to support also these frameworks, let's return the model object."""
+    """ PyTorch, Scikit-Learn, TensorFlow Keras), training mutates the object in-place, but functional frameworks (JAX/Flax) do not. Since we want to support also these frameworks, let's return the model object.
+    
+    /!\ dataloader must be consistent with dataset + dataloader_builder. 
+        - Should it be explicit in the arguments ?
+        - Hash the dataloader_builder ?
+        - change dataloader_builder and rather use a preprocessingConfig inside ?
+    
+    """
     ...
     return model
 ```
@@ -87,7 +94,12 @@ TrainFn = Callable[[Any, Any], None]
 
 class ShadowModelPool(Generic[BatchT]):
 
-    def __init__(self, model_factory: ModelFactory, train_fn: TrainFn, shadow_model_settings: ShadowModelSettings):
+    def __init__(self, 
+    model_factory: ModelFactory, 
+    train_fn: TrainFn, 
+    save_fn,
+    load_fn,
+    shadow_model_settings: ShadowModelSettings):
         self.model_factory = model_factory
         self.train_fn = train_fn
         self.n_shadow_models = shadow_model_settings.n_shadow
@@ -101,8 +113,10 @@ class ShadowModelPool(Generic[BatchT]):
         self._sampled_indices_shadows = sampled_indices_shadows
 
     def save_pool(self, directory: str):
+        """ Saves model paths, masks + metadata"""
 
     def load_pool(self, directory: str):
+        ...
 
     def fit(self, dataset: Any, dataloader_builder: Callable) -> None:
         """ Train self.n_shadow_models shadow models. /!\ Multi-GPU ???"""
@@ -125,11 +139,21 @@ class ShadowModelPool(Generic[BatchT]):
         Generates an empirical distribution of dimension K+1 by computing each wrapped shadow model of dimension K.
         E.g. for the loss K=1, signal_extractor_fn calls wrapped_model.get_loss
 
-        TODO cache signals when big ?
+        # TODO cache signals when big ?
+        # TODO lazy wrapper for now
 
         Returns :
             np.ndarray of shape (batch_size, self.n_shadow_models)
         """
+        def query_signals(self, dataset, loader_builder, extractor_fn):
+
+            default_wrapper = self.factory.create_model()
+            default_model = default_wrapper.model
+
+            for path in self.model_paths:
+                # Load model from path
+                # Compute signal on model knowing wrapper + which get_signal to call
+
 
     def get_membership_mask(self) -> np.ndarray:
         """ 
