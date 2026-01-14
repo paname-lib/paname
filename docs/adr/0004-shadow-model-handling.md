@@ -78,8 +78,7 @@ def train_fn(model, dataloader):
 ```
 
 
-Pool design pattern (singleton extension to handling multiple sub-objects) for the offline case. For online a bit less relevant,
-but stick to same for consistency ?
+Singleton (or Pool ?) (analogous LeakPro), which seems well suited for offline case. For online case less clear : then 2 different singletons.
 
 
 ```python
