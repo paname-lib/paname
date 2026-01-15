@@ -10,6 +10,81 @@
 **Status:** In Discussion
 **Date:** 2026-01-14
 
+
+
+## Discussion 2026-01-15 
+
+- `train_fn` encapsulate all information provided by the user on the model (archi, hyperparameter, cloning ...), externalized from Paname.
+- **Let user provide its own shadow models** : because probably less complicated to re-run in its own infrastructure in **conformity-check process**. Full shadow training in Paname would be more relevant for the **auditor process**.
+  - Providing signal only could be achieved via PrecomputedWrapper (maps).
+  - alleviates complex multi-GPU issues
+- Focus on incremental elements to ShadowModelPool, which is then first a **typing** of requirements for the shadow models
+provided by the user.
+    - need resampling info (a util in Paname)
+    - need signal access via wrapper (same as target model)
+    - need scripts !
+    - no need for load/save at first
+    - no need for caching at first
+- When training our own shadow models, rely on ml-ops popular libs ?
+(MMLab, Huggingface, Tf Hub, Pytorch Hub, TorchVision)
+
+
+```python
+# User provided
+class MyWrapper(LogitsEstimator):
+    """ Target estimator wrapper that is also used with shadow models"""
+    def get_logits(batch) -> BatchLogitsT:
+
+# Train / Load / Save : Basic ML-ops tasks. In the same object ?
+def train_fn(model, dataloader) -> model:
+    """ /!\ consistency of preprocessing """
+def save(model) -> None:
+def load(model) -> model:
+
+# ShadowModelPool
+class ShadowModelPool(Generic[BatchT]):
+
+    def __init__(
+        set_of_wrapped_trained_models: list[BaseEstimator], 
+        membership_mask: np.ndarray):
+        self._shadow_model_pool = set_of_wrapped_trained_models #TODO wrapped or not ?
+        self.n_shadow_models = len(set_of_wrapped_trained_models)
+        self._membership_mask =_membership_mask # length is size of population dataset
+
+    # TODO LATER : also a method to build from config to fit internally models in the BB auditing setup.
+
+    def query_batch_signal(batch: batchT, signal_extractor_fn) -> BatchLossT:
+        """ 
+        Generates an empirical distribution of dimension K+1 by computing each wrapped shadow model of dimension K.
+        E.g. for the loss K=1, signal_extractor_fn calls wrapped_model.get_loss
+
+        # TODO for a specific model or all model ?
+        # TODO cache signals when big ?
+        # TODO lazy wrapper for now
+
+        Returns :
+            np.ndarray of shape (batch_size, self.n_shadow_models)
+        """
+        
+        # For each shadow model
+            # Load model from path
+            # Compute signal on model knowing wrapper + which get_signal to call
+
+    @property
+    def get_membership_mask(self) -> np.ndarray:
+        """ 
+        Returns : 
+            boolean np.ndarray of shape (shadow_dataset_length, self.n_shadow_models)"""
+
+```
+
+
+
+
+
+
+
+
 ## Context
 
 Some MIA attack rely on training models in a similar fashion to the target model, to extrapolate the behaviour of shadow models to
