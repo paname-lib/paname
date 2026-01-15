@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
-from paname.estimator.base import BaseEstimator, LossEstimator
+from paname.estimator.base import LossEstimator, PredEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -32,32 +32,6 @@ logger = logging.getLogger(name="scripts")
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
 BatchPred = torch.Tensor
-
-
-class TorchEstimator(LossEstimator[TorchBatch, BatchLoss], BaseEstimator[TorchBatch, BatchPred]):
-    def __init__(self, model: torch.nn.Module, loss_fn: torch.nn.Module):
-        self.model = model
-        self.model.eval()
-        self.loss_fn = loss_fn
-
-    def get_loss(self, batch: TorchBatch) -> BatchLoss:
-        # batch is a tuple as returned by a torch DataLoader
-        x, y = batch
-        B = x.shape[0]
-
-        out = self.model(x)
-        losses = self.loss_fn(out, y)
-        assert losses.shape[0] == B
-        return losses.detach().numpy().tolist()
-
-    def get_prediction(self, batch: TorchBatch, **kwargs) -> BatchPred:
-        x, _ = batch
-
-        outputs = self.model(x)
-
-        # TODO here, prediction = max probability index: do we want to provide the probability? to make it configurable?
-        _, predicted = torch.max(outputs.data, 1)
-        return predicted
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
@@ -174,8 +148,10 @@ if __name__ == "__main__":
 
         return dataloader
 
-    ## Instanciate Target Model Wrapper
-    custom_wrapped_model = TorchEstimator(model, loss_fn=nn.CrossEntropyLoss(reduction="none"))
+    ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
+    from paname.estimator.torch_classifier_wrapper import TorchClassifierWrapper
+
+    custom_wrapped_model = TorchClassifierWrapper(model, criterion=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -184,7 +160,7 @@ if __name__ == "__main__":
         return loss_estimator.get_loss(batch)
 
     # Prediction computation
-    def compute_prediction(pred_estimator: BaseEstimator, batch: Any):
+    def compute_prediction(pred_estimator: PredEstimator, batch: Any):
         return pred_estimator.get_prediction(batch)
 
     ## Model Access : example of Loss
