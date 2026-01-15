@@ -25,7 +25,7 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.base import BaseEstimator, LossEstimator
+from paname.estimator.base import LossEstimator, PredEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -96,7 +96,7 @@ class HFTextBatch(TypedDict):
     membership: list[bool]
 
 
-class CLMEstimator(LossEstimator, BaseEstimator):
+class CLMEstimator(LossEstimator, PredEstimator):
     def __init__(self, model: PreTrainedModel) -> None:
         self.model = model
         self.model.eval()
@@ -125,7 +125,7 @@ class CLMEstimator(LossEstimator, BaseEstimator):
 
         return losses
 
-    def get_prediction(self, batch: HFTextBatch, **kwargs) -> BatchPred:
+    def get_predictions(self, batch: HFTextBatch, **kwargs) -> BatchPred:
 
         input_ids = batch.get("input_ids").to(self.device)
         attention_mask = batch.get("attention_mask").to(self.device)
@@ -206,8 +206,8 @@ if __name__ == "__main__":
     logger.info("Loss : %s", batch_loss)
 
     # Prediction computation
-    def compute_prediction(pred_estimator: BaseEstimator, batch: Any, **kwargs):
-        return pred_estimator.get_prediction(batch, **kwargs)
+    def compute_prediction(pred_estimator: PredEstimator, batch: Any, **kwargs):
+        return pred_estimator.get_predictions(batch, **kwargs)
 
     # compute prediction with example parameter
     params = LLMGenerationParameters(temperature=0.5)

@@ -55,7 +55,7 @@ class TorchClassifierWrapper(
             out = self.model(x)
         return out.cpu().detach().numpy()
 
-    def get_prediction(self, batch: TorchBatch, **kwargs) -> TorchBatchPred:
+    def get_predictions(self, batch: TorchBatch, **kwargs) -> TorchBatchPred:
         x, _ = batch
 
         with torch.no_grad():

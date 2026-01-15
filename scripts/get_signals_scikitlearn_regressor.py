@@ -17,7 +17,7 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.config import env_config
-from paname.estimator.base import BaseEstimator, LossEstimator
+from paname.estimator.base import LossEstimator, PredEstimator
 from paname.io.dataset import MIADataset
 
 
@@ -36,7 +36,7 @@ BatchLoss = Sequence[float]
 BatchPred = np.ndarray
 
 
-class ScikitLearnRegressionEstimator(LossEstimator, BaseEstimator):
+class ScikitLearnRegressionEstimator(LossEstimator, PredEstimator):
     def __init__(self, model):
         self.model = model
 
@@ -48,7 +48,7 @@ class ScikitLearnRegressionEstimator(LossEstimator, BaseEstimator):
         y_hat = self.model.predict(x)
         return list((y - y_hat) ** 2)
 
-    def get_prediction(self, batch: ScikitBatch, **kwargs) -> BatchPred:
+    def get_predictions(self, batch: ScikitBatch, **kwargs) -> BatchPred:
         # Assumes a batch is consistent with an iteration yield of the associated dataloader.
 
         x, _ = batch
@@ -102,8 +102,8 @@ if __name__ == "__main__":
     logger.info("Loss : %s", first_batch_loss)
 
     # Prediction computation
-    def compute_prediction(pred_estimator: BaseEstimator, batch: Any):
-        return pred_estimator.get_prediction(batch)
+    def compute_prediction(pred_estimator: PredEstimator, batch: Any):
+        return pred_estimator.get_predictions(batch)
 
     # Compute the get_prediction
     first_batch_prediction = compute_prediction(custom_wrapped_model, full_batch)

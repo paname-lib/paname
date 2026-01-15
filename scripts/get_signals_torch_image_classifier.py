@@ -158,7 +158,7 @@ if __name__ == "__main__":
 
     # Prediction computation
     def compute_prediction(pred_estimator: PredEstimator, batch: Any):
-        return pred_estimator.get_prediction(batch)
+        return pred_estimator.get_predictions(batch)
 
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))

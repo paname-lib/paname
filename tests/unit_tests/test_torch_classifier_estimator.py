@@ -36,7 +36,7 @@ def fixture_torch_signal_estimator():
 
 
 @pytest.fixture(name="torch_batch")
-def fixture_troch_batch():
+def fixture_torch_batch():
     set_seed()
     x = torch.normal(mean=0, std=1, size=(8, 3, 64, 64))
     print(x.sum())
@@ -60,6 +60,17 @@ def test_get_logits(torch_signal_estimator, torch_batch):
     batch_logits = torch_signal_estimator.get_logits(torch_batch)
     assert pytest.approx(-53.6881065368, abs=0.001) == batch_logits.sum()
     assert len(batch_logits) == 8
+
+
+def test_get_prediction(torch_signal_estimator, torch_batch):
+    """
+    Check constant behavior of get_prediction function with the first batch of the tiny-imagenet-200 dataset
+    """
+    batch_predictions = torch_signal_estimator.get_predictions(torch_batch)
+    print(batch_predictions)
+    print(batch_predictions.sum())
+    assert 4352 == batch_predictions.sum()
+    assert len(batch_predictions) == 8
 
 
 # TODO do we have to test the types of torch_signal_estimator.get_loss(batch) ??
