@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 -->
 
-# paname
+
+# Paname documentation
 
 ## Context
 
@@ -72,33 +73,3 @@ de la licence se trouve dans le fichier [`LICENSES/MIT.txt`](LICENSES/MIT.txt).
 ## Funding
 
 Paname is a joint project of ANSSI, CNIL, INRIA and PEReN.
-
-
-
-<!--
-***** TODO[squelette] ****
-Décommenter les lignes suivantes et supprimer ce bloc si vous utilisez la publication
-automatique via les jobs `package-publish-project` ou `package-publish-central`
-du `.gitlab-ci.yml`.
-Le job package-publish-central nécessite que la variable `CENTRAL_REGISTRY_ID`
-soit configurée avec l'ID du dépôt central (52).
-Cette variable est déjà configurée pour tous les projets au sein du groupe PEReN.
-**************************
-
-## Déploiement
-
-La bibliothèque est automatiquement publiée dans les dépôts de paquets lors de la publication d'un tag de version.
-Pour être reconnu le tag doit impérativement commencer par le caractère `v`,
-puis être un numéro de version valide, par exemple `v1.2.4`.
-Le dépôt doit également comporter un fichier `CHANGELOG.md`,
-possédant une section formatée comme suit `## v<version> (<date du commit tagué[YYYY-MM-DD]>)`,
-et décrivant les changements associés à la nouvelle version.  
-Exemple:
-```markdown
-## v1.2.4 (2024-08-31)
-### Features
-- PDFs support
-### Bug fixes
-- Fix a memory leak
-```
--->

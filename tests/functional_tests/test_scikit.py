@@ -9,11 +9,13 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset, concatenate_datasets
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.utils import calibrate_mia_threshold
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -43,21 +45,29 @@ class ScikitLearnRegressor(LossEstimator):
 
         x, y = batch
         y_hat = self.model.predict(x)
-        return list((y - y_hat) ** 2)
+        return (y - y_hat) ** 2
 
 
-@pytest.fixture(name="synthetic_data")
-def fixture_synthetic_data():
+@pytest.fixture(name="synthetic_data_member")
+def fixture_synthetic_data_member():
     """Generates simple X, y data for regression."""
     X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
     y = np.array([10.0, 20.0, 30.0])
     return X, y
 
 
+@pytest.fixture(name="synthetic_data_nonmember")
+def fixture_synthetic_data_nonmember():
+    """Generates simple X, y data for regression."""
+    X = 1 + np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    y = np.array([10.0, 20.0, 30.0])
+    return X, y
+
+
 @pytest.fixture(name="rf_model")
-def fixture_rf_model(synthetic_data):
+def fixture_rf_model(synthetic_data_member):
     """Returns a trained Random Forest model."""
-    X, y = synthetic_data
+    X, y = synthetic_data_member
     return train_target_model(X, y)
 
 
@@ -88,10 +98,10 @@ def fixture_get_dataloader():
 # --- TESTS ---
 
 
-def test_get_loss_batch_consistency(regressor, synthetic_data, get_dataloader):
+def test_get_loss_batch_consistency(regressor, synthetic_data_member, get_dataloader):
     """Test get_loss with a full batch of real data."""
 
-    X, y = synthetic_data
+    X, y = synthetic_data_member
 
     # Use MIADataset
     from datasets import Dataset as ArrowDataset
@@ -114,3 +124,48 @@ def test_get_loss_batch_consistency(regressor, synthetic_data, get_dataloader):
     assert all(loss >= 0.0 for loss in batch_loss)
     # Assert loss values
     assert pytest.approx(np.sum(np.array(batch_loss) - np.array([16, 3.60999, 14.440000])) ** 2, abs=1e-3) == 0
+
+
+def test_run_loss_mia_audit(regressor, synthetic_data_member, synthetic_data_nonmember, get_dataloader):
+    """Test get_loss with a full batch of real data."""
+
+    # Build member dataset
+    X, y = synthetic_data_member
+    ds_member = Dataset.from_dict({"x": X, "y": y})
+    ds_member = ds_member.map(lambda sample: {"membership": 1})
+    # Build non-member dataset
+    X, y = synthetic_data_nonmember
+    ds_nonmember = Dataset.from_dict({"x": X, "y": y})
+    ds_nonmember = ds_nonmember.map(lambda sample: {"membership": 0})
+
+    #  Concat & Build the MIADataset
+    dataset = concatenate_datasets([ds_member, ds_nonmember])
+    dataset = MIADataset(dataset)
+
+    from paname.attacks.mia.loss_mia import LossMIA
+
+    loss_mia = LossMIA(regressor)
+    mia_scores = loss_mia.compute_mia_score(dataset, get_dataloader)
+
+    assert pytest.approx(np.sum(mia_scores), abs=0.1) == -152.54
+
+    # threshold calibration
+    membership = np.array(dataset["membership"])
+    mia_scores_nonmember = mia_scores[membership == 0]
+    threshold = calibrate_mia_threshold(mia_scores_nonmember, fpr=0.01)
+
+    assert pytest.approx(threshold, abs=0.1) == -14.44
+
+    # Predict
+    predictions = mia_scores > threshold
+
+    assert all(predictions == np.array([False, True, False, False, False, False]))
+
+    # Compute metrics
+    tp = np.sum(predictions & (membership == 1))
+    fp = np.sum(predictions & (membership == 0))
+    tpr = tp / len(ds_member)
+    fpr = fp / len(ds_nonmember)
+
+    assert fpr < 0.01
+    assert pytest.approx(tpr) == 1 / 3
