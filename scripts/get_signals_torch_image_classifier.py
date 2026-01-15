@@ -7,7 +7,6 @@
 import json
 import logging
 import logging.config
-from collections.abc import Sequence
 from typing import Any
 
 import torch
@@ -30,7 +29,6 @@ logger = logging.getLogger(name="scripts")
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
-BatchLoss = Sequence[float]
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
