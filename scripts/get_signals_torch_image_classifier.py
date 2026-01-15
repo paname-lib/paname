@@ -31,7 +31,6 @@ logger = logging.getLogger(name="scripts")
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
-BatchPred = torch.Tensor
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:

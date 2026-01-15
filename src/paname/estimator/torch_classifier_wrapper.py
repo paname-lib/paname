@@ -60,6 +60,6 @@ class TorchClassifierWrapper(
 
         with torch.no_grad():
             out = self.model(x)
-            # TODO : here, prediction = max probability index: do we want to make it more configurable?
+            # TODO : here, prediction = max probability index: do we want to provide to make it more configurable?
             _, predicted = torch.max(out.data, 1)
         return predicted.cpu().detach().numpy()
