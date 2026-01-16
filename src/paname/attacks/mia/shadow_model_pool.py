@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import Any, List, Literal, Optional, Protocol, runtime_checkable
