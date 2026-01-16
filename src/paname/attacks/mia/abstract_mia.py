@@ -41,7 +41,6 @@ class AbstractMIA(ABC, Generic[BatchT]):
         """
         pass
 
-    @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
         raise NotImplementedError
