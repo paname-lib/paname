@@ -11,7 +11,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.validation import check_is_fitted
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.attacks.mia.shadow_model_pool import ShadowModelPool
+from paname.attacks.mia.shadow_model_pool import ShadowModelPool, _default_loss_signal
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
@@ -45,11 +45,8 @@ class ShadowAttackModelMIA(AbstractMIA):
             # Unfitted scikit learn model
             self.attack_model = clone(attack_model)
 
-        # Which signal to compute
-        if signal_fn is None:
-            self.signal_fn: Callable[[Any, Any], np.ndarray] = lambda model, batch: model.get_loss(batch)
-        else:
-            self.signal_fn = signal_fn
+        # Which signal to compute (named function for pickle compatibility)
+        self.signal_fn = signal_fn if signal_fn is not None else _default_loss_signal
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Proposition via huggingface's dataset._fingerprint to ensure consistency of
@@ -60,8 +57,9 @@ class ShadowAttackModelMIA(AbstractMIA):
         Note: Dataset consistency is validated by ShadowModelPool.
         """
         # Compute shadow signals (validation happens in get_or_compute_signals)
+        cache_key = getattr(self.signal_fn, "__name__", "default")
         signals = self.shadow_model_pool.get_or_compute_signals(
-            mia_dataset, dataloader_builder, self.signal_fn
+            mia_dataset, dataloader_builder, self.signal_fn, cache_key=cache_key
         )
 
         # Prepare Training Data for the Attack Model using stored resampling info from ShadowModelPool

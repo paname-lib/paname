@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+import warnings
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal, Protocol, runtime_checkable
@@ -13,6 +14,11 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 
 SHADOW_TRAINER_PARTY = Literal["USER", "AUDITOR", "DEFAULT_PANAME"]
 RESAMPLING_SHADOW = Literal["HALF"]  # Each sample in half the models
+
+
+def _default_loss_signal(model: Any, batch: Any) -> np.ndarray:
+    """Default signal function: extracts loss from model."""
+    return model.get_loss(batch)
 
 
 @dataclass
@@ -30,7 +36,7 @@ class ShadowModelPoolInfos:
     shadow_mia_dataset_hash: str = field(default="")  # Hash of the dataset it was trained on
     model_paths: list[str] = field(default_factory=list)
     membership_indices: list[np.ndarray] = field(default_factory=list)
-    cached_signals: np.ndarray | None = field(default=None, repr=False)  # Shape: (n_models, n_samples, signal_dim)
+    cached_signals: dict[str, np.ndarray] = field(default_factory=dict, repr=False)  # key -> (n_models, n_samples, ...)
     resampling_shadow: RESAMPLING_SHADOW = "HALF"
     trained_by: SHADOW_TRAINER_PARTY = "USER"
 
@@ -45,9 +51,30 @@ class ShadowModelPoolInfos:
             )
 
     def add_model(self, path: str | Path, indices: np.ndarray) -> None:
-        """Helper to register a new model."""
+        """Helper to register a new model. Invalidates cached signals."""
         self.model_paths.append(str(path))  # Normalize to str for serialization
         self.membership_indices.append(indices)
+        self.cached_signals.clear()  # Invalidate cache when models change
+
+    def validate_resampling(self, n_samples: int) -> None:
+        """Warns if resampling doesn't follow the expected HALF pattern (each sample in ~n/2 models)."""
+        if not self.membership_indices:
+            return
+
+        n_models = len(self.model_paths)
+        membership_counts = np.zeros(n_samples, dtype=int)
+        for indices in self.membership_indices:
+            membership_counts[indices] += 1
+
+        expected = n_models // 2
+        mean_count = membership_counts.mean()
+        if not np.isclose(mean_count, expected, atol=1):
+            warnings.warn(
+                f"Unbalanced resampling: samples appear in {mean_count:.1f} models on average, "
+                f"expected ~{expected} for HALF resampling with {n_models} models.",
+                UserWarning,
+                stacklevel=2,
+            )
 
 
 @runtime_checkable
@@ -114,21 +141,26 @@ class ShadowModelPool:
         dataset: MIADataset,
         dataloader_builder: DataloaderBuilder,
         signal_fn: Callable[[Any, Any], np.ndarray],
+        cache_key: str = "default",
         force_recompute: bool = False,
     ) -> np.ndarray:
         """
         Returns cached signals or computes them if not available.
+
+        Args:
+            cache_key: Key for caching different signal types (e.g., "loss", "logits").
 
         Returns:
             np.ndarray of shape (n_models, n_samples, signal_dim)
         """
         self._validate_dataset(dataset)
 
-        if not force_recompute and self.shadow_model_pool_infos.cached_signals is not None:
-            return self.shadow_model_pool_infos.cached_signals
+        cache = self.shadow_model_pool_infos.cached_signals
+        if not force_recompute and cache_key in cache:
+            return cache[cache_key]
 
         signals = self._compute_signals(dataset, dataloader_builder, signal_fn)
-        self.shadow_model_pool_infos.cached_signals = signals
+        cache[cache_key] = signals
         return signals
 
     def _compute_signals(
