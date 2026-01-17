@@ -14,26 +14,31 @@ class MIADataset:
     """Encapsulate a Huggingface dataset (arrow table) object. May be further extended later (other format, viewers)."""
 
     REQUIRED_COLUMN = "membership"
-    ds: datasets.Dataset  # TODO handle also DatasetDict ?
+    _ds: datasets.Dataset  # TODO handle also DatasetDict ?
 
     def __post_init__(self):
         self._ensure_column()
 
     def _ensure_column(self) -> None:
-        if self.REQUIRED_COLUMN not in self.ds.column_names:
+        if self.REQUIRED_COLUMN not in self._ds.column_names:
             raise KeyError("Dataset has no 'membership' feature.")
         # TODO: type error if not a boolean
 
     @property
     def huggingface_dataset(self) -> datasets.Dataset:
-        return self.ds
+        return self._ds
+
+    @property
+    def fingerprint(self) -> str:
+        """Returns the HuggingFace dataset fingerprint for consistency validation."""
+        return self._ds._fingerprint
 
     # methods to behave like wrapped dataset
     def __len__(self):
-        return len(self.ds)
+        return len(self._ds)
 
     def __getitem__(self, item):
-        return self.ds[item]
+        return self._ds[item]
 
 
 BatchT = TypeVar("BatchT", covariant=True)

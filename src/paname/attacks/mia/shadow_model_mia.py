@@ -32,8 +32,8 @@ class ShadowAttackModelMIA(AbstractMIA):
         self,
         estimator: LossEstimator,
         shadow_model_pool: ShadowModelPool,
-        attack_model: ScikitBaseEstimator | None = None,  # Defaults to Random Forest #TODO
-        signal_fn: Callable[[Any], Any] | None = None,  # Defaults to Loss
+        attack_model: ScikitBaseEstimator | None = None,  # Defaults to Random Forest
+        signal_fn: Callable[[Any, Any], np.ndarray] | None = None,  # (model, batch) -> signals, Defaults to loss
     ):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
@@ -47,7 +47,7 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         # Which signal to compute
         if signal_fn is None:
-            self.signal_fn = lambda model, batch: model.get_loss(batch)
+            self.signal_fn: Callable[[Any, Any], np.ndarray] = lambda model, batch: model.get_loss(batch)
         else:
             self.signal_fn = signal_fn
 
@@ -56,21 +56,11 @@ class ShadowAttackModelMIA(AbstractMIA):
         # - mia_dataset on which we assume the shadow models were trained on (here in argument)
         # - mia_dataset the shadowmodelpool was indeed trained on
         # TODO is this even a fit ? Maybe more to put in __init__ ?
+
+        Note: Dataset consistency is validated by ShadowModelPool.
         """
-
-        # Assert same same :
-        # - dataset the ShadowModelPool was trained offline
-        # - Actual query we perform to fit the attack model.
-        shadow_model_pool_dataset_hash = self.shadow_model_pool.shadow_model_pool_infos.shadow_mia_dataset_hash
-        if shadow_model_pool_dataset_hash != mia_dataset.ds._fingerprint:
-            raise ValueError(
-                "Fingerprint of Shadow Model Pool Pop Dataset differs from mia_dataset : \n"
-                f"{shadow_model_pool_dataset_hash} != {mia_dataset.ds._fingerprint}"
-            )
-
-        # Compute shadow signals
-        # #TODO Gradient & Activations will be dict instead of tensors ?
-        signals = self.shadow_model_pool.query_shadow_models_signal_on_dataset(
+        # Compute shadow signals (validation happens in get_or_compute_signals)
+        signals = self.shadow_model_pool.get_or_compute_signals(
             mia_dataset, dataloader_builder, self.signal_fn
         )
 
@@ -107,11 +97,15 @@ class ShadowAttackModelMIA(AbstractMIA):
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> np.ndarray:
         """
         Apply the trained attack model to the Target Model.
-        """
 
+        Returns:
+            Array of MIA scores (probability of being a member).
+        """
         # TODO rather a MIA is_fitted property ? (To what extent can we merge into the scikit-learn framework ?
         # A fit/predict X,y using all the (pre)computed signals ?
-        assert check_is_fitted(self.attack_model)
+
+        # Raises NotFittedError if attack_model hasn't been fit
+        check_is_fitted(self.attack_model)
 
         dataloader = dataloader_builder(mia_dataset)
 
