@@ -20,6 +20,7 @@ from paname.config import _ROOT_PATH
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
 
+from paname.attacks.mia.shadow_model_pool import ModelSerializer
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchT = TypeVar("BatchT")
@@ -29,7 +30,7 @@ Model = Any
 ################### New objects
 
 
-class ScikitSerializer:
+class ScikitSerializer(ModelSerializer):
     """A concrete implementation for Scikit-Learn."""
 
     def __init__(self, compression: int = 3):

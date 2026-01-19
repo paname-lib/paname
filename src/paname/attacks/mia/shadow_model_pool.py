@@ -11,8 +11,8 @@ import numpy as np
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
-SHADOW_TRAINER_PARTY = Literal["USER", "AUDITOR", "DEFAULT_PANAME"]
-RESAMPLING_SHADOW = Literal["HALF"]  # Each sample in half the models
+SHADOW_TRAINER_PARTY = Literal["USER"] # Only extern shadow model training for now
+RESAMPLING_SHADOW = Literal["HALF"]  # Only resampling method is : Each sample in half the models (RMIA)
 
 
 @dataclass
@@ -42,7 +42,7 @@ class ShadowModelPoolInfos:
         """Validation to ensure data consistency."""
 
         if shadow_mia_dataset is not None:
-            self.shadow_mia_dataset_hash = shadow_mia_dataset.ds._fingerprint
+            self.shadow_mia_dataset_hash = shadow_mia_dataset.fingerprint
 
         if len(self.model_paths) != len(self.membership_indices):
             raise ValueError(

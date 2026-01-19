@@ -62,10 +62,10 @@ class ShadowAttackModelMIA(AbstractMIA):
         # - dataset the ShadowModelPool was trained offline
         # - Actual query we perform to fit the attack model.
         shadow_model_pool_dataset_hash = self.shadow_model_pool.shadow_model_pool_infos.shadow_mia_dataset_hash
-        if shadow_model_pool_dataset_hash != mia_dataset.ds._fingerprint:
+        if shadow_model_pool_dataset_hash != mia_dataset.fingerprint:
             raise ValueError(
                 "Fingerprint of Shadow Model Pool Pop Dataset differs from mia_dataset : \n"
-                f"{shadow_model_pool_dataset_hash} != {mia_dataset.ds._fingerprint}"
+                f"{shadow_model_pool_dataset_hash} != {mia_dataset.fingerprint}"
             )
 
         # Compute shadow signals
@@ -111,7 +111,7 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         # TODO rather a MIA is_fitted property ? (To what extent can we merge into the scikit-learn framework ?
         # A fit/predict X,y using all the (pre)computed signals ?
-        assert check_is_fitted(self.attack_model)
+        check_is_fitted(self.attack_model)
 
         dataloader = dataloader_builder(mia_dataset)
 
