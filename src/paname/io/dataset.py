@@ -4,9 +4,10 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Any, List, Literal, Optional, Protocol, TypeVar, runtime_checkable
 
 import datasets
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 @dataclass
@@ -38,6 +39,20 @@ class MIADataset:
 
     def __getitem__(self, item):
         return self._ds[item]
+
+
+class DatasetMetadata(BaseModel):
+    """Immutable metadata about the dataset used for training."""
+
+    # TODO add a name ?
+    # TODO could be more robust leverating content
+    fingerprint: str = Field(..., min_length=1, description="Dataset hash. (Default to huggingface fingerprint)")
+    size: int = Field(..., gt=0, description="Dataset size")
+
+    @classmethod
+    def from_dataset(cls, dataset: MIADataset) -> "DatasetMetadata":
+        """Factory to create metadata from a live dataset."""
+        return cls(fingerprint=dataset.fingerprint, size=len(dataset))
 
 
 BatchT = TypeVar("BatchT", covariant=True)

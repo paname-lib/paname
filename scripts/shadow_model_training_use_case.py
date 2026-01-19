@@ -146,10 +146,11 @@ class ScikitWrapper(LossEstimator):
 
 
 # Build shadow model infos
-shadow_model_pool_infos = ShadowModelPoolInfos(shadow_mia_dataset=mia_population_dataset)
-for shadow_info in shadow_scikit_infos.values():
-    shadow_path, shadow_indices = shadow_info["path"], shadow_info["indices"]
-    shadow_model_pool_infos.add_model(shadow_path, shadow_indices)
+model_paths = [x["path"].as_posix() for x in shadow_scikit_infos.values()]
+membership_indices = [x["indices"] for x in shadow_scikit_infos.values()]
+shadow_model_pool_infos = ShadowModelPoolInfos.from_dataset(
+    dataset=mia_population_dataset, model_paths=model_paths, membership_indices=membership_indices
+)
 
 # Build shadow model pool
 shadow_model_pool = ShadowModelPool(shadow_model_pool_infos, ScikitWrapper, scikit_serializer)

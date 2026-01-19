@@ -8,71 +8,88 @@ from pathlib import Path
 from typing import Any, List, Literal, Optional, Protocol, runtime_checkable
 
 import numpy as np
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing_extensions import Self
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, DatasetMetadata, MIADataset
 
 
 SHADOW_TRAINER_PARTY = Literal["USER"]  # Only extern shadow model training for now
 RESAMPLING_SHADOW = Literal["HALF"]  # Only resampling method is : Each sample in half the models (RMIA)
+DEFAULT_DATASET_METADATA = DatasetMetadata(fingerprint="Null", size=1)
 
 
-@dataclass
-class ShadowModelPoolInfos:
+class ShadowModelPoolInfos(BaseModel):
     """
-    Encapsulates the state of a Shadow Model Pool.
-    Acts as the 'Registry' containing paths and training indices.
+    State of a Shadow Model Pool (model paths & training indices).
 
-    #TODO is this object necessary ? Or Put it directly in the Pool ?
-    # Pros : It can be easily serialized. Cons : One more object
-    #TODO list of indices or mask ?
-    # TODO Enforce a dataset here ? Or dataset hashing for consistency when running the inference ?
-    # TODO add default json load/save
-    #TODO Dataset metadata (length, name, hash, ...)
+    # TODO LATER list of indices or mask ?
+    # TODO LATER Full Dataset and/or Dataset Hash ?
+    # TODO LATER add serialization / default json load/save
+    # TODO LATER Checks on model performance also ???
     """
 
-    shadow_mia_dataset: InitVar[MIADataset]
-    shadow_mia_dataset_hash: str = field(default="")  # Need the hash of the dataset it was trained on by default
-    shadow_mia_dataset_size: int | None = field(default=None)
-    # TODO maybe tolerate to not set hash but would be bad practice / risky
-    model_paths: List[str] = field(default_factory=list)
-    membership_indices: List[np.ndarray] = field(default_factory=list)
-    resampling_shadow = "HALF"
+    # Shadow Model + Indices Registry
+    model_paths: List[str] = Field(default_factory=list)
+    membership_indices: List[List[int]] = Field(default_factory=list)
+
+    # Dataset metadata (Hash, name, length ...) (and/or dataset ?)
+    dataset_metadata: DatasetMetadata
+
+    # Shadow Model Configuration
+    resampling_shadow: RESAMPLING_SHADOW = "HALF"
     trained_by: SHADOW_TRAINER_PARTY = "USER"
 
-    def __post_init__(self, shadow_mia_dataset: Optional[MIADataset]):
-        """Validation to ensure data consistency."""
+    @classmethod
+    def from_dataset(
+        cls,
+        dataset: MIADataset,
+        model_paths: List[str],
+        membership_indices: List[List[int]],
+    ) -> "ShadowModelPoolInfos":
+        """Factory. Use @model_validator(mode='before') ?"""
+        return cls(
+            dataset_metadata=DatasetMetadata.from_dataset(dataset),
+            model_paths=model_paths,
+            membership_indices=membership_indices,
+        )
 
-        # Save huggingface's dataset fingerprint
-        if shadow_mia_dataset is not None:  # TODO ensure we have it always ?
-            self.shadow_mia_dataset_hash = shadow_mia_dataset.fingerprint
-            self.shadow_mia_dataset_size = len(shadow_mia_dataset.huggingface_dataset)
+    @model_validator(mode="after")
+    def _check_registry_consistency(self) -> Self:
 
-        # Ensure same number of models & indices list
+        # Checks on Shadow : Ensure same number of models & indices list
         if len(self.model_paths) != len(self.membership_indices):
             raise ValueError(
                 f"Registry Mismatch: {len(self.model_paths)} paths vs " f"{len(self.membership_indices)} index sets."
             )
+        return self
 
-    def validate_resampling(self) -> None:  # TODO n_samples not needed if dataset metadata saved
-        """Warns if resampling doesn't follow the expected HALF resampling pattern (each sample in ~n/2 models)."""
+    @model_validator(mode="after")
+    def _check_resampling_balance(self) -> Self:
+        """
+        Warns if resampling doesn't follow the expected HALF pattern (cfr RMIA).
+        #TODO for now relaxed (mean), but can be enforced to be strict.
+        """
 
-        if not self.membership_indices:
-            return
-
+        # Expecter number of models per sample
         n_models = len(self.model_paths)
-        membership_counts = np.zeros(self.shadow_mia_dataset_size, dtype=int)
+        expected = n_models // 2
+
+        # Compute membership matrix
+        membership_counts = np.zeros(self.dataset_metadata.size, dtype=int)
         for indices in self.membership_indices:
             membership_counts[indices] += 1
 
-        expected = n_models // 2
+        # Warning if resampling is not respece
         mean_count = membership_counts.mean()
         if not np.isclose(mean_count, expected, atol=1):
             warnings.warn(
-                f"Unbalanced resampling in shadow model pool: samples appear in {mean_count:.1f} models on average, "
-                f"expected ~{expected} for HALF resampling with {n_models} models.",
+                f"Unbalanced resampling: samples appear in {mean_count:.1f} models on average, "
+                f"expected ~{expected} for HALF resampling.",
                 UserWarning,
                 stacklevel=2,
             )
+        return self
 
 
 @runtime_checkable
@@ -110,7 +127,7 @@ class ShadowModelPool:
     # - check on size, OOD or not ... (default methods for that ?)
 
     def _assert_is_shadow_training_dataset(self, dataset: MIADataset) -> None:
-        expected_hash = self.shadow_model_pool_infos.shadow_mia_dataset_hash
+        expected_hash = self.shadow_model_pool_infos.dataset_metadata.fingerprint
         if expected_hash and dataset.fingerprint != expected_hash:
             raise ValueError(
                 f"Dataset fingerprint mismatch between ShadowPool {expected_hash} and Input {dataset.fingerprint}"

@@ -53,9 +53,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Which signal to compute
         self.signal_fn = signal_fn if signal_fn is not None else _default_loss_signal
 
-        # Warning if the Shadow Model Pool resampling is not half
-        self.shadow_model_pool.validate_resampling()
-
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Proposition via huggingface's dataset._fingerprint to ensure consistency of
         # - mia_dataset on which we assume the shadow models were trained on (here in argument)
