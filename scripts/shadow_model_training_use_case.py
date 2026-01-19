@@ -147,9 +147,12 @@ class ScikitWrapper(LossEstimator):
 
 # Build shadow model infos
 model_paths = [x["path"].as_posix() for x in shadow_scikit_infos.values()]
-membership_indices = [x["indices"] for x in shadow_scikit_infos.values()]
-shadow_model_pool_infos = ShadowModelPoolInfos.from_dataset(
-    dataset=mia_population_dataset, model_paths=model_paths, membership_indices=membership_indices
+membership_indices = [list(x["indices"]) for x in shadow_scikit_infos.values()]
+shadow_model_pool_infos = ShadowModelPoolInfos.from_pretrained(
+    dataset_name="scikit_regression",
+    dataset=mia_population_dataset,
+    model_paths=model_paths,
+    membership_indices=membership_indices,
 )
 
 # Build shadow model pool

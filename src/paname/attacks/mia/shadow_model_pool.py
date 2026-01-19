@@ -11,12 +11,31 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing_extensions import Self
 
-from paname.io.dataset import DataloaderBuilder, DatasetMetadata, MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
 SHADOW_TRAINER_PARTY = Literal["USER"]  # Only extern shadow model training for now
 RESAMPLING_SHADOW = Literal["HALF"]  # Only resampling method is : Each sample in half the models (RMIA)
-DEFAULT_DATASET_METADATA = DatasetMetadata(fingerprint="Null", size=1)
+
+
+class ShadowDatasetMetadata(BaseModel):
+    """Immutable metadata about the dataset used for training.
+    # TODO Maybe move it to paname/io/dataset.py
+    # TODO add a dataset name ?
+    # TODO Hashing could be more robust leverating content
+    """
+
+    dataset_name: str
+    fingerprint: str = Field(..., min_length=1, description="Dataset hash. (Default to huggingface fingerprint)")
+    size: int = Field(..., gt=0, description="Dataset size")
+
+    @classmethod
+    def from_dataset(cls, dataset_name: str, dataset: MIADataset) -> Self:
+        """Factory to create metadata from a live dataset."""
+        return cls(dataset_name=dataset_name, fingerprint=dataset.fingerprint, size=len(dataset))
+
+
+DEFAULT_DATASET_METADATA = ShadowDatasetMetadata(dataset_name="default", fingerprint="Null", size=1)
 
 
 class ShadowModelPoolInfos(BaseModel):
@@ -31,25 +50,28 @@ class ShadowModelPoolInfos(BaseModel):
 
     # Shadow Model + Indices Registry
     model_paths: List[str] = Field(default_factory=list)
+    # TODO homogeinize better membership with the audit MIA dataset ? (Where membership is a column of MIADataset)
     membership_indices: List[List[int]] = Field(default_factory=list)
+    # TODO is conversion from Numpy List of int to List[int] transparent ? Anticipate bugs ?
 
     # Dataset metadata (Hash, name, length ...) (and/or dataset ?)
-    dataset_metadata: DatasetMetadata
+    dataset_metadata: ShadowDatasetMetadata
 
     # Shadow Model Configuration
     resampling_shadow: RESAMPLING_SHADOW = "HALF"
     trained_by: SHADOW_TRAINER_PARTY = "USER"
 
     @classmethod
-    def from_dataset(
+    def from_pretrained(
         cls,
+        dataset_name: str,
         dataset: MIADataset,
         model_paths: List[str],
         membership_indices: List[List[int]],
     ) -> "ShadowModelPoolInfos":
         """Factory. Use @model_validator(mode='before') ?"""
         return cls(
-            dataset_metadata=DatasetMetadata.from_dataset(dataset),
+            dataset_metadata=ShadowDatasetMetadata.from_dataset(dataset_name, dataset),
             model_paths=model_paths,
             membership_indices=membership_indices,
         )
@@ -64,10 +86,9 @@ class ShadowModelPoolInfos(BaseModel):
             )
         return self
 
-    @model_validator(mode="after")
-    def _check_resampling_balance(self) -> Self:
+    def check_resampling_balance(self):
         """
-        Warns if resampling doesn't follow the expected HALF pattern (cfr RMIA).
+        Warns if resampling doesn't follow the expected HALF pattern (cf RMIA).
         #TODO for now relaxed (mean), but can be enforced to be strict.
         """
 
@@ -89,7 +110,7 @@ class ShadowModelPoolInfos(BaseModel):
                 UserWarning,
                 stacklevel=2,
             )
-        return self
+        return
 
 
 @runtime_checkable
