@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Any, Callable
+from typing import Any, Callable, TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator  # TODO conflicts with Paname ?
@@ -15,6 +15,9 @@ from paname.attacks.mia.shadow_model_pool import ShadowModelPool
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
+
+BatchT = TypeVar("BatchT")
+MIAScore = np.ndarray
 
 DEFAULT_ATTACK_MODEL = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
@@ -103,6 +106,11 @@ class ShadowAttackModelMIA(AbstractMIA):
         y = labels_matrix.flatten()
 
         return X, y
+
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
+        # TODO
+        raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> np.ndarray:
         """
