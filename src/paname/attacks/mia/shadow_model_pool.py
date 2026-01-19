@@ -5,7 +5,7 @@
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import Any, List, Literal, Optional, Protocol, runtime_checkable
-
+import warnings
 import numpy as np
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -50,9 +50,32 @@ class ShadowModelPoolInfos:
             )
 
     def add_model(self, path: str, indices: np.ndarray):
-        """Helper to register a new model."""
+        """Register model + training indices.""" #TODO ensure also dataset hash ?
         self.model_paths.append(path)
         self.membership_indices.append(indices)
+        
+        
+    def validate_resampling(self, n_samples: int) -> None:
+        """Warns if resampling doesn't follow the expected HALF resampling pattern (each sample in ~n/2 models)."""
+        
+        if not self.membership_indices:
+            return
+
+        n_models = len(self.model_paths)
+        membership_counts = np.zeros(n_samples, dtype=int)
+        for indices in self.membership_indices:
+            membership_counts[indices] += 1
+
+        expected = n_models // 2
+        mean_count = membership_counts.mean()
+        if not np.isclose(mean_count, expected, atol=1):
+            warnings.warn(
+                f"Unbalanced resampling in shadow model pool: samples appear in {mean_count:.1f} models on average, "
+                f"expected ~{expected} for HALF resampling with {n_models} models.",
+                UserWarning,
+                stacklevel=2,
+            )
+
 
 
 @runtime_checkable
