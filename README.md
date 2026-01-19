@@ -39,10 +39,10 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
 
 ```bash
 # Clone repository and navigate to project
-git clone [${GITLAB_URL}](https://code.peren.gouv.fr/peren/2025-paname/paname.git)
+git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
 cd paname
 
-# Dependency installation via Poetry
+# Dependency installation via Poetry (⚠️ version 1.3.2)
 python -m venv .venv
 poetry install
 ```
