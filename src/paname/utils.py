@@ -21,10 +21,9 @@ def calibrate_mia_threshold(mia_scores_nonmembers: MIAScore, fpr: float = 0.01) 
     return threshold
 
 
-
 def resampling_strict_half(n_models, n_pop):
-    """ Resample so that each sample is in exactly half of the shadow model training set."""
-    
+    """Resample so that each sample is in exactly half of the shadow model training set."""
+
     half_k = n_models // 2
 
     # Resampling
@@ -37,5 +36,5 @@ def resampling_strict_half(n_models, n_pop):
         # Register this sample to the chosen models
         for model_idx in chosen_models:
             shadow_indices_list[model_idx].append(sample_idx)
-            
+
     return shadow_indices_list

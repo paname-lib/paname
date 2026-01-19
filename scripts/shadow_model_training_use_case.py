@@ -14,12 +14,12 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
-from paname.utils import resampling_strict_half
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.shadow_model_pool import ModelSerializer, ShadowModelPool, ShadowModelPoolInfos
 from paname.config import _ROOT_PATH
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.utils import resampling_strict_half
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -106,7 +106,7 @@ shadow_indices_list = resampling_strict_half(N_MODELS, N_POP)
 shadow_scikit_infos = {}
 for i, shadow_indices in enumerate(shadow_indices_list):
     # Train shadow model
-    shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]
+    shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]  # type: ignore
     shadow_model = scikit_model_factory()
     scikit_train_fn(shadow_model, shadow_dataset)  # Note: in place
 

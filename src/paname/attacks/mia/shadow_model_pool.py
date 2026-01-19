@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: MIT
 
 import warnings
-from dataclasses import InitVar, dataclass, field
 from pathlib import Path
-from typing import Any, List, Literal, Optional, Protocol, runtime_checkable
+from typing import Any, List, Literal, Protocol, runtime_checkable
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 from typing_extensions import Self
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -51,8 +50,7 @@ class ShadowModelPoolInfos(BaseModel):
     # Shadow Model + Indices Registry
     model_paths: List[str] = Field(default_factory=list)
     # TODO Not so consistent with paname.io.dataset MIADataset (column in dataset)
-    membership_indices: List[List[int]] = Field(default_factory=list) # TODO compatibility np.ndarray / List[int]  ?
-    
+    membership_indices: List[List[int]] = Field(default_factory=list)  # TODO compatibility np.ndarray / List[int]  ?
 
     # Dataset metadata (Hash, name, length ...) (and/or dataset ?)
     dataset_metadata: ShadowDatasetMetadata
@@ -101,10 +99,9 @@ class ShadowModelPoolInfos(BaseModel):
         for indices in self.membership_indices:
             membership_counts[indices] += 1
 
-
         # Allow one model of difference in count
         difference = np.abs(membership_counts - expected)
-        at_least_1_model_difference = np.clip(np.abs(membership_counts - expected)-1, a_min=0, a_max=None)
+        at_least_1_model_difference = np.clip(difference - 1, a_min=0, a_max=None)
         difference_count = np.sum(at_least_1_model_difference)
 
         # Warning if resampling is not respected
