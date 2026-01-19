@@ -20,7 +20,7 @@ RESAMPLING_SHADOW = Literal["HALF"]  # Only resampling method is : Each sample i
 
 class ShadowDatasetMetadata(BaseModel):
     """Immutable metadata about the dataset used for training.
-    # TODO Maybe move it to paname/io/dataset.py
+    # TODO Maybe move it to paname/io/dataset.py if more generic / used in other parts of code
     # TODO add a dataset name ?
     # TODO Hashing could be more robust leverating content
     """
@@ -50,9 +50,9 @@ class ShadowModelPoolInfos(BaseModel):
 
     # Shadow Model + Indices Registry
     model_paths: List[str] = Field(default_factory=list)
-    # TODO homogeinize better membership with the audit MIA dataset ? (Where membership is a column of MIADataset)
-    membership_indices: List[List[int]] = Field(default_factory=list)
-    # TODO is conversion from Numpy List of int to List[int] transparent ? Anticipate bugs ?
+    # TODO Not so consistent with paname.io.dataset MIADataset (column in dataset)
+    membership_indices: List[List[int]] = Field(default_factory=list) # TODO compatibility np.ndarray / List[int]  ?
+    
 
     # Dataset metadata (Hash, name, length ...) (and/or dataset ?)
     dataset_metadata: ShadowDatasetMetadata
@@ -96,17 +96,23 @@ class ShadowModelPoolInfos(BaseModel):
         n_models = len(self.model_paths)
         expected = n_models // 2
 
-        # Compute membership matrix
+        # For each sample, how many occurences in model training sets ? (n_samples, count)
         membership_counts = np.zeros(self.dataset_metadata.size, dtype=int)
         for indices in self.membership_indices:
             membership_counts[indices] += 1
 
-        # Warning if resampling is not respece
-        mean_count = membership_counts.mean()
-        if not np.isclose(mean_count, expected, atol=1):
+
+        # Allow one model of difference in count
+        difference = np.abs(membership_counts - expected)
+        at_least_1_model_difference = np.clip(np.abs(membership_counts - expected)-1, a_min=0, a_max=None)
+        difference_count = np.sum(at_least_1_model_difference)
+
+        # Warning if resampling is not respected
+        if not np.isclose(difference_count, 0, atol=1):
             warnings.warn(
-                f"Unbalanced resampling: samples appear in {mean_count:.1f} models on average, "
-                f"expected ~{expected} for HALF resampling.",
+                f"Unbalanced resampling: samples appear in {np.mean(membership_counts):.1f} models on average, "
+                f"expected ~{expected} for HALF resampling. \n "
+                f"Summed error (tolerance of 1) to HALF is {difference_count}.",
                 UserWarning,
                 stacklevel=2,
             )

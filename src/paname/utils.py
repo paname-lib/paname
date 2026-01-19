@@ -19,3 +19,23 @@ def calibrate_mia_threshold(mia_scores_nonmembers: MIAScore, fpr: float = 0.01) 
     threshold = float(np.quantile(mia_scores_nonmembers, q=1 - fpr, method="higher"))
 
     return threshold
+
+
+
+def resampling_strict_half(n_models, n_pop):
+    """ Resample so that each sample is in exactly half of the shadow model training set."""
+    
+    half_k = n_models // 2
+
+    # Resampling
+    shadow_indices_list = [[] for _ in range(n_models)]
+
+    # 2. Iterate over every sample in the population
+    for sample_idx in range(n_pop):
+        # Select exactly K/2 random models for this sample
+        chosen_models = np.random.choice(n_models, size=half_k, replace=False)
+        # Register this sample to the chosen models
+        for model_idx in chosen_models:
+            shadow_indices_list[model_idx].append(sample_idx)
+            
+    return shadow_indices_list

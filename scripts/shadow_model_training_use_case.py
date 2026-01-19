@@ -14,6 +14,7 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
+from paname.utils import resampling_strict_half
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.shadow_model_pool import ModelSerializer, ShadowModelPool, ShadowModelPoolInfos
 from paname.config import _ROOT_PATH
@@ -97,13 +98,17 @@ X_pop, y_pop = population_dataset  # type: ignore
 
 SHADOW_MODEL_PATH_PREFIX = _ROOT_PATH / ".cache" / "scikit_script"  # TODO more specific / handle sale name / hash ?
 SHADOW_MODEL_PATH_PREFIX.mkdir(exist_ok=True, parents=True)
+
+N_MODELS = 12
+N_POP = len(X_pop)
+shadow_indices_list = resampling_strict_half(N_MODELS, N_POP)
+
 shadow_scikit_infos = {}
-for i in range(12):
-    # TODO rather sampling each sample in half of models
-    shadow_indices = np.sort(np.random.choice(len(population_dataset[0]), 50))
+for i, shadow_indices in enumerate(shadow_indices_list):
+    # Train shadow model
     shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]
     shadow_model = scikit_model_factory()
-    scikit_train_fn(shadow_model, shadow_dataset)  # in place
+    scikit_train_fn(shadow_model, shadow_dataset)  # Note: in place
 
     # Save infos and model
     shadow_model_path = SHADOW_MODEL_PATH_PREFIX / f"shadow_model_{i}.pkl"
