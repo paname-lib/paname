@@ -20,6 +20,10 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
 )
 
+def _default_loss_signal(model: Any, batch: Any) -> np.ndarray:
+    """Default signal function: extracts loss from model."""
+    return model.get_loss(batch)
+
 
 class ShadowAttackModelMIA(AbstractMIA):
     """
@@ -46,10 +50,10 @@ class ShadowAttackModelMIA(AbstractMIA):
             self.attack_model = clone(attack_model)
 
         # Which signal to compute
-        if signal_fn is None:
-            self.signal_fn = lambda model, batch: model.get_loss(batch)
-        else:
-            self.signal_fn = signal_fn
+        self.signal_fn = signal_fn if signal_fn is not None else _default_loss_signal
+            
+        # Warning if the Shadow Model Pool resampling is not half
+        self.shadow_model_pool.validate_resampling()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Proposition via huggingface's dataset._fingerprint to ensure consistency of
@@ -61,12 +65,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Assert same same :
         # - dataset the ShadowModelPool was trained offline
         # - Actual query we perform to fit the attack model.
-        shadow_model_pool_dataset_hash = self.shadow_model_pool.shadow_model_pool_infos.shadow_mia_dataset_hash
-        if shadow_model_pool_dataset_hash != mia_dataset.fingerprint:
-            raise ValueError(
-                "Fingerprint of Shadow Model Pool Pop Dataset differs from mia_dataset : \n"
-                f"{shadow_model_pool_dataset_hash} != {mia_dataset.fingerprint}"
-            )
+        self.shadow_model_pool._assert_is_shadow_training_dataset(mia_dataset)
 
         # Compute shadow signals
         # #TODO Gradient & Activations will be dict instead of tensors ?
