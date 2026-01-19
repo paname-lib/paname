@@ -15,12 +15,11 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
-from paname.attacks.mia.shadow_model_pool import ShadowModelPool, ShadowModelPoolInfos
+from paname.attacks.mia.shadow_model_pool import ModelSerializer, ShadowModelPool, ShadowModelPoolInfos
 from paname.config import _ROOT_PATH
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
 
-from paname.attacks.mia.shadow_model_pool import ModelSerializer
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchT = TypeVar("BatchT")

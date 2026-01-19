@@ -23,7 +23,7 @@ class MIADataset:
         if self.REQUIRED_COLUMN not in self._ds.column_names:
             raise KeyError("Dataset has no 'membership' feature.")
         # TODO: type error if not a boolean
-        
+
     @property
     def fingerprint(self) -> str:
         return self._ds._fingerprint
