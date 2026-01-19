@@ -50,7 +50,7 @@ def dataset_factory(dataset, membership) -> MIADataset:
     assert len(dataset[0]) == len(membership)
 
     X: np.ndarray = dataset[0]  # type: ignore
-    y: np.ndarray = dataset[1]  # type: ignorer
+    y: np.ndarray = dataset[1]  # type: ignore
     dataset = ArrowDataset.from_dict({"x": X, "y": y})
     dataset = dataset.add_column("membership", membership)  # type: ignore
     dataset = MIADataset(dataset)
