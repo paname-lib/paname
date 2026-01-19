@@ -132,7 +132,7 @@ Code review ensures that the code written works correctly, is understandable to 
 
 ## Dependencies
 
-This project uses [`poetry`](https://python-poetry.org/) (version 1.3.2, debian oldstable version). Poetry may be installed in the system (e.g. in `/usr/bin/poetry` on debian) or via pipx (e.g. `pipx install poetry`). To setup the project and install its dependencies:
+This project uses [`poetry`](https://python-poetry.org/) (version 1.3.2, debian oldstable version). Poetry may be installed in the system (e.g. in `/usr/bin/poetry` on debian) or via pipx (e.g. `pipx install poetry==1.3.2`). To setup the project and install its dependencies:
 
 ```bash
 poetry install
