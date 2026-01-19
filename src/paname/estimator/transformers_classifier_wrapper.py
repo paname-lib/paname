@@ -26,9 +26,12 @@ TransformersBatchLogits = np.ndarray
 class TransformersClassifierWrapper(
     LossEstimator[TransformersBatch, TransformersBatchLoss], LogitsEstimator[TransformersBatch, TransformersBatchLogits]
 ):
-    def __init__(self, model: PreTrainedModel, mlm: bool = False):
+    def __init__(self, model: PreTrainedModel, mlm: bool = False, device: str = "auto"):
         self.model = model
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        if device == "auto":
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        else:
+            self.device = device
         self.model.to(self.device)  # type: ignore
         # TODO multi gpu
         self.model.eval()
@@ -51,8 +54,7 @@ class TransformersClassifierWrapper(
         # forward pass
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
-
-        y_hat = output["logits"]
+            y_hat = output["logits"]
 
         if not self.mlm:
             # Shift for causal prediction setup

@@ -94,7 +94,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = TransformersClassifierWrapper(user_model)  # CLMLossEstimator(user_model)
+    custom_wrapped_model = TransformersClassifierWrapper(user_model)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})
