@@ -132,16 +132,16 @@ Code review ensures that the code written works correctly, is understandable to 
 
 ## Dependencies
 
-This project uses [`poetry`](https://python-poetry.org/) (version 1.3.2, debian oldstable version). Poetry may be installed in the system (e.g. in `/usr/bin/poetry` on debian) or via pipx (e.g. `pipx install poetry`). To setup the project and install its dependencies:
+This project uses [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (version 0.9.11, debian oldstable version). UV may be installed in the system or via pipx (e.g. `pipx install uv`). To setup the project and install its dependencies:
 
 ```bash
-poetry install
+uv sync
 ```
 
 ### Dockerfile
 
 At PEReN we use oldstable version of Debian.
-We provide a Dockerfile to mimick this environment we also use in CI (python 3.11, poetry v1.3.2).
+We provide a Dockerfile to mimick this environment we also use in CI (python 3.11, uv version 0.9.11).
 
 To run interactively in a container:
 
@@ -182,16 +182,16 @@ The code is tested with linters (as well as `pytest`, see below) in the continuo
 To automatically format the code and fix import sorting, you can run:
 
 ```bash
-poetry run black . # formats the code
-poetry run isort . # fixes import sorting
+uv run black . # formats the code
+uv run isort . # fixes import sorting
 ```
 
 To run the static analysis tools (checkers), use:
 
 ```bash
-poetry run flake8 . # runs flake8 for code style checking
-poetry run pylint . # runs pylint for code analysis & scoring
-poetry run pyright . # runs pyright for type checking. Use # type: ignore to ignore a specific line
+uv run flake8 . # runs flake8 for code style checking
+uv run pylint . # runs pylint for code analysis & scoring
+uv run pyright . # runs pyright for type checking. Use # type: ignore to ignore a specific line
 ```
 
 ### Unit tests
@@ -199,7 +199,7 @@ poetry run pyright . # runs pyright for type checking. Use # type: ignore to ign
 The `pytest` library is used for unit testing. Code contributed to the library must be systematically tested with an extensive coverage. To test locally:
 
 ```bash
-poetry run pytest tests/
+uv run pytest tests/
 ```
 
 ### `pre-commit`
@@ -213,13 +213,13 @@ poetry run pytest tests/
 To initialize pre-commit, please run:
 
 ```bash
-poetry run pre-commit install
+uv run pre-commit install
 ```
 
 To manually run the hooks on all files:
 
 ```bash
-poetry run pre-commit run --all-files
+uv run pre-commit run --all-files
 ```
 
 To temporarily bypass commit or push hooks, you can add the `--no-verify` flag:
