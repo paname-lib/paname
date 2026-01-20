@@ -4,10 +4,10 @@
 
 FROM python:3.11-bookworm
 
-ENV POETRY_VERSION="1.3.2" \
-    POETRY="/root/.local/bin/poetry" \
+ENV UV_VERSION="0.9.11" \
+    UV="/root/.local/bin/uv" \
     APP_DIR="/app" \
-    POETRY_VIRTUALENVS_IN_PROJECT=true
+    UV_VIRTUALENVS_IN_PROJECT=true
 
 WORKDIR $APP_DIR
 
@@ -15,6 +15,6 @@ COPY . .
 
 RUN pip install pipx && \
     pipx ensurepath && \
-    pipx install poetry==$POETRY_VERSION
+    pipx install uv==$UV_VERSION
 
 ENTRYPOINT ["/bin/bash"]

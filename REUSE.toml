@@ -6,7 +6,7 @@
 version = 1
 
 [[annotations]]
-path = ["poetry.lock", "package-lock.json", "renovate.json"]
+path = ["uv.lock", "package-lock.json", "renovate.json"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "CC0-1.0"
 
