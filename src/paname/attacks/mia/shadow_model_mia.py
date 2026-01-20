@@ -10,7 +10,7 @@ from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.validation import check_is_fitted
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.attacks.mia.abstract_mia import AbstractMIA, UsesShadowModels
 from paname.attacks.mia.shadow_model_pool import ShadowModelPool, _default_loss_signal
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -21,7 +21,7 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
 )
 
 
-class ShadowAttackModelMIA(AbstractMIA):
+class ShadowAttackModelMIA(AbstractMIA, UsesShadowModels):
     """
     A learned MIA that trains a binary classifier to distinguish
     Members (IN) from Non-Members (OUT) based on model signals.
@@ -67,6 +67,7 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         # Train the Attack Model
         self.attack_model.fit(X_train, y_train)  # type: ignore
+        self._is_fitted = True
 
     def _prepare_attack_dataset(self, signals: np.ndarray):
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
@@ -102,6 +103,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         # TODO rather a MIA is_fitted property ? (To what extent can we merge into the scikit-learn framework ?
         # A fit/predict X,y using all the (pre)computed signals ?
 
+        self.check_is_fitted()
         # Raises NotFittedError if attack_model hasn't been fit
         check_is_fitted(self.attack_model)
 

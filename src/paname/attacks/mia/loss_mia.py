@@ -16,13 +16,14 @@ MIAScore = np.ndarray
 
 
 class LossMIA(AbstractMIA[BatchT]):
+    requires_fit = False
 
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        # TODO does running fit_mia in LossMIA implictely indicate the use of shadow models ?
-        raise NotImplementedError
+        # No-op: signal-based MIA does not require fitting.
+        self._is_fitted = True
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """MIA score per sample is opposite of loss so that members mia_score > non-members mia_score."""

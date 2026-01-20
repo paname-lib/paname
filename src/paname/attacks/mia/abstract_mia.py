@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
 import numpy as np
 
@@ -18,11 +18,13 @@ BatchT = TypeVar("BatchT")
 class AbstractMIA(ABC, Generic[BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set."""
 
+    requires_fit: bool = True
+
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
         self._estimator = estimator
+        self._is_fitted = False
         # TODO add ShadowModelPool
         # TODO add MIA card (threat model, paper link ...)
-        # TODO add requires_fitting property
         # TODO add a method for threshold calibration
 
     @abstractmethod
@@ -41,9 +43,22 @@ class AbstractMIA(ABC, Generic[BatchT]):
         """
         pass
 
+    @property
+    def is_fitted(self) -> bool:
+        return self._is_fitted
+
+    def check_is_fitted(self) -> None:
+        if self.requires_fit and not self._is_fitted:
+            raise RuntimeError("MIA must be fit before computing scores.")
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
         raise NotImplementedError
+
+
+@runtime_checkable
+class UsesShadowModels(Protocol):
+    shadow_model_pool: Any
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Computes the continuous mia score on dataset. The higher the score the higher the chance to be a member.
