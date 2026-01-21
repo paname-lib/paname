@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 import warnings
+from abc import ABC, abstractmethod
 from typing import List, Literal
 
 import numpy as np
@@ -94,7 +95,7 @@ class ShadowModelPoolInfos(BaseModel):
         return
 
 
-class ShadowModelPool:
+class AbstractShadowModelPool(ABC):
 
     # TODO does it extends to API / Pre computed-signals ?
     # TODO LATER : native fit when user trainig loop is provided ?
@@ -108,17 +109,22 @@ class ShadowModelPool:
     def __init__(self, shadow_model_pool_infos: ShadowModelPoolInfos):
         self.shadow_model_pool_infos = shadow_model_pool_infos
 
+        # Checks for resampling properties in Shadow Model Pool Infos
+        self.shadow_model_pool_infos.check_resampling_balance()
+
     @property
     def n_shadow(self) -> int:
         return self.shadow_model_pool_infos.n_shadow
 
-    def _assert_is_shadow_training_dataset(self, dataset: MIADataset) -> None:
+    def assert_is_shadow_training_dataset(self, dataset: MIADataset) -> None:
+        """For MIA, in case of shadow models trained by the user, to assess dataset consistency."""
         expected_hash = self.shadow_model_pool_infos.dataset_metadata.fingerprint
         if expected_hash and dataset.fingerprint != expected_hash:
             raise ValueError(
                 f"Dataset fingerprint mismatch between ShadowPool {expected_hash} and Input {dataset.fingerprint}"
             )
 
+    @abstractmethod
     def query_shadow_models_signal_on_dataset(
         self, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_extractor_fn
     ) -> np.ndarray:

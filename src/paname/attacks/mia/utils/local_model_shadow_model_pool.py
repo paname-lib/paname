@@ -8,7 +8,11 @@ import numpy as np
 from pydantic import Field, model_validator
 from typing_extensions import Self
 
-from paname.attacks.mia.utils.shadow_model_pool import ShadowDatasetMetadata, ShadowModelPool, ShadowModelPoolInfos
+from paname.attacks.mia.utils.shadow_model_pool import (
+    AbstractShadowModelPool,
+    ShadowDatasetMetadata,
+    ShadowModelPoolInfos,
+)
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
@@ -21,7 +25,7 @@ class LocalModelShadowModelPoolInfos(ShadowModelPoolInfos):
     """
 
     # Shadow Model + Indices Registry (Specific to Local Model)
-    model_paths: List[str] = Field(default_factory=list)
+    model_paths: List[str] = Field(default_factory=list)  # TODO then typing does not like the specific access
 
     @classmethod
     def from_pretrained_models(
@@ -49,7 +53,7 @@ class LocalModelShadowModelPoolInfos(ShadowModelPoolInfos):
         return self
 
 
-class LocalModelShadowModelPool(ShadowModelPool):
+class LocalModelShadowModelPool(AbstractShadowModelPool):
 
     def __init__(
         self,
@@ -58,16 +62,11 @@ class LocalModelShadowModelPool(ShadowModelPool):
         model_loader,
     ):
         # TODO LATER : native fit when user trainig loop is provided ?
-        self.shadow_model_pool_infos = shadow_model_pool_infos  # TODO use super() ?
+        super().__init__(shadow_model_pool_infos)
+        # TODO specific info access to help typing model_paths l.84
+        self.local_model_shadow_model_pool_infos = shadow_model_pool_infos
         self.wrapper_class = wrapper_class
         self.model_loader = model_loader
-
-    def _assert_is_shadow_training_dataset(self, dataset: MIADataset) -> None:
-        expected_hash = self.shadow_model_pool_infos.dataset_metadata.fingerprint
-        if expected_hash and dataset.fingerprint != expected_hash:
-            raise ValueError(
-                f"Dataset fingerprint mismatch between ShadowPool {expected_hash} and Input {dataset.fingerprint}"
-            )
 
     def _extract_shadow_signal_from_dataset(
         self, i, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_extractor_fn
@@ -80,7 +79,7 @@ class LocalModelShadowModelPool(ShadowModelPool):
         dataloader = dataloader_factory(dataset)
 
         # Load model
-        local_model = self.model_loader(self.shadow_model_pool_infos.model_paths[i])
+        local_model = self.model_loader(self.local_model_shadow_model_pool_infos.model_paths[i])
         wrapped_model = self.wrapper_class(local_model)
 
         # compute mia score for each batch separately

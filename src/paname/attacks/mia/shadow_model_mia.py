@@ -11,7 +11,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.validation import check_is_fitted
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.attacks.mia.utils.local_model_shadow_model_pool import ShadowModelPool
+from paname.attacks.mia.utils.shadow_model_pool import AbstractShadowModelPool
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
@@ -39,7 +39,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     def __init__(
         self,
         estimator: LossEstimator,
-        shadow_model_pool: ShadowModelPool,
+        shadow_model_pool: AbstractShadowModelPool,
         attack_model: ScikitBaseEstimator | None = None,  # Defaults to Random Forest #TODO
         signal_fn: Callable[[Any], Any] | None = None,  # Defaults to Loss
     ):
@@ -69,7 +69,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Assert same same :
         # - dataset the ShadowModelPool was trained offline
         # - Actual query we perform to fit the attack model.
-        self.shadow_model_pool._assert_is_shadow_training_dataset(mia_dataset)
+        self.shadow_model_pool.assert_is_shadow_training_dataset(mia_dataset)
 
         # Compute shadow signals
         # #TODO Gradient & Activations will be dict instead of tensors ?
