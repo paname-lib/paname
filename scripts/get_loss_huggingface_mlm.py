@@ -79,7 +79,7 @@ if __name__ == "__main__":
     user_model, user_tokenizer = get_tokenizer_and_model(MODEL_NAME)
 
     def tokenize(x, tokenizer: PreTrainedTokenizer):
-        result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
+        result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=512)
         return result
 
     # Data Collator automatically handles labels creation
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = TransformersClassifierWrapper(user_model, mlm=True)
+    loss_estimator = TransformersClassifierWrapper(user_model, user_tokenizer, mlm=True)
 
     # Add the membership information and build the MIADataset
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})
@@ -121,7 +121,7 @@ if __name__ == "__main__":
     # compute loss
     batch: TransformersBatch = next(iter(dataloader))
     batch_loss = loss_estimator.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)
+    logger.info("Loss : %s", batch_loss)  # Loss : [2.0969148 2.3826678 1.6364365 1.2348675]
 
     ###### Compute losses on neighbors of input data #######
 
@@ -137,4 +137,4 @@ if __name__ == "__main__":
     # Dataset from neighbor dataset
     batch: TransformersBatch = next(iter(dataloader_neighbors))
     batch_loss = loss_estimator.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)
+    logger.info("Loss : %s", batch_loss)  # Loss : [2.8764744 1.7552024 2.2622144 1.4773947]

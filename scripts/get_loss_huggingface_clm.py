@@ -94,7 +94,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = TransformersClassifierWrapper(user_model)
+    custom_wrapped_model = TransformersClassifierWrapper(user_model, user_tokenizer)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})
@@ -126,8 +126,7 @@ if __name__ == "__main__":
     batch: TransformersBatch = next(iter(dataloader))
     batch_loss = custom_wrapped_model.get_loss(batch)
 
-    logger.info("Loss : %s", batch_loss)
-
+    logger.info("Loss : %s", batch_loss)  # Loss : [0.4453216  0.3571495  0.4530688  0.45431167]
     ###### Compute losses on neighbors of input data #######
 
     # Build sample neighbor on samples (pre-dataloader & preprocessing)
@@ -142,4 +141,4 @@ if __name__ == "__main__":
     # Dataset from neighbor dataset
     batch: TransformersBatch = next(iter(dataloader_neighbors))
     batch_loss = custom_wrapped_model.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)
+    logger.info("Loss : %s", batch_loss)  # Loss : [1.151056  1.173507  1.5523473 1.6101043]
