@@ -171,6 +171,7 @@ class ShadowModelPool:
         # TODO where wrapper ? What happens with pre-computed wrappers ?
         # TODO checking name/hash of dataloader/dataset is it useful ?
         # TODO LATER cache signals when big ?
+        # TODO Parallel ?
 
         Returns :
             np.ndarray of shape (dataset length, signal_dimension)
@@ -181,7 +182,7 @@ class ShadowModelPool:
         shadow_signals = []
         for i, _ in enumerate(self.shadow_model_pool_infos.model_paths):
 
-            # Load mdoel
+            # Load model
             wrapped_model = self._load_model(i)
 
             # compute mia score for each batch separately

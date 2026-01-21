@@ -165,8 +165,12 @@ shadow_model_pool = ShadowModelPool(shadow_model_pool_infos, ScikitWrapper, scik
 
 # Get signals from pool (e.g. in MIA)
 # TODO issues how to ensure this dataset where we query the signals is the one we trained on (pop dataset)
+
+def loss_signal(model: Any, batch: Any) -> np.ndarray:
+    return model.get_loss(batch)
+
 loss_signal_0 = shadow_model_pool.query_shadow_models_signal_on_dataset(
-    mia_train_dataset, dataloader_factory, lambda model, batch: model.get_loss(batch)
+    mia_train_dataset, dataloader_factory, loss_signal
 )
 print(loss_signal_0)
 

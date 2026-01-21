@@ -109,7 +109,7 @@ class ShadowAttackModelMIA(AbstractMIA):
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
-        # TODO
+        # TODO if used can we cache easily ?
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> np.ndarray:
