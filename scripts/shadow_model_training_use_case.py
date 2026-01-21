@@ -16,7 +16,6 @@ from torch.utils.data import DataLoader
 
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.utils.local_model_shadow_model_pool import (
-    LocalModelSerializer,
     LocalModelShadowModelPool,
     LocalModelShadowModelPoolInfos,
 )
@@ -34,7 +33,8 @@ Model = Any
 ################### New objects
 
 
-class ScikitLocalModelSerializer(LocalModelSerializer):
+class ScikitLocalModelSerializer:
+    """Warning, coupling here. Used in user pre-paname model saving & in-paname model loading."""
 
     def __init__(self, compression: int = 3):
         self.extension = ".joblib"
@@ -164,7 +164,7 @@ shadow_model_pool_infos = LocalModelShadowModelPoolInfos.from_pretrained_models(
 )
 
 # Build shadow model pool
-shadow_model_pool = LocalModelShadowModelPool(shadow_model_pool_infos, ScikitSignalExtractor, scikit_serializer)
+shadow_model_pool = LocalModelShadowModelPool(shadow_model_pool_infos, ScikitSignalExtractor, scikit_serializer.load)
 
 # Get signals from pool (e.g. in MIA)
 # TODO issues how to ensure this dataset where we query the signals is the one we trained on (pop dataset)

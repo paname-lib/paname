@@ -2,8 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from pathlib import Path
-from typing import Any, List, Protocol, runtime_checkable
+from typing import List
 
 import numpy as np
 from pydantic import Field, model_validator
@@ -50,35 +49,18 @@ class LocalModelShadowModelPoolInfos(ShadowModelPoolInfos):
         return self
 
 
-@runtime_checkable
-class LocalModelSerializer(Protocol):
-    """
-    Save/Load interface for Local Models. Needed by the LocalModelShadowModelPool.
-    """
-
-    extension: str
-    is_directory: bool
-
-    def save(self, model: Any, path: Path) -> None:
-        """Saves the model to the specific path."""
-        ...
-
-    def load(self, path: Path) -> Any:
-        """Loads and returns the model from the path."""
-
-
 class LocalModelShadowModelPool(ShadowModelPool):
 
     def __init__(
         self,
         shadow_model_pool_infos: LocalModelShadowModelPoolInfos,
         wrapper_class,
-        model_serializer: LocalModelSerializer,
+        model_loader,
     ):
         # TODO LATER : native fit when user trainig loop is provided ?
         self.shadow_model_pool_infos = shadow_model_pool_infos  # TODO use super() ?
         self.wrapper_class = wrapper_class
-        self.model_serializer = model_serializer
+        self.model_loader = model_loader
 
     def _assert_is_shadow_training_dataset(self, dataset: MIADataset) -> None:
         expected_hash = self.shadow_model_pool_infos.dataset_metadata.fingerprint
@@ -98,7 +80,7 @@ class LocalModelShadowModelPool(ShadowModelPool):
         dataloader = dataloader_factory(dataset)
 
         # Load model
-        local_model = self.model_serializer.load(self.shadow_model_pool_infos.model_paths[i])
+        local_model = self.model_loader(self.shadow_model_pool_infos.model_paths[i])
         wrapped_model = self.wrapper_class(local_model)
 
         # compute mia score for each batch separately
