@@ -12,6 +12,8 @@
             style ticket_15 fill:#d3d3d3,stroke:#333
         end
         subgraph M_1Repoinitialization_NP["Non-Priority"]
+            ticket_56["#56 Bug with Poetry 1.3.2, shift to UV"]
+            style ticket_56 fill:#d3d3d3,stroke:#333
             ticket_53["#53 Update Readme.md to point more clearly project tools & processes"]
             style ticket_53 fill:#d3d3d3,stroke:#333
             ticket_52["#52 Reduce burden on CI"]
@@ -43,7 +45,6 @@
             subgraph ticket_50["#50 Extend Torch Model Wrapper for signal extraction"]
                 direction TB
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
-                style ticket_31 fill:lightblue,stroke:#333,color:#000
                 ticket_5["#5 Add Signal : Torch Model Prediction (**)"]
                 style ticket_5 fill:blue,stroke:#333,color:#000
             end
@@ -51,15 +52,12 @@
             subgraph ticket_35["#35 [PARENT ISSUE] Model Wrapper signal extraction : add native support (***)"]
                 direction TB
                 ticket_40["#40 Model Wrapper signal extraction : add native pre-computed signal wrapper (***)"]
-                style ticket_40 fill:lightblue,stroke:#333,color:#000
                 ticket_39["#39 Model Wrapper signal extraction : add native ONNX wrapper (**)"]
-                style ticket_39 fill:lightblue,stroke:#333,color:#000
                 ticket_38["#38 Model Wrapper signal extraction : add native Huggingface LLM wrapper (***)"]
-                style ticket_38 fill:lightblue,stroke:#333,color:#000
+                style ticket_38 fill:green,stroke:#333,color:#fff
                 ticket_37["#37 Model Wrapper signal extraction : add LLM API wrapper (***)"]
-                style ticket_37 fill:lightblue,stroke:#333,color:#000
+                style ticket_37 fill:blue,stroke:#333,color:#000
                 ticket_36["#36 Model Wrapper signal extraction : add native sklearn wrapper (***)"]
-                style ticket_36 fill:lightblue,stroke:#333,color:#000
             end
             style ticket_35 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_20["#20 [PARENT ISSUE] Add Use-Cases in scripts (***)"]
@@ -67,7 +65,7 @@
                 ticket_22["#22 Add Use-case in scripts : Masked Language Model (*)"]
                 style ticket_22 fill:#d3d3d3,stroke:#333
                 ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
-                style ticket_21 fill:lightblue,stroke:#333,color:#000
+                style ticket_21 fill:green,stroke:#333,color:#fff
             end
             style ticket_20 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
@@ -77,9 +75,10 @@
         subgraph M_3MockMIA_P["Priority"]
             ticket_51["#51 Add scripts : full mia pipelines"]
             ticket_44["#44 Add MIA Metrics (**)"]
+            style ticket_44 fill:blue,stroke:#333,color:#000
             ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
-            style ticket_18 fill:green,stroke:#333,color:#fff
+            style ticket_18 fill:#d3d3d3,stroke:#333
             ticket_6["#6 Add first Tests Pytest (**)"]
         end
     end
@@ -90,7 +89,6 @@
                 direction TB
                 ticket_30["#30 multi-GPU  Shadow Trainer (***)"]
                 ticket_29["#29 First Shadow Trainer (***)"]
-                style ticket_29 fill:lightblue,stroke:#333,color:#000
             end
             style ticket_8 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
@@ -101,6 +99,7 @@
                 ticket_43["#43 Add MIA Attack : RMIA (***)"]
                 ticket_41["#41 Handle RangeMIA Task (***)"]
                 ticket_10["#10 Add MIA Attack : Min-k prob LLM (*)"]
+                style ticket_10 fill:blue,stroke:#333,color:#000
                 ticket_4["#4 Add MIA Attack : Neighboorhood LLM (**)"]
             end
             style ticket_42 fill:#fff,stroke:#333,stroke-dasharray: 5 5
@@ -112,6 +111,7 @@
             ticket_45["#45 First Reconstruction attack & abstract reconstruction attack (***)"]
         end
         subgraph M_5ReconstructionAIAextractiontechniques_NP["Non-Priority"]
+            ticket_55["#55 Add Reconstruction Attack Metrics"]
             ticket_46["#46 First Attribute Inference Attack & Abstract class (***)"]
         end
         M_5ReconstructionAIAextractiontechniques_P ~~~ M_5ReconstructionAIAextractiontechniques_NP

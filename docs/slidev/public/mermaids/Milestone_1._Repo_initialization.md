@@ -9,6 +9,8 @@ flowchart TB
             style ticket_15 fill:#d3d3d3,stroke:#333
         end
         subgraph M_1Repoinitialization_NP["Non-Priority"]
+            ticket_56["#56 Bug with Poetry 1.3.2, shift to UV"]
+            style ticket_56 fill:#d3d3d3,stroke:#333
             ticket_53["#53 Update Readme.md to point more clearly project tools & processes"]
             style ticket_53 fill:#d3d3d3,stroke:#333
             ticket_52["#52 Reduce burden on CI"]

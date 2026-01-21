@@ -10,9 +10,10 @@ flowchart TB
         subgraph M_3MockMIA_P["Priority"]
             ticket_51["#51 Add scripts : full mia pipelines"]
             ticket_44["#44 Add MIA Metrics (**)"]
+            style ticket_44 fill:blue,stroke:#333,color:#000
             ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
-            style ticket_18 fill:green,stroke:#333,color:#fff
+            style ticket_18 fill:#d3d3d3,stroke:#333
             ticket_6["#6 Add first Tests Pytest (**)"]
         end
     end
