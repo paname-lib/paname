@@ -11,7 +11,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.validation import check_is_fitted
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.attacks.mia.shadow_model_pool import ShadowModelPool
+from paname.attacks.mia.utils.local_model_shadow_model_pool import ShadowModelPool
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
 

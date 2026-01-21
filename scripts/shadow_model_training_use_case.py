@@ -15,7 +15,11 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
-from paname.attacks.mia.shadow_model_pool import ModelSerializer, ShadowModelPool, ShadowModelPoolInfos
+from paname.attacks.mia.utils.local_model_shadow_model_pool import (
+    LocalModelSerializer,
+    LocalModelShadowModelPool,
+    LocalModelShadowModelPoolInfos,
+)
 from paname.config import _ROOT_PATH
 from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
@@ -30,8 +34,7 @@ Model = Any
 ################### New objects
 
 
-class ScikitSerializer(ModelSerializer):
-    """A concrete implementation for Scikit-Learn."""
+class ScikitLocalModelSerializer(LocalModelSerializer):
 
     def __init__(self, compression: int = 3):
         self.extension = ".joblib"
@@ -84,7 +87,7 @@ def scikit_train_fn(model, dataset) -> None:
     model.fit(X, y)
 
 
-scikit_serializer = ScikitSerializer()
+scikit_serializer = ScikitLocalModelSerializer()
 
 # Train model
 train_dataset = make_regression(random_state=0)
@@ -131,10 +134,10 @@ mia_train_dataset = dataset_factory(train_dataset, [1] * len(train_dataset[0]))
 dataloader = dataloader_factory(mia_population_dataset)
 
 
-########## Model Wrapper for signal access
+########## Model Wrapper (SignalExtractor) for signal access
 
 
-class ScikitWrapper(LossEstimator):
+class ScikitSignalExtractor(LossEstimator):
     """Adapts Scikit Regressor to EstimatorWrapper interface."""
 
     def __init__(self, model) -> None:
@@ -153,7 +156,7 @@ class ScikitWrapper(LossEstimator):
 # Build shadow model infos
 model_paths = [x["path"].as_posix() for x in shadow_scikit_infos.values()]
 membership_indices = [list(x["indices"]) for x in shadow_scikit_infos.values()]
-shadow_model_pool_infos = ShadowModelPoolInfos.from_pretrained(
+shadow_model_pool_infos = LocalModelShadowModelPoolInfos.from_pretrained_models(
     dataset_name="scikit_regression",
     dataset=mia_population_dataset,
     model_paths=model_paths,
@@ -161,13 +164,15 @@ shadow_model_pool_infos = ShadowModelPoolInfos.from_pretrained(
 )
 
 # Build shadow model pool
-shadow_model_pool = ShadowModelPool(shadow_model_pool_infos, ScikitWrapper, scikit_serializer)
+shadow_model_pool = LocalModelShadowModelPool(shadow_model_pool_infos, ScikitSignalExtractor, scikit_serializer)
 
 # Get signals from pool (e.g. in MIA)
 # TODO issues how to ensure this dataset where we query the signals is the one we trained on (pop dataset)
 
+
 def loss_signal(model: Any, batch: Any) -> np.ndarray:
     return model.get_loss(batch)
+
 
 loss_signal_0 = shadow_model_pool.query_shadow_models_signal_on_dataset(
     mia_train_dataset, dataloader_factory, loss_signal
@@ -180,7 +185,7 @@ print(loss_signal_0)
 
 # 2. Instantiate the MIA
 attack_model_mia = ShadowAttackModelMIA(
-    estimator=ScikitWrapper(target_model),
+    estimator=ScikitSignalExtractor(target_model),
     shadow_model_pool=shadow_model_pool,
 )
 
