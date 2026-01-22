@@ -2,10 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-
-# check syntaxe VLLM
-
-
 import numpy as np
 
 # Import API stuffs here (VLLM / openai / etc)
@@ -73,11 +69,13 @@ class APIClientWrapper:
 
     def get_model_logits(self, client, topK: int):
         # same stuff here
-        pass
+        logits = []
+        return logits
 
     def get_model_loss(self, client):
         # same stuff here
-        pass
+        loss = []
+        return loss
 
 
 class LLMAPIWrapper(LossEstimator[APIBatch, APIBatchLoss], LogitsEstimator[APIBatch, APIBatchLogits]):
