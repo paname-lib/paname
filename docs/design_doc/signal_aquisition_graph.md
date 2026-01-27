@@ -4,7 +4,18 @@
 # SPDX-License-Identifier: MIT
 -->
 
-# Overview Architecture Paname
+# Paname Architecture Issues
+
+- 1. MIA Signal Decoupling signal aquisition from attack logic
+- 2. Signal specific class ? (e.g. for gradient, activations not simple tensors)
+- 3. Pydantic class for MIA (threat model/metadata, attack settings)
+
+
+
+
+## Signals Decoupling
+
+### Overview Architecture Paname
 
 ```mermaid
 
@@ -113,7 +124,7 @@ flowchart TD
 ```
 
 
-# Now that we have signals : 
+### Now that we have signals : 
 
 $\bar{x}=P(x)$
 
