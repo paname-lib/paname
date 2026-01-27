@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MIT
 -->
 
+# Overview Architecture Paname
 
 ```mermaid
 
@@ -110,3 +111,15 @@ flowchart TD
     OnlineSignalExtractor --> SignalClass
 
 ```
+
+
+# Now that we have signals : 
+
+$\bar{x}=P(x)$
+
+- RMIA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$, $S(\theta, Z)$, $S(\hat{\theta}_i, Z)$
+- LiRA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$
+- SPV-MIA : $S(\theta, x)$, $S(\Phi, x)$, $S(\theta, \bar{x})$, $S(\Phi, \bar{x})$, 
+
+
+
