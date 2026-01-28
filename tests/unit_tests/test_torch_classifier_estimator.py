@@ -10,7 +10,7 @@ import pytest
 import torch
 import torchvision
 
-from paname.estimator.torch_classifier_wrapper import TorchClassifierWrapper
+from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
 
 
 TorchBatchLoss = Sequence[float]
@@ -31,7 +31,7 @@ def fixture_torch_signal_estimator():
     original_torch_model = torchvision.models.resnet18()  # Initialized with random weights
     original_torch_model.to(DEVICE)
     loss_fn = torch.nn.CrossEntropyLoss(reduction="none")
-    paname_loss_estimator_resnet18 = TorchClassifierWrapper(model=original_torch_model, criterion=loss_fn)
+    paname_loss_estimator_resnet18 = TorchClassifierSignalExtractor(model=original_torch_model, criterion=loss_fn)
     return paname_loss_estimator_resnet18
 
 

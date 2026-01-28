@@ -7,11 +7,8 @@
 import json
 import logging
 import logging.config
-from collections.abc import Callable, Sequence
-from typing import TypedDict
+from collections.abc import Callable
 
-import torch
-import torch.nn as nn
 from datasets import Dataset, DatasetDict
 from torch.utils.data import DataLoader
 from transformers import (
@@ -25,8 +22,11 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -66,45 +66,6 @@ def finetune_model(
     return model
 
 
-BatchLoss = Sequence[float]
-
-
-class HFTextBatch(TypedDict):
-    input_ids: torch.Tensor
-    labels: torch.Tensor
-    attention_mask: torch.Tensor
-
-
-class CLMLossEstimator(LossEstimator):
-    def __init__(self, model: PreTrainedModel) -> None:
-        self.model = model
-        self.model.eval()
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model.to(self.device)  # type: ignore
-
-    def get_loss(self, batch: HFTextBatch) -> BatchLoss:
-
-        x = batch.get("input_ids").to(self.device)
-        y = batch.get("labels").to(self.device)
-        attention_mask = batch.get("attention_mask").to(self.device)
-
-        # forward pass
-        output = self.model(input_ids=x, attention_mask=attention_mask)
-        y_hat = output["logits"]
-        # loss computation #TODO in wrapper attributes ?
-        loss_fn = nn.CrossEntropyLoss(reduction="none")
-        # Shift for causal prediction setup
-        shift_logits = y_hat[..., :-1, :].contiguous()
-        shift_labels = y[..., 1:].contiguous()
-
-        losses = []
-        for i in range(x.size(0)):
-            loss_sample = loss_fn(shift_logits[i], shift_labels[i])
-            losses.append(loss_sample.mean().detach().item())
-
-        return losses
-
-
 if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################
@@ -123,6 +84,7 @@ if __name__ == "__main__":
     # TODO: type
     def tokenize(x, tokenizer: PreTrainedTokenizer):
         result = tokenizer(x["text"], truncation=True, padding="max_length", max_length=128)
+        result["labels"] = result["input_ids"].copy()  # type: ignore
         return result
 
     # Data Collator
@@ -135,7 +97,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = CLMLossEstimator(user_model)
+    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})
@@ -151,7 +113,7 @@ if __name__ == "__main__":
         arrow_dataset = dataset.huggingface_dataset
 
         dataset_tokenized = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "membership"])
+        dataset_tokenized = dataset_tokenized.select_columns(["input_ids", "attention_mask", "labels", "membership"])
         dataset_tokenized = dataset_tokenized.with_format(type="torch")
         data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
         dataloader = DataLoader(dataset_tokenized, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
@@ -163,12 +125,8 @@ if __name__ == "__main__":
     # Dataloader with Pytorch
     dataloader = get_dataloader(dataset, user_tokenizer)
 
-    # Loss computation only runs on LossEstimator
-    def compute_loss(custom_wrapped_model: LossEstimator, batch: HFTextBatch):
-        return custom_wrapped_model.get_loss(batch)
-
     # compute loss
-    batch: HFTextBatch = next(iter(dataloader))
+    batch: HuggingfaceBatch = next(iter(dataloader))
     batch_loss = custom_wrapped_model.get_loss(batch)
 
     logger.info("Loss : %s", batch_loss)
@@ -185,6 +143,6 @@ if __name__ == "__main__":
     dataloader_neighbors = get_dataloader(dataset_neighbor)
 
     # Dataset from neighbor dataset
-    batch: HFTextBatch = next(iter(dataloader_neighbors))
+    batch: HuggingfaceBatch = next(iter(dataloader_neighbors))
     batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", batch_loss)

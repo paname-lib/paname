@@ -17,8 +17,8 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.config import env_config
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.base import LossEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

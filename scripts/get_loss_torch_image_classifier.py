@@ -21,8 +21,8 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.base import LossEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -148,9 +148,9 @@ if __name__ == "__main__":
         return dataloader
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.estimator.torch_classifier_wrapper import TorchClassifierWrapper
+    from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
 
-    custom_wrapped_model = TorchClassifierWrapper(model, criterion=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchClassifierSignalExtractor(model, criterion=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -195,7 +195,7 @@ if __name__ == "__main__":
     from abc import ABC, abstractmethod
     from typing import Generic, Sequence
 
-    from paname.estimator.base import BatchT
+    from paname.signal_extractor.base import BatchT
 
     class neighborSampler(ABC, Generic[BatchT]):
         @abstractmethod

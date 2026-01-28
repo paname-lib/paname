@@ -6,7 +6,7 @@
 import numpy as np
 import torch
 
-from paname.estimator.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -14,7 +14,9 @@ TorchBatchLoss = np.ndarray
 TorchBatchLogits = np.ndarray
 
 
-class TorchClassifierWrapper(LossEstimator[TorchBatch, TorchBatchLoss], LogitsEstimator[TorchBatch, TorchBatchLogits]):
+class TorchClassifierSignalExtractor(
+    LossEstimator[TorchBatch, TorchBatchLoss], LogitsEstimator[TorchBatch, TorchBatchLogits]
+):
     def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
         self.model = model
         self.model.eval()
