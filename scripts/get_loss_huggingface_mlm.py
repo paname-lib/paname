@@ -7,12 +7,8 @@
 import json
 import logging
 import logging.config
-from collections.abc import Sequence
-from typing import Callable, TypedDict
+from collections.abc import Callable
 
-import numpy as np
-import torch
-import torch.nn as nn
 from datasets import DatasetDict, load_dataset
 from torch.utils.data import DataLoader
 from transformers import (
@@ -26,8 +22,11 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -64,41 +63,6 @@ def finetune_model(
     return model
 
 
-BatchLoss = Sequence[float]
-
-
-class HFTextBatch(TypedDict):
-    input_ids: torch.Tensor
-    labels: torch.Tensor
-    attention_mask: torch.Tensor
-
-
-class MLMLossEstimator(LossEstimator):
-
-    def __init__(self, model: PreTrainedModel) -> None:
-        self.model = model
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model.to(self.device)  # type: ignore
-
-        # TODO : pyright confusion with transformers .to() : do we want to cast rather than ignore ?
-        # from typing import cast
-        # self.model = cast(nn.Module, model).to(self.device)
-
-    def get_loss(self, batch: HFTextBatch) -> BatchLoss:
-        x = batch.get("input_ids").to(self.device)
-        y = batch.get("labels")
-        y = torch.Tensor(batch.get("labels"))
-        y = y.to(self.device)
-        attention_mask = batch.get("attention_mask").to(self.device)
-        # forward pass
-        output = self.model(input_ids=x, attention_mask=attention_mask)
-        y_hat = output["logits"]
-        # loss computation
-        loss_fn = nn.CrossEntropyLoss()
-        losses = [loss_fn(y_hat_sample, y_sample).detach().item() for y_hat_sample, y_sample in zip(y_hat, y)]
-        return list(np.array(losses))
-
-
 if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################
@@ -131,7 +95,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = MLMLossEstimator(user_model)
+    loss_estimator = HuggingfaceLanguageModelingSignalExtractor(user_model, mlm=True)
 
     # Add the membership information and build the MIADataset
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})
@@ -157,12 +121,8 @@ if __name__ == "__main__":
     # Dataloader with Pytorch
     dataloader = get_dataloader_huggingface_text_dataset(dataset, user_tokenizer)
 
-    # Loss computation only runs on LossEstimator
-    def compute_loss(loss_estimator: LossEstimator, batch: HFTextBatch):
-        return loss_estimator.get_loss(batch)
-
     # compute loss
-    batch: HFTextBatch = next(iter(dataloader))
+    batch: HuggingfaceBatch = next(iter(dataloader))
     batch_loss = loss_estimator.get_loss(batch)
     logger.info("Loss : %s", batch_loss)
 
@@ -178,6 +138,6 @@ if __name__ == "__main__":
     dataloader_neighbors = get_dataloader_huggingface_text_dataset(neighbor_dataset_text, user_tokenizer)
 
     # Dataset from neighbor dataset
-    batch: HFTextBatch = next(iter(dataloader_neighbors))
+    batch: HuggingfaceBatch = next(iter(dataloader_neighbors))
     batch_loss = loss_estimator.get_loss(batch)
     logger.info("Loss : %s", batch_loss)

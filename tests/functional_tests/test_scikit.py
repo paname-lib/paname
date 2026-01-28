@@ -13,8 +13,8 @@ from datasets import Dataset, concatenate_datasets
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.base import LossEstimator
 from paname.utils import calibrate_mia_threshold
 
 

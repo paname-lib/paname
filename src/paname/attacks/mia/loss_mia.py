@@ -7,8 +7,8 @@ from typing import TypeVar
 import numpy as np
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.estimator.base import LossEstimator
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extractor.base import LossEstimator
 
 
 BatchT = TypeVar("BatchT")
