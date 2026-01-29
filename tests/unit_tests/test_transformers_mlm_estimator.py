@@ -15,7 +15,9 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.estimator.transformers_classifier_wrapper import TransformersClassifierWrapper
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 DEVICE = "cpu"
@@ -39,7 +41,9 @@ def set_seed(seed=1337):
 def fixture_transformers_signal_estimator():
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    transformers_signal_estimator = TransformersClassifierWrapper(model, tokenizer, mlm=True, device=DEVICE)
+    transformers_signal_estimator = HuggingfaceLanguageModelingSignalExtractor(
+        model, tokenizer, mlm=True, device=DEVICE
+    )
     return transformers_signal_estimator
 
 

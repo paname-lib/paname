@@ -17,7 +17,10 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.transformers_classifier_wrapper import TransformersBatch, TransformersClassifierWrapper
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -46,12 +49,12 @@ if __name__ == "__main__":
 
     one_sentence_dataset = "\n\n".join(dataset["text"])  # type: ignore
 
-    tokenized_dataset: TransformersBatch = user_tokenizer(one_sentence_dataset, return_tensors="pt")  # type: ignore
+    tokenized_dataset: HuggingfaceBatch = user_tokenizer(one_sentence_dataset, return_tensors="pt")  # type: ignore
 
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = TransformersClassifierWrapper(user_model, user_tokenizer)
+    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
     batch_perplexity = custom_wrapped_model.get_perplexity(tokenized_dataset)
 
     # Should be 16.44

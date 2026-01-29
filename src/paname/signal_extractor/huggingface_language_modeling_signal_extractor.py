@@ -11,22 +11,22 @@ import torch.nn as nn
 from tqdm import tqdm
 from transformers import PreTrainedModel, PreTrainedTokenizer
 
-from paname.estimator.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 
 
-class TransformersBatch(TypedDict):
+class HuggingfaceBatch(TypedDict):
     input_ids: torch.Tensor
     labels: torch.Tensor
     attention_mask: torch.Tensor
 
 
-TransformersBatchLoss = np.ndarray
-TransformersBatchLogits = np.ndarray
-TransformersBatchPerplexity = np.ndarray
+HuggingfaceBatchLoss = np.ndarray
+HuggingfaceBatchLogits = np.ndarray
+HuggingfaceBatchPerplexity = np.ndarray
 
 
-class TransformersClassifierWrapper(
-    LossEstimator[TransformersBatch, TransformersBatchLoss], LogitsEstimator[TransformersBatch, TransformersBatchLogits]
+class HuggingfaceLanguageModelingSignalExtractor(
+    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
 ):
     def __init__(self, model: PreTrainedModel, tokenizer: PreTrainedTokenizer, mlm: bool = False, device: str = "auto"):
         self.model = model
@@ -41,16 +41,16 @@ class TransformersClassifierWrapper(
         self.mlm = mlm
         self.tokenizer = tokenizer
 
-    def get_loss(self, batch: TransformersBatch, context_len: int = 0) -> TransformersBatchLoss:
+    def get_loss(self, batch: HuggingfaceBatch, context_len: int = 0) -> HuggingfaceBatchLoss:
         """
         Standardized access to the loss
 
         :param batch: input batch made of input_ids, labels and attention_mask
-        :type batch: TransformersBatch
+        :type batch: HuggingfaceBatch
         :param context_len: length of the context (not taken into account for the loss)
         :type context_len: int
         :return: loss (self.criterion) for each individual sequence in the input batch
-        :rtype: TransformersBatchLoss
+        :rtype: HuggingfaceBatchLoss
         """
         x = batch.get("input_ids").to(self.device)
         y = batch.get("labels").to(self.device)
@@ -76,14 +76,14 @@ class TransformersClassifierWrapper(
 
         return np.array(losses, dtype=np.float32)
 
-    def get_logits(self, batch: TransformersBatch) -> TransformersBatchLogits:
+    def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
         """
         Standardized access to the logits
 
         :param batch: input batch made of features and labels
-        :type batch: TransformersBatchLoss
+        :type batch: HuggingfaceBatchLoss
         :return: logits of the model for each token in the input batch
-        :rtype: TransformersBatchLogits
+        :rtype: HuggingfaceBatchLogits
         """
         x = batch.get("input_ids").to(self.device)
         attention_mask = batch.get("attention_mask").to(self.device)
@@ -94,18 +94,18 @@ class TransformersClassifierWrapper(
 
         return output["logits"].cpu().detach().numpy()
 
-    def get_perplexity(self, batch: TransformersBatch, stride: int = 512) -> TransformersBatchPerplexity:
+    def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
         """
         Standardized access to the perplexity for one sequence.
         See: https://huggingface.co/docs/transformers/perplexity
 
         :param batch: input batch made of input_ids, labels and attention_mask.
             The batch must contain only one sequence i.e. its shape is (1,seq_len).
-        :type batch: TransformersBatch
+        :type batch: HuggingfaceBatch
         :param stride: Size of the context window, must be less than self.model's context length.
-        :type batch: TransformersBatch
+        :type batch: HuggingfaceBatch
         :return: perplexity for each individual sequence in the input batch
-        :rtype: TransformersBatchPerplexity
+        :rtype: HuggingfaceBatchPerplexity
         """
         if self.mlm:
             raise ValueError(

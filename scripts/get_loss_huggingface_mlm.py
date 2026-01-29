@@ -22,8 +22,11 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.transformers_classifier_wrapper import TransformersBatch, TransformersClassifierWrapper
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -92,7 +95,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = TransformersClassifierWrapper(user_model, user_tokenizer, mlm=True)
+    loss_estimator = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer, mlm=True)
 
     # Add the membership information and build the MIADataset
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})
@@ -119,9 +122,9 @@ if __name__ == "__main__":
     dataloader = get_dataloader_huggingface_text_dataset(dataset, user_tokenizer)
 
     # compute loss
-    batch: TransformersBatch = next(iter(dataloader))
+    batch: HuggingfaceBatch = next(iter(dataloader))
     batch_loss = loss_estimator.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)  # Loss : [2.0969148 2.3826678 1.6364365 1.2348675]
+    logger.info("MLM Loss : %s", batch_loss)  # MLM Loss : [2.0969148 2.3826678 1.6364365 1.2348675]
 
     ###### Compute losses on neighbors of input data #######
 
@@ -135,6 +138,6 @@ if __name__ == "__main__":
     dataloader_neighbors = get_dataloader_huggingface_text_dataset(neighbor_dataset_text, user_tokenizer)
 
     # Dataset from neighbor dataset
-    batch: TransformersBatch = next(iter(dataloader_neighbors))
+    batch: HuggingfaceBatch = next(iter(dataloader_neighbors))
     batch_loss = loss_estimator.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)  # Loss : [2.8764744 1.7552024 2.2622144 1.4773947]
+    logger.info("MLM Loss : %s", batch_loss)  # MLM Loss : [2.8764744 1.7552024 2.2622144 1.4773947]

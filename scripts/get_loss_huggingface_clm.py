@@ -22,8 +22,11 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.estimator.transformers_classifier_wrapper import TransformersBatch, TransformersClassifierWrapper
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
+    HuggingfaceLanguageModelingSignalExtractor,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -94,7 +97,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = TransformersClassifierWrapper(user_model, user_tokenizer)
+    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})
@@ -123,10 +126,10 @@ if __name__ == "__main__":
     dataloader = get_dataloader(dataset, user_tokenizer)
 
     # compute loss
-    batch: TransformersBatch = next(iter(dataloader))
+    batch: HuggingfaceBatch = next(iter(dataloader))
     batch_loss = custom_wrapped_model.get_loss(batch)
 
-    logger.info("Loss : %s", batch_loss)  # Loss : [0.4453216  0.3571495  0.4530688  0.45431167]
+    logger.info("CLM Loss : %s", batch_loss)  # CLM Loss : [0.4453216  0.3571495  0.4530688  0.45431167]
     ###### Compute losses on neighbors of input data #######
 
     # Build sample neighbor on samples (pre-dataloader & preprocessing)
@@ -139,6 +142,6 @@ if __name__ == "__main__":
     dataloader_neighbors = get_dataloader(dataset_neighbor)
 
     # Dataset from neighbor dataset
-    batch: TransformersBatch = next(iter(dataloader_neighbors))
+    batch: HuggingfaceBatch = next(iter(dataloader_neighbors))
     batch_loss = custom_wrapped_model.get_loss(batch)
-    logger.info("Loss : %s", batch_loss)  # Loss : [1.151056  1.173507  1.5523473 1.6101043]
+    logger.info("CLM Loss : %s", batch_loss)  # CLM Loss : [1.151056  1.173507  1.5523473 1.6101043]
