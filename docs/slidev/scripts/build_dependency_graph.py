@@ -343,7 +343,7 @@ if __name__ == "__main__":
 
         # TODO dependencies & inheritence not working yet
         # issues = fetch_gitlab_csv_from_disk()
-        issues = fetch_gitlab_data(force_download=False)
+        issues = fetch_gitlab_data(force_download=True)
 
         # Process the issues
         issues = process_issues(issues)
@@ -360,10 +360,11 @@ if __name__ == "__main__":
             "1. Repo initialization": None,
             "2. Interface d'accès modèle standardisée": None,
             "3. MockMIA": 140,
-            "4. PoC MIA": 120,
+            "4. MIA": 240,
             "5. Reconstruction & AIA extraction techniques": None,
             "6. High level interface : CLI & Report generation": None,
             "7. Deployment": None,
+            "8. More on MIAs": None,
         }
 
         print("Generating Milestone Graphs...")

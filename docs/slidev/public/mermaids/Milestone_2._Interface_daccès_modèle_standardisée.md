@@ -16,16 +16,16 @@ flowchart TB
             subgraph ticket_50["#50 Extend Torch Model Wrapper for signal extraction"]
                 direction TB
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
+                style ticket_31 fill:green,stroke:#333,color:#fff
                 ticket_5["#5 Add Signal : Torch Model Prediction (**)"]
                 style ticket_5 fill:blue,stroke:#333,color:#000
             end
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_35["#35 [PARENT ISSUE] Model Wrapper signal extraction : add native support (***)"]
                 direction TB
-                ticket_40["#40 Model Wrapper signal extraction : add native pre-computed signal wrapper (***)"]
                 ticket_39["#39 Model Wrapper signal extraction : add native ONNX wrapper (**)"]
                 ticket_38["#38 Model Wrapper signal extraction : add native Huggingface LLM wrapper (***)"]
-                style ticket_38 fill:green,stroke:#333,color:#fff
+                style ticket_38 fill:#d3d3d3,stroke:#333
                 ticket_37["#37 Model Wrapper signal extraction : add LLM API wrapper (***)"]
                 style ticket_37 fill:blue,stroke:#333,color:#000
                 ticket_36["#36 Model Wrapper signal extraction : add native sklearn wrapper (***)"]

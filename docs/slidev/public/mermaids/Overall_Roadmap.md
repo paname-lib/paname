@@ -45,16 +45,16 @@
             subgraph ticket_50["#50 Extend Torch Model Wrapper for signal extraction"]
                 direction TB
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
+                style ticket_31 fill:green,stroke:#333,color:#fff
                 ticket_5["#5 Add Signal : Torch Model Prediction (**)"]
                 style ticket_5 fill:blue,stroke:#333,color:#000
             end
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_35["#35 [PARENT ISSUE] Model Wrapper signal extraction : add native support (***)"]
                 direction TB
-                ticket_40["#40 Model Wrapper signal extraction : add native pre-computed signal wrapper (***)"]
                 ticket_39["#39 Model Wrapper signal extraction : add native ONNX wrapper (**)"]
                 ticket_38["#38 Model Wrapper signal extraction : add native Huggingface LLM wrapper (***)"]
-                style ticket_38 fill:green,stroke:#333,color:#fff
+                style ticket_38 fill:#d3d3d3,stroke:#333
                 ticket_37["#37 Model Wrapper signal extraction : add LLM API wrapper (***)"]
                 style ticket_37 fill:blue,stroke:#333,color:#000
                 ticket_36["#36 Model Wrapper signal extraction : add native sklearn wrapper (***)"]
@@ -73,38 +73,55 @@
     end
     subgraph M_3MockMIA["3. MockMIA"]
         subgraph M_3MockMIA_P["Priority"]
-            ticket_51["#51 Add scripts : full mia pipelines"]
             ticket_44["#44 Add MIA Metrics (**)"]
-            style ticket_44 fill:blue,stroke:#333,color:#000
-            ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
+            style ticket_44 fill:green,stroke:#333,color:#fff
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
             style ticket_18 fill:#d3d3d3,stroke:#333
-            ticket_6["#6 Add first Tests Pytest (**)"]
         end
+        subgraph M_3MockMIA_NP["Non-Priority"]
+            ticket_51["#51 Add scripts : full mia pipelines"]
+            ticket_6["#6 Refactor Tests Pytest (**)"]
+        end
+        M_3MockMIA_P ~~~ M_3MockMIA_NP
     end
-    subgraph M_4PoCMIA["4. PoC MIA"]
-        subgraph M_4PoCMIA_P["Priority"]
-            ticket_11["#11 Compatibility Check : WrappedModel-Attack ? (***)"]
+    subgraph M_4MIA["4. MIA"]
+        subgraph M_4MIA_P["Priority"]
             subgraph ticket_8["#8 [PARENT ISSUE] Add Model Wrapper Instrumentation : train shadow models (***)"]
                 direction TB
-                ticket_30["#30 multi-GPU  Shadow Trainer (***)"]
-                ticket_29["#29 First Shadow Trainer (***)"]
+                ticket_57["#57 ShadowModel : FullIntegration (train shadow model in paname)"]
+                ticket_30["#30 ShadowModel : MinimalIntegration (load pre computed signal weights) (***)"]
+                ticket_29["#29 ShadowModels - Intermediate (load pre trained models in Paname) (***)"]
+                style ticket_29 fill:green,stroke:#333,color:#fff
             end
             style ticket_8 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
-        subgraph M_4PoCMIA_NP["Non-Priority"]
-            ticket_49["#49 Build Adapters to instrument LeakPro (***)"]
+        subgraph M_4MIA_NP["Non-Priority"]
+            subgraph ticket_63["#63 Add Advanced MIA Attacks"]
+                direction TB
+                ticket_64["#64 LoRA-Leak"]
+                ticket_59["#59 SPV-MIA for LLM (**)"]
+                ticket_41["#41 Online-RMIA (***)"]
+            end
+            style ticket_63 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_42["#42 [PARENT ISSUE] Add MIA Attacks (***)"]
                 direction TB
-                ticket_43["#43 Add MIA Attack : RMIA (***)"]
-                ticket_41["#41 Handle RangeMIA Task (***)"]
+                ticket_58["#58 Reference Model MIA for LLM (**)"]
+                ticket_43["#43 Add MIA Attack : Offline-RMIA (***)"]
                 ticket_10["#10 Add MIA Attack : Min-k prob LLM (*)"]
                 style ticket_10 fill:blue,stroke:#333,color:#000
                 ticket_4["#4 Add MIA Attack : Neighboorhood LLM (**)"]
             end
             style ticket_42 fill:#fff,stroke:#333,stroke-dasharray: 5 5
+            subgraph ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
+                direction TB
+                ticket_62["#62 Attack registry"]
+                ticket_61["#61 Attack Card (Metadata, Threat Model)"]
+                ticket_60["#60 Attack Settings Pydantic Schema"]
+                ticket_11["#11 Compatibility Check : WrappedModel-Attack ? (***)"]
+            end
+            style ticket_26 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
-        M_4PoCMIA_P ~~~ M_4PoCMIA_NP
+        M_4MIA_P ~~~ M_4MIA_NP
     end
     subgraph M_5ReconstructionAIAextractiontechniques["5. Reconstruction & AIA extraction techniques"]
         subgraph M_5ReconstructionAIAextractiontechniques_P["Priority"]
@@ -127,24 +144,39 @@
             ticket_54["#54 Deployment on non-compatible python environments"]
         end
     end
+    subgraph M_8MoreonMIAs["8. More on MIAs"]
+        subgraph M_8MoreonMIAs_NP["Non-Priority"]
+            ticket_49["#49 Build Adapters to instrument LeakPro (***)"]
+        end
+    end
 
     %% Milestone Flow
     M_1Repoinitialization --> M_2Interfacedaccèsmodèlestandardisée
     M_2Interfacedaccèsmodèlestandardisée --> M_3MockMIA
-    M_3MockMIA --> M_4PoCMIA
-    M_4PoCMIA --> M_5ReconstructionAIAextractiontechniques
+    M_3MockMIA --> M_4MIA
+    M_4MIA --> M_5ReconstructionAIAextractiontechniques
     M_5ReconstructionAIAextractiontechniques --> M_6HighlevelinterfaceCLIReportgeneration
     M_6HighlevelinterfaceCLIReportgeneration --> M_7Deployment
+    M_7Deployment --> M_8MoreonMIAs
 
     %% Relations
+    ticket_42 --> ticket_63
+    ticket_26 --> ticket_63
+    ticket_61 --> ticket_62
+    ticket_60 --> ticket_62
+    ticket_58 --> ticket_59
+    ticket_4 --> ticket_59
+    ticket_30 --> ticket_57
     ticket_44 --> ticket_51
-    ticket_26 --> ticket_51
     ticket_25 --> ticket_50
     ticket_18 --> ticket_44
     ticket_29 --> ticket_43
+    ticket_43 --> ticket_41
     ticket_50 --> ticket_35
-    ticket_18 --> ticket_26
+    ticket_29 --> ticket_30
+    ticket_42 --> ticket_26
     ticket_14 --> ticket_20
+    ticket_62 --> ticket_11
     ticket_25 --> ticket_5
 
     %% Styles
