@@ -6,16 +6,19 @@
 
 # Paname Architecture Issues
 
-- 1. MIA Signal Decoupling signal aquisition from attack logic
-- 2. Signal specific class ? (e.g. for gradient, activations not simple tensors)
-- 3. Pydantic class for MIA (threat model/metadata, attack settings)
+- Attacks --> Abstract MIA according to interface
+  - MIA Signal Decoupling signal aquisition from attack logic
+  - Pydantic class for MIA (threat model/metadata, attack settings)
+  - Assess compatibilities between attacks & models (via signal requirements ?)
+- Signals
+  - Signal specific class ? (e.g. for gradient, activations not simple tensors)
 
 
 
 
 ## Signals Decoupling
 
-### Overview Architecture Paname
+### Overview Data Flow Paname
 
 ```mermaid
 
@@ -124,7 +127,7 @@ flowchart TD
 ```
 
 
-### Now that we have signals : 
+### Now that we have signals (TODO) : 
 
 $\bar{x}=P(x)$
 
