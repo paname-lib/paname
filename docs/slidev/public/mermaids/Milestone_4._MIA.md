@@ -1,7 +1,7 @@
 # Milestone: 4. MIA
 
 
- <div class="flex justify-center transform scale-240 origin-top mt-5"> 
+ <div class="flex justify-center transform scale-190 origin-top mt-5"> 
  
 ```mermaid
 flowchart TB
@@ -10,6 +10,7 @@ flowchart TB
         subgraph M_4MIA_P["Priority"]
             subgraph ticket_8["#8 [PARENT ISSUE] Add Model Wrapper Instrumentation : train shadow models (***)"]
                 direction TB
+                ticket_65["#65 Defensive checks in case of Minimal/Intermediate Shadow Model Integration"]
                 ticket_57["#57 ShadowModel : FullIntegration (train shadow model in paname)"]
                 ticket_30["#30 ShadowModel : MinimalIntegration (load pre computed signal weights) (***)"]
                 ticket_29["#29 ShadowModels - Intermediate (load pre trained models in Paname) (***)"]
@@ -30,8 +31,9 @@ flowchart TB
                 ticket_58["#58 Reference Model MIA for LLM (**)"]
                 ticket_43["#43 Add MIA Attack : Offline-RMIA (***)"]
                 ticket_10["#10 Add MIA Attack : Min-k prob LLM (*)"]
-                style ticket_10 fill:blue,stroke:#333,color:#000
+                style ticket_10 fill:blue,stroke:#333,color:#fff
                 ticket_4["#4 Add MIA Attack : Neighboorhood LLM (**)"]
+                style ticket_4 fill:blue,stroke:#333,color:#fff
             end
             style ticket_42 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
@@ -47,6 +49,7 @@ flowchart TB
     end
 
     %% Relations
+    ticket_29 --> ticket_65
     ticket_42 --> ticket_63
     ticket_26 --> ticket_63
     ticket_61 --> ticket_62

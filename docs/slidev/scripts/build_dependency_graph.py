@@ -221,7 +221,7 @@ def generate_mermaid_string(data_pkg, target_milestones=None):
             return f"style {nid} fill:#d3d3d3,stroke:#333"
         for l_key, color in STYLE_MAP.items():
             if l_key in d["labels"]:
-                txt = "#fff" if color == "green" else "#000"
+                txt = "#fff" if color in ["green", "blue"] else "#000"
                 return f"style {nid} fill:{color},stroke:#333,color:{txt}"
         return None
 
@@ -343,7 +343,7 @@ if __name__ == "__main__":
 
         # TODO dependencies & inheritence not working yet
         # issues = fetch_gitlab_csv_from_disk()
-        issues = fetch_gitlab_data(force_download=True)
+        issues = fetch_gitlab_data(force_download=False)
 
         # Process the issues
         issues = process_issues(issues)
@@ -360,7 +360,7 @@ if __name__ == "__main__":
             "1. Repo initialization": None,
             "2. Interface d'accès modèle standardisée": None,
             "3. MockMIA": 140,
-            "4. MIA": 240,
+            "4. MIA": 190,
             "5. Reconstruction & AIA extraction techniques": None,
             "6. High level interface : CLI & Report generation": None,
             "7. Deployment": None,

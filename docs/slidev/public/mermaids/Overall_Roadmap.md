@@ -34,6 +34,7 @@
     end
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
+            ticket_66["#66 Signal abstraction beyond np.ndarray ?"]
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:#d3d3d3,stroke:#333
             ticket_24["#24 Add Dataset class for MIAs (**)"]
@@ -47,7 +48,7 @@
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
                 style ticket_31 fill:green,stroke:#333,color:#fff
                 ticket_5["#5 Add Signal : Torch Model Prediction (**)"]
-                style ticket_5 fill:blue,stroke:#333,color:#000
+                style ticket_5 fill:blue,stroke:#333,color:#fff
             end
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_35["#35 [PARENT ISSUE] Model Wrapper signal extraction : add native support (***)"]
@@ -56,7 +57,7 @@
                 ticket_38["#38 Model Wrapper signal extraction : add native Huggingface LLM wrapper (***)"]
                 style ticket_38 fill:#d3d3d3,stroke:#333
                 ticket_37["#37 Model Wrapper signal extraction : add LLM API wrapper (***)"]
-                style ticket_37 fill:blue,stroke:#333,color:#000
+                style ticket_37 fill:blue,stroke:#333,color:#fff
                 ticket_36["#36 Model Wrapper signal extraction : add native sklearn wrapper (***)"]
             end
             style ticket_35 fill:#fff,stroke:#333,stroke-dasharray: 5 5
@@ -88,6 +89,7 @@
         subgraph M_4MIA_P["Priority"]
             subgraph ticket_8["#8 [PARENT ISSUE] Add Model Wrapper Instrumentation : train shadow models (***)"]
                 direction TB
+                ticket_65["#65 Defensive checks in case of Minimal/Intermediate Shadow Model Integration"]
                 ticket_57["#57 ShadowModel : FullIntegration (train shadow model in paname)"]
                 ticket_30["#30 ShadowModel : MinimalIntegration (load pre computed signal weights) (***)"]
                 ticket_29["#29 ShadowModels - Intermediate (load pre trained models in Paname) (***)"]
@@ -108,8 +110,9 @@
                 ticket_58["#58 Reference Model MIA for LLM (**)"]
                 ticket_43["#43 Add MIA Attack : Offline-RMIA (***)"]
                 ticket_10["#10 Add MIA Attack : Min-k prob LLM (*)"]
-                style ticket_10 fill:blue,stroke:#333,color:#000
+                style ticket_10 fill:blue,stroke:#333,color:#fff
                 ticket_4["#4 Add MIA Attack : Neighboorhood LLM (**)"]
+                style ticket_4 fill:blue,stroke:#333,color:#fff
             end
             style ticket_42 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_26["#26 Attack Settings, Registry & Metadata (**)"]
@@ -160,6 +163,8 @@
     M_7Deployment --> M_8MoreonMIAs
 
     %% Relations
+    ticket_50 --> ticket_66
+    ticket_29 --> ticket_65
     ticket_42 --> ticket_63
     ticket_26 --> ticket_63
     ticket_61 --> ticket_62
