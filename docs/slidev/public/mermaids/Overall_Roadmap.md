@@ -34,7 +34,8 @@
     end
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
-            ticket_66["#66 Signal abstraction beyond np.ndarray ?"]
+            ticket_67["#67 Signal Caching (LLM logits)"]
+            ticket_66["#66 Signal type Abstraction/Extensibility (beyond np.ndarray presently)"]
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:#d3d3d3,stroke:#333
             ticket_24["#24 Add Dataset class for MIAs (**)"]
@@ -46,7 +47,7 @@
             subgraph ticket_50["#50 Extend Torch Model Wrapper for signal extraction"]
                 direction TB
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
-                style ticket_31 fill:green,stroke:#333,color:#fff
+                style ticket_31 fill:#d3d3d3,stroke:#333
                 ticket_5["#5 Add Signal : Torch Model Prediction (**)"]
                 style ticket_5 fill:blue,stroke:#333,color:#fff
             end
@@ -87,12 +88,12 @@
     end
     subgraph M_4MIA["4. MIA"]
         subgraph M_4MIA_P["Priority"]
-            subgraph ticket_8["#8 [PARENT ISSUE] Add Model Wrapper Instrumentation : train shadow models (***)"]
+            subgraph ticket_8["#8 [PARENT ISSUE] Shadow Models (***)"]
                 direction TB
-                ticket_65["#65 Defensive checks in case of Minimal/Intermediate Shadow Model Integration"]
-                ticket_57["#57 ShadowModel : FullIntegration (train shadow model in paname)"]
-                ticket_30["#30 ShadowModel : MinimalIntegration (load pre computed signal weights) (***)"]
-                ticket_29["#29 ShadowModels - Intermediate (load pre trained models in Paname) (***)"]
+                ticket_65["#65 Defensive data/model consistency checks"]
+                ticket_57["#57 ShadowModel - Full (training loop) (***)"]
+                ticket_30["#30 ShadowModel - Minimal (precomputed signals) (***)"]
+                ticket_29["#29 ShadowModels - Intermediate (trained models) (***)"]
                 style ticket_29 fill:green,stroke:#333,color:#fff
             end
             style ticket_8 fill:#fff,stroke:#333,stroke-dasharray: 5 5
@@ -101,17 +102,17 @@
             subgraph ticket_63["#63 Add Advanced MIA Attacks"]
                 direction TB
                 ticket_64["#64 LoRA-Leak"]
-                ticket_59["#59 SPV-MIA for LLM (**)"]
+                ticket_59["#59 Add MIA : SPV-MIA (LLM) (**)"]
                 ticket_41["#41 Online-RMIA (***)"]
             end
             style ticket_63 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_42["#42 [PARENT ISSUE] Add MIA Attacks (***)"]
                 direction TB
-                ticket_58["#58 Reference Model MIA for LLM (**)"]
-                ticket_43["#43 Add MIA Attack : Offline-RMIA (***)"]
-                ticket_10["#10 Add MIA Attack : Min-k prob LLM (*)"]
+                ticket_58["#58 Add MIA : Reference Model (LLM) (**)"]
+                ticket_43["#43 Add MIA : Offline-RMIA (***)"]
+                ticket_10["#10 Add MIA : Min-k prob LLM (*)"]
                 style ticket_10 fill:blue,stroke:#333,color:#fff
-                ticket_4["#4 Add MIA Attack : Neighboorhood LLM (**)"]
+                ticket_4["#4 Add MIA : Neighboorhood LLM (**)"]
                 style ticket_4 fill:blue,stroke:#333,color:#fff
             end
             style ticket_42 fill:#fff,stroke:#333,stroke-dasharray: 5 5
@@ -120,7 +121,7 @@
                 ticket_62["#62 Attack registry"]
                 ticket_61["#61 Attack Card (Metadata, Threat Model)"]
                 ticket_60["#60 Attack Settings Pydantic Schema"]
-                ticket_11["#11 Compatibility Check : WrappedModel-Attack ? (***)"]
+                ticket_11["#11 MIA Compatibility Check (***)"]
             end
             style ticket_26 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
@@ -163,6 +164,7 @@
     M_7Deployment --> M_8MoreonMIAs
 
     %% Relations
+    ticket_66 --> ticket_67
     ticket_50 --> ticket_66
     ticket_29 --> ticket_65
     ticket_42 --> ticket_63

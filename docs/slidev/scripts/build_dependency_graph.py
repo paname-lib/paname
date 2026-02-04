@@ -343,7 +343,7 @@ if __name__ == "__main__":
 
         # TODO dependencies & inheritence not working yet
         # issues = fetch_gitlab_csv_from_disk()
-        issues = fetch_gitlab_data(force_download=False)
+        issues = fetch_gitlab_data(force_download=True)
 
         # Process the issues
         issues = process_issues(issues)
@@ -357,14 +357,14 @@ if __name__ == "__main__":
 
         # TODO control font_size as well
         milestones_scale_dict = {
-            "1. Repo initialization": None,
-            "2. Interface d'accès modèle standardisée": None,
-            "3. MockMIA": 140,
-            "4. MIA": 190,
-            "5. Reconstruction & AIA extraction techniques": None,
-            "6. High level interface : CLI & Report generation": None,
-            "7. Deployment": None,
-            "8. More on MIAs": None,
+            "1. Repo initialization": {"scale": None, "font_size": None},
+            "2. Interface d'accès modèle standardisée": {"scale": None, "font_size": None},
+            "3. MockMIA": {"scale": 140, "font_size": None},
+            "4. MIA": {"scale": 170, "font_size": 23},
+            "5. Reconstruction & AIA extraction techniques": {"scale": None, "font_size": None},
+            "6. High level interface : CLI & Report generation": {"scale": None, "font_size": None},
+            "7. Deployment": {"scale": None, "font_size": None},
+            "8. More on MIAs": {"scale": None, "font_size": None},
         }
 
         print("Generating Milestone Graphs...")
@@ -373,9 +373,16 @@ if __name__ == "__main__":
             m_code = generate_mermaid_string(issues, target_milestones=[m_title])
 
             # Save file
-            scale = milestones_scale_dict[m_title]
+            scale = milestones_scale_dict[m_title].get("scale", 20)
+            font_size = milestones_scale_dict[m_title].get("font_size", 20)
             safe_name = clean_filename(m_title)
-            save_to_md(SAVE_PATH / f"Milestone_{safe_name}.md", m_code, f"Milestone: {m_title}", scale=scale)
+            save_to_md(
+                SAVE_PATH / f"Milestone_{safe_name}.md",
+                m_code,
+                f"Milestone: {m_title}",
+                scale=scale,
+                font_size=font_size,
+            )
 
         print("Done.")
 

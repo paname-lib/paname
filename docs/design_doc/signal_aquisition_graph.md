@@ -47,7 +47,7 @@ flowchart TD
             Z[("Population Dataset $$Z$$")]:::data
         end
 
-        Perturbation("Perturbation $$P(\cdot)$$"):::perturb
+        Perturbation("Perturbation $$\mathrm{P}(\cdot)$$"):::perturb
         X_perturbed[("Perturbed Data $$\bar{X}$$")]:::data
 
         %% Logic: X creates neighbors/perturbations
@@ -123,6 +123,20 @@ flowchart TD
 
     OfflineSignalExtractor --> SignalClass
     OnlineSignalExtractor --> SignalClass
+
+    subgraph Signals
+        SignalTargetDatasetTargetModelArray[("<br/>$$S(\theta, X)$$")]:::data
+        SignalTargetDatasetReferenceModelArray[("<br/>$$S(\Phi, X)$$")]:::data
+        SignalTargetDatasetReferenceModelArray[("<br/>$$S(\Phi, \mathrm{P}(X))$$")]:::data
+        SignalTargetDatasetShadowModelArray[("<br/>$$S(\hat{\theta_i}, X)$$")]:::data
+        SignalPopDatasetTargetModelArray[("<br/>$$S(\theta, Z)$$")]:::data
+        SignalPopDatasetShadowModelArray[("<br/>$$S(\hat{\theta_i}, Z)$$")]:::data
+        SignalPerturbedTargetDatasetTargetModelArray[("<br/>$$S(\theta, \mathrm{P}(X))$$")]:::data
+    end
+
+    SignalArray --"concat over dataloader"--> Signals
+    PrecomputedSignalsShadowModelPool -."get_model_signals()".-> SignalTargetDatasetShadowModelArray
+    PrecomputedSignalsShadowModelPool -."get_model_signals()".-> SignalPopDatasetShadowModelArray
 
 ```
 
