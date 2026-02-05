@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+import csv
+import json
+from abc import ABC, abstractmethod
+from typing import Self
+
+
+class AttackResult(ABC):
+    def __init__(self: Self):
+        self.metrics = {}
+        self.results = {}
+
+    def to_csv(self: Self, file_path_metrics: str = "metrics.csv", file_path_results: str | None = None):
+        """Writes computed metrics and (optionally) the raw results to separate CSV-formatted
+        files."""
+
+        # Write metrics
+        with open(file_path_metrics, "w", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=["Metric", "Value"])
+            writer.writeheader()
+            for name, value in self.metrics.items():
+                writer.writerow({"Metric": name, "Value": value})
+
+        # Write raw results
+        if file_path_results:
+            self._write_results_to_csv(file_path=file_path_results)
+
+    def to_json(self: Self, file_path: str = "results.json", write_results: bool = False):
+        """Writes the computed metrics and (optionally) the raw results to a JSON-formatted file."""
+
+        if write_results:
+            to_write = {"metrics": self.metrics, "results": self._json_preprocessed_results()}
+        else:
+            to_write = self.metrics
+        with open(file_path, "w", encoding="utf-8") as file:
+            file.write(json.dumps(to_write))
+
+    @abstractmethod
+    def _json_preprocessed_results(self: Self) -> dict:
+        """Returns the raw results as a JSON-serializable dictionary."""
+        pass
+
+    @abstractmethod
+    def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
+        """Writes the raw results to a CSV-formatted file."""
+        pass
+
+    def __str__(self: Self) -> str:
+        """Returns a plaintext table containing the computed metrics."""
+
+        lines = ["Metric\tValue"]
+        for name, value in self.metrics.items():
+            lines.append(f"{name}\t{value:.3f}")
+        return "\n".join(lines)
