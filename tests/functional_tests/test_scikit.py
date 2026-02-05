@@ -14,8 +14,8 @@ from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
+from paname.metrics.metrics import calibrate_decision_threshold
 from paname.signal_extractor.base import LossEstimator
-from paname.utils import calibrate_mia_threshold
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -152,7 +152,7 @@ def test_run_loss_mia_audit(regressor, synthetic_data_member, synthetic_data_non
     # threshold calibration
     membership = np.array(dataset["membership"])
     mia_scores_nonmember = mia_scores[membership == 0]
-    threshold = calibrate_mia_threshold(mia_scores_nonmember, fpr=0.01)
+    threshold = calibrate_decision_threshold(mia_scores_nonmember, fpr=0.01)
 
     assert pytest.approx(threshold, abs=0.1) == -14.44
 
