@@ -13,8 +13,9 @@ import torchvision
 from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
 
 
+TorchBatch = tuple[torch.Tensor, torch.Tensor]
 TorchBatchLoss = Sequence[float]
-
+TorchModel = torch.nn.Module
 
 DEVICE = "cpu"
 
@@ -25,7 +26,7 @@ def set_seed(seed=1337):
     random.seed(seed)
 
 
-def get_model_last_layer(model):
+def get_model_last_layer(model: TorchModel):
     last_layer = None
     for _, module in reversed(list(model.named_modules())):
         params = list(module.parameters(recurse=False))
@@ -37,14 +38,16 @@ def get_model_last_layer(model):
     return last_layer
 
 
-def compute_last_layer_grads_using_autograd(model, x, y, criterion=torch.nn.CrossEntropyLoss(reduction="none")):
+def compute_last_layer_grads_using_autograd(
+    model, x: torch.Tensor, y: torch.Tensor, criterion: torch.nn.Module = torch.nn.CrossEntropyLoss(reduction="none")
+):
 
     last_layer = get_model_last_layer(model)
 
     model.zero_grad()
     out = model(x.unsqueeze(0))
     loss = criterion(out, y.unsqueeze(0))
-    grads = torch.autograd.grad(loss, last_layer.parameters(), retain_graph=True)
+    grads = torch.autograd.grad(loss, last_layer.parameters(), retain_graph=True)  # type: ignore
     return torch.cat((grads[1].unsqueeze(-1), grads[0]), dim=-1).detach().numpy()
 
 
@@ -59,7 +62,7 @@ def fixture_torch_signal_estimator():
 
 
 @pytest.fixture(name="torch_batch")
-def fixture_troch_batch():
+def fixture_torch_batch():
     set_seed()
     x = torch.normal(mean=0, std=1, size=(8, 3, 64, 64))
     print(x.sum())
@@ -75,7 +78,7 @@ def fixture_torch_non_wrapped_model():
     return original_torch_model
 
 
-def test_get_loss(torch_signal_estimator, torch_batch):
+def test_get_loss(torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch):
     """
     Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
     """
@@ -84,7 +87,7 @@ def test_get_loss(torch_signal_estimator, torch_batch):
     assert len(batch_loss) == 8
 
 
-def test_get_logits(torch_signal_estimator, torch_batch):
+def test_get_logits(torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch):
     """
     Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
     """
@@ -93,7 +96,9 @@ def test_get_logits(torch_signal_estimator, torch_batch):
     assert len(batch_logits) == 8
 
 
-def test_get_loss_gradient_wrt_last_layer_shape(torch_signal_estimator, torch_batch):
+def test_get_loss_gradient_wrt_last_layer_shape(
+    torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch
+):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
     Current provided code for unit test only covers gradients computed wrt to a classifier's last layer
@@ -106,7 +111,11 @@ def test_get_loss_gradient_wrt_last_layer_shape(torch_signal_estimator, torch_ba
     ), "Gradient dimensions do not match the last layer's dimensions"
 
 
-def test_get_loss_gradient_wrt_last_layer_values(torch_signal_estimator, torch_non_wrapped_model, torch_batch):
+def test_get_loss_gradient_wrt_last_layer_values(
+    torch_signal_estimator: TorchClassifierSignalExtractor,
+    torch_non_wrapped_model: torch.nn.Module,
+    torch_batch: TorchBatch,
+):
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
     """
@@ -117,6 +126,3 @@ def test_get_loss_gradient_wrt_last_layer_values(torch_signal_estimator, torch_n
         assert np.allclose(
             batch_loss_gradient[i], ref_autograd_values, atol=1e-6
         ), f"Gradients computed on {i}-th sample do not match"
-
-
-# TODO do we have to test the types of torch_signal_estimator.get_loss(batch) ??

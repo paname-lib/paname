@@ -16,6 +16,7 @@ from transformers import (
 )
 
 from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
     HuggingfaceLanguageModelingSignalExtractor,
 )
 
@@ -38,7 +39,7 @@ def set_seed(seed=1337):
 
 
 @pytest.fixture(name="transformers_signal_estimator")
-def fixture_transformers_signal_estimator():
+def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingSignalExtractor:
     set_seed()
     model, _ = get_tokenizer_and_model(MODEL_NAME)
     transformers_signal_estimator = HuggingfaceLanguageModelingSignalExtractor(model, device=DEVICE)
@@ -46,7 +47,7 @@ def fixture_transformers_signal_estimator():
 
 
 @pytest.fixture(name="transformers_batch")
-def fixture_transformers_batch():
+def fixture_transformers_batch() -> HuggingfaceBatch:
     set_seed()
     # Text Dataset
     user_text = ["I am a test sentence that need to be masked."]
@@ -59,7 +60,9 @@ def fixture_transformers_batch():
     return collated_texts
 
 
-def test_get_loss(transformers_signal_estimator, transformers_batch):
+def test_get_loss(
+    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_batch: HuggingfaceBatch
+):
     """
     Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
     """
@@ -68,13 +71,12 @@ def test_get_loss(transformers_signal_estimator, transformers_batch):
     assert len(batch_loss) == 1
 
 
-def test_get_logits(transformers_signal_estimator, transformers_batch):
+def test_get_logits(
+    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_batch: HuggingfaceBatch
+):
     """
     Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
     """
     batch_logits = transformers_signal_estimator.get_logits(transformers_batch)
     assert pytest.approx(-5.104399, abs=0.001) == batch_logits.mean()
     assert len(batch_logits) == 1
-
-
-# TODO do we have to test the types of torch_signal_estimator.get_loss(batch) ??

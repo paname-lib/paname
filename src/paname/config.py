@@ -26,12 +26,12 @@ DEFAULT_LOGGING_CONF = (
         "formatters": {
             "simple": {
                 "class": "logging.Formatter",
-                "format": "%(asctime)s %(levelname)s %(message)s",
+                "format": "%(asctime)s %(levelname)s [%(name)s] %(message)s",
                 "datefmt": "%Y/%m/%d %H:%M:%S"
             }
         },
         "handlers": {
-            "simple_file": {
+            "scripts_file": {
                 "class": "logging.FileHandler",
                 "mode": "a",
                 "formatter": "simple","""
@@ -39,10 +39,25 @@ DEFAULT_LOGGING_CONF = (
     + """
                 "encoding": "utf-8",
                 "level": "INFO"
+            },
+            "paname_file": {
+                "class": "logging.FileHandler",
+                "mode": "a",
+                "formatter": "simple","""
+    + f""" "filename": "{_LOGS_PATH / 'paname.log'}","""
+    + """
+                "encoding": "utf-8",
+                "level": "INFO"
+            },
+            "console_warning": {
+                "class": "logging.StreamHandler",
+                "formatter": "simple",
+                "level": "WARNING"
             }
         },
         "loggers": {
-            "scripts": {"handlers": ["simple_file"], "level": "INFO"}
+            "scripts": {"handlers": ["scripts_file"], "level": "INFO"},
+            "paname": {"handlers": ["paname_file", "console_warning"], "level": "INFO"}
         }
     }
 """
