@@ -10,7 +10,7 @@ import torch
 import torch.nn as nn
 from transformers import PreTrainedModel
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LabelExtractor, LogitsEstimator, LossEstimator
 
 
 class HuggingfaceBatch(TypedDict):
@@ -21,10 +21,13 @@ class HuggingfaceBatch(TypedDict):
 
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
+HuggingfaceBatchLabels = np.ndarray
 
 
 class HuggingfaceLanguageModelingSignalExtractor(
-    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
+    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
+    LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
+    LabelExtractor[HuggingfaceBatch, HuggingfaceBatchLabels],
 ):
     def __init__(self, model: PreTrainedModel, mlm: bool = False, device: str = "auto"):
         self.model = model
@@ -67,6 +70,9 @@ class HuggingfaceLanguageModelingSignalExtractor(
             losses.append(loss_sample.detach().item())
 
         return np.array(losses, dtype=np.float32)
+
+    def get_labels(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLabels:
+        return batch.get("labels").cpu().detach().numpy()
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
         """
