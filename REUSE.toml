@@ -6,62 +6,12 @@
 version = 1
 
 [[annotations]]
-path = ["poetry.lock", "package-lock.json", "renovate.json"]
+path = ["uv.lock", "package-lock.json", "renovate.json"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
 path = ["notebooks/*.ipynb"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/layouts/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/styles/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/components/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/public/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/layouts/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/styles/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/components/*"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/public/*"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
 
@@ -84,19 +34,3 @@ SPDX-License-Identifier = "MIT"
 path = ["docs/videos/*.mp4"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/scripts/*.pkl"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/scripts/*.csv"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/slidev/public/mermaids/*.md"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
-

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: MIT
 
@@ -15,22 +15,22 @@ repos:
         name: isort
         language: system
         types_or: [python, pyi]
-        entry: "poetry run isort --check"
+        entry: "uv run isort --check"
       - id: black
         name: black
         language: system
-        entry: "poetry run black --check"
+        entry: "uv run black --check"
         require_serial: true
         types_or: [python, pyi, jupyter]
       - id: flake8
         name: flake8
         language: system
-        entry: "poetry run flake8"
+        entry: "uv run flake8"
         types_or: [python, pyi]
       - id: pyright
         name: pyright
         language: system
-        entry: "poetry run pyright"
+        entry: "uv run pyright"
         types_or: [python, pyi]
       # pre-push only
       - id: pylint
@@ -38,17 +38,17 @@ repos:
         language: system
         stages: [pre-push]  # pylint is slow, so we only run before a push
         types: [python]
-        entry: "poetry run pylint -rn -sn"
+        entry: "uv run pylint -rn -sn"
       - id: licensecheck
         name: licensecheck
         language: system
         stages: [pre-push]
-        entry: "poetry run licensecheck"
+        entry: "uv run licensecheck"
         files: "^(.*/)?pyproject\\.toml$"
         pass_filenames: false
       - id: reuse
         name: reuse
         language: system
-        entry: "poetry run reuse lint"
+        entry: "uv run reuse lint"
         stages: [pre-push]
         pass_filenames: false

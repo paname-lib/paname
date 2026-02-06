@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 -->
 
-# paname
+
+# Paname documentation
 
 ## Context
 
@@ -38,18 +39,22 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
 
 ```bash
 # Clone repository and navigate to project
-git clone [${GITLAB_URL}](https://code.peren.gouv.fr/peren/2025-paname/paname.git)
+git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
 cd paname
 
-# Dependency installation via Poetry
+# Dependency installation via uv==0.9.11
 python -m venv .venv
-poetry install
+uv sync
+
+# Check installation by running test
+uv run pytest tests/
 ```
 
 ## Use
 
 See scripts/ for examples : 
 - [scripts/get_loss_huggingface_clm.py](scripts/get_loss_huggingface_clm.py) : Huggingface CLM model
+- [scripts/get_loss_huggingface_mlm.py](scripts/get_loss_huggingface_mlm.py) : Huggingface MLM model
 - [scripts/get_loss_scikitlearn_regressor.py](scripts/get_loss_scikitlearn_regressor.py) : Scikit-learn Regression
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
@@ -71,33 +76,3 @@ de la licence se trouve dans le fichier [`LICENSES/MIT.txt`](LICENSES/MIT.txt).
 ## Funding
 
 Paname is a joint project of ANSSI, CNIL, INRIA and PEReN.
-
-
-
-<!--
-***** TODO[squelette] ****
-Décommenter les lignes suivantes et supprimer ce bloc si vous utilisez la publication
-automatique via les jobs `package-publish-project` ou `package-publish-central`
-du `.gitlab-ci.yml`.
-Le job package-publish-central nécessite que la variable `CENTRAL_REGISTRY_ID`
-soit configurée avec l'ID du dépôt central (52).
-Cette variable est déjà configurée pour tous les projets au sein du groupe PEReN.
-**************************
-
-## Déploiement
-
-La bibliothèque est automatiquement publiée dans les dépôts de paquets lors de la publication d'un tag de version.
-Pour être reconnu le tag doit impérativement commencer par le caractère `v`,
-puis être un numéro de version valide, par exemple `v1.2.4`.
-Le dépôt doit également comporter un fichier `CHANGELOG.md`,
-possédant une section formatée comme suit `## v<version> (<date du commit tagué[YYYY-MM-DD]>)`,
-et décrivant les changements associés à la nouvelle version.  
-Exemple:
-```markdown
-## v1.2.4 (2024-08-31)
-### Features
-- PDFs support
-### Bug fixes
-- Fix a memory leak
-```
--->
