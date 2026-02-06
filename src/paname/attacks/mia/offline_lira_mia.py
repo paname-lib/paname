@@ -43,21 +43,34 @@ def rescale_logits(logits: np.ndarray, labels: np.ndarray) -> np.ndarray:
 
 
 class OfflineLiraMIA(AbstractMIA[BatchT]):
-    """Offline Likelihood Ratio Attack (LiRA) — Carlini et al. 2022.
+    """
+    Authors : Carlini et al. 
+    Year : 2022.
+    Title : Membership Inference Attacks From First Principles
+    Acronym Attack Name : LiRA
+    Attack Name : Offline Likelihood Ratio Attack
 
-    All shadow models are treated as OUT-models (none trained on the audit data).
-    Scores via logcdf: how extreme is the target model's output compared to what
-    OUT-models produce for the same sample.
+    In offline mode, all shadow models are treated as OUT-models (none trained on the audit data as in online mode).
+    Scores via logcdf: how extreme is the target model's output compared to what OUT-models produce for the same sample, assuming 
+    gaussianity of rescaled shadow logits. 
 
-    Compatible with shadow model pools trained on population only (no overlap with
-    target model training data required).
+    Requirements : 
+        - ShadowModelPool (for now query only on whole mia_dataset). Could be done at fit_mia time with trainable ShadowModelPool.
+        - Classification only (labels must be integer class indices). #TODO chech/type this ?
+        
+    Note : 
+        - Adapted from LeakPro
+        - Misses Online alternative (need trainable shadowmodelpool !)
 
-    Classification only (labels must be integer class indices).
+    Other information : 
+        - cost : n_shadow + 1 inference / sample
+        - no raw data perturbation
+        - attack internal logic : statistical test / likelihood
+        - hyperparameter tuning : None
+        - signal : LABEL, LOGITS (only the max or the one of the true class ?)
 
-    Important: fit_mia and compute_mia_score must be called on the same dataset,
-    since Gaussian parameters are per-sample.
+    
 
-    Adapted from LeakPro's AttackLiRA implementation (offline branch).
     """
 
     def __init__(
