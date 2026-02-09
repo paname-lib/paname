@@ -30,7 +30,7 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
 
 
 class LabelExtractor(ABC, Generic[BatchT, BatchLabelsT]):
-    #TODO clarify/distinguish what is regression and classification ?
+    # TODO clarify/distinguish what is regression and classification ?
 
     @abstractmethod
     def get_labels(self, batch: BatchT) -> BatchLabelsT:
