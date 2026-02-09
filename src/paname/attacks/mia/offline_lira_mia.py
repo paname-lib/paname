@@ -69,9 +69,6 @@ class OfflineLiraMIA(AbstractMIA[BatchT]):
         - attack internal logic : statistical test / likelihood
         - hyperparameter tuning : None
         - signal : LABEL, LOGITS (only the max or the one of the true class ?)
-
-
-
     """
 
     def __init__(
@@ -134,5 +131,6 @@ class OfflineLiraMIA(AbstractMIA[BatchT]):
         """Not used to to the use of ShadowModelPool that performs inference on whole dataset at once.
         TODO We coud cache models, and automatically reuse cached model when iterating over a dataloader.
         without reloading model for each batch.
+        #TODO Then in the case of pre-computed signals ShadowModelPool, do we need to hash samples ?
         """
         raise NotImplementedError
