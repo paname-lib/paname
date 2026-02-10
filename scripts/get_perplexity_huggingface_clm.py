@@ -26,7 +26,7 @@ from paname.signal_extractor.huggingface_language_modeling_signal_extractor impo
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
-MODEL_NAME = "gpt2-large"
+MODEL_NAME = "gpt2"
 
 
 def get_tokenizer_and_model(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -55,7 +55,8 @@ if __name__ == "__main__":
 
     # Instanciate Model Wrapper
     custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
+
+    logger.info("Computing perplexity, this might take some times...")
     batch_perplexity = custom_wrapped_model.get_perplexity(tokenized_dataset)
 
-    # Should be 16.44
-    logger.info("Perplexity : %s", batch_perplexity)  # Perplexity : 16.44431
+    logger.info("Perplexity : %s", batch_perplexity)  # Perplexity : 25.170399
