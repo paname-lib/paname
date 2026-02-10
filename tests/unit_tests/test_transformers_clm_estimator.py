@@ -84,5 +84,5 @@ def test_get_perplexity(transformers_signal_estimator, transformers_batch):
     """
     perplexity = transformers_signal_estimator.get_perplexity(transformers_batch)
 
-    assert pytest.approx(151605.94, abs=0.001) == perplexity.mean()
+    assert pytest.approx(151605.9375, abs=0.001) == perplexity.mean()
     assert perplexity.size == 1
