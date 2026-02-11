@@ -16,7 +16,7 @@ SRC_PATH = PACKAGE_PATH.parent
 _ROOT_PATH = PACKAGE_PATH.parent.parent  # Accessible from clone of the project, not from package
 _LOGS_PATH = _ROOT_PATH / "logs"
 _HF_CACHE_DIR = _ROOT_PATH / ".hf_cache"
-
+_ONNX_CACHE_DIR = _ROOT_PATH / ".onnx_cache"
 
 DEFAULT_LOGGING_CONF = (
     """

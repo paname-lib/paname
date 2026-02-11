@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Dict, Union
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
 
@@ -15,7 +16,7 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 ONNXBatch = Dict[str, np.ndarray]
 ONNXBatchLoss = np.ndarray
 ONNXBatchLogits = np.ndarray
-ONNXModelLike = Union[str, Path, ort.InferenceSession]
+ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
 
 
 class ONNXSignalExtractor(LossEstimator[ONNXBatch, ONNXBatchLoss], LogitsEstimator[ONNXBatch, ONNXBatchLogits]):
@@ -37,28 +38,36 @@ class ONNXSignalExtractor(LossEstimator[ONNXBatch, ONNXBatchLoss], LogitsEstimat
         target_key="labels",
         criterion=torch.nn.CrossEntropyLoss(),
         output_process_fn=lambda y, y_hat: (y, y_hat),
+        requires_grads=False,
     ):
         self.model = self._load_model(model, providers)
         self.target_key = target_key
         self.criterion = criterion
         self.output_process_fn = output_process_fn
+        self.requires_grads = requires_grads
 
     def _load_model(self, model: ONNXModelLike, providers: str = "auto"):
         if isinstance(model, ort.InferenceSession):
             return model
+
+        if providers == "auto":
+            providers = ort.get_available_providers()
+
         if isinstance(model, (str, Path)):
             model_path = Path(model)
 
             if not model_path.exists():
                 raise FileNotFoundError(f"ONNX model was not found in the following location: {model_path}")
 
-            if providers == "auto":
-                providers = ort.get_available_providers()
-
             return ort.InferenceSession(str(model_path), providers=providers)
 
+        if isinstance(model, onnx.ModelProto):
+            return ort.InferenceSession(model.SerializeToString(), providers=providers)
+
         else:
-            raise TypeError("modle must be an onnxruntime.InferenceSession or a path to an ONNX file")
+            raise TypeError(
+                "modle must be an onnxruntime.InferenceSession, an onnx.ModelProto, or a path to an ONNX file"
+            )
 
     def get_logits(self, batch: ONNXBatch) -> ONNXBatchLogits:
         """
@@ -107,3 +116,6 @@ class ONNXSignalExtractor(LossEstimator[ONNXBatch, ONNXBatchLoss], LogitsEstimat
         loss = self.criterion(y_hat, y)
 
         return np.array(loss)
+
+
+# TODO ONNX models exported for inference might not support gradient computation ?
