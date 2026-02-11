@@ -2,10 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
-#
-# SPDX-License-Identifier: MIT
-
 # pylint: disable=redefined-outer-name
 
 import json
