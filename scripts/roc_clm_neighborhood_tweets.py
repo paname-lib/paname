@@ -31,7 +31,7 @@ num_prog = 5
 full_all_scores = []
 
 for i in range(num_proc*num_prog):
-    with open(f'cache/all_scores_{args.dataset}_{args.model}_{i}{"_alt" if args.alt else ""}.pkl', 'rb') as file:
+    with open(f'.cache/all_scores_{args.dataset}_{args.model}_{i}{"_alt" if args.alt else ""}.pkl', 'rb') as file:
         all_scores = pickle.load(file)
 
 
@@ -54,7 +54,7 @@ for i in range(num_proc*num_prog):
         
 
 print(len(full_all_scores))
-with open(f'cache/all_scores_{args.dataset}_{args.model}_full{"_alt" if args.alt else ""}.pkl', 'wb') as file:
+with open(f'.cache/all_scores_{args.dataset}_{args.model}_full{"_alt" if args.alt else ""}.pkl', 'wb') as file:
     pickle.dump(full_all_scores, file)
 
 membership = [1]*(len(decision_scores)//2) + [0]*(len(decision_scores)//2)

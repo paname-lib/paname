@@ -13,6 +13,7 @@ import operator
 from heapq import nlargest
 import argparse
 import pickle
+import json
 import time
 from sklearn.metrics import roc_curve, auc
 import matplotlib.pyplot as plt
@@ -30,7 +31,7 @@ def get_all_texts(file):
 
 
 def get_all_tweets():
-    df = pd.read_csv("cache/tweets.csv", header=None, on_bad_lines='skip', encoding='ISO-8859-1')
+    df = pd.read_csv(".cache/tweets.csv", header=None, on_bad_lines='skip', encoding='ISO-8859-1')
     texts = df[5].to_list()[:800000]
     texts = [t for t in texts if len(t) > 65]
 
@@ -222,8 +223,11 @@ def proc_main(proc_id):
     all_scores = []
     decision_scores_alt = []
 
-    print(len(texts)//5*args.prog_id, len(texts)//5*(args.prog_id+1))
-    texts = texts[len(texts)//5*args.prog_id:len(texts)//5*(args.prog_id+1)]
+    if(args.sample):
+        texts = texts[:10] + texts[-10:]
+    else:
+        texts = texts[len(texts)//5*args.prog_id:len(texts)//5*(args.prog_id+1)]
+
     batch_size = len(texts)//args.num_proc+1
     
 
@@ -256,8 +260,30 @@ def proc_main(proc_id):
     
         all_scores.append(scores)
 
-    with open(f'cache/all_scores_{args.dataset}_{args.model}_{args.prog_id*args.num_proc+proc_id}{"_alt" if args.alt else ""}.pkl', 'wb') as file:
-        pickle.dump(all_scores, file)
+    if args.sample:
+        decision_scores = []
+
+        for scores in tqdm(all_scores):
+            original_score = None
+            sum_neigh_scores = 0
+            for text in scores:
+                if("<original_text>" in text):
+                    original_score = scores[text]
+                else:
+                    if(args.alt):
+                        sum_neigh_scores += scores[text][0]
+                    else:
+                        sum_neigh_scores += scores[text]
+            decision_scores.append(original_score - sum_neigh_scores/(len(scores)-1))
+
+        with open(f'scripts/decision_scores{"_alt" if args.alt else ""}.json', 'w') as file:
+            json.dump(decision_scores, file, indent=4)
+
+        with open(f'scripts/scores_sample{"_alt" if args.alt else ""}.json', 'w') as file:
+            json.dump(all_scores, file, indent=4)
+    else:
+        with open(f'.cache/all_scores_{args.dataset}_{args.model}_{args.prog_id*args.num_proc+proc_id}{"_alt" if args.alt else ""}.pkl', 'wb') as file:
+            pickle.dump(all_scores, file)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -266,8 +292,14 @@ if __name__ == '__main__':
     parser.add_argument('--model', type=str, choices=['bert', 'distilbert', 'roberta'], default='bert')
     parser.add_argument('--dataset', type=str, choices=['news', 'twitter', 'wiki'], default='twitter')
     parser.add_argument("--alt", action="store_true")
+    parser.add_argument("--sample", action="store_true")
 
     args = parser.parse_args()
+
+
+    if args.sample:
+        args.prog_id = 0
+        args.num_proc = 1
 
 
 if __name__ == '__main__':
