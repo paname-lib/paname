@@ -9,6 +9,8 @@
 # Logs
 logs/
 *.log
+*.stderr
+*.stdout
 
 # Build / Cache
 dist/
