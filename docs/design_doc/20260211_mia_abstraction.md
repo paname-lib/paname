@@ -4,6 +4,61 @@
 # SPDX-License-Identifier: MIT
 -->
 
+$\hat{\theta_i}$
+
+# CR 2026-2-11 
+
+Documents : 
+- Tableur Attaques & propriétés : https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683?information=46540619
+
+Interface actuelle MIA : (ne devrait pas trop contraindre)
+- fit_mia(mia_dataset, dataloader_builder)
+- compute_mia_score(mia_dataset, dataloader_builder)
+- dataloader_builder : preprocessing + batching
+
+Questions/remarques :
+
+- A priori commencer par des utils pour factoriser entre MIAs le cas échéant
+  - Perturbations (e.g. neighbors)
+
+- Souhaite-t-on gérer online ?
+  - Pas forcément pour les cas industriels
+  - Oui pour les cas académiques
+
+- De façon générale, comment séparer fit & predict pour LiRA/RMIA ?
+  - offline -> fit (fit_mia) entraine les shadow models
+  - online -> predict (compute_mia_score) entraine les shadow models
+    - pourrait-être un fit_predict
+    - besoin du dataset de population pour réentrainement (+ trainer) : en attribut
+
+- Remise en cause du preprocessing hors SignalExtractor
+  - Prendre plutot en entrées les données brutes, et preprocess/batch dans le SignalExtractor
+    - Sample, batch ou dataset ici ?
+  - Pour :  
+    - La norme pour le texte
+    - Plus cohérent avec le cas API
+    - Pas besoin des données tokenizés intermédiaires à priori pour l'attaque
+  - Contre : 
+    - L'utilisateur ne peut pas reprendre son dataloader tel quel le cas échéant
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # Paname Architecture Issues
 
 - Attacks --> Abstract MIA according to interface
@@ -19,6 +74,43 @@
 ## Signals Decoupling
 
 ### Overview Data Flow Paname
+
+
+
+
+### Criterias for abstraction : 
+
+- Which Signal ?
+  - Model Specific ? (e.g. Perplexity)
+  - Shadow Models
+    - OFF : full/intermediate/minimal
+    - ON : full + dataset at inference too
+  - Reference Model
+    - Pre-trained
+    - Trained/Fine-tuned
+  - Perturbation ? : Neighborhood
+  - MIA Score
+    - probability score (initial threshold 0.5)
+    - likelihood_ratio
+    - metric / difference of metric
+  - HPO / Calibration
+    - Shadow Model parameters (n_shadow, N ...)
+    - end-of-chain (cheap) parameters : 
+      - attack model hyperparameters
+      - RMIA ($\alpha$, $\beta$)
+
+
+### Now that we have signals (TODO) : 
+
+$\bar{x}=P(x)$
+
+- RMIA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$, $S(\theta, Z)$, $S(\hat{\theta}_i, Z)$
+- LiRA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$
+- SPV-MIA : $S(\theta, x)$, $S(\Phi, x)$, $S(\theta, \bar{x})$, $S(\Phi, \bar{x})$, 
+
+
+
+# With LoRA
 
 ```mermaid
 
@@ -96,7 +188,7 @@ flowchart TD
     subgraph SignalExtractor ["Signal Extractor"]
         direction TB
         OfflineSignalExtractor["Offline Extractor $$S_{off}$$"]:::computation
-        OnlineSignalExtractor["Online Extractor $$S_{on}$$<br/>(RMIA-ON, LoRA)"]:::training
+        OnlineSignalExtractor["Online Extractor $$S_{on}$$<br/>(RMIA-ON)"]:::training
     end
 
     %% Inputs to Offline Extraction
@@ -137,17 +229,9 @@ flowchart TD
     SignalArray --"concat over dataloader"--> Signals
     PrecomputedSignalsShadowModelPool -."get_model_signals()".-> SignalTargetDatasetShadowModelArray
     PrecomputedSignalsShadowModelPool -."get_model_signals()".-> SignalPopDatasetShadowModelArray
-
 ```
 
 
-### Now that we have signals (TODO) : 
-
-$\bar{x}=P(x)$
-
-- RMIA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$, $S(\theta, Z)$, $S(\hat{\theta}_i, Z)$
-- LiRA : $S(\theta, x)$, $S(\hat{\theta}_i, x)$
-- SPV-MIA : $S(\theta, x)$, $S(\Phi, x)$, $S(\theta, \bar{x})$, $S(\Phi, \bar{x})$, 
 
 
 
