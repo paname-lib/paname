@@ -126,7 +126,7 @@ class LiraMIA(AbstractMIA[BatchT]):
 
         # Assess Model signal access compatibility
         if not isinstance(estimator, LabelExtractor):
-            raise TypeError("OfflineLiraMIA requires an estimator that implements LabelExtractor (.get_labels()).")
+            raise TypeError("LiraMIA requires an estimator that implements LabelExtractor (.get_labels()).")
 
         # If a LocalShadowModelPool : already fitted by user (INTERMEDIATE use-case).
         # if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
