@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+import csv
+from collections.abc import Iterable
+from typing import Self
+
+from paname.metrics.base import AttackResult
+from paname.metrics.metrics import roc_auc, tpr_at_fpr
+
+
+DEFAULT_METRICS = {
+    "AUC": roc_auc,
+    "TPR@1%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-2),
+    "TPR@0.01%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-4),
+}
+
+
+class MIAAttackResult(AttackResult):
+    def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
+        if metrics is None:
+            metrics = DEFAULT_METRICS
+        self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}
+        self.metrics = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
+
+    def _json_preprocessed_results(self: Self) -> dict:
+        """Returns the raw results as a JSON-serializable dictionary."""
+
+        # Nothing to do since self.results is already JSON-serializable
+        return self.results
+
+    def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
+        """Writes the raw results to a CSV-formatted file."""
+
+        with open(file_path, "w", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=["MIA score", "Membership"])
+            writer.writeheader()
+            for score, label in zip(self.results["mia_scores"], self.results["membership"]):
+                writer.writerow({"MIA score": score, "Membership": label})

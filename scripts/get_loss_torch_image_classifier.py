@@ -22,7 +22,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extractor.base import LossEstimator, LossGradientEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -31,6 +31,7 @@ logger = logging.getLogger(name="scripts")
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
+BatchLossGradient = Sequence[Sequence[float]]
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:
@@ -158,10 +159,17 @@ if __name__ == "__main__":
     def compute_loss(loss_estimator: LossEstimator, batch: Any):
         return loss_estimator.get_loss(batch)
 
+    # Loss gradient computation only runs on LossGradientEstimator and returns last layer gradients
+    def compute_loss_gradient(loss_gradient_estimator: LossGradientEstimator, batch: Any):
+        return loss_gradient_estimator.get_loss_gradient_wrt_last_layer(batch)
+
     ## Model Access : example of Loss
     batch: TorchBatch = next(iter(dataloader))
     first_batch_loss = compute_loss(custom_wrapped_model, batch)
     logger.info("Loss : %s", first_batch_loss)
+
+    first_batch_loss_gradients = compute_loss_gradient(custom_wrapped_model, batch)
+    logger.info("Loss gradients wrt model's last layer : %s", first_batch_loss_gradients)
 
     ########################### ORIGINAL DATA ACCESS #############################
 

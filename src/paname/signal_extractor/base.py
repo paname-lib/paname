@@ -9,6 +9,7 @@ from typing import Generic, TypeVar
 BatchT = TypeVar("BatchT")
 BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
+BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
@@ -24,4 +25,12 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
+        raise NotImplementedError
+
+
+class LossGradientEstimator(ABC, Generic[BatchT, BatchLossGradientT]):
+
+    @abstractmethod
+    def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
+        """Computes loss  gradient per sample of the batch wrt the model's last layer."""
         raise NotImplementedError

@@ -38,7 +38,7 @@ def set_seed(seed=1337):
 
 
 @pytest.fixture(name="transformers_signal_estimator")
-def fixture_transformers_signal_estimator():
+def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingSignalExtractor:
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
     transformers_signal_estimator = HuggingfaceLanguageModelingSignalExtractor(
