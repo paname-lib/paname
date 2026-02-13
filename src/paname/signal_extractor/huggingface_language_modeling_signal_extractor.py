@@ -21,7 +21,6 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 HuggingfaceBatch = Dataset
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchPerplexity = np.ndarray
 
 
 class HuggingfaceLanguageModelingSignalExtractor(
@@ -43,11 +42,11 @@ class HuggingfaceLanguageModelingSignalExtractor(
 
     def _preprocessing(self, examples: LazyBatch) -> BatchEncoding:
         """
-        Preprocessing function that transforms a batch of text into tokenized
+        Preprocessing function that transforms a batch of texts into tokenized
         and collated data. Is meant to be used with the map function of a
         Dataset with `batched=True`.
 
-        :param examples: input batch made of text
+        :param examples: a batch containing a `text` key
         :type examples: LazyBatch
         :return: tokenized and collated batch
         :rtype: BatchEncoding
@@ -64,7 +63,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         """
         Standardized access to the loss.
 
-        :param batch: a batch containing a `text` column.
+        :param batch: a batch containing a `text` column
         :type batch: HuggingfaceBatch
         :return: loss (self.criterion) for each individual sequence in the input batch
         :rtype: HuggingfaceBatchLoss
@@ -96,7 +95,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         """
         Standardized access to the logits.
 
-        :param batch: a batch containing a `text` column.
+        :param batch: a batch containing a `text` column
         :type batch: HuggingfaceBatch
         :return: logits of the model for each token in the input batch
         :rtype: HuggingfaceBatchLogits

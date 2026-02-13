@@ -58,7 +58,7 @@ def fixture_transformers_dataset():
 
 def test_get_loss(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_loss function of TransformersClassifierWrapper
+    Check constant behavior of get_loss function of HuggingfaceLanguageModelingSignalExtractor
     """
     batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
@@ -67,7 +67,7 @@ def test_get_loss(transformers_signal_estimator, transformers_dataset):
 
 def test_get_logits(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_logits function of TransformersClassifierWrapper
+    Check constant behavior of get_logits function of HuggingfaceLanguageModelingSignalExtractor
     """
     batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
     assert pytest.approx(-8.796639e-05, abs=0.001) == batch_logits.mean()
