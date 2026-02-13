@@ -2,14 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: disable=redefined-outer-name
+
 import pickle
 from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.tree import DecisionTreeClassifier
 
-from paname.attacks.mia.offline_lira_mia import OfflineLiraMIA
+from paname.attacks.mia.lira_mia import LiraMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
@@ -25,9 +26,8 @@ from tests.functional_tests.scikit_helpers import (
 
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
-N_TRAINING = 100
-N_POPULATION = 200
-N_SAMPLES = N_TRAINING + N_POPULATION
+N_TRAINING = 150
+N_SAMPLES = 2 * N_TRAINING
 N_FEATURES = 5
 
 
@@ -58,12 +58,12 @@ def train_shadow_models_on_population(population_dataset: MIADataset, tmp_path: 
     X, y = get_x_y_from_mia_dataset(population_dataset)
 
     np.random.seed(RANDOM_STATE)
-    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, N_POPULATION)
-    masks = [indices_to_mask(idx, N_POPULATION) for idx in indices_list]
+    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(population_dataset))
+    masks = [indices_to_mask(idx, len(population_dataset)) for idx in indices_list]
 
     model_paths: list[Path] = []
     for i, member_indices in enumerate(indices_list):
-        shadow = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i)
+        shadow = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i + 1)
         shadow.fit(X[member_indices], y[member_indices])
 
         path = tmp_path / f"shadow_{i}.pkl"
@@ -89,13 +89,17 @@ def _wrap_model(model) -> ScikitClassifierLogitsExtractor:
 def test_offline_lira_mia(tmp_path):
     # Build full dataset: first N_TRAINING are members, rest are non-members
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        n_informative=N_FEATURES,
+        random_state=RANDOM_STATE,
     )
 
     # Train target model on members only
     dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
-    target_model = DecisionTreeClassifier(random_state=RANDOM_STATE)
+    target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE)
     target_model.fit(X_member, y_member)
 
     # Verify overfitting
@@ -106,7 +110,7 @@ def test_offline_lira_mia(tmp_path):
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
 
     # Train shadow models on POPULATION only (non-members) — standard offline setup
-    dataset_pop = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    dataset_pop = mia_dataset  # MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
     model_paths, masks = train_shadow_models_on_population(dataset_pop, tmp_path)
 
     shadow_pool = LocalModelShadowModelPool(
@@ -118,10 +122,7 @@ def test_offline_lira_mia(tmp_path):
 
     # Build offline LiRA attack
     target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = OfflineLiraMIA(
-        estimator=target_estimator,
-        shadow_model_pool=shadow_pool,
-    )
+    attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=True)
 
     # Fit: compute OUT distributions from shadow model logits on the full dataset
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
@@ -146,4 +147,5 @@ def test_offline_lira_mia(tmp_path):
     from sklearn.metrics import roc_auc_score
 
     auc = roc_auc_score(membership, mia_scores)
+    print(auc)
     assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."

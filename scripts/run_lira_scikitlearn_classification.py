@@ -1,0 +1,219 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+# pylint: disable=redefined-outer-name
+
+import json
+import logging
+import logging.config
+import pickle
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from sklearn.ensemble import GradientBoostingClassifier
+from torch.utils.data import DataLoader
+
+from paname.attacks.mia.lira_mia import LiraMIA
+from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
+from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
+from paname.config import _ROOT_PATH, env_config
+from paname.io.dataset import MIADataset
+from paname.signal_extractor.base import LabelExtractor, LogitsEstimator
+from paname.utils import indices_to_mask, resampling_indices_strict_half
+
+
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = Sequence[float]
+
+### Data Helpers
+
+
+def build_scikit_dataloader(
+    dataset: MIADataset,
+    batch_size: int = 32,
+    shuffle: bool = False,
+    drop_last: bool = False,
+) -> DataLoader:
+    """DataLoader for Scikit Batch loading in tests."""
+
+    def collate(batch: Any) -> ScikitBatch:
+        x_batch = np.array([item["x"] for item in batch])
+        y_batch = np.array([item["y"] for item in batch])
+        return x_batch, y_batch
+
+    arrow_ds = dataset.huggingface_dataset
+    return DataLoader(
+        arrow_ds,  # type: ignore
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=drop_last,
+        collate_fn=collate,
+    )
+
+
+def build_mia_dataset_from_x_y(X: np.ndarray, y: np.ndarray, n_samples: int, n_members: int):
+    membership = [1] * n_members + [0] * (n_samples - n_members)
+    from datasets import Dataset as ArrowDataset
+
+    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    # Add the membership information and build the MIADataset
+    dataset = dataset.add_column("membership", membership)
+    dataset = MIADataset(dataset)
+    return dataset
+
+
+def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
+    X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
+    y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])
+    return X, y
+
+
+### Data / Classification Helpers
+
+
+def build_classification_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
+    """MIADataset with first half members then second half non-members."""
+    from sklearn.datasets import make_classification
+
+    X, y = make_classification(
+        n_samples=n_samples,
+        n_features=n_features,
+        random_state=random_state,
+        n_informative=n_features,
+        n_redundant=0,
+        n_repeated=0,
+        flip_y=0.2,
+    )
+
+    return build_mia_dataset_from_x_y(X, y, n_samples, n_members)  # type: ignore
+
+
+N_SHADOW_MODELS = 6
+RANDOM_STATE = 0
+N_TRAINING = 150
+N_SAMPLES = 2 * N_TRAINING
+N_FEATURES = 5
+TMP_PATH = _ROOT_PATH / "scripts" / "shadow_models"
+
+# --- Helpers ---
+
+
+class ScikitClassifierLogitsExtractor(
+    LogitsEstimator[ScikitBatch, np.ndarray],
+    LabelExtractor[ScikitBatch, np.ndarray],
+):
+    """Wraps a scikit-learn classifier to expose log-probabilities as logits."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def get_logits(self, batch: ScikitBatch) -> np.ndarray:
+        x, _ = batch
+        proba = self.model.predict_proba(x)
+        return np.log(proba + 1e-12)
+
+    def get_labels(self, batch: ScikitBatch) -> np.ndarray:
+        _, y = batch
+        return y
+
+
+def train_shadow_models_on_population(population_dataset: MIADataset, tmp_path: Path):
+    """Train shadow models with HALF resampling on population only (non-members)."""
+
+    tmp_path.mkdir(parents=True, exist_ok=True)
+
+    X, y = get_x_y_from_mia_dataset(population_dataset)
+
+    np.random.seed(RANDOM_STATE)
+    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(population_dataset))
+    masks = [indices_to_mask(idx, len(population_dataset)) for idx in indices_list]
+
+    model_paths: list[Path] = []
+    for i, member_indices in enumerate(indices_list):
+        shadow = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i)
+        shadow.fit(X[member_indices], y[member_indices])
+
+        path = tmp_path / f"shadow_{i}.pkl"
+        with open(path, "wb") as f:
+            pickle.dump(shadow, f)
+        model_paths.append(path)
+
+    return model_paths, masks
+
+
+def _load_model(path: Path):
+    with open(path, "rb") as f:
+        return pickle.load(f)
+
+
+def _wrap_model(model) -> ScikitClassifierLogitsExtractor:
+    return ScikitClassifierLogitsExtractor(model)
+
+
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
+
+
+if __name__ == "__main__":
+
+    mia_dataset = build_classification_mia_dataset(
+        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+    )
+
+    # Train target model on members only
+    dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
+    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
+
+    target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0)
+
+    target_model.fit(X_member, y_member)
+
+    # Verify overfitting
+    X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
+    membership = np.array(mia_dataset["membership"])
+    train_acc = target_model.score(X_member, y_member)
+    test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
+    assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
+
+    # Train shadow models on POPULATION only (non-members) — standard offline setup
+    dataset_pop = mia_dataset  # MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    model_paths, masks = train_shadow_models_on_population(dataset_pop, TMP_PATH)
+
+    shadow_pool = LocalModelShadowModelPool(
+        resampling_details=ResamplingDetails(membership_masks=masks),
+        model_paths=model_paths,
+        model_loader=_load_model,
+        model_signal_extractor=_wrap_model,
+    )
+
+    # Build offline LiRA attack
+    target_estimator = ScikitClassifierLogitsExtractor(target_model)
+    attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=False)
+
+    # Fit: compute OUT distributions from shadow model logits on the full dataset
+    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+
+    # Score
+    mia_scores = attack.compute_mia_score(mia_dataset, dataloader_builder)
+
+    # --- Assertions ---
+
+    assert len(mia_scores) == N_SAMPLES
+    assert np.all(np.isfinite(mia_scores))
+
+    # Members should on average score higher than non-members
+    member_scores = mia_scores[membership == 1]
+    nonmember_scores = mia_scores[membership == 0]
+    assert np.mean(member_scores) > np.mean(nonmember_scores), (
+        f"Attack has no discriminative power: mean member score ({np.mean(member_scores):.3f}) "
+        f"<= mean non-member score ({np.mean(nonmember_scores):.3f})"
+    )
+
+    # AUC above random (offline is weaker than online, so lower threshold)
+    from sklearn.metrics import roc_auc_score
+
+    auc = roc_auc_score(membership, mia_scores)
+    print(auc)

@@ -88,7 +88,11 @@ def test_shadow_attack_model_mia(tmp_path):
 
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        n_informative=N_FEATURES,
+        random_state=RANDOM_STATE,
     )
 
     # Build Scikit-learn Model from Dataset (members)

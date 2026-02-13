@@ -60,7 +60,9 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
 ### Data / Classification Helpers
 
 
-def build_classification_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
+def build_classification_mia_dataset(
+    n_samples: int, n_members: int, n_features: int, n_informative: int, random_state: int
+):
     """MIADataset with first half members then second half non-members."""
     from sklearn.datasets import make_classification
 
@@ -68,7 +70,7 @@ def build_classification_mia_dataset(n_samples: int, n_members: int, n_features:
         n_samples=n_samples,
         n_features=n_features,
         random_state=random_state,
-        n_informative=n_features,
+        n_informative=n_informative,
         n_redundant=0,
         n_repeated=0,
         flip_y=0.2,
