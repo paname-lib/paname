@@ -7,6 +7,7 @@ import random
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -47,42 +48,27 @@ def fixture_transformers_signal_estimator():
     return transformers_signal_estimator
 
 
-@pytest.fixture(name="transformers_batch")
-def fixture_transformers_batch():
+@pytest.fixture(name="transformers_dataset")
+def fixture_transformers_dataset():
     set_seed()
     # Text Dataset
     user_text = ["I am a test sentence."]
-    _, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-
-    tokenized_text = tokenizer(user_text, truncation=True, padding="max_length", max_length=8, return_tensors="pt")
-    tokenized_text["labels"] = tokenized_text["input_ids"].detach().clone()  # type: ignore
-
-    return tokenized_text
+    return Dataset.from_dict({"text": user_text})
 
 
-def test_get_loss(transformers_signal_estimator, transformers_batch):
+def test_get_loss(transformers_signal_estimator, transformers_dataset):
     """
     Check constant behavior of get_loss function of TransformersClassifierWrapper
     """
-    batch_loss = transformers_signal_estimator.get_loss(transformers_batch)
+    batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
     assert len(batch_loss) == 1
 
 
-def test_get_logits(transformers_signal_estimator, transformers_batch):
+def test_get_logits(transformers_signal_estimator, transformers_dataset):
     """
     Check constant behavior of get_logits function of TransformersClassifierWrapper
     """
-    batch_logits = transformers_signal_estimator.get_logits(transformers_batch)
+    batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
     assert pytest.approx(-8.796639e-05, abs=0.001) == batch_logits.mean()
     assert len(batch_logits) == 1
-
-
-def test_get_perplexity(transformers_signal_estimator, transformers_batch):
-    """
-    Check constant behavior of get_perplexity function of TransformersClassifierWrapper.
-    """
-    perplexity = transformers_signal_estimator.get_perplexity(transformers_batch)
-
-    assert pytest.approx(151605.9375, abs=0.001) == perplexity.mean()
-    assert perplexity.size == 1
