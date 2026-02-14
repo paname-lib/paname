@@ -58,6 +58,7 @@ class RMIA(AbstractMIA[BatchT]):
         gamma: float = 2.0,
         offline_a: float = 0.33,
         temperature: float = 2.0,
+        z_sample_fraction: float = 1.0,
     ):
 
         super().__init__(estimator)
@@ -74,6 +75,7 @@ class RMIA(AbstractMIA[BatchT]):
         self.gamma = gamma  # Threshold for likelihood ratio comparison
         self.offline_a = offline_a  # Linear approx parameter: p_in ≈ a*p_out + (1-a)
         self.temperature = temperature  # Softmax temperature scaling
+        self.z_sample_fraction = z_sample_fraction  # Fraction of z points to keep (memory vs precision)
 
     def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
         # TODO: support TrainableShadowModelPool — would train shadow models here
@@ -132,16 +134,24 @@ class RMIA(AbstractMIA[BatchT]):
 
         target_probs, shadow_probs = self._acquire_signals(mia_dataset, dataloader_builder)
 
-        # Compute ratio_z calibration — TODO cache/save if too big
+        # Compute ratio_z calibration
         # fit_mia is for the non-transductive (offline) workflow, so use offline marginal
         pr_z = self._compute_marginal(shadow_probs, mask=None)
-        self.ratio_z = target_probs / pr_z
+        self.ratio_z = self._subsample_ratio_z(target_probs / pr_z)
 
         self.is_fitted = True
         logger.info(
             "RMIA fitted: ratio_z calibrated on population dataset "
             f"({self.shadow_model_pool.n_shadow} shadow models, {len(mia_dataset)} samples)."
         )
+
+    def _subsample_ratio_z(self, ratio_z: np.ndarray) -> np.ndarray:
+        """Subsample reference ratio_z to reduce memory of the pairwise matrix."""
+        if self.z_sample_fraction >= 1.0:
+            return ratio_z
+        n_z = max(1, int(len(ratio_z) * self.z_sample_fraction))
+        idx = np.random.choice(len(ratio_z), size=n_z, replace=False)
+        return ratio_z[idx]
 
     def _compute_marginal(self, shadow_probs: np.ndarray, mask: np.ndarray | None) -> np.ndarray:
         """Estimate the marginal p(x) from shadow model probabilities.
@@ -172,7 +182,7 @@ class RMIA(AbstractMIA[BatchT]):
         # Compute ratio_z — use OUT-only mask for offline, all models for online
         out_mask = 1 - membership_mask if not self.online else None
         pr_z = self._compute_marginal(shadow_probs, mask=out_mask)
-        self.ratio_z = target_probs / pr_z
+        self.ratio_z = self._subsample_ratio_z(target_probs / pr_z)
 
         # Score — each sample z of Z is treated as the audit sample x
         # ratio_z[:, None] / ratio_z[None, :] → (n_samples, n_z) pairwise ratios
