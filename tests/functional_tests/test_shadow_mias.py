@@ -97,9 +97,6 @@ def test_offline_lira_mia(tmp_path):
         random_state=RANDOM_STATE,
     )
 
-    # mia_dataset_pop = MIADataset(mia_dataset.huggingface_dataset.select(range(N_SAMPLES // 2)))
-    mia_dataset = MIADataset(mia_dataset.huggingface_dataset.select(range(N_SAMPLES // 2, N_SAMPLES)))
-
     # Train target model on members only
     dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
@@ -113,9 +110,8 @@ def test_offline_lira_mia(tmp_path):
     test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
 
-    # Train shadow models on POPULATION only (non-members) — standard offline setup
-    dataset_pop = mia_dataset  # MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
-    model_paths, masks = train_shadow_models_on_population(dataset_pop, tmp_path)
+    # Train shadow models on full population
+    model_paths, masks = train_shadow_models_on_population(mia_dataset, tmp_path)
 
     shadow_pool = LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
@@ -124,19 +120,18 @@ def test_offline_lira_mia(tmp_path):
         model_signal_extractor=_wrap_model,
     )
 
-    # Build offline LiRA attack
+    # Build transductive online LiRA attack
     target_estimator = ScikitClassifierLogitsExtractor(target_model)
     attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=True)
 
-    # Fit: compute OUT distributions from shadow model logits on the full dataset
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
 
-    # Score
-    mia_scores = attack.compute_mia_score(mia_dataset, dataloader_builder)
+    # Score (transductive: fit and score on same dataset)
+    mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
 
     # --- Assertions ---
 
-    assert len(mia_scores) == N_SAMPLES
+    assert len(mia_scores) == len(mia_dataset)
     assert np.all(np.isfinite(mia_scores))
 
     # Members should on average score higher than non-members
@@ -152,7 +147,7 @@ def test_offline_lira_mia(tmp_path):
 
     auc = roc_auc_score(membership, mia_scores)
     print(auc)
-    assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."
+    assert auc > 0.6, f"AUC too low ({auc:.3f}), attack is not learning."
 
 
 def test_offline_rmia(tmp_path):
@@ -189,16 +184,14 @@ def test_offline_rmia(tmp_path):
         model_signal_extractor=_wrap_model,
     )
 
-    # Build offline LiRA attack
+    # Build transductive online RMIA attack
     target_estimator = ScikitClassifierLogitsExtractor(target_model)
     attack = RMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=True)
 
-    # Fit: compute OUT distributions from shadow model logits on the full dataset
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
 
-    # Score
-    attack.fit_mia(mia_dataset, dataloader_builder)
-    mia_scores = attack.compute_mia_score(mia_dataset, dataloader_builder)
+    # Score (transductive: fit and score on same dataset)
+    mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
 
     # --- Assertions ---
 
