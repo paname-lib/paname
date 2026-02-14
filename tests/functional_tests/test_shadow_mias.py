@@ -225,3 +225,40 @@ def test_offline_rmia(tmp_path):
     auc = roc_auc_score(np.array(mia_dataset_audit["membership"]), mia_scores)
     print(auc)
     assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."
+
+
+def test_online_rmia_subsampled_z_keeps_output_size(tmp_path):
+    mia_dataset = build_classification_mia_dataset(
+        n_samples=N_SAMPLES,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        n_informative=N_FEATURES,
+        random_state=RANDOM_STATE,
+    )
+
+    dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
+    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
+    target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE)
+    target_model.fit(X_member, y_member)
+
+    model_paths, masks = train_shadow_models_on_population(mia_dataset, tmp_path)
+    shadow_pool = LocalModelShadowModelPool(
+        resampling_details=ResamplingDetails(membership_masks=masks),
+        model_paths=model_paths,
+        model_loader=_load_model,
+        model_signal_extractor=_wrap_model,
+    )
+
+    target_estimator = ScikitClassifierLogitsExtractor(target_model)
+    attack = RMIA(
+        estimator=target_estimator,
+        shadow_model_pool=shadow_pool,
+        online=True,
+        z_sample_fraction=0.25,
+    )
+    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+
+    mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
+
+    assert len(attack.ratio_z) < len(mia_dataset)
+    assert len(mia_scores) == len(mia_dataset)

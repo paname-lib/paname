@@ -76,6 +76,7 @@ class RMIA(AbstractMIA[BatchT]):
         self.offline_a = offline_a  # Linear approx parameter: p_in ≈ a*p_out + (1-a)
         self.temperature = temperature  # Softmax temperature scaling
         self.z_sample_fraction = z_sample_fraction  # Fraction of z points to keep (memory vs precision)
+        self.ratio_z: np.ndarray | None = None
 
     def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
         # TODO: support TrainableShadowModelPool — would train shadow models here
@@ -137,7 +138,8 @@ class RMIA(AbstractMIA[BatchT]):
         # Compute ratio_z calibration
         # fit_mia is for the non-transductive (offline) workflow, so use offline marginal
         pr_z = self._compute_marginal(shadow_probs, mask=None)
-        self.ratio_z = self._subsample_ratio_z(target_probs / pr_z)
+        ratio_x = target_probs / pr_z
+        self.ratio_z = self._subsample_ratio_z(ratio_x)
 
         self.is_fitted = True
         logger.info(
@@ -182,15 +184,16 @@ class RMIA(AbstractMIA[BatchT]):
         # Compute ratio_z — use OUT-only mask for offline, all models for online
         out_mask = 1 - membership_mask if not self.online else None
         pr_z = self._compute_marginal(shadow_probs, mask=out_mask)
-        self.ratio_z = self._subsample_ratio_z(target_probs / pr_z)
+        ratio_x = target_probs / pr_z
+        self.ratio_z = self._subsample_ratio_z(ratio_x)
 
-        # Score — each sample z of Z is treated as the audit sample x
-        # ratio_z[:, None] / ratio_z[None, :] → (n_samples, n_z) pairwise ratios
+        # Score all audit samples (full ratio_x) against the reference set ratio_z.
+        # ratio_x[:, None] / ratio_z[None, :] → (n_samples, n_z) pairwise ratios
         # NOTE: the original paper (arXiv:2312.03262) requires z and x to be independent (no overlap).
         # Here each sample compares against itself (self-ratio = 1), introducing a symmetric bias of ~1/N
         # that does not affect member/non-member ranking. For strict compliance, exclude the diagonal:
         #   np.fill_diagonal(pairwise, 0); score = (pairwise > gamma).sum(axis=1) / (N - 1)
-        score_mia = (self.ratio_z[:, None] / self.ratio_z[None, :] > self.gamma).mean(axis=1)
+        score_mia = (ratio_x[:, None] / self.ratio_z[None, :] > self.gamma).mean(axis=1)
 
         self.is_fitted = True
         return score_mia
@@ -205,6 +208,11 @@ class RMIA(AbstractMIA[BatchT]):
         if self.online:
             raise ValueError(
                 "Online mode requires transductive settings. Use fit_predict_mia() instead."
+            )
+        if not self.is_fitted or self.ratio_z is None:
+            raise ValueError(
+                "RMIA must be fitted before compute_mia_score(). "
+                "Call fit_mia() for non-transductive mode, or fit_predict_mia() for transductive mode."
             )
 
         target_probs, shadow_probs = self._acquire_signals(mia_dataset, dataloader_builder)
