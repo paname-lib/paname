@@ -46,6 +46,15 @@ class AbstractMIA(ABC, Generic[BatchT]):
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
         raise NotImplementedError
 
+    def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        """Fit and score on the same dataset (transductive case).
+
+        Default implementation calls fit_mia then compute_mia_score.
+        Subclasses may override for optimized single-pass implementations.
+        """
+        self.fit_mia(mia_dataset, dataloader_builder)
+        return self.compute_mia_score(mia_dataset, dataloader_builder)
+
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Computes the continuous mia score on dataset. The higher the score the higher the chance to be a member.
 

@@ -133,86 +133,73 @@ class LiraMIA(AbstractMIA[BatchT]):
         #    self.is_fitted = True
         self.is_fitted = False
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Would fit be creating a ShadowModelPool to use Offline ?"""
-        if self.is_fitted:
-            return
-        else:
-            if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
-                if not len(mia_dataset) == self.shadow_model_pool.population_dataset_size:
-                    raise ValueError(
-                        "ShadowModelPool is already fitted but number of samples of shadow pop dataset"
-                        "do not correspond to length of proposed mia_dataset. They probably aren't the"
-                        "same dataset. Expected"
-                        f"{self.shadow_model_pool.population_dataset_size} got {len(mia_dataset)}"
-                    )
-                else:
-                    self.is_fitted = True
-                    print(
-                        "Length of shadow model pop dataset matches length of current mia_dataset. We may assume "
-                        "this is the same dataset."
-                    )
-
+    def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
+        # TODO: support TrainableShadowModelPool — would train shadow models here
+        # before validation, then proceed with the same signal acquisition flow.
+        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
             raise ValueError(
-                "Only handles LocalModelShadowModelPool for now."
-                "Please implement TrainableShadowModelPool for in-MIA shadow model training"
+                "Only handles LocalModelShadowModelPool for now. "
+                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_predict_mia."
+            )
+        if len(mia_dataset) != self.shadow_model_pool.population_dataset_size:
+            raise ValueError(
+                "ShadowModelPool population dataset size does not match mia_dataset length. "
+                f"Expected {self.shadow_model_pool.population_dataset_size}, got {len(mia_dataset)}."
             )
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-
-        # parameters
-        n_shadow = self.shadow_model_pool.n_shadow
-        n_samples = len(mia_dataset)
-        membership_mask = self.shadow_model_pool.resampling_details.membership_masks_array
-
-        # Defensive check
-        # TODO only checking size is too lightweight
-        same_mia_dataset = self.shadow_model_pool.population_dataset_size == n_samples
-
-        ## ------ Perform model signal aquisition -----
-
-        # Compute signals with shadow models
-        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
-
-        # Target Model Signals & True labels Aquisition
+    def _acquire_target_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Acquire target model logits and true labels on a dataset."""
         dataloader = dataloader_builder(mia_dataset)
         target_logits_list = []
         labels = []
         for batch in dataloader:
-            target_logits_list.append(self._estimator.get_logits(batch))  # Signals
-            labels.append(np.asarray(self._estimator.get_labels(batch), dtype=int))  # True labels
-        target_logits = np.concatenate(target_logits_list)
-        labels = np.concatenate(labels)
+            target_logits_list.append(self._estimator.get_logits(batch))
+            labels.append(np.asarray(self._estimator.get_labels(batch), dtype=int))
+        return np.concatenate(target_logits_list), np.concatenate(labels)
 
-        # Signal transform
-        rescaled_shadow_logits = np.stack([rescale_logits(shadow_logits[i], labels) for i in range(n_shadow)])
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        """Validate shadow model pool against the population dataset.
+
+        For non-transductive scoring via compute_mia_score.
+        For transductive scoring, use fit_predict_mia instead.
+        """
+        if self.is_fitted:
+            return
+        self._validate_shadow_pool(mia_dataset)
+        self.is_fitted = True
+        logger.info("LiRA fitted: shadow model pool validated.")
+
+    def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        """Transductive MIA: fit and score on the same (population) dataset.
+
+        Single-pass signal acquisition. Uses membership masks to split
+        IN/OUT shadow models per sample. Supports both online and offline modes.
+        """
+        self._validate_shadow_pool(mia_dataset)
+
+        n_shadow = self.shadow_model_pool.n_shadow
+        membership_mask = self.shadow_model_pool.resampling_details.membership_masks_array
+
+        # Acquire all signals in one pass
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        target_logits, labels = self._acquire_target_signals(mia_dataset, dataloader_builder)
+
+        # Rescale
+        rescaled_shadow_logits = np.stack(
+            [rescale_logits(shadow_logits[i], labels) for i in range(n_shadow)]
+        )
         target_rescaled_logits = rescale_logits(target_logits, labels)
 
-        ## ------ Calibrate the attack internal logic using shadow model signals -----
-
-        # 1-sided test -> Normal(mean_out, std_out)
+        # Score
         if not self.online:
-
-            # same_mia_dataset = transductive setup => Need to filter out the IN models, keep only OUT models scores
-            # not same_mia_dataset =! transductive setup => No need to filter, all models are OUT models
-            out_mask = 1 - membership_mask if same_mia_dataset else None
+            # Offline: 1-sided test, filter OUT models via mask
+            out_mask = 1 - membership_mask
             mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=out_mask)
-
-            # Offline: 1-side t-test : how extreme is target's output under the OUT distribution ?
-            log_pdf_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + 1e-30)
             mia_score = norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
-
-        # 2-sided test -> Normal(mean_out, std_out) vs Normal(mean_in, std_in)
         else:
-            # TODO does this fallback to a fit_predict ?
-            if not same_mia_dataset:
-                raise ValueError(
-                    "Online case works only in transductive settings"
-                    "(same inference dataset than the one used for the shadow models)"
-                    "for compute performance reasons."
-                )
-
-            # --- Score: Log Likelihood Ratio ---
+            # Online: 2-sided test, IN vs OUT
             # MIA Score = log( P(y|IN) / P(y|OUT) ) = logPDF(IN) - logPDF(OUT)
             mean_in, std_in = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=membership_mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(
@@ -221,6 +208,37 @@ class LiraMIA(AbstractMIA[BatchT]):
             log_pdf_in = norm.logpdf(target_rescaled_logits, mean_in, std_in + 1e-30)
             log_pdf_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + 1e-30)
             mia_score = log_pdf_in - log_pdf_out
+
+        self.is_fitted = True
+        return mia_score
+
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        """Non-transductive MIA: score an audit dataset different from the population.
+
+        All shadow models are treated as OUT (none were trained on audit data).
+        Only offline mode is supported. Requires fit_mia() to have been called first.
+        For transductive scoring, use fit_predict_mia instead.
+        """
+        if self.online:
+            raise ValueError(
+                "Online mode requires transductive settings. Use fit_predict_mia() instead."
+            )
+
+        n_shadow = self.shadow_model_pool.n_shadow
+
+        # Acquire all signals on the audit dataset
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        target_logits, labels = self._acquire_target_signals(mia_dataset, dataloader_builder)
+
+        # Rescale
+        rescaled_shadow_logits = np.stack(
+            [rescale_logits(shadow_logits[i], labels) for i in range(n_shadow)]
+        )
+        target_rescaled_logits = rescale_logits(target_logits, labels)
+
+        # All models are OUT — no membership mask filtering
+        mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
+        mia_score = norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
 
         return mia_score
 
