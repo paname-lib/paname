@@ -10,7 +10,6 @@ import logging.config
 from collections.abc import Callable
 
 from datasets import DatasetDict, load_dataset
-from torch.utils.data import DataLoader
 from transformers import (
     AutoModelForMaskedLM,
     AutoTokenizer,
@@ -19,12 +18,12 @@ from transformers import (
     PreTrainedTokenizer,
     Trainer,
     TrainingArguments,
+    set_seed,
 )
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
 from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceBatch,
     HuggingfaceLanguageModelingSignalExtractor,
 )
 
@@ -33,6 +32,7 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 MODEL_NAME = "bert-base-cased"
+set_seed(42)
 
 
 def get_tokenizer_and_model(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -73,8 +73,8 @@ if __name__ == "__main__":
 
     sampled_imdb_dataset = DatasetDict(
         {
-            "train": imdb_dataset["train"].shuffle(seed=42).select(range(10)),  # type: ignore
-            "test": imdb_dataset["test"].shuffle(seed=42).select(range(2)),  # type: ignore
+            "train": imdb_dataset["train"].shuffle().select(range(24)),  # type: ignore
+            "test": imdb_dataset["test"].shuffle().select(range(6)),  # type: ignore
         }
     )
 
@@ -101,30 +101,14 @@ if __name__ == "__main__":
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})
     test_sampled_imdb_dataset = sampled_imdb_dataset["test"].map(lambda _: {"membership": 0})
 
-    dataset = MIADataset(train_sampled_imdb_dataset)  # TODO only training sample for now
-
-    # Build dataloader from dataset
-    def get_dataloader_huggingface_text_dataset(
-        dataset: MIADataset, tokenizer: PreTrainedTokenizer = user_tokenizer, batch_size: int = 4
-    ) -> DataLoader:
-
-        arrow_dataset = dataset.huggingface_dataset
-        user_tokenized_datasets = arrow_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-        torch_dataset = user_tokenized_datasets.select_columns(["input_ids", "attention_mask", "membership"])
-        torch_dataset = torch_dataset.with_format(type="torch")
-        # DataCollatorForLanguageModeling automatically handles labels creation
-        data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm_probability=0.15)
-        return DataLoader(torch_dataset, batch_size=batch_size, collate_fn=data_collator)  # type: ignore
+    dataset = MIADataset(test_sampled_imdb_dataset)  # TODO only testing sample for now
 
     ########################### RUN get_loss #############################
 
-    # Dataloader with Pytorch
-    dataloader = get_dataloader_huggingface_text_dataset(dataset, user_tokenizer)
-
     # compute loss
-    batch: HuggingfaceBatch = next(iter(dataloader))
-    batch_loss = loss_estimator.get_loss(batch)
-    logger.info("MLM Loss : %s", batch_loss)  # MLM Loss : [2.0969148 2.3826678 1.6364365 1.2348675]
+    batch_loss = loss_estimator.get_loss(dataset.huggingface_dataset)
+    logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
+    # MLM Loss : [2.9992213  1.7773241  2.4074945  0.89796996 0.785509   2.4157465 ]
 
     ###### Compute losses on neighbors of input data #######
 
@@ -135,9 +119,8 @@ if __name__ == "__main__":
         return x
 
     neighbor_dataset_text = MIADataset(dataset.huggingface_dataset.map(dummy_neighbor, batched=False))
-    dataloader_neighbors = get_dataloader_huggingface_text_dataset(neighbor_dataset_text, user_tokenizer)
 
     # Dataset from neighbor dataset
-    batch: HuggingfaceBatch = next(iter(dataloader_neighbors))
-    batch_loss = loss_estimator.get_loss(batch)
-    logger.info("MLM Loss : %s", batch_loss)  # MLM Loss : [2.8764744 1.7552024 2.2622144 1.4773947]
+    batch_loss = loss_estimator.get_loss(neighbor_dataset_text.huggingface_dataset)
+    logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
+    # MLM Loss : [2.6235464 2.4230638 2.9243248 3.6522622 2.8028915 1.0934663]

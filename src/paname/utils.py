@@ -8,14 +8,29 @@ import numpy as np
 MIAScore = np.ndarray
 
 
-def calibrate_mia_threshold(mia_scores_nonmembers: MIAScore, fpr: float = 0.01) -> float:
-    """Computes the decision threshold on mia_scores based on a specific False Positive Rate (FPR)."""
+def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> list[list[int]]:
+    """Resample so that each sample is in exactly half of the shadow model training set."""
 
-    # Ensure not empty
-    if not len(mia_scores_nonmembers):
-        raise ValueError("mia scores for threshold calibration should not be empty.")
+    rng = np.random.default_rng(seed)
 
-    # TODO default quantile method uses interpolation, we set it to higher for strict fpr guarantee
-    threshold = float(np.quantile(mia_scores_nonmembers, q=1 - fpr, method="higher"))
+    half_k = n_models // 2
 
-    return threshold
+    # Resampling
+    shadow_indices_list = [[] for _ in range(n_models)]
+
+    # Iterate over every sample in the population
+    for sample_idx in range(n_pop):
+        # Select exactly K/2 random models for this sample
+        chosen_models = rng.choice(n_models, size=half_k, replace=False)
+        # Register this sample to the chosen models
+        for model_idx in chosen_models:
+            shadow_indices_list[model_idx].append(sample_idx)
+
+    return shadow_indices_list
+
+
+def indices_to_mask(indices: list[int], size: int) -> list[bool]:
+    """Convert a list of indices to a boolean mask."""
+    mask = np.zeros(size, dtype=bool)
+    mask[indices] = True
+    return mask.tolist()
