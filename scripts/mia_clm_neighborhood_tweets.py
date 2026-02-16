@@ -148,16 +148,14 @@ def proc_main(proc_id):
                 if("<original_text>" in text):
                     original_score = scores[text]
                 else:
-                    if(args.alt):
-                        sum_neigh_scores += scores[text][0]
-                    else:
-                        sum_neigh_scores += scores[text]
+                    sum_neigh_scores += scores[text]
+                    
             decision_scores.append(original_score - sum_neigh_scores/(len(scores)-1))
 
-        with open(f'scripts/decision_scores{"_alt" if args.alt else ""}.json', 'w') as file:
+        with open(f'scripts/decision_scores.json', 'w') as file:
             json.dump(decision_scores, file, indent=4)
 
-        with open(f'scripts/scores_sample{"_alt" if args.alt else ""}.json', 'w') as file:
+        with open(f'scripts/scores_sample.json', 'w') as file:
             json.dump(all_scores, file, indent=4)
     else:
         with open(f'.cache/all_scores_{args.prog_id*args.num_proc+proc_id}.pkl', 'wb') as file:

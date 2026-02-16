@@ -17,12 +17,7 @@ import time
 from sklearn.metrics import roc_curve, auc
 import matplotlib.pyplot as plt
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--model', type=str, choices=['bert', 'distilbert', 'roberta'], default='bert')
-parser.add_argument('--dataset', type=str, choices=['news', 'twitter', 'wiki'], default='twitter')
-parser.add_argument("--alt", action="store_true")
 
-args = parser.parse_args()
 
 decision_scores = []
 num_proc = 2
@@ -31,7 +26,7 @@ num_prog = 5
 full_all_scores = []
 
 for i in range(num_proc*num_prog):
-    with open(f'.cache/all_scores_{args.dataset}_{args.model}_{i}{"_alt" if args.alt else ""}.pkl', 'rb') as file:
+    with open(f'.cache/all_scores_{i}.pkl', 'rb') as file:
         all_scores = pickle.load(file)
 
 
@@ -44,17 +39,14 @@ for i in range(num_proc*num_prog):
             if("<original_text>" in text):
                 original_score = scores[text]
             else:
-                if(args.alt):
-                    sum_neigh_scores += scores[text][0]
-                else:
-                    sum_neigh_scores += scores[text]
+                sum_neigh_scores += scores[text]
 
 
         decision_scores.append(original_score - sum_neigh_scores/(len(scores)-1))
         
 
 print(len(full_all_scores))
-with open(f'.cache/all_scores_{args.dataset}_{args.model}_full{"_alt" if args.alt else ""}.pkl', 'wb') as file:
+with open(f'.cache/all_scores_full.pkl', 'wb') as file:
     pickle.dump(full_all_scores, file)
 
 membership = [1]*(len(decision_scores)//2) + [0]*(len(decision_scores)//2)
@@ -79,4 +71,4 @@ plt.xscale('log')
 plt.yscale('log')
 plt.grid(True)
 plt.tight_layout()
-plt.savefig(f'scripts/roc{"_alt" if args.alt else ""}.png')
+plt.savefig(f'scripts/roc.png')
