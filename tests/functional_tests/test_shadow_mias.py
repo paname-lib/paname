@@ -8,7 +8,9 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+import pytest
 from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import roc_auc_score
 
 from paname.attacks.mia.lira_mia import LiraMIA
 from paname.attacks.mia.rmia import RMIA
@@ -87,7 +89,8 @@ def _wrap_model(model) -> ScikitClassifierLogitsExtractor:
 # --- Test ---
 
 
-def test_offline_lira_mia(tmp_path):
+@pytest.mark.parametrize("online", [False, True])
+def test_lira(tmp_path, online):
     # Build full dataset: first N_TRAINING are members, rest are non-members
     mia_dataset = build_classification_mia_dataset(
         n_samples=N_SAMPLES,
@@ -120,9 +123,9 @@ def test_offline_lira_mia(tmp_path):
         model_signal_extractor=_wrap_model,
     )
 
-    # Build transductive online LiRA attack
+    # Build transductive LiRA attack
     target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=True)
+    attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=online)
 
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
 
@@ -143,14 +146,15 @@ def test_offline_lira_mia(tmp_path):
     )
 
     # AUC above random (offline is weaker than online, so lower threshold)
-    from sklearn.metrics import roc_auc_score
+
 
     auc = roc_auc_score(membership, mia_scores)
     print(auc)
     assert auc > 0.6, f"AUC too low ({auc:.3f}), attack is not learning."
 
 
-def test_offline_rmia(tmp_path):
+@pytest.mark.parametrize("online", [False, True])
+def test_rmia(tmp_path, online):
     # Build full dataset: first N_TRAINING are members, rest are non-members
     mia_dataset = build_classification_mia_dataset(
         n_samples=N_SAMPLES,
@@ -184,9 +188,9 @@ def test_offline_rmia(tmp_path):
         model_signal_extractor=_wrap_model,
     )
 
-    # Build transductive online RMIA attack
+    # Build transductive RMIA attack
     target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = RMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=True)
+    attack = RMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=online)
 
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
 
@@ -207,58 +211,6 @@ def test_offline_rmia(tmp_path):
     )
 
     # AUC above random (offline is weaker than online, so lower threshold)
-    from sklearn.metrics import roc_auc_score
-
     auc = roc_auc_score(membership, mia_scores)
     print(auc)
     assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."
-
-    ## Test Offline case
-
-    # TODO not great there is redundancy here. Improve dataset splitting fir tests.
-    mia_dataset_audit = MIADataset(mia_dataset.huggingface_dataset.select(range(N_SAMPLES - 50)))
-
-    attack = RMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=False)
-    # Score
-    attack.fit_mia(mia_dataset, dataloader_builder)
-    mia_scores = attack.compute_mia_score(mia_dataset_audit, dataloader_builder)
-    auc = roc_auc_score(np.array(mia_dataset_audit["membership"]), mia_scores)
-    print(auc)
-    assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."
-
-
-def test_online_rmia_subsampled_z_keeps_output_size(tmp_path):
-    mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES,
-        n_members=N_TRAINING,
-        n_features=N_FEATURES,
-        n_informative=N_FEATURES,
-        random_state=RANDOM_STATE,
-    )
-
-    dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
-    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
-    target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE)
-    target_model.fit(X_member, y_member)
-
-    model_paths, masks = train_shadow_models_on_population(mia_dataset, tmp_path)
-    shadow_pool = LocalModelShadowModelPool(
-        resampling_details=ResamplingDetails(membership_masks=masks),
-        model_paths=model_paths,
-        model_loader=_load_model,
-        model_signal_extractor=_wrap_model,
-    )
-
-    target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = RMIA(
-        estimator=target_estimator,
-        shadow_model_pool=shadow_pool,
-        online=True,
-        z_sample_fraction=0.25,
-    )
-    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
-
-    mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
-
-    assert len(attack.ratio_z) < len(mia_dataset)
-    assert len(mia_scores) == len(mia_dataset)

@@ -16,13 +16,13 @@ LiRA : Assuming gaussianity of shadow model signal distribution :
 
 RMIA : TODO
 
-/!\ For now the online mode is handled only in the transductive case. In non-transductive case, it would require TrainableShadowModelPool, to train shadow model in paname.
+WARNING For now the online mode is handled only in the transductive case. In non-transductive case, it would require TrainableShadowModelPool, to train shadow model in paname.
 
 Note 2 : regarding how to handle the Online case with RMIA/LiRA. several options considered :
     - 1. Retrain IN shadow models for each sample/batch like in the paper
     --> Original paper proposition, no pop&audit overlap, cleaner but very computationally intensive (N_Shadow * N_retraining (=N_batch or N_pop))
     - 2. Retrain In shadow models for the audit_dataset at once
-    --> Factorized paper proposition, no pop&audit overlap, cleaner but more computationnally intensive (1 retraining)
+    --> Factorized paper proposition, no pop&audit overlap, cleaner but more computationally intensive (1 retraining)
     - 3. As Leakpro, assume inference/audit dataset is the same as the ShadowModelPool training dataset,
     thus in practice leading to a fallback on the OFFLINE CASE
     --> Fully factorized with a-priori of matching datasets : pop=audit. Fallback to Scikit-learn's transductive fit_predict case ?
@@ -58,8 +58,14 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
     - fit/score guard clauses (is_fitted, online-only rejection for now)
     - compute_batch_mia_score rejection (score whole datasets only for now)
 
-    TODO: a fit_mia that accepts a pre-trained ShadowModelPool as input ?
+    NOTE: What does fit_mia mean exactly in this case ? Does it :
+    - train the ShadowModelPool if trainable (and not already trained) ?
+    - computes statistics and store them in attributes ?
+    - set is_fitted to True ?
     """
+    requires_fitting: bool = True
+    supports_fit_predict: bool = True
+    supports_online: bool = True
 
     def __init__(
         self,
@@ -75,35 +81,11 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
         self._raise_if_estimator_type_is_not(estimator, LogitsEstimator)
         self._raise_if_estimator_type_is_not(estimator, LabelEstimator)
 
-        # Not fitted a-priori
-        self.is_fitted = False
-        # If a LocalShadowModelPool : already fitted by user (INTERMEDIATE use-case).
-        # if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
-        #    self.is_fitted = True
-
-    def _raise_if_estimator_type_is_not(self, estimator, estimator_type):
-        if not isinstance(estimator, estimator_type):
-            raise TypeError(
-                f"{type(self).__name__} requires an estimator that implements {estimator_type} specific method."
-            )
-
-    def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
-        """Check that the shadow model pool is compatible with the dataset.
-        - Currently only supports LocalModelShadowModelPool.
-        - Assert dataset consistency by checking size only
-
-        TODO LATER: support TrainableShadowModelPool — would train shadow models here
-        before validation, then proceed with the same signal acquisition flow.
-        """
+        # Check ShadowModelPool type
         if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
             raise ValueError(
                 "Only handles LocalModelShadowModelPool for now. "
                 "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_predict_mia."
-            )
-        if len(mia_dataset) != self.shadow_model_pool.population_dataset_size:
-            raise ValueError(
-                "ShadowModelPool population dataset size does not match mia_dataset length. "
-                f"Expected {self.shadow_model_pool.population_dataset_size}, got {len(mia_dataset)}."
             )
 
     def _get_target_model_signals(
@@ -128,7 +110,10 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
             - offline
             - online
 
-        Note MIA Theory: In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient to build the
+        NOTE MIA Theory: In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient to build the
         ShadowModelPool at once, and not per inference sample/batch. See abstract_likelihoodbased_mia.py for details on LiRA / RMIA.
+
+        TODO: Should we allow the offline case ? It is a bit weird. It means we have population dataset Z = audit dataset X which
+        ShadowModelPool was trained on. But we don't have extra data to audit on.
         """
         raise NotImplementedError

@@ -13,7 +13,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowMo
 from paname.attacks.mia.utils.signal_utils import compute_expected_prob, get_confidences
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator
-
+from paname.utils import raise_if_shadow_pool_incompatible
 
 logger = logging.getLogger(name="paname")
 
@@ -89,6 +89,18 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         In offline mode, estimates p(x) = 0.5 * ((1+a)*p_out + (1-a)) where
         p_out is estimated from OUT models only and a = offline_a (linear
         approximation from the RMIA paper: p_in ≈ a*p_out + (1-a)).
+
+        NOTE: when running fit_mia, we train (or presently load pre-trained) n_shadow
+        shadow models. 
+        In compute_mia_score (dataset pop Z =! dataset audit X): 
+        - offline mode : all shadow models considered as OUT since non-overlapping dataset case (mask=None)
+        - online mode : leveraging membership_mask, half IN half OUT
+        In fit_predict_mia (dataset pop Z = dataset audit X):
+        - offline mode : half of shadow models considered as OUT since overlapping dataset case.
+        - online mode : leveraging membership_mask, half IN half OUT 
+        
+        handle the OUT part only.
+
         """
         if self.online:
             return compute_expected_prob(shadow_probs, mask)
@@ -108,7 +120,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
             )
 
         # MIA Dataset has to be the one that was use for the ShadowModelPool if pre-fitted (intermediate)
-        self._validate_shadow_pool(mia_dataset)
+        raise_if_shadow_pool_incompatible(self.shadow_model_pool, mia_dataset)
 
         # Acquire signals
         shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
@@ -142,7 +154,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         """Fit and score on the same (population) dataset (transductive case)."""
 
         # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
-        self._validate_shadow_pool(mia_dataset)
+        raise_if_shadow_pool_incompatible(self.shadow_model_pool, mia_dataset)
 
         membership_mask = self.shadow_model_pool.resampling_details.membership_masks_array
 
@@ -190,11 +202,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         - Requires fit_mia() to have been called first.
         """
 
-        if not self.is_fitted or self.ratio_z is None:
-            raise ValueError(
-                f"Trying to infer with RMIA. Expected is_fitted=True, got is_fitted={self.is_fitted}"
-                f"and self.ratio_z={self.ratio_z}"
-            )
+        self._raise_if_not_fitted()
 
         # Online case not handled for now (needs TrainableShadowModelPool)
         if self.online:

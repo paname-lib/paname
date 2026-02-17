@@ -17,7 +17,7 @@ from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelSha
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
-
+from paname.utils import raise_if_shadow_pool_incompatible
 
 logger = logging.getLogger(name="paname")
 
@@ -36,6 +36,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     # TODO for factorization, could this class just be a "shadow_model" version of the classical
     # loss attack in loss_mia.py ?
     """
+    requires_fitting: bool = True
 
     def __init__(
         self,
@@ -59,38 +60,12 @@ class ShadowAttackModelMIA(AbstractMIA):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
 
         # Assess consistency Signal Access - Model SignalExtractor
-        if signal_type == "Loss" and not isinstance(estimator, LossEstimator):
-            raise TypeError("signal_type='Loss' requires LossEstimator (.get_loss()).")
-        if signal_type == "Logits" and not isinstance(estimator, LogitsEstimator):
-            raise TypeError("signal_type='Logits' requires LogitsEstimator (.get_logits()).")
-
+        if signal_type == "Loss": self._raise_if_estimator_type_is_not(estimator, LossEstimator) 
+        if signal_type == "Logits": self._raise_if_estimator_type_is_not(estimator, LogitsEstimator) 
+        
         # Set signal access function
         self.signal_access_fn = signal_access_factory(self.signal_type)
 
-    def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
-        """Check that the shadow model pool is compatible with the dataset.
-        - Currently only supports LocalModelShadowModelPool.
-        - Assert dataset consistency by checking size only
-
-        TODO Duplicated code with LikelihoodBasedMIA
-        """
-
-        # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
-        # Shadow models were trained on. For now we check only the size.
-        # TODO extend the range of defensive checks (iPoP ?). Needed here, also for RMIA.
-        # - soft : distribution shift ...
-        # - hard : sample/dataset hashes/IDs ...
-
-        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
-            raise ValueError(
-                "Only handles LocalModelShadowModelPool for now. "
-                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_predict_mia."
-            )
-        if len(mia_dataset) != self.shadow_model_pool.population_dataset_size:
-            raise ValueError(
-                "ShadowModelPool population dataset size does not match mia_dataset length. "
-                f"Expected {self.shadow_model_pool.population_dataset_size}, got {len(mia_dataset)}."
-            )
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -99,7 +74,9 @@ class ShadowAttackModelMIA(AbstractMIA):
         Note that ShadowModelPool training is done before, and fed at ShadowModelMIA initialization.
         """
 
-        self._validate_shadow_pool(mia_dataset)
+        # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
+        # Shadow models were trained on.
+        raise_if_shadow_pool_incompatible(self.shadow_model_pool, mia_dataset)
 
         if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
             logger.warning(
@@ -125,6 +102,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
+        #TODO use intermediate signal abstraction to factor out this
         # Flatten on models
         if shadow_signals.ndim == 2:
             # Signal is scalar (e.g. loss) : (n_models, n_samples) -> (n_models * n_samples, 1)
@@ -146,7 +124,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
 
-        check_is_fitted(self.attack_model)
+        self._raise_if_not_fitted()
 
         signals = self.signal_access_fn(self._estimator, batch)
 
@@ -156,3 +134,7 @@ class ShadowAttackModelMIA(AbstractMIA):
             X_target = signals
 
         return self.attack_model.predict_proba(X_target)[:, 1]  # type: ignore
+
+    def _raise_if_not_fitted(self):
+        super()._raise_if_not_fitted()
+        check_is_fitted(self.attack_model)

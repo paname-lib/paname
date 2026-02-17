@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 import numpy as np
-
+from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
+from paname.io.dataset import MIADataset
 
 MIAScore = np.ndarray
 
@@ -34,3 +35,16 @@ def indices_to_mask(indices: list[int], size: int) -> list[bool]:
     mask = np.zeros(size, dtype=bool)
     mask[indices] = True
     return mask.tolist()
+
+
+def raise_if_shadow_pool_incompatible(shadow_model_pool: AbstractShadowModelPool, mia_dataset: MIADataset) -> None:
+    """Check that we cannot rule out that the shadow_model_pool was trained on the dataset.
+    - Assert dataset consistency by checking size only
+    - ... other ?
+    """
+
+    if len(mia_dataset) != shadow_model_pool.population_dataset_size:
+        raise ValueError(
+            "ShadowModelPool population dataset size does not match mia_dataset length. "
+            f"Expected {shadow_model_pool.population_dataset_size}, got {len(mia_dataset)}."
+        )

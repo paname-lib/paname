@@ -18,12 +18,17 @@ BatchT = TypeVar("BatchT")
 class AbstractMIA(ABC, Generic[BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set."""
 
+    requires_fitting: bool = False
+    supports_fit_predict: bool = False
+    supports_online: bool = False
+
+
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
         self._estimator = estimator
-        # TODO add ShadowModelPool
+        self.is_fitted = not self.requires_fitting
+
         # TODO add MIA card (threat model, paper link ...)
-        # TODO add requires_fitting property
-        # TODO add a method for threshold calibration
+        # TODO HPO
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Fit the MIA. No-op by default. Override for attacks that need calibration.
@@ -40,7 +45,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
             - RMIA: calibrates and save ratio_z on population data
             - ShadowAttackModelMIA: trains the attack classifier on shadow signals and save it as attribute
         """
-        pass
+        self.is_fitted = True
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
@@ -71,10 +76,11 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
         NOTE: OOM errors:
         It is likely we may OOM on LLM logits, with big enough datasets. This issue can also be addressed via an
-        intermediate signal abstraction layer. Possible workaroud include:
+        intermediate signal abstraction layer. Possible workaround include:
             - Save on disk ?
             - Use fromiter ?
         """
+        self._raise_if_not_fitted()
 
         # User provided dataloader builder for arrow table dataset
         dataloader = dataloader_builder(mia_dataset)
@@ -84,3 +90,15 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
         # Concatenate batches
         return np.concatenate(batch_scores)
+    
+    def _raise_if_estimator_type_is_not(self, estimator, estimator_type):
+        if not isinstance(estimator, estimator_type):
+            raise TypeError(
+                f"{type(self).__name__} requires an estimator that implements {estimator_type} specific method."
+            )
+
+    def _raise_if_not_fitted(self) -> None:
+        if self.requires_fitting and not self.is_fitted:
+            raise ValueError(
+                f"{type(self).__name__} requires fit_mia() before compute_mia_score()."
+            )
