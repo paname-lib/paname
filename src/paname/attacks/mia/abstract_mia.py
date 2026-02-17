@@ -18,8 +18,8 @@ BatchT = TypeVar("BatchT")
 class AbstractMIA(ABC, Generic[BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set."""
 
-    def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
-        self._estimator = estimator
+    def __init__(self, signal_extractor: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
+        self._signal_extractor = signal_extractor
         # TODO add ShadowModelPool
         # TODO add MIA card (threat model, paper link ...)
         # TODO add requires_fitting property

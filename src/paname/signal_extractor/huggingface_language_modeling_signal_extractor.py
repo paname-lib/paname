@@ -13,6 +13,9 @@ from transformers import (
     DataCollatorForLanguageModeling,
     PreTrainedModel,
     PreTrainedTokenizer,
+    BertForMaskedLM,
+    DistilBertForMaskedLM,
+    RobertaForMaskedLM,
 )
 
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
@@ -21,6 +24,7 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 HuggingfaceBatch = Dataset
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
+HuggingfaceBatchEmbeddings = np.ndarray
 
 
 class HuggingfaceLanguageModelingSignalExtractor(
@@ -40,23 +44,50 @@ class HuggingfaceLanguageModelingSignalExtractor(
         self.tokenizer = tokenizer
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=mlm)
 
-    def _preprocessing(self, examples: LazyBatch) -> BatchEncoding:
+    def _preprocessing(self, batch: HuggingfaceBatch) -> HuggingfaceBatch | BatchEncoding:
+        """
+        Preprocessing function choosing wether to use the map function of the Dataset.
+        If the dataset is big, the map function saves time. But if the preprocessing is 
+        done on a small dataset the map function wastes time.
+
+        TODO find the optimal threshold ? Let user choose ?
+
+        :param batch: a batch containing a `text` column
+        :type batch: HuggingfaceBatch
+        :return: tokenized and collated batch
+        :rtype: HuggingfaceBatch | BatchEncoding
+        """
+        if len(batch) == 1:
+            batch = self._preprocess_batch(batch[0])
+        else:
+            batch.map(self._preprocess_batch, batched=False)
+        
+        return batch
+
+    def _preprocess_batch(self, examples: LazyBatch, collate: bool = True) -> BatchEncoding:
         """
         Preprocessing function that transforms a batch of texts into tokenized
-        and collated data. Is meant to be used with the map function of a
-        Dataset with `batched=True`.
+        and collated data.
 
         :param examples: a batch containing a `text` key
         :type examples: LazyBatch
+        :param collate: wether or not to use self.data_collator on the batch
+        :type collate: bool
         :return: tokenized and collated batch
         :rtype: BatchEncoding
         """
+        texts = examples["text"]
+        if isinstance(examples["text"], str):
+            texts = [texts]
+
         result = self.tokenizer(
-            examples["text"], truncation=True, padding=True, max_length=self.tokenizer.model_max_length
+            texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length
         )
-        result_collated = self.data_collator(result["input_ids"])
-        for key in result_collated:
-            result[key] = result_collated[key]
+        if(collate):
+            result_collated = self.data_collator(result["input_ids"])
+            for key in result_collated:
+                result[key] = result_collated[key]
+
         return result
 
     def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
@@ -68,7 +99,8 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :return: loss (self.criterion) for each individual sequence in the input batch
         :rtype: HuggingfaceBatchLoss
         """
-        batch = batch.map(self._preprocessing, batched=True)
+        batch = self._preprocessing(batch)
+
 
         x = torch.tensor(batch["input_ids"], device=self.device)
         y = torch.tensor(batch["labels"], device=self.device)
@@ -100,7 +132,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :return: logits of the model for each token in the input batch
         :rtype: HuggingfaceBatchLogits
         """
-        batch = batch.map(self._preprocessing, batched=True)
+        batch = self._preprocessing(batch)
 
         x = torch.tensor(batch["input_ids"], device=self.device)
         attention_mask = torch.tensor(batch["attention_mask"], device=self.device)
@@ -110,3 +142,30 @@ class HuggingfaceLanguageModelingSignalExtractor(
             output = self.model(input_ids=x, attention_mask=attention_mask)
 
         return output["logits"].cpu().detach().numpy()
+
+    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
+        """
+        Standardized access to the embeddings.
+
+        :param batch: a batch containing a `text` column
+        :type batch: HuggingfaceBatch
+        :return: embedding of the model for each token in the input batch
+        :rtype: HuggingfaceBatchEmbeddings
+        """
+
+        #TODO faire mieux: ajouter des modeles ou trouver une généralisation ?
+        if isinstance(self.model, BertForMaskedLM):
+            model_embed = self.model.bert.embeddings
+        elif isinstance(self.model, DistilBertForMaskedLM):
+            model_embed = self.model.distilbert.embeddings
+        elif isinstance(self.model, RobertaForMaskedLM):
+            model_embed = self.model.roberta.embeddings
+        else:
+            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
+
+        batch = self._preprocessing(batch)
+
+        x = torch.tensor(batch["input_ids"], device=self.device)
+        embeddings = model_embed(x)
+
+        return embeddings.cpu().detach().numpy()
