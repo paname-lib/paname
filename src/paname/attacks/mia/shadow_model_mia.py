@@ -48,7 +48,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         self.shadow_model_pool = shadow_model_pool
         self.signal_type: SignalType = signal_type
 
-        # Instantiate u the attack nfitted scikit-learn model
+        # Instantiate the unfitted scikit-learn attack model
         if attack_model is not None:
             self.attack_model = clone(attack_model)
         else:
@@ -67,11 +67,12 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Set signal access function
         self.signal_access_fn = signal_access_factory(self.signal_type)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
-        """Compute ShadowModelPool signals for all shadow models on the dataset.
-        Then train an attack model on the concatenated signals to predict shadow model pool membership.
+    def _validate_shadow_pool(self, mia_dataset: MIADataset) -> None:
+        """Check that the shadow model pool is compatible with the dataset.
+        - Currently only supports LocalModelShadowModelPool.
+        - Assert dataset consistency by checking size only
 
-        Note that ShadowModelPool training is done before, and fed at ShadowModelMIA initialization.
+        TODO Duplicated code with LikelihoodBasedMIA
         """
 
         # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
@@ -79,7 +80,26 @@ class ShadowAttackModelMIA(AbstractMIA):
         # TODO extend the range of defensive checks (iPoP ?). Needed here, also for RMIA.
         # - soft : distribution shift ...
         # - hard : sample/dataset hashes/IDs ...
-        self.shadow_model_pool.assert_same_training_dataset_size(mia_dataset)
+
+        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
+            raise ValueError(
+                "Only handles LocalModelShadowModelPool for now. "
+                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_predict_mia."
+            )
+        if len(mia_dataset) != self.shadow_model_pool.population_dataset_size:
+            raise ValueError(
+                "ShadowModelPool population dataset size does not match mia_dataset length. "
+                f"Expected {self.shadow_model_pool.population_dataset_size}, got {len(mia_dataset)}."
+            )
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
+        """Compute ShadowModelPool signals for all shadow models on the dataset.
+        Then train an attack model on the concatenated signals to predict shadow model pool membership.
+
+        Note that ShadowModelPool training is done before, and fed at ShadowModelMIA initialization.
+        """
+
+        self._validate_shadow_pool(mia_dataset)
 
         if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
             logger.warning(

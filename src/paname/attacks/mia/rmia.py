@@ -21,7 +21,34 @@ BatchT = TypeVar("BatchT")
 
 
 class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
-    """ """
+    """
+    See abstract_likelihoodbased_mia.py for details on LiRA / RMIA.
+
+    Metadata :
+    - Authors : Sajjad Zarifzadeh, Philippe Liu, Reza Shokri.
+    - Year : 2023.
+    - Title : Low-Cost High-Power Membership Inference Attacks
+    - Acronym Attack Name : RMIA
+    - Attack Name : Robust Membership Inference Attacks
+    - attack internal logic : statistical test (quantile over likelihood ratio)
+
+    Flags :
+    - fit_mia : Required
+    - fit_predict_mia : Supported (transductive for speedup)
+    - Online mode : Supported (only with fit_predict for now)
+    - Perturbations : Not Required (NOTE: see RAMIA in the future)
+    - hyperparameter tuning : Not supported for now (TODO: see LeakPro as reference)
+
+    Threat Model :
+    - Computational cost : (+ user shadow model training)
+        - Offline : (n_shadow + 1) inferences
+        - Online : NA
+    - signal : LABEL, LOGITS (=> classifiers only)
+    - data : population data to calibrate on
+
+    Miscellaneous :
+        - Adapted from LeakPro
+    """
 
     def __init__(
         self,
@@ -32,6 +59,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         offline_a: float = 0.33,
         temperature: float = 2.0,
         z_sample_fraction: float = 1.0,
+        epsilon: float = 1e-6,
     ):
 
         super().__init__(estimator, shadow_model_pool, online)
@@ -42,6 +70,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         self.temperature = temperature  # Softmax temperature scaling
         self.z_sample_fraction = z_sample_fraction  # Fraction of z points to keep (memory vs precision)
         self.ratio_z: np.ndarray | None = None
+        self.epsilon = epsilon
 
     def _subsample_ratio_z(self, ratio_z: np.ndarray) -> np.ndarray:
         """Subsample reference ratio_z to reduce memory of the pairwise matrix."""
@@ -52,7 +81,9 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         return ratio_z[idx]
 
     def _compute_marginal(self, shadow_probs: np.ndarray, mask: np.ndarray | None) -> np.ndarray:
-        """Estimate the marginal p(x) from shadow model probabilities.
+        """Estimate the marginal p(x) from all shadow model /hat{/theta}_i probabilities.
+
+        Paper : "In practice we compute Pr(x) as the empirical mean of Pr(x|/hat{θ}_i)"
 
         In online mode, uses all shadow models directly.
         In offline mode, estimates p(x) = 0.5 * ((1+a)*p_out + (1-a)) where
@@ -68,25 +99,34 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Calibrate ratio_z on the population dataset."""
 
-        # Filter use-cases
+        if self.is_fitted:
+            return
+        # No online for now as we don't handle it in compute_mia_score
         if self.online:
             raise ValueError(
-                "fit_mia()/compute_mia_score() is only used in offline mode for RMIA. For online mode use fit_predict_mia()"
+                "fit_mia()/compute_mia_score() workflow is only used in offline mode for RMIA. For online mode use fit_predict_mia()"
             )
-        if self.is_fitted:
-            raise ValueError("RMIA was already fitted.")
 
         # MIA Dataset has to be the one that was use for the ShadowModelPool if pre-fitted (intermediate)
         self._validate_shadow_pool(mia_dataset)
 
-        # Get signals
-        shadow_probs, target_probs = self._acquire_signals(
-            mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
+        # Acquire signals
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, "Logits")
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
+
+        # Transform to confidences (probability of true class)
+        shadow_probs = np.stack(
+            [
+                get_confidences(shadow_logits[i], labels, temperature=self.temperature)
+                for i in range(self.shadow_model_pool.n_shadow)
+            ]
         )
+        target_probs = get_confidences(target_logits, labels, temperature=self.temperature)
 
         # Compute ratio_z calibration
         pr_z = self._compute_marginal(shadow_probs, mask=None)
-        ratio_z = target_probs / pr_z
+        ratio_z = target_probs / (pr_z + self.epsilon)
 
         # Subsample the z if relevant (subsampled in paper)
         self.ratio_z = self._subsample_ratio_z(ratio_z)
@@ -101,22 +141,32 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
     def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Fit and score on the same (population) dataset (transductive case)."""
 
-        # In fit/predict (transductice mode) we assume input mia_dataset is the one that was used to train shadow models
+        # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
         self._validate_shadow_pool(mia_dataset)
 
-        # Signal acquisition (model probability on true class)
         membership_mask = self.shadow_model_pool.resampling_details.membership_masks_array
-        shadow_probs, target_probs = self._acquire_signals(
-            mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
-        )
 
-        # Use OUT-only mask for offline (we loose half of the models)
+        # Acquire signals
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, "Logits")
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
+
+        # Transform to confidences (probability of true class)
+        shadow_probs = np.stack(
+            [
+                get_confidences(shadow_logits[i], labels, temperature=self.temperature)
+                for i in range(self.shadow_model_pool.n_shadow)
+            ]
+        )
+        target_probs = get_confidences(target_logits, labels, temperature=self.temperature)
+
+        # Use OUT-only mask for offline (we lose half of the models)
         out_mask = 1 - membership_mask if not self.online else None
 
         # Get pr_x, pr_x_theta, ratio_x
         pr_x = self._compute_marginal(shadow_probs, mask=out_mask)
         pr_x_theta = target_probs
-        ratio_x = pr_x_theta / pr_x
+        ratio_x = pr_x_theta / (pr_x + self.epsilon)
 
         # ratio_z, subsampled (assumption : population Z = audit X here)
         self.ratio_z = self._subsample_ratio_z(ratio_x)
@@ -126,7 +176,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         # Here, since population Z = audit X each sample compares against itself once,
         # introducing a small bias that does not affect member/non-member ranking.
         # We could remove the self-comparison if needed (not done yet).
-        score_mia = np.array([(r / self.ratio_z > self.gamma).mean() for r in ratio_x])
+        score_mia = np.array([(r / (self.ratio_z + self.epsilon) > self.gamma).mean() for r in ratio_x])
 
         self.is_fitted = True
 
@@ -153,16 +203,25 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
                 "Please use fit_predict_mia() instead (transductive case)."
             )
 
-        # Get signals and transform (proba of true class)
-        shadow_probs, target_probs = self._acquire_signals(
-            mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
-        )
+        # Acquire signals
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, "Logits")
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
 
-        # Compute ratio_x on audit data — (all shadow models assumed to be OUT in offline case =>  no membership mask filtering)
+        # Transform to confidences (probability of true class)
+        shadow_probs = np.stack(
+            [
+                get_confidences(shadow_logits[i], labels, temperature=self.temperature)
+                for i in range(self.shadow_model_pool.n_shadow)
+            ]
+        )
+        target_probs = get_confidences(target_logits, labels, temperature=self.temperature)
+
+        # Compute ratio_x on audit data (all shadow models assumed to be OUT in offline case => no membership mask filtering)
         pr_x = self._compute_marginal(shadow_probs, mask=None)
-        ratio_x = target_probs / pr_x
+        ratio_x = target_probs / (pr_x + self.epsilon)
 
         # Score against fitted ratio_z
-        score_mia = np.array([(r / self.ratio_z > self.gamma).mean() for r in ratio_x])
+        score_mia = np.array([(r / (self.ratio_z + self.epsilon) > self.gamma).mean() for r in ratio_x])
 
         return score_mia
