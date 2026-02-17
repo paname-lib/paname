@@ -29,7 +29,7 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
         raise NotImplementedError
 
 
-class LabelExtractor(ABC, Generic[BatchT, BatchLabelsT]):
+class LabelEstimator(ABC, Generic[BatchT, BatchLabelsT]):
     # TODO clarify/distinguish what is regression and classification ?
 
     @abstractmethod

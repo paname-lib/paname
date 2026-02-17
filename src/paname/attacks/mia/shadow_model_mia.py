@@ -11,18 +11,17 @@ from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.validation import check_is_fitted
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
 
 
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 DEFAULT_ATTACK_MODEL = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT

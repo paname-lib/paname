@@ -15,7 +15,7 @@ from paname.attacks.mia.rmia import RMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LabelExtractor, LogitsEstimator
+from paname.signal_extractor.base import LabelEstimator, LogitsEstimator
 from paname.utils import indices_to_mask, resampling_indices_strict_half
 from tests.functional_tests.scikit_helpers import (
     ScikitBatch,
@@ -37,7 +37,7 @@ N_FEATURES = 5
 
 class ScikitClassifierLogitsExtractor(
     LogitsEstimator[ScikitBatch, np.ndarray],
-    LabelExtractor[ScikitBatch, np.ndarray],
+    LabelEstimator[ScikitBatch, np.ndarray],
 ):
     """Wraps a scikit-learn classifier to expose log-probabilities as logits."""
 

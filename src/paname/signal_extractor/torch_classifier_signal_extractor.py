@@ -6,7 +6,7 @@
 import numpy as np
 import torch
 
-from paname.signal_extractor.base import LabelExtractor, LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEstimator, LossGradientEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -20,7 +20,7 @@ class TorchClassifierSignalExtractor(
     LossEstimator[TorchBatch, TorchBatchLoss],
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],
-    LabelExtractor[TorchBatch, TorchBatchLabels],
+    LabelEstimator[TorchBatch, TorchBatchLabels],
 ):
     def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
         self.model = model

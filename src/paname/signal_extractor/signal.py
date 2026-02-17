@@ -7,14 +7,12 @@ from typing import Any, Literal, TypeVar, get_args
 
 import numpy as np
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEstimator
 
 
 BatchT = TypeVar("BatchT")
 SignalAccessFn = Callable[[Any, BatchT], np.ndarray]
-SignalType = Literal[
-    "Loss", "Logits"
-]  # TODO Literal for now, to type ? (e.g. for more complicated gradient/activations)
+SignalType = Literal["Loss", "Logits", "Label"]  # TODO Build better abstraction for signals
 
 
 def signal_access_factory(signal_type: SignalType) -> SignalAccessFn:
@@ -34,5 +32,14 @@ def signal_access_factory(signal_type: SignalType) -> SignalAccessFn:
                 return model.get_loss(batch)
 
             return _default_loss_signal
+        case "Label":
+
+            def _default_label_signal(model: LabelEstimator, batch: Any) -> np.ndarray:
+                """Default signal function: extracts label from model.
+                #TODO is label really a signal ? Or is it something else (X,y) distinction.
+                """
+                return model.get_labels(batch)
+
+            return _default_label_signal
         case _:
             raise ValueError(f"Signal type should be one of {get_args(SignalType)}. Got {signal_type} instead.")
