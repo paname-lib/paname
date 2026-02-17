@@ -16,6 +16,7 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator
 from paname.utils import raise_if_shadow_pool_incompatible
 
+
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
@@ -56,24 +57,17 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Validate shadow model pool against the population dataset.
-        Computes and stores gaussian parameters of the OUT distribution."""
+
+        NOTE: We could save here statistics on the rescaled logits (e.g. intra/inter variance ...) that
+        we could leverage to assess the ShadowModelPool relevance (distribution shift) at inference.
+        Note that this is not the same as checking the consistency between ShadowModelPool training
+        and fit_mia as is done in raise_if_shadow_pool_incompatible().
+        """
 
         if self.is_fitted:
             return
 
         raise_if_shadow_pool_incompatible(self.shadow_model_pool, mia_dataset)
-
-        # Acquire signals
-        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
-
-        # Rescale logits
-        rescaled_shadow_logits = np.stack(
-            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool.n_shadow)]
-        )
-
-        # Estimate gaussian parameters (all shadow models assumed to be OUT in offline case => no membership mask filtering)
-        self.mean_out, self.std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
 
         self.is_fitted = True
 
@@ -86,7 +80,7 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
         """
 
         self._raise_if_not_fitted()
-        
+
         # Online case not handled for now (needs TrainableShadowModelPool)
         if self.online:
             raise ValueError(
@@ -98,17 +92,27 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
         labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
         target_rescaled_logits = rescale_logits(target_logits, labels)
 
+        # Acquire signals
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, "Logits")
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
+
+        # Rescale logits
+        rescaled_shadow_logits = np.stack(
+            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool.n_shadow)]
+        )
+
+        # Estimate gaussian parameters (all shadow models assumed to be OUT in offline case => no membership mask filtering)
+        mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
+
         # MIA score via 1-sided likelihood test
         pr_in = 0
-        pr_out = -norm.logcdf(target_rescaled_logits, self.mean_out, self.std_out + 1e-30)
+        pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
         mia_score = pr_in - pr_out
 
         return mia_score
 
     def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Fit and score on the same (population) dataset (transductive case).
-        """
-
+        """Fit and score on the same (population) dataset (transductive case)."""
 
         # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
         raise_if_shadow_pool_incompatible(self.shadow_model_pool, mia_dataset)

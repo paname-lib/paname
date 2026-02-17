@@ -15,6 +15,7 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator
 from paname.utils import raise_if_shadow_pool_incompatible
 
+
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
@@ -91,14 +92,14 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         approximation from the RMIA paper: p_in ≈ a*p_out + (1-a)).
 
         NOTE: when running fit_mia, we train (or presently load pre-trained) n_shadow
-        shadow models. 
-        In compute_mia_score (dataset pop Z =! dataset audit X): 
+        shadow models.
+        In compute_mia_score (dataset pop Z =! dataset audit X):
         - offline mode : all shadow models considered as OUT since non-overlapping dataset case (mask=None)
         - online mode : leveraging membership_mask, half IN half OUT
         In fit_predict_mia (dataset pop Z = dataset audit X):
         - offline mode : half of shadow models considered as OUT since overlapping dataset case.
-        - online mode : leveraging membership_mask, half IN half OUT 
-        
+        - online mode : leveraging membership_mask, half IN half OUT
+
         handle the OUT part only.
 
         """

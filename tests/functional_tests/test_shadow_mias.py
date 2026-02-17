@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from datasets import concatenate_datasets
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 
@@ -25,7 +26,6 @@ from tests.functional_tests.scikit_helpers import (
     build_scikit_dataloader,
     get_x_y_from_mia_dataset,
 )
-
 
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
@@ -60,7 +60,7 @@ def train_shadow_models_on_population(population_dataset: MIADataset, tmp_path: 
     """Train shadow models with HALF resampling on population only (non-members)."""
     X, y = get_x_y_from_mia_dataset(population_dataset)
 
-    np.random.seed(RANDOM_STATE)
+    # np.random.seed(RANDOM_STATE)
     indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(population_dataset))
     masks = [indices_to_mask(idx, len(population_dataset)) for idx in indices_list]
 
@@ -86,58 +86,60 @@ def _wrap_model(model) -> ScikitClassifierLogitsExtractor:
     return ScikitClassifierLogitsExtractor(model)
 
 
-# --- Test ---
-
-
-@pytest.mark.parametrize("online", [False, True])
-def test_lira(tmp_path, online):
-    # Build full dataset: first N_TRAINING are members, rest are non-members
-    mia_dataset = build_classification_mia_dataset(
+def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
+    return build_classification_mia_dataset(
         n_samples=N_SAMPLES,
         n_members=N_TRAINING,
         n_features=N_FEATURES,
         n_informative=N_FEATURES,
-        random_state=RANDOM_STATE,
+        random_state=random_state,
     )
 
-    # Train target model on members only
+
+def _build_target_model_and_membership(mia_dataset: MIADataset) -> tuple[GradientBoostingClassifier, np.ndarray]:
     dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
+
     target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE)
     target_model.fit(X_member, y_member)
 
-    # Verify overfitting
     X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
     membership = np.array(mia_dataset["membership"])
     train_acc = target_model.score(X_member, y_member)
     test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
 
-    # Train shadow models on full population
-    model_paths, masks = train_shadow_models_on_population(mia_dataset, tmp_path)
+    return target_model, membership
 
-    shadow_pool = LocalModelShadowModelPool(
+
+def _build_shadow_pool(population_dataset: MIADataset, tmp_path: Path) -> LocalModelShadowModelPool:
+    model_paths, masks = train_shadow_models_on_population(population_dataset, tmp_path)
+    return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,
         model_loader=_load_model,
         model_signal_extractor=_wrap_model,
     )
 
-    # Build transductive LiRA attack
-    target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = LiraMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=online)
 
-    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+def _build_offline_population_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+    dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    n_nonmembers = len(dataset_nonmembers)
+    n_pop = n_nonmembers // 2
+    dataset_population = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
+    dataset_audit_nonmembers = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop, n_nonmembers)))
+    dataset_audit = MIADataset(
+        concatenate_datasets([dataset_members.huggingface_dataset, dataset_audit_nonmembers.huggingface_dataset])
+    )
+    return dataset_population, dataset_audit
 
-    # Score (transductive: fit and score on same dataset)
-    mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
 
-    # --- Assertions ---
-
-    assert len(mia_scores) == len(mia_dataset)
+def _assert_score_quality(mia_scores: np.ndarray, membership: np.ndarray, min_auc: float) -> None:
+    assert len(mia_scores) == len(membership)
     assert np.all(np.isfinite(mia_scores))
+    assert np.std(mia_scores) > 0
 
-    # Members should on average score higher than non-members
     member_scores = mia_scores[membership == 1]
     nonmember_scores = mia_scores[membership == 0]
     assert np.mean(member_scores) > np.mean(nonmember_scores), (
@@ -145,72 +147,48 @@ def test_lira(tmp_path, online):
         f"<= mean non-member score ({np.mean(nonmember_scores):.3f})"
     )
 
-    # AUC above random (offline is weaker than online, so lower threshold)
-
-
     auc = roc_auc_score(membership, mia_scores)
-    print(auc)
-    assert auc > 0.6, f"AUC too low ({auc:.3f}), attack is not learning."
+    assert auc >= min_auc, f"AUC too low ({auc:.3f}), attack is not learning."
 
 
+@pytest.fixture
+def dataloader_builder():
+    return lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+
+
+# --- Tests ---
+
+
+@pytest.mark.parametrize("attack_cls,min_auc", [(LiraMIA, 0.6), (RMIA, 0.7)])
 @pytest.mark.parametrize("online", [False, True])
-def test_rmia(tmp_path, online):
-    # Build full dataset: first N_TRAINING are members, rest are non-members
-    mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES,
-        n_members=N_TRAINING,
-        n_features=N_FEATURES,
-        n_informative=N_FEATURES,
-        random_state=RANDOM_STATE,
+def test_mia_fitpredict(tmp_path, dataloader_builder, attack_cls, min_auc, online):
+    mia_dataset = _build_dataset()
+    target_model, membership = _build_target_model_and_membership(mia_dataset)
+    shadow_pool = _build_shadow_pool(mia_dataset, tmp_path)
+
+    attack = attack_cls(
+        estimator=ScikitClassifierLogitsExtractor(target_model),
+        shadow_model_pool=shadow_pool,
+        online=online,
     )
-
-    # Train target model on members only
-    dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
-    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
-    target_model = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE)
-    target_model.fit(X_member, y_member)
-
-    # Verify overfitting
-    X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
-    membership = np.array(mia_dataset["membership"])
-    train_acc = target_model.score(X_member, y_member)
-    test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
-    assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
-
-    # Train shadow models on POPULATION only (non-members) — standard offline setup
-    dataset_pop = mia_dataset  # MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
-    model_paths, masks = train_shadow_models_on_population(dataset_pop, tmp_path)
-
-    shadow_pool = LocalModelShadowModelPool(
-        resampling_details=ResamplingDetails(membership_masks=masks),
-        model_paths=model_paths,
-        model_loader=_load_model,
-        model_signal_extractor=_wrap_model,
-    )
-
-    # Build transductive RMIA attack
-    target_estimator = ScikitClassifierLogitsExtractor(target_model)
-    attack = RMIA(estimator=target_estimator, shadow_model_pool=shadow_pool, online=online)
-
-    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
-
-    # Score (transductive: fit and score on same dataset)
     mia_scores = attack.fit_predict_mia(mia_dataset, dataloader_builder)
+    _assert_score_quality(mia_scores, membership, min_auc=min_auc)
 
-    # --- Assertions ---
 
-    assert len(mia_scores) == N_SAMPLES
-    assert np.all(np.isfinite(mia_scores))
+@pytest.mark.parametrize("attack_cls,min_auc", [(LiraMIA, 0.65), (RMIA, 0.7)])
+def test_mia_offline_fit_then_predict(tmp_path, dataloader_builder, attack_cls, min_auc):
+    whole_dataset = _build_dataset()
+    target_model, _ = _build_target_model_and_membership(whole_dataset)
+    dataset_population, dataset_audit = _build_offline_population_and_audit(whole_dataset)
+    shadow_pool = _build_shadow_pool(dataset_population, tmp_path)
 
-    # Members should on average score higher than non-members
-    member_scores = mia_scores[membership == 1]
-    nonmember_scores = mia_scores[membership == 0]
-    assert np.mean(member_scores) > np.mean(nonmember_scores), (
-        f"Attack has no discriminative power: mean member score ({np.mean(member_scores):.3f}) "
-        f"<= mean non-member score ({np.mean(nonmember_scores):.3f})"
+    attack = attack_cls(
+        estimator=ScikitClassifierLogitsExtractor(target_model),
+        shadow_model_pool=shadow_pool,
+        online=False,
     )
+    attack.fit_mia(dataset_population, dataloader_builder)
+    mia_scores = attack.compute_mia_score(dataset_audit, dataloader_builder)
 
-    # AUC above random (offline is weaker than online, so lower threshold)
-    auc = roc_auc_score(membership, mia_scores)
-    print(auc)
-    assert auc > 0.7, f"AUC too low ({auc:.3f}), attack is not learning."
+    membership = np.array(dataset_audit["membership"])
+    _assert_score_quality(mia_scores, membership, min_auc=min_auc)

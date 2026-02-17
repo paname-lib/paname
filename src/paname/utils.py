@@ -3,8 +3,10 @@
 # SPDX-License-Identifier: MIT
 
 import numpy as np
+
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.io.dataset import MIADataset
+
 
 MIAScore = np.ndarray
 

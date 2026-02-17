@@ -19,6 +19,7 @@ from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEs
 from paname.signal_extractor.signal import SignalType, signal_access_factory
 from paname.utils import raise_if_shadow_pool_incompatible
 
+
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
@@ -36,6 +37,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     # TODO for factorization, could this class just be a "shadow_model" version of the classical
     # loss attack in loss_mia.py ?
     """
+
     requires_fitting: bool = True
 
     def __init__(
@@ -60,12 +62,13 @@ class ShadowAttackModelMIA(AbstractMIA):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
 
         # Assess consistency Signal Access - Model SignalExtractor
-        if signal_type == "Loss": self._raise_if_estimator_type_is_not(estimator, LossEstimator) 
-        if signal_type == "Logits": self._raise_if_estimator_type_is_not(estimator, LogitsEstimator) 
-        
+        if signal_type == "Loss":
+            self._raise_if_estimator_type_is_not(estimator, LossEstimator)
+        if signal_type == "Logits":
+            self._raise_if_estimator_type_is_not(estimator, LogitsEstimator)
+
         # Set signal access function
         self.signal_access_fn = signal_access_factory(self.signal_type)
-
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -96,13 +99,15 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Train the Attack Model
         self.attack_model.fit(X_train, y_train)  # type: ignore
 
+        self.is_fitted = True
+
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
         # Get membership labels directly from masks
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
-        #TODO use intermediate signal abstraction to factor out this
+        # TODO use intermediate signal abstraction to factor out this
         # Flatten on models
         if shadow_signals.ndim == 2:
             # Signal is scalar (e.g. loss) : (n_models, n_samples) -> (n_models * n_samples, 1)

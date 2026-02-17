@@ -22,7 +22,6 @@ class AbstractMIA(ABC, Generic[BatchT]):
     supports_fit_predict: bool = False
     supports_online: bool = False
 
-
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
         self._estimator = estimator
         self.is_fitted = not self.requires_fitting
@@ -90,7 +89,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
         # Concatenate batches
         return np.concatenate(batch_scores)
-    
+
     def _raise_if_estimator_type_is_not(self, estimator, estimator_type):
         if not isinstance(estimator, estimator_type):
             raise TypeError(
@@ -99,6 +98,4 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
     def _raise_if_not_fitted(self) -> None:
         if self.requires_fitting and not self.is_fitted:
-            raise ValueError(
-                f"{type(self).__name__} requires fit_mia() before compute_mia_score()."
-            )
+            raise ValueError(f"{type(self).__name__} requires fit_mia() before compute_mia_score().")

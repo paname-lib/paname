@@ -63,6 +63,7 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
     - computes statistics and store them in attributes ?
     - set is_fitted to True ?
     """
+
     requires_fitting: bool = True
     supports_fit_predict: bool = True
     supports_online: bool = True
