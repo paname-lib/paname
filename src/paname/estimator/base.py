@@ -9,6 +9,7 @@ from typing import Generic, TypeVar
 BatchT = TypeVar("BatchT")
 BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
+BatchLogprobsT = TypeVar("BatchLogprobsT")
 
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
@@ -24,4 +25,11 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
+        raise NotImplementedError
+
+
+class LogprobsEstimator(ABC, Generic[BatchT, BatchLogprobsT]):
+
+    @abstractmethod
+    def get_logprobs(self, batch: BatchT) -> BatchLogprobsT:
         raise NotImplementedError
