@@ -92,7 +92,7 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
             mia_dataset, dataloader_builder, rescale_logits
         )
 
-        # Estimate gaussian parameters (all models assumed to be OUT in offline case =>  no membership mask filtering)
+        # Estimate gaussian parameters (all shadow models assumed to be OUT in offline case =>  no membership mask filtering)
         mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
 
         # MIA score via 1-sided likelihood test
@@ -101,15 +101,7 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
         return mia_score
 
     def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Fit and score on the same (population) dataset (transductive case).
-
-        Note : In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient to build the
-        ShadowModelPool at once, and not per inference sample/batch. See abstract_likelihoodbased_mia.py for details on LiRA / RMIA.
-
-        - Supports both (uses ShadowModelPool membership masks to split)
-            - offline
-            - online
-        """
+        """Fit and score on the same (population) dataset (transductive case)."""
 
         # In fit/predict (transductice mode) we assume input mia_dataset is the one that was used to train shadow models
         self._validate_shadow_pool(mia_dataset)
@@ -138,5 +130,7 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
 
         # MIA Score = log( P(y|IN) / P(y|OUT) ) = logPDF(IN) - logPDF(OUT)
         mia_score = pr_in - pr_out
+
+        self.is_fitted = True
 
         return mia_score

@@ -38,7 +38,7 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
 
         # Attack hyperparameters (defaults from the RMIA paper / LeakPro)
         self.gamma = gamma  # Threshold for likelihood ratio comparison
-        self.offline_a = offline_a  # Linear approx parameter: p_in ≈ a*p_out + (1-a)
+        self.offline_a = offline_a  # Linear in-approximation parameter: p_in ≈ a*p_out + (1-a)
         self.temperature = temperature  # Softmax temperature scaling
         self.z_sample_fraction = z_sample_fraction  # Fraction of z points to keep (memory vs precision)
         self.ratio_z: np.ndarray | None = None
@@ -66,91 +66,103 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
             return 0.5 * ((1 + self.offline_a) * pr_out + (1 - self.offline_a))
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Calibrate ratio_z on the population dataset.
+        """Calibrate ratio_z on the population dataset."""
 
-        For non-transductive scoring via compute_mia_score.
-        For transductive scoring, use fit_predict_mia instead.
-        """
+        # Filter use-cases
+        if self.online:
+            raise ValueError(
+                "fit_mia()/compute_mia_score() is only used in offline mode for RMIA. For online mode use fit_predict_mia()"
+            )
         if self.is_fitted:
-            return
+            raise ValueError("RMIA was already fitted.")
 
+        # MIA Dataset has to be the one that was use for the ShadowModelPool if pre-fitted (intermediate)
         self._validate_shadow_pool(mia_dataset)
 
+        # Get signals
         shadow_probs, target_probs = self._acquire_signals(
             mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
         )
 
         # Compute ratio_z calibration
-        # fit_mia is for the non-transductive (offline) workflow, so use offline marginal
         pr_z = self._compute_marginal(shadow_probs, mask=None)
-        ratio_x = target_probs / pr_z
-        self.ratio_z = self._subsample_ratio_z(ratio_x)
+        ratio_z = target_probs / pr_z
+
+        # Subsample the z if relevant (subsampled in paper)
+        self.ratio_z = self._subsample_ratio_z(ratio_z)
 
         self.is_fitted = True
+
         logger.info(
             "RMIA fitted: ratio_z calibrated on population dataset "
             f"({self.shadow_model_pool.n_shadow} shadow models, {len(mia_dataset)} samples)."
         )
 
     def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Transductive MIA: fit and score on the same (population) dataset.
+        """Fit and score on the same (population) dataset (transductive case)."""
 
-        Single-pass signal acquisition. Each sample is treated as both
-        calibration reference (z) and audit target (x).
-        Supports both online and offline modes.
-        """
+        # In fit/predict (transductice mode) we assume input mia_dataset is the one that was used to train shadow models
         self._validate_shadow_pool(mia_dataset)
 
+        # Signal acquisition (model probability on true class)
         membership_mask = self.shadow_model_pool.resampling_details.membership_masks_array
         shadow_probs, target_probs = self._acquire_signals(
             mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
         )
 
-        # Compute ratio_z — use OUT-only mask for offline, all models for online
+        # Use OUT-only mask for offline (we loose half of the models)
         out_mask = 1 - membership_mask if not self.online else None
-        pr_z = self._compute_marginal(shadow_probs, mask=out_mask)
-        ratio_x = target_probs / pr_z
+
+        # Get pr_x, pr_x_theta, ratio_x
+        pr_x = self._compute_marginal(shadow_probs, mask=out_mask)
+        pr_x_theta = target_probs
+        ratio_x = pr_x_theta / pr_x
+
+        # ratio_z, subsampled (assumption : population Z = audit X here)
         self.ratio_z = self._subsample_ratio_z(ratio_x)
 
         # Score all audit samples (full ratio_x) against the reference set ratio_z.
-        # ratio_x[:, None] / ratio_z[None, :] → (n_samples, n_z) pairwise ratios
-        # NOTE: the original paper (arXiv:2312.03262) requires z and x to be independent (no overlap).
-        # Here each sample compares against itself (self-ratio = 1), introducing a symmetric bias of ~1/N
-        # that does not affect member/non-member ranking. For strict compliance, exclude the diagonal:
-        #   np.fill_diagonal(pairwise, 0); score = (pairwise > gamma).sum(axis=1) / (N - 1)
-        score_mia = (ratio_x[:, None] / self.ratio_z[None, :] > self.gamma).mean(axis=1)
+        # NOTE: the original paper requires z and x to be independent (no overlap).
+        # Here, since population Z = audit X each sample compares against itself once,
+        # introducing a small bias that does not affect member/non-member ranking.
+        # We could remove the self-comparison if needed (not done yet).
+        score_mia = np.array([(r / self.ratio_z > self.gamma).mean() for r in ratio_x])
 
         self.is_fitted = True
+
         return score_mia
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Non-transductive MIA: score an audit dataset different from the population.
+        """Score an audit dataset different from the population dataset (non-transductive case).
 
-        All shadow models are treated as OUT. Uses ratio_z from fit_mia as
-        calibration reference. Only offline mode is supported.
-        For transductive scoring, use fit_predict_mia instead.
+        - Only offline mode is supported (not online).
+            - All shadow models are treated as OUT (== none were trained on audit data).
+        - Requires fit_mia() to have been called first.
         """
-        if self.online:
-            raise ValueError("Online mode requires transductive settings. Use fit_predict_mia() instead.")
+
         if not self.is_fitted or self.ratio_z is None:
             raise ValueError(
-                "RMIA must be fitted before compute_mia_score(). "
-                "Call fit_mia() for non-transductive mode, or fit_predict_mia() for transductive mode."
+                f"Trying to infer with RMIA. Expected is_fitted=True, got is_fitted={self.is_fitted}"
+                f"and self.ratio_z={self.ratio_z}"
             )
 
+        # Online case not handled for now (needs TrainableShadowModelPool)
+        if self.online:
+            raise ValueError(
+                "online=True is currently not supported in compute_mia_scores(). "
+                "Please use fit_predict_mia() instead (transductive case)."
+            )
+
+        # Get signals and transform (proba of true class)
         shadow_probs, target_probs = self._acquire_signals(
             mia_dataset, dataloader_builder, get_confidences, temperature=self.temperature
         )
 
-        # Compute ratio_x on audit data — all shadow models are OUT (non-transductive)
+        # Compute ratio_x on audit data — (all shadow models assumed to be OUT in offline case =>  no membership mask filtering)
         pr_x = self._compute_marginal(shadow_probs, mask=None)
         ratio_x = target_probs / pr_x
 
         # Score against fitted ratio_z
-        # ratio_x[:, None] / ratio_z[None, :] → (n_audit, n_z) pairwise ratios
-        score_mia = (ratio_x[:, None] / self.ratio_z[None, :] > self.gamma).mean(axis=1)
+        score_mia = np.array([(r / self.ratio_z > self.gamma).mean() for r in ratio_x])
 
         return score_mia
-
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        raise NotImplementedError("RMIA compute scores on whole dataset, not per batch.")

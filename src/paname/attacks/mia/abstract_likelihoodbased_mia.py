@@ -1,5 +1,5 @@
 import logging
-from abc import ABC
+from abc import ABC, abstractmethod
 from typing import TypeVar
 
 import numpy as np
@@ -132,3 +132,18 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         raise NotImplementedError(f"{type(self).__name__} computes scores on whole datasets, not per batch.")
+
+    @abstractmethod
+    def fit_predict_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        """Fit and score on the same (population) dataset (transductive case).
+
+        Each sample is treated as both calibration reference (z) and audit target (x).
+
+        - Supports both (uses ShadowModelPool membership masks to split)
+            - offline
+            - online
+
+        Note MIA Theory: In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient to build the
+        ShadowModelPool at once, and not per inference sample/batch. See abstract_likelihoodbased_mia.py for details on LiRA / RMIA.
+        """
+        raise NotImplementedError
