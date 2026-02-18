@@ -117,7 +117,8 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         # No online for now as we don't handle it in compute_mia_score
         if self.online:
             raise ValueError(
-                "fit_mia()/compute_mia_score() workflow is only used in offline mode for RMIA. For online mode use fit_predict_mia()"
+                "fit_mia()/compute_mia_score() workflow is only used in offline mode for RMIA. "
+                "For online mode use fit_predict_mia()"
             )
 
         # MIA Dataset has to be the one that was use for the ShadowModelPool if pre-fitted (intermediate)
@@ -206,6 +207,10 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         self._raise_if_not_fitted()
 
         # Online case not handled for now (needs TrainableShadowModelPool)
+
+        if self.ratio_z is None:
+            raise ValueError("self.ratio_z should not be none for a fitted rmia.")
+
         if self.online:
             raise ValueError(
                 "online=True is currently not supported in compute_mia_scores(). "
@@ -226,7 +231,8 @@ class RMIA(AbstractLikelihoodBasedMIA[BatchT]):
         )
         target_probs = get_confidences(target_logits, labels, temperature=self.temperature)
 
-        # Compute ratio_x on audit data (all shadow models assumed to be OUT in offline case => no membership mask filtering)
+        # Compute ratio_x on audit data
+        # (all shadow models assumed to be OUT in offline case => no membership mask filtering)
         pr_x = self._compute_marginal(shadow_probs, mask=None)
         ratio_x = target_probs / (pr_x + self.epsilon)
 

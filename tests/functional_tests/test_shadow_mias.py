@@ -27,6 +27,7 @@ from tests.functional_tests.scikit_helpers import (
     get_x_y_from_mia_dataset,
 )
 
+
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
 N_TRAINING = 150

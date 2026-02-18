@@ -101,7 +101,8 @@ class LiraMIA(AbstractLikelihoodBasedMIA[BatchT]):
             [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool.n_shadow)]
         )
 
-        # Estimate gaussian parameters (all shadow models assumed to be OUT in offline case => no membership mask filtering)
+        # Estimate gaussian parameters
+        # (all shadow models assumed to be OUT in offline case => no membership mask filtering)
         mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
 
         # MIA score via 1-sided likelihood test

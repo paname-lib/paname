@@ -11,21 +11,26 @@ In online mode, all inference/audit samples are used in exactly half of the Shad
 In offline mode, no inference/audit samples were seen in any of the Shadow Model's training sets.
 
 LiRA : Assuming gaussianity of shadow model signal distribution :
-    - offline : Z-test (cdf) of sample signal value vs OUT signal distribution : how extreme is this sample vs the OUT distribution
-    - online : likelihood ratio (logpdf) of sample signal value vs both IN distribution and OUT distribution. : relative distance between the IN & OUT distributions
+    - offline : Z-test (cdf) of sample signal value vs OUT signal distribution : how extreme is this sample vs
+        the OUT distribution
+    - online : likelihood ratio (logpdf) of sample signal value vs both IN distribution and OUT distribution. :
+        relative distance between the IN & OUT distributions
 
 RMIA : TODO
 
-WARNING For now the online mode is handled only in the transductive case. In non-transductive case, it would require TrainableShadowModelPool, to train shadow model in paname.
+WARNING For now the online mode is handled only in the transductive case. In non-transductive case,
+it would require TrainableShadowModelPool, to train shadow model in paname.
 
 Note 2 : regarding how to handle the Online case with RMIA/LiRA. several options considered :
     - 1. Retrain IN shadow models for each sample/batch like in the paper
-    --> Original paper proposition, no pop&audit overlap, cleaner but very computationally intensive (N_Shadow * N_retraining (=N_batch or N_pop))
+    --> Original paper proposition, no pop&audit overlap, cleaner but very computationally intensive
+    (N_Shadow * N_retraining (=N_batch or N_pop))
     - 2. Retrain In shadow models for the audit_dataset at once
     --> Factorized paper proposition, no pop&audit overlap, cleaner but more computationally intensive (1 retraining)
     - 3. As Leakpro, assume inference/audit dataset is the same as the ShadowModelPool training dataset,
-    thus in practice leading to a fallback on the OFFLINE CASE
-    --> Fully factorized with a-priori of matching datasets : pop=audit. Fallback to Scikit-learn's transductive fit_predict case ?
+        thus in practice leading to a fallback on the OFFLINE CASE
+    --> Fully factorized with a-priori of matching datasets : pop=audit. Fallback to Scikit-learn's transductive
+        fit_predict case ?
 Choice : For simplicity and ease of use we use option 3.
 """
 
@@ -111,10 +116,11 @@ class AbstractLikelihoodBasedMIA(AbstractMIA[BatchT], ABC):
             - offline
             - online
 
-        NOTE MIA Theory: In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient to build the
-        ShadowModelPool at once, and not per inference sample/batch. See abstract_likelihoodbased_mia.py for details on LiRA / RMIA.
+        NOTE MIA Theory: In the LiRA & RMIA papers, dataset have no overlap. However, it is more computation efficient
+        to build the ShadowModelPool at once, and not per inference sample/batch. See abstract_likelihoodbased_mia.py
+        for details on LiRA / RMIA.
 
-        TODO: Should we allow the offline case ? It is a bit weird. It means we have population dataset Z = audit dataset X which
-        ShadowModelPool was trained on. But we don't have extra data to audit on.
+        TODO: Should we allow the offline case ? It is a bit weird. It means we have population dataset Z = audit
+        dataset X which ShadowModelPool was trained on. But we don't have extra data to audit on.
         """
         raise NotImplementedError

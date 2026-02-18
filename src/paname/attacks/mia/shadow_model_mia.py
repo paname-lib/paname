@@ -15,7 +15,7 @@ from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LabelEstimator, LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
 from paname.utils import raise_if_shadow_pool_incompatible
 
