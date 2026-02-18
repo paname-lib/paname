@@ -57,6 +57,8 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :return: tokenized and collated batch
         :rtype: HuggingfaceBatch | BatchEncoding
         """
+
+        return 
         if len(batch) == 1:
             batch = self._preprocess_batch(batch[0])
         else:
@@ -99,11 +101,11 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :return: loss (self.criterion) for each individual sequence in the input batch
         :rtype: HuggingfaceBatchLoss
         """
-        batch = self._preprocessing(batch)
+        batch = self._preprocess_batch(batch)
 
 
-        x = torch.tensor(batch["input_ids"], device=self.device)
-        y = torch.tensor(batch["labels"], device=self.device)
+        x = batch["input_ids"].to(self.device)
+        y = batch["labels"].to(self.device)
         attention_mask = torch.tensor(batch["attention_mask"], device=self.device)
 
         # forward pass
@@ -132,10 +134,10 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :return: logits of the model for each token in the input batch
         :rtype: HuggingfaceBatchLogits
         """
-        batch = self._preprocessing(batch)
+        batch = self._preprocess_batch(batch)
 
-        x = torch.tensor(batch["input_ids"], device=self.device)
-        attention_mask = torch.tensor(batch["attention_mask"], device=self.device)
+        x = batch["input_ids"].to(self.device)
+        attention_mask = batch["attention_mask"].to(self.device)
 
         # forward pass
         with torch.no_grad():
@@ -163,9 +165,9 @@ class HuggingfaceLanguageModelingSignalExtractor(
         else:
             raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
 
-        batch = self._preprocessing(batch)
+        batch = self._preprocess_batch(batch)
+        x = batch["input_ids"].to(self.device)
 
-        x = torch.tensor(batch["input_ids"], device=self.device)
         embeddings = model_embed(x)
 
         return embeddings.cpu().detach().numpy()

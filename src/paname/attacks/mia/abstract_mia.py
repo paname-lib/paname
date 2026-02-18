@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Generic, TypeVar
 
 import numpy as np
+from tqdm import tqdm
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
@@ -80,7 +81,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         dataloader = dataloader_builder(mia_dataset)
 
         # compute mia score for each batch separately
-        batch_scores = [self.compute_batch_mia_score(batch) for batch in dataloader]
+        batch_scores = [self.compute_batch_mia_score(batch) for batch in tqdm(dataloader)]
 
         # Concatenate batches
         return np.concatenate(batch_scores)
