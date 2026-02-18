@@ -9,12 +9,12 @@ flowchart TB
     subgraph M_3MockMIA["3. MockMIA"]
         subgraph M_3MockMIA_P["Priority"]
             ticket_44["#44 Add MIA Metrics (**)"]
-            style ticket_44 fill:green,stroke:#333,color:#fff
+            style ticket_44 fill:#d3d3d3,stroke:#333
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
             style ticket_18 fill:#d3d3d3,stroke:#333
         end
         subgraph M_3MockMIA_NP["Non-Priority"]
-            ticket_51["#51 Add scripts : full mia pipelines"]
+            ticket_51["#51 Betatest Paname : minimal model"]
             ticket_6["#6 Refactor Tests Pytest (**)"]
         end
         M_3MockMIA_P ~~~ M_3MockMIA_NP

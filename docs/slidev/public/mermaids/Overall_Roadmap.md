@@ -34,8 +34,8 @@
     end
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
-            ticket_67["#67 Signal Caching (LLM logits)"]
-            ticket_66["#66 Signal type Abstraction/Extensibility (beyond np.ndarray presently)"]
+            ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
+            style ticket_76 fill:green,stroke:#333,color:#fff
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:#d3d3d3,stroke:#333
             ticket_24["#24 Add Dataset class for MIAs (**)"]
@@ -44,6 +44,8 @@
             style ticket_14 fill:#d3d3d3,stroke:#333
         end
         subgraph M_2Interfacedaccèsmodèlestandardisée_NP["Non-Priority"]
+            ticket_67["#67 Signal Caching (LLM logits)"]
+            ticket_66["#66 Signal type Abstraction/Extensibility (beyond np.ndarray presently)"]
             subgraph ticket_50["#50 Extend Torch Model Wrapper for signal extraction"]
                 direction TB
                 ticket_31["#31 Add Signal : Gradient Loss (**)"]
@@ -52,14 +54,16 @@
                 style ticket_5 fill:blue,stroke:#333,color:#fff
             end
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
-            subgraph ticket_35["#35 [PARENT ISSUE] Model Wrapper signal extraction : add native support (***)"]
+            subgraph ticket_35["#35 [PARENT ISSUE] Native Paname SignalExtractor Wrappers (***)"]
                 direction TB
-                ticket_39["#39 Model Wrapper signal extraction : add native ONNX wrapper (**)"]
-                ticket_38["#38 Model Wrapper signal extraction : add native Huggingface LLM wrapper (***)"]
+                ticket_72["#72 [DOC] MKDocs + Homogéinisation des docstrings"]
+                ticket_71["#71 SignalExtractor : Time Series Classification Model"]
+                ticket_39["#39 SignalExtractor : ONNX support (**)"]
+                ticket_38["#38 SignalExtractor : Huggingface LLM (***)"]
                 style ticket_38 fill:#d3d3d3,stroke:#333
-                ticket_37["#37 Model Wrapper signal extraction : add LLM API wrapper (***)"]
+                ticket_37["#37 SignalExtractor : LLM OpenAI API (***)"]
                 style ticket_37 fill:blue,stroke:#333,color:#fff
-                ticket_36["#36 Model Wrapper signal extraction : add native sklearn wrapper (***)"]
+                ticket_36["#36 SignalExtractor : ScikitLearn (***)"]
             end
             style ticket_35 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_20["#20 [PARENT ISSUE] Add Use-Cases in scripts (***)"]
@@ -76,29 +80,33 @@
     subgraph M_3MockMIA["3. MockMIA"]
         subgraph M_3MockMIA_P["Priority"]
             ticket_44["#44 Add MIA Metrics (**)"]
-            style ticket_44 fill:green,stroke:#333,color:#fff
+            style ticket_44 fill:#d3d3d3,stroke:#333
             ticket_18["#18 Add first MIA Attack : abstract_mia & loss_mia (**)"]
             style ticket_18 fill:#d3d3d3,stroke:#333
         end
         subgraph M_3MockMIA_NP["Non-Priority"]
-            ticket_51["#51 Add scripts : full mia pipelines"]
+            ticket_51["#51 Betatest Paname : minimal model"]
             ticket_6["#6 Refactor Tests Pytest (**)"]
         end
         M_3MockMIA_P ~~~ M_3MockMIA_NP
     end
     subgraph M_4MIA["4. MIA"]
         subgraph M_4MIA_P["Priority"]
+            ticket_73["#73 Point Métriques MIA pour rapport d'évaluation de conformité"]
+            ticket_70["#70 Huggingface MIA Audit Beta-test"]
             subgraph ticket_8["#8 [PARENT ISSUE] Shadow Models (***)"]
                 direction TB
                 ticket_65["#65 Defensive data/model consistency checks"]
                 ticket_57["#57 ShadowModel - Full (training loop) (***)"]
                 ticket_30["#30 ShadowModel - Minimal (precomputed signals) (***)"]
                 ticket_29["#29 ShadowModels - Intermediate (trained models) (***)"]
-                style ticket_29 fill:green,stroke:#333,color:#fff
+                style ticket_29 fill:#d3d3d3,stroke:#333
             end
             style ticket_8 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
         subgraph M_4MIA_NP["Non-Priority"]
+            ticket_74["#74 Add MIA : leverage code from LeakPro"]
+            ticket_68["#68 MIA Abstraction Meeting - 11/2/2026 15h"]
             subgraph ticket_63["#63 Add Advanced MIA Attacks"]
                 direction TB
                 ticket_64["#64 LoRA-Leak"]
@@ -108,8 +116,10 @@
             style ticket_63 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_42["#42 [PARENT ISSUE] Add MIA Attacks (***)"]
                 direction TB
+                ticket_75["#75 Add MIA : LiRA"]
                 ticket_58["#58 Add MIA : Reference Model (LLM) (**)"]
                 ticket_43["#43 Add MIA : Offline-RMIA (***)"]
+                style ticket_43 fill:blue,stroke:#333,color:#fff
                 ticket_10["#10 Add MIA : Min-k prob LLM (*)"]
                 style ticket_10 fill:blue,stroke:#333,color:#fff
                 ticket_4["#4 Add MIA : Neighboorhood LLM (**)"]
@@ -127,15 +137,12 @@
         end
         M_4MIA_P ~~~ M_4MIA_NP
     end
-    subgraph M_5ReconstructionAIAextractiontechniques["5. Reconstruction & AIA extraction techniques"]
-        subgraph M_5ReconstructionAIAextractiontechniques_P["Priority"]
+    subgraph M_5Reconstructionextractiontechniques["5. Reconstruction extraction techniques"]
+        subgraph M_5Reconstructionextractiontechniques_P["Priority"]
+            ticket_69["#69 Spécifications Reconstruction Meeting"]
+            ticket_55["#55 Add Reconstruction Attack Metrics"]
             ticket_45["#45 First Reconstruction attack & abstract reconstruction attack (***)"]
         end
-        subgraph M_5ReconstructionAIAextractiontechniques_NP["Non-Priority"]
-            ticket_55["#55 Add Reconstruction Attack Metrics"]
-            ticket_46["#46 First Attribute Inference Attack & Abstract class (***)"]
-        end
-        M_5ReconstructionAIAextractiontechniques_P ~~~ M_5ReconstructionAIAextractiontechniques_NP
     end
     subgraph M_6HighlevelinterfaceCLIReportgeneration["6. High level interface : CLI & Report generation"]
         subgraph M_6HighlevelinterfaceCLIReportgeneration_NP["Non-Priority"]
@@ -158,12 +165,17 @@
     M_1Repoinitialization --> M_2Interfacedaccèsmodèlestandardisée
     M_2Interfacedaccèsmodèlestandardisée --> M_3MockMIA
     M_3MockMIA --> M_4MIA
-    M_4MIA --> M_5ReconstructionAIAextractiontechniques
-    M_5ReconstructionAIAextractiontechniques --> M_6HighlevelinterfaceCLIReportgeneration
+    M_4MIA --> M_5Reconstructionextractiontechniques
+    M_5Reconstructionextractiontechniques --> M_6HighlevelinterfaceCLIReportgeneration
     M_6HighlevelinterfaceCLIReportgeneration --> M_7Deployment
     M_7Deployment --> M_8MoreonMIAs
 
     %% Relations
+    ticket_42 --> ticket_74
+    ticket_70 --> ticket_73
+    ticket_26 --> ticket_70
+    ticket_29 --> ticket_70
+    ticket_42 --> ticket_68
     ticket_66 --> ticket_67
     ticket_50 --> ticket_66
     ticket_29 --> ticket_65
@@ -174,8 +186,10 @@
     ticket_58 --> ticket_59
     ticket_4 --> ticket_59
     ticket_30 --> ticket_57
+    ticket_45 --> ticket_55
     ticket_44 --> ticket_51
     ticket_25 --> ticket_50
+    ticket_69 --> ticket_45
     ticket_18 --> ticket_44
     ticket_29 --> ticket_43
     ticket_43 --> ticket_41
