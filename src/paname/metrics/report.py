@@ -16,6 +16,13 @@ from paname.metrics.mia import MIAAttackResult
 @dataclass
 class MIAReport:
     title: str = "MIA Report"
+    target_model
+    dataset: MIADataset
+    dataset_audit: MIADataset
+    shadow_model_pool: AbstractShadowModelPool
+    metadata = {}
+
+    metadata: dict[str, str] = field(default_factory=dict)
     _results: dict[str, MIAAttackResult] = field(default_factory=dict, init=False)
 
     def add(self, name: str, result: MIAAttackResult) -> None:
@@ -42,7 +49,9 @@ class MIAReport:
 
     def _write_roc_figure(self, path: Path) -> None:
         import matplotlib.pyplot as plt
+        import seaborn as sns
 
+        sns.set_theme(style="whitegrid")
         fig, (ax_linear, ax_log) = plt.subplots(1, 2, figsize=(12, 5))
 
         for name, result in self._results.items():
@@ -50,18 +59,19 @@ class MIAReport:
             scores = np.array(result.results["mia_scores"])
             fpr, tpr, _ = roc_curve(labels, scores)
             auc = result.metrics.get("AUC", float("nan"))
-            ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
-            ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
+            sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
 
-        ax_linear.plot([0, 1], [0, 1], "k--", linewidth=0.8)
+        ax_linear.plot([0, 1], [0, 1], "k--", linewidth=0.8, label="Chance level")
         ax_linear.set_xlabel("False Positive Rate")
         ax_linear.set_ylabel("True Positive Rate")
         ax_linear.set_title("ROC Curve")
         ax_linear.legend()
 
         ax_log.set_xscale("log")
-        ax_log.set_xlim(1e-4, 1)
-        ax_log.plot([1e-4, 1], [1e-4, 1], "k--", linewidth=0.8, label="Chance level")
+        ax_log.set_xlim(5e-5, 1)
+        fpr_chance = np.logspace(-4, 0, 200)
+        ax_log.plot(fpr_chance, fpr_chance, "k--", linewidth=0.8, label="Chance level")
         ax_log.axvline(1e-2, color="gray", linestyle="--", linewidth=0.8, label="FPR=1%")
         ax_log.axvline(1e-4, color="gray", linestyle=":", linewidth=0.8, label="FPR=0.01%")
         ax_log.set_xlabel("False Positive Rate (log scale)")
@@ -75,15 +85,17 @@ class MIAReport:
 
     def _write_scores_figure(self, path: Path) -> None:
         import matplotlib.pyplot as plt
+        import seaborn as sns
 
+        sns.set_theme(style="whitegrid")
         n = len(self._results)
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 4), squeeze=False)
 
         for ax, (name, result) in zip(axes[0], self._results.items()):
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
-            ax.hist(scores[labels == 1], bins=30, alpha=0.6, label="Members")
-            ax.hist(scores[labels == 0], bins=30, alpha=0.6, label="Non-members")
+            sns.histplot(scores[labels == 1], bins=30, alpha=0.6, label="Members", ax=ax)
+            sns.histplot(scores[labels == 0], bins=30, alpha=0.6, label="Non-members", ax=ax)
             ax.set_title(name)
             ax.set_xlabel("MIA Score")
             ax.set_ylabel("Count")
@@ -95,6 +107,14 @@ class MIAReport:
 
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
         lines = [f"# {self.title}", ""]
+
+        # Metadata table
+        if self.metadata:
+            lines += ["## Context", ""]
+            lines += ["| | |", "|---|---|"]
+            for key, value in self.metadata.items():
+                lines.append(f"| **{key}** | {value} |")
+            lines.append("")
 
         # Metrics table
         lines += ["## Metrics", ""]
