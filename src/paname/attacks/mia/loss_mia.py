@@ -21,7 +21,7 @@ class LossMIA(AbstractMIA[BatchT]):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Dummy fitted_ parameter set to True. A-priori unused in the compute_mia_score, since requires_fitting=False.
+        """Dummy fitted_ parameter set to True. A-priori unused in the compute_mia_score, since tag requires_fit=False.
         Might only be accessed via the check_is_fitted(loss_mia_instance)."""
         self.fitted_ = True
 
@@ -32,14 +32,10 @@ class LossMIA(AbstractMIA[BatchT]):
         return -self._estimator.get_loss(batch)
 
     def __paname_tags__(self):
-        """Loss MIA is stateless. Do not require fit."""
-        tags = super().__paname_tags__()
-        tags.requires_fit = False
-        return tags
-
-    def __paname_is_fitted__(self):
-        """Return True since Loss MIA is stateless.
+        """Loss MIA is stateless. Do not require fit.
         NOTE: See for reference https://github.com/scikit-learn/scikit-learn/blob/d3898d9d5/
         sklearn/preprocessing/_function_transformer.py#L383
         """
-        return True
+        tags = super().__paname_tags__()
+        tags.requires_fit = False
+        return tags

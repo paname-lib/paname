@@ -48,6 +48,10 @@ class ShadowAttackModelMIA(AbstractMIA):
         self.shadow_model_pool = shadow_model_pool
         self.signal_type: SignalType = signal_type
         self.attack_model = attack_model
+        
+        # Check Signal type #NOTE: redundant with the estimator typing ?
+        if self.signal_type not in ["Loss", "Logits"]:
+            raise ValueError("Shadow Model MIA only handled Loss & Logits signals.")
 
         # Assess consistency Signal Access - Model SignalExtractor
         if signal_type == "Loss":
@@ -63,10 +67,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         """
 
         ## Checks
-
-        # Check Signal type #NOTE: redundant with the estimator typing ?
-        if self.signal_type not in ["Loss", "Logits"]:
-            raise ValueError("Shadow Model MIA only handled Loss & Logits signals.")
 
         # Instantiate the unfitted scikit-learn attack model
         if self.attack_model is not None:
@@ -91,6 +91,8 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "for the underlying attack model. "
             )
 
+        self.shadow_model_pool_ = self.shadow_model_pool # Shadow_model_pool _ can now be accessed.
+
         # Set signal access function
         signal_access_fn = signal_access_factory(self.signal_type)
 
@@ -108,12 +110,12 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Store the result in attributes with trailing underscore (scikit-learn way of showing this has been fitted)
         self.attack_model_ = attack_model_to_train
         self.signal_access_fn_ = signal_access_fn
-        self.shadow_model_pool_ = self.shadow_model_pool  # TODO here of after shadowModelPool has been validated ???
+
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
         # Get membership labels directly from masks
-        infos = self.shadow_model_pool.resampling_details
+        infos = self.shadow_model_pool_.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
         # TODO use intermediate signal abstraction to factor out this
@@ -150,7 +152,9 @@ class ShadowAttackModelMIA(AbstractMIA):
         return self.attack_model_.predict_proba(X_target)[:, 1]  # type: ignore
 
     def __paname_tags__(self):
-        """Loss MIA is stateless. Do not require fit."""
         tags = super().__paname_tags__()
         tags.requires_shadow_models = True
         return tags
+
+    def __paname_is_fitted__(self):
+        return hasattr(self, "attack_model_") and hasattr(self, "signal_access_fn_") and hasattr(self, "shadow_model_pool_")

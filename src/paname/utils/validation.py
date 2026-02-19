@@ -30,16 +30,16 @@ def _is_mia_fitted(estimator, attributes=None, all_or_any=all):
 
 
 def check_is_mia_fitted(mia, attributes=None, *, msg=None, all_or_any=all):
-    """Perform is_fitted validation for estimator."""
+    """Perform is_fitted validation for mia."""
 
     if msg is None:
         msg = (
-            "This %(name)s instance is not fitted yet. Call 'fit' with "
-            "appropriate arguments before using this estimator."
+            "This %(name)s instance is not fitted yet. Call 'fit_mia' with "
+            "appropriate arguments before using this mia."
         )
 
     if not hasattr(mia, "fit_mia"):
-        raise TypeError("%s is not an estimator instance." % (mia))
+        raise TypeError("%s is not an mia instance." % (mia))
 
     tags = get_tags(mia)
 
