@@ -113,9 +113,15 @@ class MIAReport:
         if self.model_name is not None:
             context["Target model"] = self.model_name
         if self.n_members is not None and self.n_non_members is not None:
-            context["Dataset"] = f"{self.n_members + self.n_non_members} samples ({self.n_members} members / {self.n_non_members} non-members)"
+            context["Dataset"] = (
+                f"{self.n_members + self.n_non_members} samples ({self.n_members} members / "
+                f"{self.n_non_members} non-members)"
+            )
         if self.n_audit_members is not None and self.n_audit_non_members is not None:
-            context["Audit set"] = f"{self.n_audit_members + self.n_audit_non_members} samples ({self.n_audit_members} members / {self.n_audit_non_members} non-members)"
+            context["Audit set"] = (
+                f"{self.n_audit_members + self.n_audit_non_members} samples ({self.n_audit_members} members "
+                f"/ {self.n_audit_non_members} non-members)"
+            )
         if self.n_shadow_models is not None and self.shadow_population_size is not None:
             context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
         if context:
