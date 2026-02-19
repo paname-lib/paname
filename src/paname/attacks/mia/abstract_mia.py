@@ -34,7 +34,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         Included in fit_mia :
         - Validates configuration + shadow pool compatibility (if relevant).
         - Computes/stores calibration state as attribute if needed.
-        - sets _is_fitted to True
+        - after fit_mia, check_is_fitted() should return True
 
         Examples of attacks that do not override:
             - LossMIA : computes loss directly and returns it as MIAScore
@@ -50,7 +50,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         - https://scikit-learn.org/stable/auto_examples/developing_estimators/sklearn_is_fitted.html
 
         """
-        raise NotImplementedError
+        pass
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
