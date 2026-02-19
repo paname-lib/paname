@@ -47,8 +47,8 @@ class ShadowAttackModelMIA(AbstractMIA):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
         self.signal_type: SignalType = signal_type
-        self.attack_model = attack_model
-        
+        self._attack_model = attack_model
+
         # Check Signal type #NOTE: redundant with the estimator typing ?
         if self.signal_type not in ["Loss", "Logits"]:
             raise ValueError("Shadow Model MIA only handled Loss & Logits signals.")
@@ -58,6 +58,13 @@ class ShadowAttackModelMIA(AbstractMIA):
             self._raise_if_estimator_type_is_not(estimator, LossEstimator)
         if signal_type == "Logits":
             self._raise_if_estimator_type_is_not(estimator, LogitsEstimator)
+
+        # Check ShadowModelPool type
+        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
+            raise ValueError(
+                "Only handles LocalModelShadowModelPool for now. "
+                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
+            )
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -69,8 +76,8 @@ class ShadowAttackModelMIA(AbstractMIA):
         ## Checks
 
         # Instantiate the unfitted scikit-learn attack model
-        if self.attack_model is not None:
-            attack_model_to_train = clone(self.attack_model)
+        if self._attack_model is not None:
+            attack_model_to_train = clone(self._attack_model)
         else:
             attack_model_to_train = clone(DEFAULT_ATTACK_MODEL)
 
@@ -91,7 +98,9 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "for the underlying attack model. "
             )
 
-        self.shadow_model_pool_ = self.shadow_model_pool # Shadow_model_pool _ can now be accessed.
+        # Shadow_model_pool_ attribute has been validated and can now be accessed
+        # with the underscore suffix (scikit-learn style).
+        self.shadow_model_pool_ = self.shadow_model_pool
 
         # Set signal access function
         signal_access_fn = signal_access_factory(self.signal_type)
@@ -110,7 +119,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Store the result in attributes with trailing underscore (scikit-learn way of showing this has been fitted)
         self.attack_model_ = attack_model_to_train
         self.signal_access_fn_ = signal_access_fn
-
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
@@ -157,4 +165,8 @@ class ShadowAttackModelMIA(AbstractMIA):
         return tags
 
     def __paname_is_fitted__(self):
-        return hasattr(self, "attack_model_") and hasattr(self, "signal_access_fn_") and hasattr(self, "shadow_model_pool_")
+        return (
+            hasattr(self, "attack_model_")
+            and hasattr(self, "signal_access_fn_")
+            and hasattr(self, "shadow_model_pool_")
+        )

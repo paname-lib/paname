@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 """
-By anaology with Sklean.
+By analogy with Sklearn.
 NOTE: Do we want to inherit directly from sklearn and thus use directly sklearn utils ?
 """
 
