@@ -16,13 +16,13 @@ from paname.metrics.mia import MIAAttackResult
 @dataclass
 class MIAReport:
     title: str = "MIA Report"
-    target_model
-    dataset: MIADataset
-    dataset_audit: MIADataset
-    shadow_model_pool: AbstractShadowModelPool
-    metadata = {}
-
-    metadata: dict[str, str] = field(default_factory=dict)
+    model_name: str | None = None
+    n_members: int | None = None
+    n_non_members: int | None = None
+    n_audit_members: int | None = None
+    n_audit_non_members: int | None = None
+    n_shadow_models: int | None = None
+    shadow_population_size: int | None = None
     _results: dict[str, MIAAttackResult] = field(default_factory=dict, init=False)
 
     def add(self, name: str, result: MIAAttackResult) -> None:
@@ -108,11 +108,20 @@ class MIAReport:
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
         lines = [f"# {self.title}", ""]
 
-        # Metadata table
-        if self.metadata:
+        # Context table (built from structured fields)
+        context: dict[str, str] = {}
+        if self.model_name is not None:
+            context["Target model"] = self.model_name
+        if self.n_members is not None and self.n_non_members is not None:
+            context["Dataset"] = f"{self.n_members + self.n_non_members} samples ({self.n_members} members / {self.n_non_members} non-members)"
+        if self.n_audit_members is not None and self.n_audit_non_members is not None:
+            context["Audit set"] = f"{self.n_audit_members + self.n_audit_non_members} samples ({self.n_audit_members} members / {self.n_audit_non_members} non-members)"
+        if self.n_shadow_models is not None and self.shadow_population_size is not None:
+            context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
+        if context:
             lines += ["## Context", ""]
             lines += ["| | |", "|---|---|"]
-            for key, value in self.metadata.items():
+            for key, value in context.items():
                 lines.append(f"| **{key}** | {value} |")
             lines.append("")
 
