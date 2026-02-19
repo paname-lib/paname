@@ -110,7 +110,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=None)
 
         # MIA score via 1-sided likelihood test
-        pr_in = 0
+        pr_in = 0.0
         pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
         mia_score = pr_in - pr_out
 
@@ -144,16 +144,16 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         if not self.online:
             # Offline: 1-sided test, filter OUT models (via ShadowModelPool membership mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=out_mask)
-            pr_in = 0
+            pr_in = 0.0
             pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
         else:
             # Online: 2-sided test, IN vs OUT
+            # MIA Score = log( P(y|IN) / P(y|OUT) ) = logPDF(IN) - logPDF(OUT)
             mean_in, std_in = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=membership_mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=out_mask)
             pr_in = norm.logpdf(target_rescaled_logits, mean_in, std_in + 1e-30)
             pr_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + 1e-30)
 
-        # MIA Score = log( P(y|IN) / P(y|OUT) ) = logPDF(IN) - logPDF(OUT)
         mia_score = pr_in - pr_out
 
         return mia_score

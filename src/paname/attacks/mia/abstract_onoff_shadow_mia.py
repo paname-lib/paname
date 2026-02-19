@@ -21,7 +21,7 @@ RMIA : TODO
 WARNING For now the online mode is handled only in the transductive case. In non-transductive case,
 it would require TrainableShadowModelPool, to train shadow model in paname.
 
-Note 2 : regarding how to handle the Online case with RMIA/LiRA. several options considered :
+NOTE 2 : regarding how to handle the Online case with RMIA/LiRA. several options considered :
     - 1. Retrain IN shadow models for each sample/batch like in the paper
     --> Original paper proposition, no pop&audit overlap, cleaner but very computationally intensive
     (N_Shadow * N_retraining (=N_batch or N_pop))
@@ -43,7 +43,7 @@ import numpy as np
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool, Signal
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extractor.base import LabelEstimator, LogitsEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
 from paname.utils.tags import MIATags
@@ -63,10 +63,11 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
     - Target model signal acquisition (logits + labels for both)
     - compute_batch_mia_score rejection (score whole datasets only for now)
 
-    NOTE: What does fit_mia mean exactly in this case ? Does it :
-    - train the ShadowModelPool if trainable (and not already trained) ?
-    - computes statistics and store them in attributes ?
-    - set is_fitted to True ?
+    NOTE: In fit_mia :
+    - ShadowModelPool : 
+        - validate if pre-trained
+        - trains if not pre-trained (not supported yet)
+    - Optionnaly computes statistics and store them in attributes ?
     """
 
     def __init__(
@@ -96,6 +97,10 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
         """Factorize signal extraction from the target models.
         NOTE: could be moved to the signal abstraction if relevant."""
         dataloader = dataloader_builder(mia_dataset)
+
+        #NOTE: for consistency, but unsure this is enough (hash/index samples instead ?)
+        raise_if_non_deterministic_dataloader(dataloader)
+
         signal_access_fn = signal_access_factory(signal_type)
         batch_scores = [signal_access_fn(self._estimator, batch) for batch in dataloader]
         return np.concatenate(batch_scores)

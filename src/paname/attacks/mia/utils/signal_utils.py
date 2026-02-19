@@ -2,9 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-
-from typing import Tuple
-
 import numpy as np
 
 
@@ -38,7 +35,7 @@ def rescale_logits(logits: np.ndarray, labels: np.ndarray) -> np.ndarray:
 
 def estimate_gaussian_shadow_distribution(
     shadow_scores: np.ndarray, mask: np.ndarray | None
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Compute Mean and Std of shadow scores, filtering by mask.
 
     If mask is None, assumes all models are used (OUT-only / non-transductive).
