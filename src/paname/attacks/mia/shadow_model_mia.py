@@ -98,7 +98,7 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "for the underlying attack model. "
             )
 
-        # Shadow_model_pool_ attribute has been validated and can now be accessed 
+        # Shadow_model_pool_ attribute has been validated and can now be accessed
         # with the underscore suffix (scikit-learn style).
         self.shadow_model_pool_ = self.shadow_model_pool
 

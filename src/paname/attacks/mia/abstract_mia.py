@@ -38,15 +38,15 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
         Examples:
             - LossMIA : computes loss directly and returns it as MIAScore
-            - ShadowAttackModelMIA: 
+            - ShadowAttackModelMIA:
                 - validate ShadowModelPool, save as trained attribute
                 - trains the attack classifier on shadow signals, save it as trained attribute
-            - LiRA: 
+            - LiRA:
                 - validate ShadowModelPool, save as trained attribute
-            - RMIA (to add): 
+            - RMIA (to add):
                 - validate ShadowModelPool, save as trained attribute
                 - compute and save ratio_z (population data)
-            
+
 
         TODO: Could we / Do we want to derive from sklearn.base ? (thus really have a fit/predict/fit_predict interface)
 
