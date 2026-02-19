@@ -64,6 +64,9 @@ def test_run_loss_mia():
     loss_mia = LossMIA(regressor_signal_extractor)
     mia_scores = loss_mia.compute_mia_score(mia_dataset, build_scikit_dataloader)
 
+    ## Dummy fit
+    loss_mia.fit_mia(mia_dataset, build_scikit_dataloader)
+
     ## Assertions on attack results
     assert len(mia_scores) == len(mia_dataset)
     assert np.all(np.isfinite(mia_scores))

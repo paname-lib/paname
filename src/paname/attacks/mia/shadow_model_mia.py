@@ -9,20 +9,19 @@ import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.utils.validation import check_is_fitted
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
+from paname.utils.validation import check_is_mia_fitted
 
 
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 DEFAULT_ATTACK_MODEL = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
@@ -48,25 +47,13 @@ class ShadowAttackModelMIA(AbstractMIA):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
         self.signal_type: SignalType = signal_type
-
-        # Instantiate u the attack nfitted scikit-learn model
-        if attack_model is not None:
-            self.attack_model = clone(attack_model)
-        else:
-            self.attack_model = clone(DEFAULT_ATTACK_MODEL)
-
-        # Check it predicts probability
-        if not hasattr(self.attack_model, "predict_proba"):
-            raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
+        self.attack_model = attack_model
 
         # Assess consistency Signal Access - Model SignalExtractor
-        if signal_type == "Loss" and not isinstance(estimator, LossEstimator):
-            raise TypeError("signal_type='Loss' requires LossEstimator (.get_loss()).")
-        if signal_type == "Logits" and not isinstance(estimator, LogitsEstimator):
-            raise TypeError("signal_type='Logits' requires LogitsEstimator (.get_logits()).")
-
-        # Set signal access function
-        self.signal_access_fn = signal_access_factory(self.signal_type)
+        if signal_type == "Loss":
+            self._raise_if_estimator_type_is_not(estimator, LossEstimator)
+        if signal_type == "Logits":
+            self._raise_if_estimator_type_is_not(estimator, LogitsEstimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -75,11 +62,24 @@ class ShadowAttackModelMIA(AbstractMIA):
         Note that ShadowModelPool training is done before, and fed at ShadowModelMIA initialization.
         """
 
+        ## Checks
+
+        # Check Signal type #NOTE: redundant with the estimator typing ?
+        if self.signal_type not in ["Loss", "Logits"]:
+            raise ValueError("Shadow Model MIA only handled Loss & Logits signals.")
+
+        # Instantiate the unfitted scikit-learn attack model
+        if self.attack_model is not None:
+            attack_model_to_train = clone(self.attack_model)
+        else:
+            attack_model_to_train = clone(DEFAULT_ATTACK_MODEL)
+
+        # Check it predicts probability
+        if not hasattr(attack_model_to_train, "predict_proba"):
+            raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
+
         # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
-        # Shadow models were trained on. For now we check only the size.
-        # TODO extend the range of defensive checks (iPoP ?). Needed here, also for RMIA.
-        # - soft : distribution shift ...
-        # - hard : sample/dataset hashes/IDs ...
+        # Shadow models were trained on.
         self.shadow_model_pool.assert_same_training_dataset_size(mia_dataset)
 
         if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
@@ -91,6 +91,11 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "for the underlying attack model. "
             )
 
+        # Set signal access function
+        signal_access_fn = signal_access_factory(self.signal_type)
+
+        ## Signals
+
         # Compute shadow signals
         shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_type)
 
@@ -98,7 +103,12 @@ class ShadowAttackModelMIA(AbstractMIA):
         X_train, y_train = self._prepare_attack_dataset(shadow_signals)
 
         # Train the Attack Model
-        self.attack_model.fit(X_train, y_train)  # type: ignore
+        attack_model_to_train.fit(X_train, y_train)  # type: ignore
+
+        # Store the result in attributes with trailing underscore (scikit-learn way of showing this has been fitted)
+        self.attack_model_ = attack_model_to_train
+        self.signal_access_fn_ = signal_access_fn
+        self.shadow_model_pool_ = self.shadow_model_pool  # TODO here of after shadowModelPool has been validated ???
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
@@ -106,6 +116,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
+        # TODO use intermediate signal abstraction to factor out this
         # Flatten on models
         if shadow_signals.ndim == 2:
             # Signal is scalar (e.g. loss) : (n_models, n_samples) -> (n_models * n_samples, 1)
@@ -127,13 +138,19 @@ class ShadowAttackModelMIA(AbstractMIA):
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
 
-        check_is_fitted(self.attack_model)
+        check_is_mia_fitted(self)
 
-        signals = self.signal_access_fn(self._estimator, batch)
+        signals = self.signal_access_fn_(self._estimator, batch)
 
         if signals.ndim == 1:
             X_target = signals.reshape(-1, 1)
         else:
             X_target = signals
 
-        return self.attack_model.predict_proba(X_target)[:, 1]  # type: ignore
+        return self.attack_model_.predict_proba(X_target)[:, 1]  # type: ignore
+
+    def __paname_tags__(self):
+        """Loss MIA is stateless. Do not require fit."""
+        tags = super().__paname_tags__()
+        tags.requires_shadow_models = True
+        return tags

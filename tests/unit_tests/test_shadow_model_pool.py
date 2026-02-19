@@ -20,7 +20,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import (
 )
 from paname.io.dataset import MIADataset
 from paname.signal_extractor.signal import SignalType
-from paname.utils import indices_to_mask, resampling_indices_strict_half
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 ########################################################################

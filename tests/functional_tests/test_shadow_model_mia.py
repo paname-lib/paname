@@ -7,14 +7,16 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+import pytest
 from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.exceptions import NotFittedError
 from sklearn.tree import DecisionTreeClassifier
 
 from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.utils import indices_to_mask, resampling_indices_strict_half
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional_tests.scikit_helpers import (
     ScikitClassifierSignalExtractor,
     build_classification_mia_dataset,
@@ -79,16 +81,15 @@ def train_target_model(X, y):
     return target_model
 
 
-## Test Attack
-
-
-def test_shadow_attack_model_mia(tmp_path):
-
-    ## Build Inputs
-
+@pytest.fixture
+def build_attack_context(tmp_path):
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        n_informative=N_FEATURES,
+        random_state=RANDOM_STATE,
     )
 
     # Build Scikit-learn Model from Dataset (members)
@@ -97,8 +98,6 @@ def test_shadow_attack_model_mia(tmp_path):
 
     # Train Target Dataset
     target_model = train_target_model(X_member, y_member)
-
-    ## Shadow Models
 
     # Build Shadow Models from population dataset
     dataset_pop = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
@@ -117,6 +116,34 @@ def test_shadow_attack_model_mia(tmp_path):
 
     # Build the attack
     target_estimator = ScikitClassifierSignalExtractor(target_model)
+
+    return mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool
+
+
+def dataloader_builder(dataset):
+    return build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+
+
+## Test Attack
+
+
+def test_compute_mia_score_without_fit_raises(build_attack_context):
+    mia_dataset, _, _, target_estimator, shadow_pool = build_attack_context
+
+    attack = ShadowAttackModelMIA(
+        estimator=target_estimator,
+        shadow_model_pool=shadow_pool,
+        signal_type="Loss",
+    )
+
+    with pytest.raises(NotFittedError, match="not fitted yet"):
+        # Score (without fit first, should fail)
+        attack.compute_mia_score(mia_dataset, dataloader_builder)
+
+
+def test_shadow_attack_model_mia(build_attack_context):
+    mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool = build_attack_context
+
     attack = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_pool,
@@ -125,9 +152,10 @@ def test_shadow_attack_model_mia(tmp_path):
 
     ## Check acc
 
-    train_acc = target_model.score(X_member, y_member)
+    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
+    train_acc = target_estimator.model.score(X_member, y_member)
     X_pop, y_pop = get_x_y_from_mia_dataset(dataset_pop)
-    test_acc = target_model.score(X_pop, y_pop)
+    test_acc = target_estimator.model.score(X_pop, y_pop)
     print(f"Target Model - Train Acc: {train_acc:.3f}, Test Acc: {test_acc:.3f}")
     # If Train Acc is not significantly higher than Test Acc, the test should fail/skip
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
@@ -135,7 +163,6 @@ def test_shadow_attack_model_mia(tmp_path):
     ## Run Attack
 
     # Fit (trains the attack classifier on shadow signals)
-    dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
     attack.fit_mia(dataset_pop, dataloader_builder)
 
     # Score

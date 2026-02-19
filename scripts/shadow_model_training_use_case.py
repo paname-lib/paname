@@ -20,7 +20,7 @@ from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelSha
 from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extractor.base import LossEstimator
-from paname.utils import indices_to_mask, resampling_indices_strict_half
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
