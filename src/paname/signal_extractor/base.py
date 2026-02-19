@@ -9,6 +9,7 @@ from typing import Generic, TypeVar
 BatchT = TypeVar("BatchT")
 BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
+BatchLabelsT = TypeVar("BatchLabelsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
@@ -25,6 +26,15 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
+        raise NotImplementedError
+
+
+class LabelEstimator(ABC, Generic[BatchT, BatchLabelsT]):
+    # TODO clarify/distinguish what is regression and classification ?
+
+    @abstractmethod
+    def get_labels(self, batch: BatchT) -> BatchLabelsT:
+        """Extracts the true labels from a batch."""
         raise NotImplementedError
 
 

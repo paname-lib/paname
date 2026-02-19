@@ -17,6 +17,7 @@ class MIATags:
     requires_fit: bool = True
     supports_fit_predict: bool = False
     requires_shadow_models: bool = False
+    supports_compute_mia_score_per_batch: bool = True
 
 
 def get_tags(mia: Any) -> MIATags:

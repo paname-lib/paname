@@ -36,12 +36,17 @@ class AbstractMIA(ABC, Generic[BatchT]):
         - Computes/stores calibration state as attribute if needed.
         - after fit_mia, check_is_fitted() should return True
 
-        Examples of attacks that do not override:
+        Examples:
             - LossMIA : computes loss directly and returns it as MIAScore
-
-        Examples of attacks that override:
-            - RMIA (to add): calibrates and save ratio_z on population data
-            - ShadowAttackModelMIA: trains the attack classifier on shadow signals and save it as attribute
+            - ShadowAttackModelMIA: 
+                - validate ShadowModelPool, save as trained attribute
+                - trains the attack classifier on shadow signals, save it as trained attribute
+            - LiRA: 
+                - validate ShadowModelPool, save as trained attribute
+            - RMIA (to add): 
+                - validate ShadowModelPool, save as trained attribute
+                - compute and save ratio_z (population data)
+            
 
         TODO: Could we / Do we want to derive from sklearn.base ? (thus really have a fit/predict/fit_predict interface)
 
@@ -100,7 +105,8 @@ class AbstractMIA(ABC, Generic[BatchT]):
     def _raise_if_estimator_type_is_not(self, estimator, estimator_type):
         if not isinstance(estimator, estimator_type):
             raise TypeError(
-                f"{type(self).__name__} requires an estimator that implements {estimator_type.__name__} specific method."
+                f"{type(self).__name__} requires an estimator that implements {estimator_type.__name__} "
+                "specific method."
             )
 
     def __paname_tags__(self):
