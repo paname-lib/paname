@@ -11,12 +11,9 @@ import torch.nn as nn
 from datasets import Dataset
 from transformers import (
     BatchEncoding,
-    BertForMaskedLM,
     DataCollatorForLanguageModeling,
-    DistilBertForMaskedLM,
     PreTrainedModel,
     PreTrainedTokenizer,
-    RobertaForMaskedLM,
 )
 
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
@@ -25,7 +22,6 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchEmbeddings = np.ndarray
 
 
 class HuggingfaceLanguageModelingSignalExtractor(
@@ -141,30 +137,3 @@ class HuggingfaceLanguageModelingSignalExtractor(
             output = self.model(input_ids=x, attention_mask=attention_mask)
 
         return output["logits"].cpu().detach().numpy()
-
-    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
-        """
-        Standardized access to the embeddings.
-
-        :param batch: a batch containing a `text` column
-        :type batch: HuggingfaceBatch
-        :return: embedding of the model for each token in the input batch
-        :rtype: HuggingfaceBatchEmbeddings
-        """
-
-        # TODO faire mieux: ajouter des modeles ou trouver une généralisation ?
-        if isinstance(self.model, BertForMaskedLM):
-            model_embed = self.model.bert.embeddings
-        elif isinstance(self.model, DistilBertForMaskedLM):
-            model_embed = self.model.distilbert.embeddings
-        elif isinstance(self.model, RobertaForMaskedLM):
-            model_embed = self.model.roberta.embeddings
-        else:
-            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
-
-        preprocessed_batch = self._preprocess(batch)
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-
-        embeddings = model_embed(x)
-
-        return embeddings.cpu().detach().numpy()
