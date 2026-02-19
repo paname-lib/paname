@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-
 from typing import Any
 
 
@@ -17,8 +16,7 @@ class MIATags:
 
 
 def get_tags(mia: Any) -> MIATags:
-    """Get membership inference attack tags.
-    """
+    """Get membership inference attack tags."""
 
     if not hasattr(mia, "__paname_tags__"):
         raise AttributeError("Could not get paname tags for inference attack: missing __paname_tags__().")

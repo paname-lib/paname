@@ -39,6 +39,7 @@ class LossMIA(AbstractMIA[BatchT]):
 
     def __paname_is_fitted__(self):
         """Return True since Loss MIA is stateless.
-        NOTE: See for reference https://github.com/scikit-learn/scikit-learn/blob/d3898d9d5/sklearn/preprocessing/_function_transformer.py#L383
+        NOTE: See for reference https://github.com/scikit-learn/scikit-learn/blob/d3898d9d5/
+        sklearn/preprocessing/_function_transformer.py#L383
         """
         return True

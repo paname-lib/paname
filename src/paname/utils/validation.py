@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """
 By anaology with Sklean.
 NOTE: Do we want to inherit directly from sklearn and thus use directly sklearn utils ?
