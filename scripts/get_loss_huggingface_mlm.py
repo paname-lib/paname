@@ -108,7 +108,7 @@ if __name__ == "__main__":
     # compute loss
     batch_loss = loss_estimator.get_loss(dataset.huggingface_dataset)
     logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
-    # MLM Loss : [2.9992213  1.7773241  2.4074945  0.89796996 0.785509   2.4157465 ]
+    # MLM Loss : [1.6818261 2.1912153 2.5329525 1.5968426 1.235304  4.446245 ]
 
     ###### Compute losses on neighbors of input data #######
 
@@ -123,4 +123,4 @@ if __name__ == "__main__":
     # Dataset from neighbor dataset
     batch_loss = loss_estimator.get_loss(neighbor_dataset_text.huggingface_dataset)
     logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
-    # MLM Loss : [2.6235464 2.4230638 2.9243248 3.6522622 2.8028915 1.0934663]
+    # MLM Loss : [1.939566  2.50331   2.3889062 3.4681756 1.6228381 2.8935497]
