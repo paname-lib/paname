@@ -71,7 +71,7 @@ SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <c
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["docs/slidev/layout/*"]
+path = ["docs/slidev/layouts/*"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
 
