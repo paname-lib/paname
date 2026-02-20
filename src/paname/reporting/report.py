@@ -7,10 +7,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
+import seaborn as sns
 from sklearn.metrics import roc_curve
 
 from paname.metrics.mia import MIAAttackResult
+
+
+sns.set_theme(style="whitegrid")
 
 
 @dataclass
@@ -48,10 +53,7 @@ class MIAReport:
         return md_path
 
     def _write_roc_figure(self, path: Path) -> None:
-        import matplotlib.pyplot as plt
-        import seaborn as sns
 
-        sns.set_theme(style="whitegrid")
         fig, (ax_linear, ax_log) = plt.subplots(1, 2, figsize=(12, 5))
 
         for name, result in self._results.items():
@@ -70,12 +72,14 @@ class MIAReport:
 
         ax_log.set_xscale("log")
         ax_log.set_xlim(5e-5, 1)
+        ax_log.set_yscale("log")
+        ax_log.set_ylim(5e-5, 1)
         fpr_chance = np.logspace(-4, 0, 200)
         ax_log.plot(fpr_chance, fpr_chance, "k--", linewidth=0.8, label="Chance level")
         ax_log.axvline(1e-2, color="gray", linestyle="--", linewidth=0.8, label="FPR=1%")
         ax_log.axvline(1e-4, color="gray", linestyle=":", linewidth=0.8, label="FPR=0.01%")
         ax_log.set_xlabel("False Positive Rate (log scale)")
-        ax_log.set_ylabel("True Positive Rate")
+        ax_log.set_ylabel("True Positive Rate (log scale)")
         ax_log.set_title("ROC Curve (low-FPR zoom)")
         ax_log.legend()
 
@@ -84,10 +88,7 @@ class MIAReport:
         plt.close(fig)
 
     def _write_scores_figure(self, path: Path) -> None:
-        import matplotlib.pyplot as plt
-        import seaborn as sns
 
-        sns.set_theme(style="whitegrid")
         n = len(self._results)
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 4), squeeze=False)
 
