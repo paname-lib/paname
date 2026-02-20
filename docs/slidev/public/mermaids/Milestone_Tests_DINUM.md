@@ -14,6 +14,7 @@
             ticket_78["#78 Préparation des alpha-tests"]
             ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
             style ticket_76 fill:green,stroke:#333,color:#fff
+            ticket_72["#72 [DOC] MKDocs/Sphinx + Homogéinisation des docstrings"]
             ticket_48["#48 Automatic report generation (**)"]
             style ticket_48 fill:green,stroke:#333,color:#fff
             ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
@@ -27,6 +28,7 @@
     ticket_48 --> ticket_79
     ticket_79 --> ticket_78
     ticket_81 --> ticket_78
+    ticket_72 --> ticket_78
     ticket_76 --> ticket_21
 
     %% Styles

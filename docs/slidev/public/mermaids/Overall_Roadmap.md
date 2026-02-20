@@ -54,7 +54,6 @@
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_35["#35 [PARENT ISSUE] Native Paname SignalExtractor Wrappers (***)"]
                 direction TB
-                ticket_72["#72 [DOC] MKDocs + Homogéinisation des docstrings"]
                 ticket_71["#71 SignalExtractor : Time Series Classification Model"]
                 ticket_39["#39 SignalExtractor : ONNX support (**)"]
                 ticket_38["#38 SignalExtractor : Huggingface LLM (***)"]
@@ -163,6 +162,7 @@
             ticket_78["#78 Préparation des alpha-tests"]
             ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
             style ticket_76 fill:green,stroke:#333,color:#fff
+            ticket_72["#72 [DOC] MKDocs/Sphinx + Homogéinisation des docstrings"]
             ticket_48["#48 Automatic report generation (**)"]
             style ticket_48 fill:green,stroke:#333,color:#fff
             ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
@@ -186,6 +186,7 @@
     ticket_48 --> ticket_79
     ticket_79 --> ticket_78
     ticket_81 --> ticket_78
+    ticket_72 --> ticket_78
     ticket_42 --> ticket_74
     ticket_70 --> ticket_73
     ticket_26 --> ticket_70

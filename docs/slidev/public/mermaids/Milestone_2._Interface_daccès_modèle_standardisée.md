@@ -25,7 +25,6 @@ flowchart TB
             style ticket_50 fill:#fff,stroke:#333,stroke-dasharray: 5 5
             subgraph ticket_35["#35 [PARENT ISSUE] Native Paname SignalExtractor Wrappers (***)"]
                 direction TB
-                ticket_72["#72 [DOC] MKDocs + Homogéinisation des docstrings"]
                 ticket_71["#71 SignalExtractor : Time Series Classification Model"]
                 ticket_39["#39 SignalExtractor : ONNX support (**)"]
                 ticket_38["#38 SignalExtractor : Huggingface LLM (***)"]
