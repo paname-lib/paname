@@ -59,3 +59,19 @@ SPDX-License-Identifier = "MIT"
 path = ["docs/slidev/public/*"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/slidev/public/mermaids/*"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/slidev/components/*"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/slidev/layout/*"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "MIT"
+
