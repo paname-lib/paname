@@ -34,8 +34,6 @@
     end
     subgraph M_2Interfacedaccèsmodèlestandardisée["2. Interface d'accès modèle standardisée"]
         subgraph M_2Interfacedaccèsmodèlestandardisée_P["Priority"]
-            ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
-            style ticket_76 fill:green,stroke:#333,color:#fff
             ticket_25["#25 Model Wrapper : add first Mixins (Loss+Logits) & Wrapper for Pytorch (**)"]
             style ticket_25 fill:#d3d3d3,stroke:#333
             ticket_24["#24 Add Dataset class for MIAs (**)"]
@@ -70,8 +68,6 @@
                 direction TB
                 ticket_22["#22 Add Use-case in scripts : Masked Language Model (*)"]
                 style ticket_22 fill:#d3d3d3,stroke:#333
-                ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
-                style ticket_21 fill:green,stroke:#333,color:#fff
             end
             style ticket_20 fill:#fff,stroke:#333,stroke-dasharray: 5 5
         end
@@ -146,7 +142,6 @@
     end
     subgraph M_6HighlevelinterfaceCLIReportgeneration["6. High level interface : CLI & Report generation"]
         subgraph M_6HighlevelinterfaceCLIReportgeneration_NP["Non-Priority"]
-            ticket_48["#48 Automatic report generation (**)"]
             ticket_47["#47 Paname CLI (**)"]
         end
     end
@@ -160,6 +155,20 @@
             ticket_49["#49 Build Adapters to instrument LeakPro (***)"]
         end
     end
+    subgraph M_TestsDINUM["Tests DINUM"]
+        subgraph M_TestsDINUM_P["Priority"]
+            ticket_81["#81 Perplexity MIA"]
+            ticket_80["#80 Faire tourner les alpha-test"]
+            ticket_79["#79 Notebook Shadow Models Pytorch CIFAR100"]
+            ticket_78["#78 Préparation des alpha-tests"]
+            ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
+            style ticket_76 fill:green,stroke:#333,color:#fff
+            ticket_48["#48 Automatic report generation (**)"]
+            style ticket_48 fill:green,stroke:#333,color:#fff
+            ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
+            style ticket_21 fill:green,stroke:#333,color:#fff
+        end
+    end
 
     %% Milestone Flow
     M_1Repoinitialization --> M_2Interfacedaccèsmodèlestandardisée
@@ -169,8 +178,14 @@
     M_5Reconstructionextractiontechniques --> M_6HighlevelinterfaceCLIReportgeneration
     M_6HighlevelinterfaceCLIReportgeneration --> M_7Deployment
     M_7Deployment --> M_8MoreonMIAs
+    M_8MoreonMIAs --> M_TestsDINUM
 
     %% Relations
+    ticket_21 --> ticket_81
+    ticket_78 --> ticket_80
+    ticket_48 --> ticket_79
+    ticket_79 --> ticket_78
+    ticket_81 --> ticket_78
     ticket_42 --> ticket_74
     ticket_70 --> ticket_73
     ticket_26 --> ticket_70
@@ -196,6 +211,7 @@
     ticket_50 --> ticket_35
     ticket_29 --> ticket_30
     ticket_42 --> ticket_26
+    ticket_76 --> ticket_21
     ticket_14 --> ticket_20
     ticket_62 --> ticket_11
     ticket_25 --> ticket_5

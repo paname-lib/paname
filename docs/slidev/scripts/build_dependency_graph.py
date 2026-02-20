@@ -361,6 +361,7 @@ if __name__ == "__main__":
             "2. Interface d'accès modèle standardisée": {"scale": None, "font_size": None},
             "3. MockMIA": {"scale": 140, "font_size": None},
             "4. MIA": {"scale": 155, "font_size": 23},
+            "Tests DINUM": {"scale": 80, "font_size": 23},
             "5. Reconstruction extraction techniques": {"scale": None, "font_size": None},
             "6. High level interface : CLI & Report generation": {"scale": None, "font_size": None},
             "7. Deployment": {"scale": None, "font_size": None},
