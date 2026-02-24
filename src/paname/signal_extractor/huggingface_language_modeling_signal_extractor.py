@@ -14,6 +14,8 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 
 
 class HuggingfaceBatch(TypedDict):
+    """Wrapper class for HuggingFace Transformers inputs."""
+
     input_ids: torch.Tensor
     labels: torch.Tensor
     attention_mask: torch.Tensor
@@ -26,6 +28,26 @@ HuggingfaceBatchLogits = np.ndarray
 class HuggingfaceLanguageModelingSignalExtractor(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
 ):
+    """Signal extractor for HuggingFace language models.
+
+    Parameters
+    ----------
+    model : PreTrainedModel
+        Target model.
+    mlm : bool, default=False
+        If set to ``True``, the target model is treated as a masked language model.
+        Otherwise, it is treated as a causal language model.
+    device : str, default=``"auto"``
+        PyTorch device onto which the model is loaded.
+        If set to ``"auto"``, the device name is set to ``"cuda"`` if a CUDA
+        device is detected and ``"cpu"`` otherwise.
+
+    Attributes
+    ----------
+    criterion : callable
+        Loss function (set to ``torch.nn.CrossEntropyLoss()`` by default).
+    """
+
     def __init__(self, model: PreTrainedModel, mlm: bool = False, device: str = "auto"):
         self.model = model
         if device == "auto":
@@ -39,13 +61,17 @@ class HuggingfaceLanguageModelingSignalExtractor(
         self.mlm = mlm
 
     def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
-        """
-        Standardized access to the loss
+        """Computes the loss for each sample in the batch, returned as a 1D array.
 
-        :param batch: input batch made of input_ids, labels and attention_mask
-        :type batch: HuggingfaceBatch
-        :return: loss (self.criterion) for each individual item (features) in the input batch
-        :rtype: HuggingfaceBatchLoss
+        Parameters
+        ----------
+        batch : HuggingFaceBatch
+            Input samples.
+
+        Returns
+        -------
+        batch_loss : ndarray of shape (n_samples,)
+            Loss for each input sample.
         """
         x = batch.get("input_ids").to(self.device)
         y = batch.get("labels").to(self.device)
@@ -69,13 +95,17 @@ class HuggingfaceLanguageModelingSignalExtractor(
         return np.array(losses, dtype=np.float32)
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
-        """
-        Standardized access to the logits
+        """Computes logits for each sample in the batch.
 
-        :param batch: input batch made of features and labels
-        :type batch: HuggingfaceBatchLoss
-        :return: logits of the model for each feature in the input batch
-        :rtype: HuggingfaceBatchLogits
+        Parameters
+        ----------
+        batch : HuggingFaceBatch
+            Input samples.
+
+        Returns
+        -------
+        batch_logits : ndarray of shape (n_samples, seq_len, vocab_size)
+            Logits for each input sample.
         """
         x = batch.get("input_ids").to(self.device)
         attention_mask = batch.get("attention_mask").to(self.device)

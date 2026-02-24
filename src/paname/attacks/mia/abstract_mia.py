@@ -24,6 +24,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
     estimator : Any
         The target model or estimator to attack.
     """
+
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
         self._estimator = estimator
         # TODO add ShadowModelPool
@@ -108,7 +109,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         **On output determinism:**
         Note that implementation of the wrapper must ensure deterministic behavior
         (e.g., disabling dropout/batch-norm).
-        
+
         **On exceeding memory with signals (e.g. with LLM logits):**
             - Save on disk with Memory Mapping ?
             - Use fromiter :

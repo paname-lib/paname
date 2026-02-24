@@ -105,9 +105,8 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
             A numpy array containing the concatenated signals for all batches.
         """
 
-        #TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
-        #also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
-
+        # TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
+        # also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
 
         signal_access_fn = signal_access_factory(signal_type)
 

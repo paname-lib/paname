@@ -55,7 +55,6 @@ class ShadowAttackModelMIA(AbstractMIA):
     # TODO for factorization, could this class just be a "shadow_model" version of the classical
     # loss attack in loss_mia.py ?
 
-
     def __init__(
         self,
         estimator: LossEstimator | LogitsEstimator,
@@ -159,7 +158,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         ValueError
             If the signal dimensions are not scalar (2D) or 1D (3D).
         """
- 
+
         # Get membership labels directly from masks
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
@@ -197,7 +196,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         res : MIAScore
             A 1D array of MIA scores (probabilities of membership).
         """
-        
+
         check_is_fitted(self.attack_model)
 
         signals = self.signal_access_fn(self._estimator, batch)

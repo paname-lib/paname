@@ -116,7 +116,7 @@ class DataloaderBuilder(Protocol[BatchT]):
         raise_if_non_deterministic_dataloader can be used for this purpose.
     """
 
-    def __call__(self, dataset: MIADataset) -> Iterable[BatchT]: 
+    def __call__(self, dataset: MIADataset) -> Iterable[BatchT]:
         """Create a dataloader from the given dataset.
 
         Parameters
@@ -130,7 +130,7 @@ class DataloaderBuilder(Protocol[BatchT]):
 
         res : Iterable[BatchT]
             An iterable that yields batches of data.
-        """        
+        """
         ...
 
 

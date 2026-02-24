@@ -45,7 +45,6 @@ class ResamplingDetails(BaseModel):
     resampling_shadow : Literal["HALF"], default="HALF"
         The resampling strategy used. Currently only "HALF" is supported.
     """
-  
 
     # TODO LATER More defensive/relevant checks ? (model performance, training loss trajectory ...)
 
@@ -112,8 +111,7 @@ class ResamplingDetails(BaseModel):
             samples across models deviates beyond the defined tolerance.
         """
 
-        #TODO extend to other resampling patterns
-
+        # TODO extend to other resampling patterns
 
         # Only HALF resampling is handled for now
         if not self.resampling_shadow == "HALF":
@@ -215,8 +213,8 @@ class AbstractShadowModelPool(ABC):
             in resampling details.
         """
 
-        #TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
-        
+        # TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
+
         # Check size
         if len(dataset) != self.population_dataset_size:
             raise ValueError(

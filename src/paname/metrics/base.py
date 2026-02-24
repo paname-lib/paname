@@ -9,13 +9,33 @@ from typing import Self
 
 
 class AttackResult(ABC):
+    """Abstract class handling the computation, storing, and export of attack
+    results and performance metrics.
+
+    Attributes
+    ----------
+    metrics : dict
+        Performance metrics, stored as a metric_name -> metric_value map.
+    results : dict
+        Raw attack results.
+    """
+
     def __init__(self: Self):
         self.metrics = {}
         self.results = {}
 
     def to_csv(self: Self, file_path_metrics: str = "metrics.csv", file_path_results: str | None = None):
         """Writes computed metrics and (optionally) the raw results to separate CSV-formatted
-        files."""
+        files.
+
+        Parameters
+        ----------
+        file_path_metrics : str, default=``"metrics.csv"``
+            Path to the output file for performance metrics.
+        file_path_results : str, default=None
+            Path to the output file for the raw results.
+            If set to ``None``, then the raw results are not exported.
+        """
 
         # Write metrics
         with open(file_path_metrics, "w", encoding="utf-8") as file:
@@ -29,7 +49,16 @@ class AttackResult(ABC):
             self._write_results_to_csv(file_path=file_path_results)
 
     def to_json(self: Self, file_path: str = "results.json", write_results: bool = False):
-        """Writes the computed metrics and (optionally) the raw results to a JSON-formatted file."""
+        """Writes the computed metrics and (optionally) the raw results to a JSON-formatted file.
+
+        Parameters
+        ----------
+        file_path : str, default=``"results.json"``
+            Path to the output file.
+        write_results : bool, default=False
+            If true, the raw results are included in the output file.
+            Otherwise, only the performance metrics are exported.
+        """
 
         if write_results:
             to_write = {"metrics": self.metrics, "results": self._json_preprocessed_results()}
@@ -40,16 +69,34 @@ class AttackResult(ABC):
 
     @abstractmethod
     def _json_preprocessed_results(self: Self) -> dict:
-        """Returns the raw results as a JSON-serializable dictionary."""
+        """Returns the raw results as a JSON-serializable dictionary.
+
+        Returns
+        -------
+        json_preprocessed_results : dict
+            Raw attack results represented using JSON-serializable types.
+        """
         pass
 
     @abstractmethod
     def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
-        """Writes the raw results to a CSV-formatted file."""
+        """Writes the raw results to a CSV-formatted file.
+
+        Parameters
+        ----------
+        file_path : str, default=``"results.csv"``
+            Path to the output file.
+        """
         pass
 
     def __str__(self: Self) -> str:
-        """Returns a plaintext table containing the computed metrics."""
+        """Returns a plaintext table containing the computed metrics.
+
+        Returns
+        -------
+        table : str
+            Plaintext table containing the computed performance metrics.
+        """
 
         lines = ["Metric\tValue"]
         for name, value in self.metrics.items():

@@ -18,6 +18,34 @@ DEFAULT_METRICS = {
 
 
 class MIAAttackResult(AttackResult):
+    """Handles the computation, storing, and export of attack results and
+    performance metrics for membership inference attacks.
+
+    Parameters
+    ----------
+    membership : array-like of shape (n_samples,), dtype=bool
+        Membership labels of the target samples (``True`` means that the sample
+        is a member of the training set).
+    mia_scores : array-like of shape (n_samples,), dtype=floating
+        Membership scores of the target samples (a higher score means a higher
+        likelihood of being a member of the training set).
+    metrics : dict, default=None
+        Performance metrics to compute.
+        Keys are strings containing the names of the metrics; the corresponding
+        values are callables implementing the metrics.
+        Each callable must take two arguments: the membership labels
+        (``membership``) and the membership scores (``mia_scores``).
+        If set to ``None``, the default metrics stored in the global variable
+        ``DEFAULT_METRICS`` are used.
+
+    Attributes
+    ----------
+    metrics : dict
+        Performance metrics, stored as a metric_name -> metric_value map.
+    results : dict
+        Raw attack results.
+    """
+
     def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
         if metrics is None:
             metrics = DEFAULT_METRICS
@@ -25,13 +53,25 @@ class MIAAttackResult(AttackResult):
         self.metrics = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
 
     def _json_preprocessed_results(self: Self) -> dict:
-        """Returns the raw results as a JSON-serializable dictionary."""
+        """Returns the raw results as a JSON-serializable dictionary.
+
+        Returns
+        -------
+        json_preprocessed_results : dict
+            Raw attack results represented using JSON-serializable types.
+        """
 
         # Nothing to do since self.results is already JSON-serializable
         return self.results
 
     def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
-        """Writes the raw results to a CSV-formatted file."""
+        """Writes the raw results to a CSV-formatted file.
+
+        Parameters
+        ----------
+        file_path : str, default=``"results.csv"``
+            Path to the output file.
+        """
 
         with open(file_path, "w", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=["MIA score", "Membership"])
