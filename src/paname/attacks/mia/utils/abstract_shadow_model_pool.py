@@ -69,7 +69,7 @@ class ResamplingDetails(BaseModel):
         Returns
         -------
 
-        res : list of list of bool
+        masks : list of list of bool
             The validated membership masks.
 
         Raises
@@ -266,7 +266,7 @@ class AbstractShadowModelPool(ABC):
         Returns
         -------
 
-        res : np.ndarray
+        shadow_signals : np.ndarray
             Array of shape (n_shadow, dataset_length, signal_dimension) containing
             signals from all shadow models.
 

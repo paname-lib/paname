@@ -67,8 +67,9 @@ class LossMIA(AbstractMIA[BatchT]):
         Returns
         -------
 
-        res : MIAScore
-            A 1D array containing the negated loss values for the batch.
+        batch_scores : np.ndarray
+            A 1D array of mia scores containing the concatenated results of all batches.
+            Shape: `(n_samples,)`.
         """
         # TODO : loss is assumed to be a np.ndarray. Ensure this at runtime ?
         # E.g. cast to numpy array to break if wrapper get_loss does not output a np.ndarray ?

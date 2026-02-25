@@ -64,7 +64,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         Returns
         -------
 
-        res : MIAScore
+        batch_scores : MIAScore
             A 1D array of mia scores.
         """
         raise NotImplementedError
@@ -95,8 +95,9 @@ class AbstractMIA(ABC, Generic[BatchT]):
         Returns
         -------
 
-        res : MIAScore
+        batch_scores : np.ndarray
             A 1D array of mia scores containing the concatenated results of all batches.
+            Shape: `(n_samples,)`.
 
         Notes
         -----

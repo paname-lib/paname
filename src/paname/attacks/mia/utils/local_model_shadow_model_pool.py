@@ -101,8 +101,10 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         Returns
         -------
 
-        res : Signal
+        signals : np.ndarray 
             A numpy array containing the concatenated signals for all batches.
+            Shape is `(n_samples,)` for scalar signals (e.g. Loss) or
+            `(n_samples, n_features)` for vector signals (e.g. Logits).
         """
 
         # TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
