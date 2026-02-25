@@ -101,7 +101,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         Returns
         -------
 
-        signals : np.ndarray 
+        signals : np.ndarray
             A numpy array containing the concatenated signals for all batches.
             Shape is `(n_samples,)` for scalar signals (e.g. Loss) or
             `(n_samples, n_features)` for vector signals (e.g. Logits).
