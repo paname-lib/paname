@@ -21,7 +21,7 @@ autodoc_default_options = {
     "members": True,
     "undoc-members": False,
     "private-members": True,
-    "special-members": True,
+    "special-members": False,
 }
 
 templates_path = ["_templates"]
