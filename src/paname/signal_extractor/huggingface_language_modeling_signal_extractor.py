@@ -3,22 +3,23 @@
 # SPDX-License-Identifier: MIT
 
 
-from typing import TypedDict
+from collections.abc import Callable
 
 import numpy as np
 import torch
 import torch.nn as nn
-from transformers import PreTrainedModel
+from datasets import Dataset
+from transformers import (
+    BatchEncoding,
+    DataCollatorForLanguageModeling,
+    PreTrainedModel,
+    PreTrainedTokenizer,
+)
 
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 
 
-class HuggingfaceBatch(TypedDict):
-    input_ids: torch.Tensor
-    labels: torch.Tensor
-    attention_mask: torch.Tensor
-
-
+HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 
@@ -26,7 +27,14 @@ HuggingfaceBatchLogits = np.ndarray
 class HuggingfaceLanguageModelingSignalExtractor(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
 ):
-    def __init__(self, model: PreTrainedModel, mlm: bool = False, device: str = "auto"):
+    def __init__(
+        self,
+        model: PreTrainedModel,
+        tokenizer: PreTrainedTokenizer,
+        mlm: bool = False,
+        custom_preprocess_batch: Callable = None,  # type: ignore
+        device: str = "auto",
+    ):
         self.model = model
         if device == "auto":
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -37,19 +45,61 @@ class HuggingfaceLanguageModelingSignalExtractor(
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss()
         self.mlm = mlm
+        self.tokenizer = tokenizer
+        self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=mlm)
+
+        self.custom_preprocess_batch = custom_preprocess_batch
+
+    def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
+        """
+        Choose wether to use a custom preprocess function sent by users
+        or the default preprocess function.
+
+        :param batch: a batch containing a `text` key
+        :type batch: HuggingfaceBatch
+        :return: tokenized and collated batch
+        :rtype: BatchEncoding
+        """
+        if self.custom_preprocess_batch:
+            return self.custom_preprocess_batch(batch)
+        else:
+            return self._preprocess_batch(batch)
+
+    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
+        """
+        Preprocessing function that transforms a batch of texts into tokenized
+        and collated data.
+
+        :param batch: a batch containing a `text` key
+        :type batch: HuggingfaceBatch
+        :return: tokenized and collated batch
+        :rtype: BatchEncoding
+        """
+        texts = batch["text"]
+        if not isinstance(texts, list):
+            texts = list(texts)  # useful when a Dataset is used as batch
+
+        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
+
+        result_collated = self.data_collator(result["input_ids"])
+        for key in result_collated:
+            result[key] = result_collated[key]
+
+        return result
 
     def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
         """
-        Standardized access to the loss
+        Standardized access to the loss.
 
-        :param batch: input batch made of input_ids, labels and attention_mask
+        :param batch: a batch containing a `text` column
         :type batch: HuggingfaceBatch
-        :return: loss (self.criterion) for each individual item (features) in the input batch
+        :return: loss (self.criterion) for each individual sequence in the input batch
         :rtype: HuggingfaceBatchLoss
         """
-        x = batch.get("input_ids").to(self.device)
-        y = batch.get("labels").to(self.device)
-        attention_mask = batch.get("attention_mask").to(self.device)
+        preprocessed_batch = self._preprocess(batch)
+        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
+        y = preprocessed_batch["labels"].to(self.device)  # type: ignore
+        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
 
         # forward pass
         with torch.no_grad():
@@ -70,15 +120,17 @@ class HuggingfaceLanguageModelingSignalExtractor(
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
         """
-        Standardized access to the logits
+        Standardized access to the logits.
 
-        :param batch: input batch made of features and labels
-        :type batch: HuggingfaceBatchLoss
-        :return: logits of the model for each feature in the input batch
+        :param batch: a batch containing a `text` column
+        :type batch: HuggingfaceBatch
+        :return: logits of the model for each token in the input batch
         :rtype: HuggingfaceBatchLogits
         """
-        x = batch.get("input_ids").to(self.device)
-        attention_mask = batch.get("attention_mask").to(self.device)
+        preprocessed_batch = self._preprocess(batch)
+
+        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
+        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
 
         # forward pass
         with torch.no_grad():
