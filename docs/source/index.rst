@@ -1,0 +1,30 @@
+.. Paname documentation master file, created by
+   sphinx-quickstart on Wed Feb 25 10:34:10 2026.
+   You can adapt this file completely to your liking, but it should at least
+   contain the root `toctree` directive.
+
+Paname documentation
+====================
+
+Paname aims at facilitating conformity assessment of ML models to RGPD, by aggregating and standardizing extraction techniques.
+To this end the library is meant to
+
+* define and implement abstractions for the different extraction techniques
+* facilitate running extraction technique on production ml models at lower cost
+* allow contribution and standardization of new extraction technique from the academic community
+
+In practice, extraction techniques are segmented in 3 types :
+
+* **Membership Inference Attacks (MIA)**: guess if a sample was present in the training data (binary classification).
+* **Attribute Inference Attacks (AIA)**: infer information on a sensitive data column.
+* **Reconstruction Attacks (RA)**: reconstruct training samples. 
+
+These inference attacks require more or less priors and access on training data and the AI model, denoted as the Threat Model.
+Performance of extraction techniques may vary depending on the Threat Model, which may help oriente defense mechanisms in ai systems.
+
+
+.. toctree::
+   :maxdepth: 5
+   :caption: Contents:
+
+   api
