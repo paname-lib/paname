@@ -21,7 +21,7 @@ ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
 
 class ONNXSignalExtractor(LossEstimator[ONNXBatch, ONNXBatchLoss], LogitsEstimator[ONNXBatch, ONNXBatchLogits]):
     """
-    Standarized access to Generic ONNX session
+    Standarized access to signal extractors for ONNX models.
 
     :param model : either onnxruntime.InferenceSession or path to ONNX model
     :param providers : used device for the ONNX session
