@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Signal extraction for HuggingFace language models."""
 
 from typing import TypedDict
 

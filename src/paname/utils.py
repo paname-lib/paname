@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Miscellaneous functions."""
+
 import numpy as np
 
 

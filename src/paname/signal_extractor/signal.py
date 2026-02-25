@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Helper functions for signal extraction."""
+
 from collections.abc import Callable
 from typing import Any, Literal, TypeVar, get_args
 

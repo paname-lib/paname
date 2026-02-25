@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Base classes for handling performance metrics."""
+
 import csv
 import json
 from abc import ABC, abstractmethod

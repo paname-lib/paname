@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Performance metric implementations."""
+
 from collections.abc import Iterable
 
 import numpy as np

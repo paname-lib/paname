@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Loss-based membership inference attacks."""
+
 from typing import TypeVar
 
 import numpy as np

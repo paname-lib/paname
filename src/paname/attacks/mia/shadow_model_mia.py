@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Shadow model-based membership inference attacks."""
+
 import logging
 from typing import TypeVar
 

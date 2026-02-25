@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Base classes for signal extraction."""
+
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 

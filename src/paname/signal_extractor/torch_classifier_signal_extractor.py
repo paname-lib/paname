@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Signal extraction for PyTorch classifiers."""
 
 import numpy as np
 import torch

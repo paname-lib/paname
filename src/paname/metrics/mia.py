@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Computation, storing, and export of performance metrics for MIAs."""
+
 import csv
 from collections.abc import Iterable
 from typing import Self
