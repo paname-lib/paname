@@ -19,7 +19,8 @@ class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
-        """Computes the loss for each sample in the batch, returned as a 1D array (e.g. ensure reduction=None for torch).
+        """Computes the loss for each sample in the batch.
+        The result is a 1D array (e.g. ensure reduction=None for torch).
         Note that BatchT are required to incorporate both features & labels to compute the loss.
 
         Parameters
