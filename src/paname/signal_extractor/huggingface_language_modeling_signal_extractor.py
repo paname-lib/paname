@@ -22,6 +22,7 @@ from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
+HuggingfaceBatchPerplexity = np.ndarray
 
 
 class HuggingfaceLanguageModelingSignalExtractor(
@@ -137,3 +138,70 @@ class HuggingfaceLanguageModelingSignalExtractor(
             output = self.model(input_ids=x, attention_mask=attention_mask)
 
         return output["logits"].cpu().detach().numpy()
+
+    def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
+        """
+        Standardized access to the perplexity for one sequence.
+        See: https://huggingface.co/docs/transformers/perplexity
+
+        :param batch: input batch made of input_ids, labels and attention_mask.
+        :type batch: HuggingfaceBatch
+        :param stride: Size of the context window, must be less than self.model's context length.
+        :type batch: HuggingfaceBatch
+        :return: perplexity for each individual sequence in the input batch.
+        :rtype: HuggingfaceBatchPerplexity
+        """
+        if self.mlm:
+            raise ValueError(
+                "Perplexity applies specifically to causal language models\
+                and is not well defined for masked language models like BERT."
+            )
+
+        preprocessed_batch = self._preprocess(batch)
+
+        batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
+
+        perplexities = np.zeros(batch_size)
+
+        for i in range(batch_size):
+
+            seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
+
+            nll_sum = 0.0
+            n_tokens = 0
+            prev_end_loc = 0
+            for begin_loc in range(0, seq_len, stride):
+                end_loc = min(begin_loc + self.tokenizer.model_max_length, seq_len)
+                trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
+                input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
+                input_ids = input_ids[:, begin_loc:end_loc]
+                target_ids = input_ids.clone()
+                target_ids[:, :-trg_len] = -100
+                # padding tokens are excluded from the loss computation
+                target_ids[target_ids == self.tokenizer.pad_token_id] = -100
+
+                with torch.no_grad():
+                    outputs = self.model(input_ids, labels=target_ids)
+
+                    # loss is calculated using CrossEntropyLoss which averages over valid labels
+                    # N.B. the model only calculates loss over trg_len - 1 labels, because it internally shifts the
+                    # labels to the left by 1.
+                    neg_log_likelihood = outputs.loss
+
+                # Accumulate the total negative log-likelihood and the total number of tokens
+                num_valid_tokens = (target_ids != -100).sum().item()  # number of valid tokens in target_ids
+                # subtract target_ids size due to internal label shift
+                num_loss_tokens = num_valid_tokens - target_ids.size(0)
+                nll_sum += neg_log_likelihood * num_loss_tokens
+                n_tokens += num_loss_tokens
+
+                prev_end_loc = end_loc
+                if end_loc == seq_len:
+                    break
+
+            avg_nll = nll_sum / n_tokens
+            # average negative log-likelihood per token
+
+            perplexities[i] = torch.exp(avg_nll).squeeze().cpu().detach().numpy()  # type: ignore
+
+        return perplexities

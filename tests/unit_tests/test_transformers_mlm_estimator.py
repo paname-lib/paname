@@ -71,3 +71,15 @@ def test_get_logits(transformers_signal_estimator, transformers_dataset):
     batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
     assert pytest.approx(-5.1009493, abs=0.001) == batch_logits.mean()
     assert len(batch_logits) == 1
+
+
+def test_get_perplexity(transformers_signal_estimator, transformers_dataset):
+    """
+    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingSignalExtractor.
+    """
+
+    try:
+        transformers_signal_estimator.get_perplexity(transformers_dataset)
+        assert False, "Error: Perplexity should return an AssertionError when used on a masked language model."
+    except ValueError:
+        assert True
