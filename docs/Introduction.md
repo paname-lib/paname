@@ -79,22 +79,43 @@ Si le modèle a appris que `Ville=Paris` + `Profession=Tech` est fortement corr�
 
 ---
 
-## 3. Attaques par reconstruction / Inversion de modèle (Reconstruction / Model Inversion)
+## 3. Attaques par reconstruction 
 
-### L'Objectif
-Recréer les données brutes (ou une approximation très fidèle) à partir du modèle. Par exemple, retrouver le visage d'une personne spécifique dans un système de reconnaissance faciale à partir de son nom, ou reconstruire des phrases complètes d'un LLM.
+Ce type de techniques visent à recréer approximativement les données brutes utilisées lors de l'entraînement. Leur logique de fonctionnement peut différer en fonction du type de modèle.
 
-### Le Mécanisme
-C'est souvent un problème d'optimisation inverse. On cherche l'entrée $x$ qui produit une sortie $y$ spécifique.
-Dans un contexte White-box (accès aux poids), on utilise la **descente de gradient sur l'input**.
-Au lieu de modifier les poids pour minimiser l'erreur (comme lors de l'entraînement), on fige les poids et on modifie l'input (qui commence souvent par du bruit aléatoire) pour maximiser l'activation d'une neurone ou d'une classe cible.
+### A. Cas des Modèles Discriminatifs (Model Inversion)
+*Concerne : Classifieurs d'images, systèmes de reconnaissance faciale, diagnostics médicaux, etc.*
 
-### 🛠️ Stratégies d'Implémentation
-1.  **Basic Gradient Ascent :**
-    *   $x_{t+1} = x_t - \alpha \cdot \nabla_x \mathcal{L}(f(x_t), y_{target})$
-    *   On "remonte" le gradient pour trouver l'image qui active le plus la classe "Jean Dupont".
-2.  **Generative Model Inversion (GAN-based) :**
-    *   L'inversion simple produit souvent des images bruitées.
-    *   On utilise un GAN pré-entraîné (Generative Adversarial Network) comme "prior". On optimise dans l'espace latent du GAN pour trouver une image réaliste qui est classifiée comme la cible par le modèle attaqué.
+#### L'Objectif
+Le modèle prend une entrée complexe ($X$) et sort une classe ($Y$). L'attaquant cherche à faire l'inverse : trouver l'entrée $X$ qui correspond à une classe $Y$ donnée.
+*Exemple : "À quoi ressemble le visage de la personne identifiée comme 'ID_452' ?"*
+
+#### Le Mécanisme
+C'est un problème d'**optimisation inverse**. On ne cherche pas une donnée exacte du dataset, mais une **représentation caractéristique** (un prototype) qui active fortement la classe cible.
+
+#### Exemple de Stratégie d'Implémentation
+1.  **Montée de Gradient :**
+    On fige les poids du modèle et on effectue une descente de gradient sur l'input (souvent initialisé par du bruit).
+    $$x_{t+1} = x_t + \alpha \cdot \nabla_x \text{Logit}(f(x_t), y_{target})$$
+2.  **Régularisation :**
+    L'optimisation directe crée souvent des images contenant des artefacts. On utilise un GAN (Generative Adversarial Network) pré-entraîné comme régularisateur pour forcer l'image reconstruite à rester réaliste.
+
+---
+
+### B. Cas des Modèles Génératifs (Training Data Extraction)
+*Concerne : LLMs (GPT, Llama), Modèles de diffusion (Stable Diffusion).*
+
+#### L'Objectif
+Ces modèles sont conçus pour générer des données qui sont statistiquement semblables à leurs données d'entraînement. L'objectif est de les pousser à **régurgiter** (verbatim) des séquences exactes de leur entraînement qu'ils ont mémorisées par erreur (PII, clés API, code propriétaire).
+*Exemple : L'attaquant fournit un préfixe et le modèle complète avec des données privées.*
+
+#### Le Mécanisme
+L'attaque exploite la propension du modèle à attribuer une **perplexité (loss) anormalement basse** aux séquences qu'il a déjà vues ("Overfitting" local).
+
+#### Stratégies d'Implémentation
+1.  **Prompt Engineering / Prefix Attack :**
+    On utilise le modèle avec des prompts contextuels (ex: "Jean Dupont email is", blocs de code spécifiques) pour déclencher la complétion automatique par mémorisation.
+2.  **Membership Inference comme filtre :**
+    On génère des milliers d'échantillons, puis on utilise une métrique (ex: zlib ratio, min-k prob) pour trier les générations. Celles qui ont la plus faible entropie sont statistiquement des données d'entraînement pures.
 
 ---
