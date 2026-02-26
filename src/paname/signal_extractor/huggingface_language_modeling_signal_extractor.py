@@ -175,13 +175,18 @@ class HuggingfaceLanguageModelingSignalExtractor(
                 trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
                 input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
                 input_ids = input_ids[:, begin_loc:end_loc]
+                attention_mask = torch.tensor(
+                    preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
+                )
+                attention_mask = attention_mask[begin_loc:end_loc]
+
                 target_ids = input_ids.clone()
                 target_ids[:, :-trg_len] = -100
                 # padding tokens are excluded from the loss computation
                 target_ids[target_ids == self.tokenizer.pad_token_id] = -100
 
                 with torch.no_grad():
-                    outputs = self.model(input_ids, labels=target_ids)
+                    outputs = self.model(input_ids, attention_mask=attention_mask, labels=target_ids)
 
                     # loss is calculated using CrossEntropyLoss which averages over valid labels
                     # N.B. the model only calculates loss over trg_len - 1 labels, because it internally shifts the
