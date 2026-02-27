@@ -37,7 +37,7 @@ from paname.signal_extractor.huggingface_language_modeling_signal_extractor impo
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
-MODEL_NAME = "LucasMagnana/gpt2-perplexity_mia"  # "gpt2"
+MODEL_NAME = "gpt2"  # "LucasMagnana/gpt2-perplexity_mia"
 OUTPUT_DIR = "output/"
 set_seed(42)
 
@@ -60,7 +60,11 @@ def finetune_model(
       - https://huggingface.co/learn/llm-course/chapter7/3
       - https://huggingface.co/docs/transformers/tasks/masked_language_modeling
     """
-    training_args = TrainingArguments("output/test-trainer-huggingface-MLM")
+    training_args = TrainingArguments(
+        "output/test-trainer-huggingface-MLM",
+        num_train_epochs=8,
+    )
+
     trainer = Trainer(
         model,
         training_args,
@@ -88,8 +92,8 @@ if __name__ == "__main__":
 
     imdb_dataset = DatasetDict(
         {
-            "train": imdb_dataset["train"].shuffle().select(range(24)),  # type: ignore
-            "test": imdb_dataset["test"].shuffle().select(range(6)),  # type: ignore
+            "train": imdb_dataset["train"].shuffle(seed=42).select(range(800)),  # type: ignore
+            "test": imdb_dataset["test"].shuffle(seed=41).select(range(200)),  # type: ignore
         }
     )
 
