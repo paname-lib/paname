@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Shadow model-based membership inference attacks."""
+
 import logging
 from typing import TypeVar
 
@@ -30,13 +32,30 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
 
 
 class ShadowAttackModelMIA(AbstractMIA):
+    """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
+
+    This attack uses a pool of shadow models to generate training data (signals and
+    membership labels) for a meta-classifier (the attack model).
+
+    Parameters
+    ----------
+
+    estimator : LossEstimator or LogitsEstimator
+        The target model wrapper. Must match the capability required by `signal_type`.
+
+    shadow_model_pool : AbstractShadowModelPool
+        The pool of shadow models used to generate training data for the attack model.
+
+    signal_type : SignalType
+        The type of signal to extract (e.g., 'Loss', 'Logits').
+
+    attack_model : sklearn.base.BaseEstimator, optional
+        The binary classifier used as the attack model. If None, a default
+        RandomForestClassifier is used.
     """
-    A learned MIA that trains a binary classifier to distinguish
-    Members (IN) from Non-Members (OUT) based on model signals.
 
     # TODO for factorization, could this class just be a "shadow_model" version of the classical
     # loss attack in loss_mia.py ?
-    """
 
     def __init__(
         self,
@@ -69,10 +88,27 @@ class ShadowAttackModelMIA(AbstractMIA):
         self.signal_access_fn = signal_access_factory(self.signal_type)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
-        """Compute ShadowModelPool signals for all shadow models on the dataset.
-        Then train an attack model on the concatenated signals to predict shadow model pool membership.
+        """Compute ShadowModelPool signals and train the attack model.
 
-        Note that ShadowModelPool training is done before, and fed at ShadowModelMIA initialization.
+        This method computes signals for all shadow models on the provided dataset,
+        prepares the training data (signals as features, membership as labels),
+        and fits the attack model.
+
+        Parameters
+        ----------
+
+        mia_dataset : MIADataset
+            The dataset used to generate signals from the shadow models.
+
+        dataloader_builder : DataloaderBuilder
+            The factory to create dataloaders for the dataset.
+
+        Notes
+        -----
+        ShadowModelPool training is assumed to be done before initialization.
+        The `mia_dataset` provided here must correspond to the dataset used
+        to train the shadow models (size, and strictly identical samples/ordering
+        if using LocalModelShadowModelPool).
         """
 
         # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
@@ -101,7 +137,30 @@ class ShadowAttackModelMIA(AbstractMIA):
         self.attack_model.fit(X_train, y_train)  # type: ignore
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
+        """Flatten shadow signals and create corresponding labels.
+
+        Parameters
+        ----------
+
+        shadow_signals : np.ndarray
+            The signals computed from the shadow models.
+
+        Returns
+        -------
+
+        X : np.ndarray
+            The feature matrix for the attack model, flattened to (n_samples * n_models, n_features).
+
+        y : np.ndarray
+            The target labels (0 for non-member, 1 for member), flattened to match X.
+
+        Raises
+        ------
+
+        ValueError
+            If the signal dimensions are not scalar (2D) or 1D (3D).
+        """
+
         # Get membership labels directly from masks
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
@@ -125,7 +184,21 @@ class ShadowAttackModelMIA(AbstractMIA):
         return X, y
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
+        """Compute MIA scores for a single batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to analyze.
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of mia scores containing the concatenated results of all batches.
+            Shape: `(n_samples,)`.
+        """
 
         check_is_fitted(self.attack_model)
 

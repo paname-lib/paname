@@ -59,6 +59,14 @@ See scripts/ for examples :
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
 
+## Documentation
+
+To generate the API documentation using Sphinx:
+```bash
+cd docs/
+make html
+```
+
 ## Contributing
 
 - Make sure pre-commit hooks are installed `poetry run pre-commit install`
