@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Signal extraction for PyTorch classifiers."""
 
 import numpy as np
 import torch
@@ -20,6 +21,16 @@ class TorchClassifierSignalExtractor(
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],
 ):
+    """Signal extractor for PyTorch classifiers.
+
+    Parameters
+    ----------
+    model : torch.nn.Module
+        Target classifier.
+    criterion : torch.nn.Module
+        Loss function.
+    """
+
     def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
         self.model = model
         self.model.eval()
@@ -27,13 +38,18 @@ class TorchClassifierSignalExtractor(
         # TODO no device for now
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
-        """
-        Standardized access to the loss
+        """Computes the loss for each sample in the batch, returned as a 1D array.
 
-        :param batch: input batch made of features and labels
-        :type batch: TorchBatch
-        :return: loss (self.criterion) for each individual item (features) in the input batch
-        :rtype: TorchBatchLoss
+        Parameters
+        ----------
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+        batch_loss : ndarray of shape (n_samples,)
+            Loss for each input sample.
         """
         x, y = batch
         with torch.no_grad():
@@ -42,13 +58,19 @@ class TorchClassifierSignalExtractor(
         return losses.cpu().detach().numpy()
 
     def get_logits(self, batch: TorchBatch) -> TorchBatchLogits:
-        """
-        Standardized access to the logits
+        """Computes logits for each sample in the batch.
 
-        :param batch: input batch made of features and labels
-        :type batch: TorchBatch
-        :return: logits of the model for each feature in the input batch
-        :rtype: TorchBatchLogits
+        Parameters
+        ----------
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+
+        Returns
+        -------
+        batch_logits : ndarray of shape (n_samples, n_classes)
+            Logits for each input sample.
         """
         x, _ = batch
         with torch.no_grad():
@@ -57,13 +79,19 @@ class TorchClassifierSignalExtractor(
 
     def get_loss_gradient_wrt_last_layer(self, batch: TorchBatch) -> TorchBatchLossGradient:
         """
-        Standardized access to the model's last layer's gradient.
-        Model's last layer should be an instance of torch.nn.Linear.
+        Computes the gradient of the loss w.r.t. the last layer of the model for each sample in the batch.
+        The last layer should be an instance of ``torch.nn.Linear``.
 
-        :param batch: input batch made of features and labels
-        :type batch: TorchBatch
-        :return: [b,w] concatenated gradients of the model's last layer for each feature in the input batch
-        :rtype: TorchBatchLossGradient
+        Parameters
+        ----------
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+        batch_loss_gradient : ndarray of shape (n_samples, n_hidden + 1, n_classes)
+            [Bias, weights]-concatenated loss gradients for each input sample.
         """
         x, y = batch
         last_layer_name = None

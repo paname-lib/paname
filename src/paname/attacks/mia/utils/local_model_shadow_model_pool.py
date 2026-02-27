@@ -23,19 +23,41 @@ BatchT = TypeVar("BatchT")
 
 @dataclass
 class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, WrappedModelT]):
-    """
-    Instantiation of ShadowModelPool in the case of "IntermediateIntegration" to Paname. In this setup :
-    - no training : the user has trained its own shadow models (own infra)
-    - inference : can be performed in Paname framework.
+    """Instantiation of ShadowModelPool for locally stored models.
 
-    The user provide the trained shadow models to paname, by passing paths/loaders/signal_extractor as inputs to
-    LocalModelShadowModelPool class.
+    This class handles the "IntermediateIntegration" scenario where the user has
+    already trained shadow models on their own infrastructure and provides
+    paths and loaders to Paname.
 
-    Note 1 : in the case of inference on (a part of) the population dataset Z (which happens in RMIA, LiRA,
-    ShadowModelMIA), the dataset on which to perform inference is the same/a subset as the training dataset for the
-    shadow models. Are there ways to check that ? If so do we want that sort of guarantees ?
+    Parameters
+    ----------
 
-    Note 2 : WARNING if the training of the shadow models was not done in the right way, MIAs will silently fail.
+    model_paths : list of Path
+        List of file paths to the saved shadow models.
+
+    model_loader : Callable[[Path], LocalModelT]
+        A function that loads a model from a given path.
+
+    model_signal_extractor : Callable[[LocalModelT], WrappedModelT]
+        A function that wraps the loaded model into a Paname-compatible estimator
+        (e.g., LossEstimator, LogitsEstimator).
+
+    resampling_details : ResamplingDetails
+        Inherited from AbstractShadowModelPool. Contains the masks and
+        resampling strategy used during the training of these models.
+
+    Notes
+    -----
+    **On Dataset Consistency:**
+    In the case of inference on (a part of) the population dataset Z (which happens
+    in RMIA, LiRA, ShadowModelMIA), the dataset on which to perform inference is
+    usually the same (or a subset) as the training dataset for the shadow models.
+    Users must ensure consistency between the provided dataset and the one used
+    to train the local models.
+
+    **Warning:**
+    If the training of the shadow models was not done correctly (e.g., respecting
+    the resampling masks), MIAs will silently fail.
     """
 
     model_paths: list[Path]
@@ -43,6 +65,15 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_signal_extractor: Callable[[LocalModelT], WrappedModelT]
 
     def __post_init__(self):
+        """Validate consistency between model paths and resampling masks.
+
+        Raises
+        ------
+
+        ValueError
+            If the number of provided model paths does not match the number of
+            masks in the resampling details.
+        """
         if len(self.model_paths) != self.n_shadow:
             raise ValueError(
                 f"Incompatibility in number of shadow models. "
@@ -50,10 +81,34 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
             )
 
     def get_model_signals(self, i: int, dataloader: Iterable[BatchT], signal_type: SignalType) -> Signal:
-        """Specific signal extraction in the case of local model, with inference from the model.
-        #TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
-        also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
+        """Extract signals for a specific local model.
+
+        This method loads the model from disk, wraps it, and computes signals
+        over the provided dataloader.
+
+        Parameters
+        ----------
+
+        i : int
+            The index of the shadow model in `model_paths`.
+
+        dataloader : Iterable[BatchT]
+            The dataloader providing batches of data.
+
+        signal_type : SignalType
+            The type of signal to extract (e.g., 'Loss', 'Logits').
+
+        Returns
+        -------
+
+        signals : np.ndarray
+            A numpy array containing the concatenated signals for all batches.
+            Shape is `(n_samples,)` for scalar signals (e.g. Loss) or
+            `(n_samples, n_features)` for vector signals (e.g. Logits).
         """
+
+        # TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
+        # also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
 
         signal_access_fn = signal_access_factory(signal_type)
 

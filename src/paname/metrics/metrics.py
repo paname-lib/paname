@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Performance metric implementations."""
+
 from collections.abc import Iterable
 
 import numpy as np
@@ -9,7 +11,21 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 
 def calibrate_decision_threshold(scores_negatives: np.ndarray, fpr: float = 0.01) -> float:
-    """Computes the decision threshold leading to a specific False Positive Rate (FPR)."""
+    """Computes the decision threshold leading to a specific False Positive Rate (FPR).
+
+    Parameters
+    ----------
+    scores_negatives : ndarray of shape (n_samples,), dtype=floating
+        Scores of negative samples (a higher score means a higher likelihood
+        of belonging to the positive class).
+    fpr : float, default=0.01
+        Target false positive rate.
+
+    Returns
+    -------
+    threshold : float
+        Decision threshold leading to the target FPR.
+    """
 
     # Ensure not empty
     if not len(scores_negatives):
@@ -23,7 +39,21 @@ def calibrate_decision_threshold(scores_negatives: np.ndarray, fpr: float = 0.01
 
 def average_precision(labels: Iterable[bool], predictions: Iterable[float]) -> float:
     """Computes the average precision for the given labels and scores.
-    This function acts as a wrapper for the scikit-learn implementation."""
+    This function acts as a wrapper for the scikit-learn implementation.
+
+    Parameters
+    ----------
+    labels : array-like of shape (n_samples,), dtype=bool
+        Binary label of each sample (``True`` corresponds to the positive class).
+    predictions : array-like of shape (n_samples,), dtype=floating
+        Predicted score of each sample (a higher score means a higher likelihood
+        of belonging to the positive class).
+
+    Returns
+    -------
+    average_precision_score : float
+        Average precision for the given labels and scores.
+    """
 
     labels, predictions = _check_binary_classification_inputs(labels, predictions)
     return float(average_precision_score(labels, predictions))
@@ -32,7 +62,21 @@ def average_precision(labels: Iterable[bool], predictions: Iterable[float]) -> f
 def roc_auc(labels: Iterable[bool], predictions: Iterable[float]) -> float:
     """Computes the area under the ROC curve (AUC) for the given labels
     and scores.
-    This function acts as a wrapper for the scikit-learn implementation."""
+    This function acts as a wrapper for the scikit-learn implementation.
+
+    Parameters
+    ----------
+    labels : array-like of shape (n_samples,), dtype=bool
+        Binary label of each sample (``True`` corresponds to the positive class).
+    predictions : array-like of shape (n_samples,), dtype=floating
+        Predicted score of each sample (a higher score means a higher likelihood
+        of belonging to the positive class).
+
+    Returns
+    -------
+    roc_auc_score : float
+        Area under the ROC curve for the given labels and scores.
+    """
 
     labels, predictions = _check_binary_classification_inputs(labels, predictions)
     return float(roc_auc_score(labels, predictions))
@@ -42,7 +86,24 @@ def tpr_at_fpr(labels: Iterable[bool], predictions: Iterable[float], fpr: float 
     """Computes the true positive rate at the given false positive rate for
     the given labels and scores.
     The decision threshold that ensures the desired FPR is first computed.
-    Then the TPR at this decision threshold is returned."""
+    Then the TPR at this decision threshold is returned.
+
+    Parameters
+    ----------
+    labels : array-like of shape (n_samples,), dtype=bool
+        Binary label of each sample (``True`` corresponds to the positive class).
+    predictions : array-like of shape (n_samples,), dtype=floating
+        Predicted score of each sample (a higher score means a higher likelihood
+        of belonging to the positive class).
+    fpr : float, default=1e-4
+        Target false positive rate.
+
+    Returns
+    -------
+    tpr : float
+        True positive rate at the given false positive rate for the given labels
+        and scores.
+    """
 
     labels, predictions = _check_binary_classification_inputs(labels, predictions)
     if fpr < 0 or fpr > 1:
@@ -57,7 +118,23 @@ def _check_binary_classification_inputs(
     labels: Iterable[bool], predictions: Iterable[float]
 ) -> tuple[np.ndarray, np.ndarray]:
     """Checks that the given labels and predictions are valid, then returns
-    them as NumPy arrays."""
+    them as NumPy arrays.
+
+    Parameters
+    ----------
+    labels : array-like of shape (n_samples,), dtype=bool
+        Binary label of each sample (``True`` corresponds to the positive class).
+    predictions : array-like of shape (n_samples,), dtype=floating
+        Predicted score of each sample (a higher score means a higher likelihood
+        of belonging to the positive class).
+
+    Returns
+    -------
+    labels : ndarray of shape (n_samples,), dtype=np.int32
+        Input labels represented as an ndarray with dtype ``np.int32``.
+    predictions : ndarray of shape (n_samples,), dtype=np.float64
+        Input scores represented as an ndarray with dtype ``np.float64``.
+    """
 
     labels, predictions = np.array(labels).astype(int), np.array(predictions)
 
