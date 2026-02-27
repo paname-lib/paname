@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Signal extraction for HuggingFace language models."""
 
 from collections.abc import Callable
 
@@ -28,6 +29,27 @@ HuggingfaceBatchPerplexity = np.ndarray
 class HuggingfaceLanguageModelingSignalExtractor(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
 ):
+    """Signal extractor for HuggingFace language models.
+
+    This class provides a standardized interface to extract underlying probabilistic
+    and statistical signals—such as logits, cross-entropy loss, and perplexity—from
+    HuggingFace `PreTrainedModel` instances.
+
+        Parameters
+        ----------
+
+        model : PreTrainedModel
+            The HuggingFace pretrained model to use.
+        tokenizer : PreTrainedTokenizer
+            The HuggingFace tokenizer associated with the model.
+        mlm : bool, default=False
+            Whether the model is a masked language model.
+        custom_preprocess_batch : Callable, default=None
+            Optional custom preprocessing function sent by the user.
+        device : str, default="auto"
+            The device to map the model to (e.g., "auto", "cpu", "cuda").
+    """
+
     def __init__(
         self,
         model: PreTrainedModel,
@@ -52,14 +74,19 @@ class HuggingfaceLanguageModelingSignalExtractor(
         self.custom_preprocess_batch = custom_preprocess_batch
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
-        """
-        Choose wether to use a custom preprocess function sent by users
-        or the default preprocess function.
+        """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
 
-        :param batch: a batch containing a `text` key
-        :type batch: HuggingfaceBatch
-        :return: tokenized and collated batch
-        :rtype: BatchEncoding
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            A batch containing a `text` key.
+
+        Returns
+        -------
+
+        result : BatchEncoding
+            Tokenized and collated batch.
         """
         if self.custom_preprocess_batch:
             return self.custom_preprocess_batch(batch)
@@ -67,15 +94,21 @@ class HuggingfaceLanguageModelingSignalExtractor(
             return self._preprocess_batch(batch)
 
     def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
-        """
-        Preprocessing function that transforms a batch of texts into tokenized
-        and collated data.
+        """Preprocessing function that transforms a batch of texts into tokenized and collated data.
 
-        :param batch: a batch containing a `text` key
-        :type batch: HuggingfaceBatch
-        :return: tokenized and collated batch
-        :rtype: BatchEncoding
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            A batch containing a `text` key.
+
+        Returns
+        -------
+
+        result : BatchEncoding
+            Tokenized and collated batch.
         """
+
         texts = batch["text"]
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
@@ -89,13 +122,19 @@ class HuggingfaceLanguageModelingSignalExtractor(
         return result
 
     def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
-        """
-        Standardized access to the loss.
+        """Standardized access to the loss.
 
-        :param batch: a batch containing a `text` column
-        :type batch: HuggingfaceBatch
-        :return: loss (self.criterion) for each individual sequence in the input batch
-        :rtype: HuggingfaceBatchLoss
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+
+        losses : HuggingfaceBatchLoss
+            Loss (self.criterion) for each individual sequence in the input batch.
         """
         preprocessed_batch = self._preprocess(batch)
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
@@ -120,13 +159,19 @@ class HuggingfaceLanguageModelingSignalExtractor(
         return np.array(losses, dtype=np.float32)
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
-        """
-        Standardized access to the logits.
+        """Standardized access to the logits.
 
-        :param batch: a batch containing a `text` column
-        :type batch: HuggingfaceBatch
-        :return: logits of the model for each token in the input batch
-        :rtype: HuggingfaceBatchLogits
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+
+        logits : HuggingfaceBatchLogits
+            Logits of the model for each token in the input batch.
         """
         preprocessed_batch = self._preprocess(batch)
 
@@ -140,16 +185,23 @@ class HuggingfaceLanguageModelingSignalExtractor(
         return output["logits"].cpu().detach().numpy()
 
     def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
-        """
-        Standardized access to the perplexity for one sequence.
+        """Standardized access to the perplexity for one sequence.
+
         See: https://huggingface.co/docs/transformers/perplexity
 
-        :param batch: input batch made of input_ids, labels and attention_mask.
-        :type batch: HuggingfaceBatch
-        :param stride: Size of the context window, must be less than self.model's context length.
-        :type batch: HuggingfaceBatch
-        :return: perplexity for each individual sequence in the input batch.
-        :rtype: HuggingfaceBatchPerplexity
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            Input batch made of input_ids, labels and attention_mask.
+        stride : int, default=512
+            Size of the context window, must be less than self.model's context length.
+
+        Returns
+        -------
+
+        perplexities : HuggingfaceBatchPerplexity
+            Perplexity for each individual sequence in the input batch.
         """
         if self.mlm:
             raise ValueError(
