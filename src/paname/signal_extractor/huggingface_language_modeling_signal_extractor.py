@@ -31,9 +31,9 @@ class HuggingfaceLanguageModelingSignalExtractor(
 ):
     """Signal extractor for HuggingFace language models.
 
-    This class provides a standardized interface to extract underlying probabilistic 
-    and statistical signals—such as logits, cross-entropy loss, and perplexity—from 
-    HuggingFace `PreTrainedModel` instances. 
+    This class provides a standardized interface to extract underlying probabilistic
+    and statistical signals—such as logits, cross-entropy loss, and perplexity—from
+    HuggingFace `PreTrainedModel` instances.
 
         Parameters
         ----------
@@ -48,7 +48,8 @@ class HuggingfaceLanguageModelingSignalExtractor(
             Optional custom preprocessing function sent by the user.
         device : str, default="auto"
             The device to map the model to (e.g., "auto", "cpu", "cuda").
-        """
+    """
+
     def __init__(
         self,
         model: PreTrainedModel,
@@ -92,7 +93,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         else:
             return self._preprocess_batch(batch)
 
-    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:        
+    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
         """Preprocessing function that transforms a batch of texts into tokenized and collated data.
 
         Parameters
@@ -107,7 +108,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         result : BatchEncoding
             Tokenized and collated batch.
         """
-         
+
         texts = batch["text"]
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
@@ -185,7 +186,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
 
     def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
         """Standardized access to the perplexity for one sequence.
-        
+
         See: https://huggingface.co/docs/transformers/perplexity
 
         Parameters
