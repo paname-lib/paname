@@ -1,4 +1,8 @@
-
+<!--
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+-->
 
 # Introduction Technique aux Attaques sur la Confidentialité des Modèles d'IA
 
