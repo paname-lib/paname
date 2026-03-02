@@ -61,8 +61,8 @@ See scripts/ for examples :
 
 ## DINUM Tests
 
-* [Introduction to the theory](paname/theory/Introduction.md) of privacy attacks, to understand the context of PANAME
-* [Guide and instructions](paname/theory/guide_dinum.md) for running the tests
+* [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
+* [Guide and instructions](theory/guide_dinum.md) for running the tests
 * Feedbacks : you can provide feedbacks by creating issues, and/or writting a report (feel free to do as you feel)
 
 

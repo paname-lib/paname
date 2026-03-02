@@ -16,7 +16,7 @@ Lors de leur phase d'apprentissage, les modèles d'IA peuvent incorporer des tra
 **Attaques par inférence d'appartenance**
 
 ### L'Objectif
-Déterminer si un échantillon de données spécifique ($x$) a été utilisé pour entraîner le modèle cible ou non. C'est la technique la plus fondamentale pour évaluer la mémorisation des modèles d'IA, car celle-ci vise à extraire l'information la plus minimale concernant une donnée d'entrée. De plus, ces techniques peuvent servir de préalable aux autres types d'extraction (inférence d'attribut et reconstruction).
+Déterminer si un échantillon de données spécifique $x$ a été utilisé pour entraîner le modèle cible ou non. C'est la technique la plus fondamentale pour évaluer la mémorisation des modèles d'IA, car celle-ci vise à extraire l'information la plus minimale concernant une donnée d'entrée. De plus, ces techniques peuvent servir de préalable aux autres types d'extraction (inférence d'attribut et reconstruction).
 
 ![Fonctionnement d'une MIA](MIA.png)
 

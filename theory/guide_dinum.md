@@ -9,8 +9,7 @@
 ## Contexte
 
 L'objectif de cette phase de tests alpha est d'identifier à un stade précoce des soucis dans l'implémentation de la librairie PANAME.
-La version actuelle mise à disposition représente un MVP de la librairie, qui n'implémente que des attaques basiques d'inférence par appartenance, voir le [doc d'intro](paname/docs/introduction/Introduction.md) pour plus d'infos.
-
+La version actuelle mise à disposition représente un MVP de la librairie, qui n'implémente que des attaques basiques d'inférence par appartenance, voir le [doc d'intro](Introduction.md)
 Pour rappel, PANAME vise à permettre à des entités qui développent des modèles d'IA entraînés sur des données personnelles, de vérifier si ces derniers ont mémorisés des données personnelles, en facilitant la mise en oeuvre de tests d'extraction de données d'entraînement.
 
 Durant toute la durée du test, ne pas hésiter à nous contacter sur tchap pour toute question.
@@ -19,7 +18,7 @@ Durant toute la durée du test, ne pas hésiter à nous contacter sur tchap pour
 
 * Accéder à la forge PEReN
 * Cloner le repo
-* Suivre la procédure d'installation décrite dans le [README.md](paname/README.md)
+* Suivre la procédure d'installation décrite dans le [README.md](../README.md)
 
 Questions : 
 
@@ -37,7 +36,7 @@ Questions :
 
 ## 3. Test attaques avec shadow models
 
-L'objectif est de reproduire les expériences du [notebook shadow models](notebooks/mia_with_shadow_models.ipynb) mais sur un autre cas d'usage généré from scratch. Nous suggérons d'entraîner un ResNet18 sur CIFAR10 avec `n_epochs > 100`.
+L'objectif est de reproduire les expériences du [notebook shadow models](../notebooks/mia_with_shadow_models.ipynb) mais sur un autre cas d'usage généré from scratch. Nous suggérons d'entraîner un ResNet18 sur CIFAR10 avec `n_epochs > 100`.
 
 Critère de succès : avoir réussi à mettre en oeuvre des attaques avec AUC > 0.7 sur un modèle entraîné from scratch.
 
@@ -64,7 +63,7 @@ $score_{MIA}((x_i)_1^N,\theta) := \prod_i Logit_\theta (x_i | x_{< i})^{-1/N}$
 * $(x_i)$ est une séquence de tokens
 * $Logit_\theta (x_i | x_{< i})$ correspond au Logit que le modèle attribue à $x_i$ étant donné le contexte $x_{<i}$
 
-Pour mettre en oeuvre l'attaque, on pourra suivre la démarche employée dans le [notebook perplexité](notebooks/mia_perplexity.ipynb).
+Pour mettre en oeuvre l'attaque, on pourra suivre la démarche employée dans le [notebook perplexité](../notebooks/mia_perplexity.ipynb).
 
 Critères de succès : 
 
