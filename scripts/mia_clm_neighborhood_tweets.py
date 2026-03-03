@@ -39,7 +39,7 @@ def get_dataloader(
         dataset: MIADataset
     ) -> DataLoader:
 
-        return DataLoader(dataset, batch_size=8)
+        return tqdm(DataLoader(dataset, batch_size=8))
 
 
 def get_all_tweets():

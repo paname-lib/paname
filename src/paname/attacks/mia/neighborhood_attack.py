@@ -21,14 +21,14 @@ class NeighborhoodMIA(AbstractMIA):
 
     def __init__(
         self,
-        signal_extractor: HuggingfaceLanguageModelingSignalExtractor,
-        search_signal_extractor: HuggingfaceLanguageModelingSignalExtractor,
+        estimator: HuggingfaceLanguageModelingSignalExtractor,
+        search_estimator: HuggingfaceLanguageModelingSignalExtractor,
         token_dropout: float,
         path_logs: str = None
     ):
 
-        super().__init__(signal_extractor)
-        self._search_signal_extractor = search_signal_extractor
+        super().__init__(estimator)
+        self._search_estimator = search_estimator
         self._path_logs = path_logs
         if self._path_logs:
             self.all_logs = []
@@ -50,8 +50,8 @@ class NeighborhoodMIA(AbstractMIA):
         # compute loss for batches
         all_batch_difference_losses = []
 
-        original_text_losses = self._signal_extractor.get_loss(batch)
-        embeddings = self._search_signal_extractor.get_embeddings(batch)
+        original_text_losses = self._estimator.get_loss(batch)
+        embeddings = self._search_estimator.get_embeddings(batch)
         neighbours = self._generate_neighbours(batch, embeddings)
 
         for i, text in enumerate(batch["text"]):
@@ -59,10 +59,10 @@ class NeighborhoodMIA(AbstractMIA):
             i_neighbours = [n.replace(" [SEP]", " ").replace("[CLS] ", " ") for n in neighbours[i]]
 
 
-            tok_orig = self._search_signal_extractor.tokenizer(text, padding = True, truncation = True, max_length = 512, return_tensors='pt').input_ids.to('cuda:0')
-            orig_dec = self._search_signal_extractor.tokenizer.batch_decode(tok_orig, skip_special_tokens=False)[0].replace(" [SEP]", " ").replace("[CLS] ", " ")
+            tok_orig = self._search_estimator.tokenizer(text, padding = True, truncation = True, max_length = 512, return_tensors='pt').input_ids.to('cuda:0')
+            orig_dec = self._search_estimator.tokenizer.batch_decode(tok_orig, skip_special_tokens=False)[0].replace(" [SEP]", " ").replace("[CLS] ", " ")
 
-            score_neighbours =  - self._signal_extractor.get_loss({"text": i_neighbours})
+            score_neighbours =  - self._estimator.get_loss({"text": i_neighbours})
 
             original_text_score = - original_text_losses[i].item()
             sum_neigh_scores = 0
@@ -85,7 +85,7 @@ class NeighborhoodMIA(AbstractMIA):
 
         for text, embed in zip(batch["text"], embeddings):
 
-            text_tokenized = self._search_signal_extractor.tokenizer(text, padding = True, truncation = True, max_length = 512, return_tensors='pt').input_ids.to('cuda:0')
+            text_tokenized = self._search_estimator.tokenizer(text, padding = True, truncation = True, max_length = 512, return_tensors='pt').input_ids.to('cuda:0')
 
             candidate_scores = dict()
             replacements = dict()
@@ -96,7 +96,7 @@ class NeighborhoodMIA(AbstractMIA):
                 tensor_embeddings = torch.tensor(embed, device='cuda:0').unsqueeze(dim=0)
                 tensor_embeddings = torch.cat((tensor_embeddings[:,:target_token_index,:], self._token_dropout(tensor_embeddings[:,target_token_index,:]).unsqueeze(dim=0), tensor_embeddings[:,target_token_index+1:,:]), dim=1)
                 
-                token_probs = torch.softmax(self._search_signal_extractor.model(inputs_embeds=tensor_embeddings).logits, dim=2)
+                token_probs = torch.softmax(self._search_estimator.model(inputs_embeds=tensor_embeddings).logits, dim=2)
 
                 original_prob = token_probs[0, target_token_index, target_token]
 
@@ -106,7 +106,7 @@ class NeighborhoodMIA(AbstractMIA):
                     if not cand == target_token:
 
                         alt = torch.cat((text_tokenized[:,:target_token_index], torch.LongTensor([cand]).unsqueeze(0).to('cuda:0'), text_tokenized[:,target_token_index+1:]), dim=1)
-                        alt_text = self._search_signal_extractor.tokenizer.batch_decode(alt)[0]
+                        alt_text = self._search_estimator.tokenizer.batch_decode(alt)[0]
                         candidate_scores[alt_text] = prob/(1-original_prob)
                         replacements[(target_token_index, cand)] = prob/(1-original_prob)
 
