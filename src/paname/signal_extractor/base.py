@@ -7,12 +7,26 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
-BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
+BatchPredictionT = TypeVar("BatchPredictionT")
+BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
-class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
+class AbstractSignalExtractor(ABC):
+    pass
+
+
+class PredictionSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchPredictionT]):
+    @abstractmethod
+    def get_prediction(self, batch: BatchT) -> BatchPredictionT:
+        """Computes prediction per sample of the batch.
+        NOTE: split between regression & classification prediction ?
+        """
+        raise NotImplementedError
+
+
+class LossSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLossT]):
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
@@ -21,14 +35,14 @@ class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
         raise NotImplementedError
 
 
-class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
+class LogitsSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
         raise NotImplementedError
 
 
-class LossGradientEstimator(ABC, Generic[BatchT, BatchLossGradientT]):
+class LossGradientSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLossGradientT]):
 
     @abstractmethod
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
