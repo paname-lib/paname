@@ -112,7 +112,7 @@ if __name__ == "__main__":
     batch_loss = custom_wrapped_model.get_loss(dataset.huggingface_dataset)
 
     logger.info("CLM Loss : %s", batch_loss)
-    # CLM Loss : [6.5003605 6.1236877 5.992447  6.776131  6.1643295 6.731054 ]
+    # CLM Loss : [6.4908705 6.1169143 5.9797387 6.7290206 6.1448092 6.7175293]
 
     ###### Compute losses on neighbors of input data #######
 
@@ -127,4 +127,5 @@ if __name__ == "__main__":
     # Dataset from neighbor dataset
     batch_loss = custom_wrapped_model.get_loss(dataset_neighbor.huggingface_dataset)
     logger.info("CLM Loss : %s", batch_loss)
-    # CLM Loss : [6.4547577 6.3210626 6.1748877 6.951668  6.3515086 6.914984 ]
+
+    # CLM Loss : [6.441917  6.3114395 6.1617446 6.902058  6.329633  6.901383 ]
