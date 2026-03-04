@@ -1,7 +1,7 @@
 # Milestone: 4. MIA
 
 
- <div class="flex justify-center transform scale-155 origin-top mt-5"> 
+ <div class="flex justify-center transform scale-120 origin-top mt-5"> 
  
 ```mermaid
 %%{init: {'themeVariables': { 'fontSize': '23px'}}}%%flowchart TB
@@ -35,7 +35,6 @@
                 ticket_75["#75 Add MIA : LiRA"]
                 ticket_58["#58 Add MIA : Reference Model (LLM) (**)"]
                 ticket_43["#43 Add MIA : Offline-RMIA (***)"]
-                style ticket_43 fill:blue,stroke:#333,color:#fff
                 ticket_10["#10 Add MIA : Min-k prob LLM (*)"]
                 style ticket_10 fill:blue,stroke:#333,color:#fff
                 ticket_4["#4 Add MIA : Neighboorhood LLM (**)"]
@@ -69,6 +68,7 @@
     ticket_4 --> ticket_59
     ticket_30 --> ticket_57
     ticket_29 --> ticket_43
+    ticket_75 --> ticket_43
     ticket_43 --> ticket_41
     ticket_29 --> ticket_30
     ticket_42 --> ticket_26

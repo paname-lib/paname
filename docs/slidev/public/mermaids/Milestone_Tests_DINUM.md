@@ -1,7 +1,7 @@
 # Milestone: Tests DINUM
 
 
- <div class="flex justify-center transform scale-80 origin-top mt-5"> 
+ <div class="flex justify-center transform scale-120 origin-top mt-5"> 
  
 ```mermaid
 %%{init: {'themeVariables': { 'fontSize': '23px'}}}%%flowchart TB
@@ -11,6 +11,7 @@
             ticket_81["#81 Perplexity MIA"]
             ticket_80["#80 Faire tourner les alpha-test"]
             ticket_79["#79 Notebook Shadow Models Pytorch CIFAR100"]
+            style ticket_79 fill:blue,stroke:#333,color:#fff
             ticket_78["#78 Préparation des alpha-tests"]
             ticket_76["#76 Preprocessing in ModelWrapper/SignalExtractor"]
             style ticket_76 fill:green,stroke:#333,color:#fff
@@ -20,6 +21,12 @@
             ticket_21["#21 Add Use-case in scripts/ : Perplexity LLM (*)"]
             style ticket_21 fill:green,stroke:#333,color:#fff
         end
+        subgraph M_TestsDINUM_NP["Non-Priority"]
+            ticket_83["#83 torch gpu version"]
+            ticket_82["#82 Documentation vulgarisation"]
+            style ticket_82 fill:blue,stroke:#333,color:#fff
+        end
+        M_TestsDINUM_P ~~~ M_TestsDINUM_NP
     end
 
     %% Relations
