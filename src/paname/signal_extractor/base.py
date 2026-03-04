@@ -7,7 +7,7 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
-BatchPredictionT = TypeVar("BatchPredictionT")
+BatchLabelT = TypeVar("BatchLabelT")
 BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
@@ -17,9 +17,9 @@ class AbstractSignalExtractor(ABC):
     pass
 
 
-class PredictionSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchPredictionT]):
+class LabelSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
-    def get_prediction(self, batch: BatchT) -> BatchPredictionT:
+    def get_label(self, batch: BatchT) -> BatchLabelT:
         """Computes prediction per sample of the batch.
         NOTE: split between regression & classification prediction ?
         """
