@@ -15,7 +15,8 @@ from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.signal import SignalExtractor
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.signal import LogitsSignal, LossSignal, SignalExtractor
 
 
 logger = logging.getLogger(name="paname")
@@ -54,6 +55,12 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Check it predicts probability
         if not hasattr(self.attack_model, "predict_proba"):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
+
+        # Assess consistency Signal Access - Model SignalExtractor
+        if isinstance(signal_extractor, LossSignal) and not isinstance(estimator, LossEstimator):
+            raise TypeError("signal_type='Loss' requires LossEstimator (.get_loss()).")
+        if isinstance(signal_extractor, LogitsSignal) and not isinstance(estimator, LogitsEstimator):
+            raise TypeError("signal_type='Logits' requires LogitsEstimator (.get_logits()).")
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
