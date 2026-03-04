@@ -1,71 +1,70 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+
 from abc import ABC, abstractmethod
+from typing import Any, Generic, TypeVar
 
-from paname.signal_extractor.base import LogitsSignalExtractor, LossSignalExtractor, L
 import numpy as np
-from torch.utils.data import DataLoader
 
-class Signal(ABC):
-    #TODO add for batch only ? """
-    
-    def __init__(self, cache=False):
-        self.cache = cache
+from paname.signal_extractor.base import LogitsAndLabelEstimator, LogitsEstimator, LossEstimator
 
 
-class Labels(Signal):
-    """Logits from a model & dataloader"""
-        
-    def __call__(self, model: LogitsSignalExtractor, dataloader: DataLoader):
-        """ Iterate over dataloader """
-        
-        # compute mia score for each batch separately
-        batch_logits_list = [model.get_logits(batch) for batch in dataloader]
-        self._logits = np.concatenate(batch_logits_list)
-        
-        #TODO possible cache it ?
-        if self.cache:
-            raise ValueError("Caching not yet implemented. May need to hash both model & dataset")
-        
-        return self._logits
-
-    def to_array(self):
-        return self._logits
+BatchT = TypeVar("BatchT")
 
 
-class Logits(Signal):
-    """Logits from a model & dataloader"""
-        
-    def __call__(self, model: LogitsSignalExtractor, dataloader: DataLoader):
-        """ Iterate over dataloader """
-        
-        # compute mia score for each batch separately
-        batch_logits_list = [model.get_logits(batch) for batch in dataloader]
-        self._logits = np.concatenate(batch_logits_list)
-        
-        #TODO possible cache it ?
-        if self.cache:
-            raise ValueError("Caching not yet implemented. May need to hash both model & dataset")
-        
-        return self._logits
+class SignalExtractor(ABC, Generic[BatchT]):
+    """Encapsulates how to extract and format signals from a model for an attack.
+    TODO add formatting Shadow/Target ?
+    """
 
-    def to_array(self):
-        return self._logits
+    @abstractmethod
+    def extract(self, estimator: Any, batch: BatchT) -> np.ndarray:
+        """Extracts the raw signal for a single batch."""
+        pass
 
 
-class Loss(Signal):
-    """Loss from a model & dataloader"""
-        
-    def __call__(self, model: LossSignalExtractor, dataloader: DataLoader):
-        """ Iterate over dataloader """
-        
-        # compute mia score for each batch separately
-        batch_logits_list = [model.get_loss(batch) for batch in dataloader]
-        self._logits = np.concatenate(batch_logits_list)
-        
-        #TODO possible cache it ?
-        if self.cache:
-            raise ValueError("Caching not yet implemented. May need to hash both model & dataset")
-        
-        return self._logits
+## ---------------------------------------------------------
+## Raw Signals
+## ---------------------------------------------------------
 
-    def to_array(self):
-        return self._logits
+
+class LossSignal(SignalExtractor[BatchT]):
+    def extract(self, estimator: LossEstimator, batch: BatchT) -> np.ndarray:
+        return estimator.get_loss(batch)
+
+
+class LogitsSignal(SignalExtractor[BatchT]):
+    def extract(self, estimator: LogitsEstimator, batch: BatchT) -> np.ndarray:
+        return estimator.get_logits(batch)
+
+
+class LastLayerGradientSignal(SignalExtractor[BatchT]):
+    def extract(self, estimator: Any, batch: BatchT) -> np.ndarray:
+
+        # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
+        raw_last_layer_grads = estimator.get_loss_gradient_wrt_last_layer(batch)
+
+        # Flatten (batch_size, out_classes, in_features_last_layer)
+        # to      (batch_size, out_classes * in_features_last_layer)
+        batch_size = raw_last_layer_grads.shape[0]
+        return raw_last_layer_grads.reshape(batch_size, -1)
+
+
+## ---------------------------------------------------------
+## Complex / Combined Signals
+## ---------------------------------------------------------
+
+
+class TrueClassLogitSignal(SignalExtractor[BatchT]):
+    """For RMIA/LiRA"""
+
+    def extract(self, estimator: LogitsAndLabelEstimator, batch: BatchT) -> np.ndarray:
+        logits = estimator.get_logits(batch)  # (batch_size, n_classes)
+        labels = estimator.get_label(batch)  # (batch_size,)
+
+        batch_indices = np.arange(len(logits))
+        true_class_logits = logits[batch_indices, labels]
+
+        return true_class_logits

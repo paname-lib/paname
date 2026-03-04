@@ -13,20 +13,26 @@ BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
-class AbstractSignalExtractor(ABC):
+class AbstractEstimator(ABC):
     pass
 
 
-class LabelSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLabelT]):
+## ---------------------------------------------------------
+## Single method Estimator Mixins
+## ---------------------------------------------------------
+
+
+class LabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
     def get_label(self, batch: BatchT) -> BatchLabelT:
         """Computes prediction per sample of the batch.
-        NOTE: split between regression & classification prediction ?
+        NOTE: this is data only (unlike loss, logits that needs model inference ...)
+        NOTE: is it classification only ?
         """
         raise NotImplementedError
 
 
-class LossSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLossT]):
+class LossEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossT]):
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
@@ -35,16 +41,25 @@ class LossSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLos
         raise NotImplementedError
 
 
-class LogitsSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLogitsT]):
+class LogitsEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
         raise NotImplementedError
 
 
-class LossGradientSignalExtractor(AbstractSignalExtractor, ABC, Generic[BatchT, BatchLossGradientT]):
+class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGradientT]):
 
     @abstractmethod
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
         """Computes loss  gradient per sample of the batch wrt the model's last layer."""
         raise NotImplementedError
+
+
+## ---------------------------------------------------------
+## Combined method Estimator Mixins
+## ---------------------------------------------------------
+
+
+class LogitsAndLabelEstimator(LogitsEstimator, LabelEstimator):
+    pass
