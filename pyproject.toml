@@ -28,6 +28,7 @@ dependencies = [
     "pydantic-settings>=2.12.0",
     "onnx >= 1.15.0",
     "onnxruntime >= 1.15.0",
+    "onnx2pytorch >= 0.5.3",
     
     # PyTorch dependencies (cpu source by default cf below)
     "torch>=2.8.0",

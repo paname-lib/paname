@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ONNX_CACHE_DIR, env_config
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extractor.base import LossEstimator, LossGradientEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -124,7 +124,7 @@ if __name__ == "__main__":
         },
     )
 
-    logging.info(f"Exported model to {model_path}...")
+    logging.info("Exported model to %s...", model_path)
 
     ######################## USER DEFINED : PANAME ADAPTERS ###############################
 
@@ -138,6 +138,7 @@ if __name__ == "__main__":
         target_key="output",
         criterion=torch.nn.CrossEntropyLoss(reduction="none"),
         output_process_fn=lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat)),
+        model_task="torch_classifier_model",
     )
 
     ########################### MODEL ACCESS  #############################
@@ -153,3 +154,11 @@ if __name__ == "__main__":
         custom_wrapped_model, {"input": np.array(batch[0]), "output": np.array(batch[1])}
     )  # type: ignore
     logger.info("Loss : %s", first_batch_loss)
+
+    def compute_loss_gradient(loss_grad_estimator: LossGradientEstimator, batch: Any):
+        return loss_grad_estimator.get_loss_gradient_wrt_last_layer(batch)
+
+    first_batch_loss_grad = compute_loss_gradient(
+        custom_wrapped_model, {"input": np.array(batch[0]), "output": np.array(batch[1])}
+    )  # type: ignore
+    logger.info("Loss gradients: %s", first_batch_loss_grad)
