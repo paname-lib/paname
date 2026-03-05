@@ -50,15 +50,15 @@ class ONNXSignalExtractor(
     def __init__(
         self,
         model: ONNXModelLike,
-        providers: str = "auto",
+        providers: list[str] | None = None,
         target_key="output",
-        criterion=lambda y_hat, y: np.mean(np.abs(y - y_hat)),  # type: ignore
+        criterion=torch.nn.CrossEntropyLoss(reduction="none"),
         input_process_fn=lambda dictionary: dictionary,
         output_process_fn=lambda y, y_hat: (y, y_hat),
         model_task: str = None,  # type: ignore
     ):
         self.model = model  # Conserve this in case we need to call get_loss_gradient_wrt_last_layer
-        self.model_session = self._load_model(model, providers, load_session=True)
+        self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
         self.criterion = criterion
         self.input_process_fn = input_process_fn
@@ -72,8 +72,8 @@ class ONNXSignalExtractor(
                 UserWarning,
             )
 
-    def _load_model(self, model: ONNXModelLike, providers: str = "auto", load_session: bool = True):
-        if providers == "auto":
+    def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
+        if providers is None:
             providers = ort.get_available_providers()
 
         if isinstance(model, ort.InferenceSession):

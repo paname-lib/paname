@@ -161,4 +161,4 @@ if __name__ == "__main__":
     first_batch_loss_grad = compute_loss_gradient(
         custom_wrapped_model, {"input": np.array(batch[0]), "output": np.array(batch[1])}
     )  # type: ignore
-    logger.info("Loss gradients: %s", first_batch_loss_grad)
+    logger.info("Loss gradients shape : %s", str(first_batch_loss_grad.shape))
