@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
-from typing import Any, TypeVar
+from typing import TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -37,9 +37,9 @@ class ShadowAttackModelMIA(AbstractMIA):
 
     def __init__(
         self,
-        estimator: Any,  # (LossEstimator, LogitsEstimator ...)
+        estimator: LossEstimator | LogitsEstimator,
         shadow_model_pool: AbstractShadowModelPool,
-        signal_extractor: SignalExtractor,  # NOTE: pass as object or as string ?
+        signal_extractor: SignalExtractor,
         attack_model: ScikitBaseEstimator | None = None,
     ):
         super().__init__(estimator)
@@ -56,11 +56,9 @@ class ShadowAttackModelMIA(AbstractMIA):
         if not hasattr(self.attack_model, "predict_proba"):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
 
-        # Assess consistency Signal Access - Model SignalExtractor
-        if isinstance(signal_extractor, LossSignal) and not isinstance(estimator, LossEstimator):
-            raise TypeError("signal_type='Loss' requires LossEstimator (.get_loss()).")
-        if isinstance(signal_extractor, LogitsSignal) and not isinstance(estimator, LogitsEstimator):
-            raise TypeError("signal_type='Logits' requires LogitsEstimator (.get_logits()).")
+        # Assess possible signal_extractor
+        if not isinstance(signal_extractor, LossSignal) and not isinstance(signal_extractor, LogitsSignal):
+            raise TypeError("ShadowAttackModelMIA handles only LossSignal & LogitsSignal.")
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.

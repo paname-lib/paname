@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import TypeVar
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -13,12 +13,15 @@ from paname.signal_extractor.signal import LossSignal, SignalExtractor
 
 
 BatchT = TypeVar("BatchT")
+EstimatorT = TypeVar("EstimatorT")
+ExtractorT = TypeVar("ExtractorT", bound=SignalExtractor)
+
 MIAScore = np.ndarray
 
 
-class ScoreBasedMIA(AbstractMIA[BatchT]):
+class ScoreBasedMIA(AbstractMIA[BatchT], Generic[BatchT, EstimatorT, ExtractorT]):
 
-    def __init__(self, estimator: LossEstimator, signal_extractor: SignalExtractor):
+    def __init__(self, estimator: EstimatorT, signal_extractor: ExtractorT):
         super().__init__(estimator)
         self.signal_extractor = signal_extractor
 
@@ -27,13 +30,16 @@ class ScoreBasedMIA(AbstractMIA[BatchT]):
         raise NotImplementedError
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        return self.signal_extractor.extract(self._estimator, batch)
+        """Default behaviour returns directly the signal."""
+
+        raw_signal = self.signal_extractor.extract(self._estimator, batch)
+        return np.asarray(raw_signal)
 
 
-class LossMIA(ScoreBasedMIA[BatchT]):
+class LossMIA(ScoreBasedMIA[BatchT, LossEstimator, LossSignal]):
+    """Membership Inference Attack based on the model's loss."""
 
     def __init__(self, estimator: LossEstimator):
-
         loss_signal = LossSignal()
         super().__init__(estimator, loss_signal)
 
@@ -41,4 +47,5 @@ class LossMIA(ScoreBasedMIA[BatchT]):
         """MIA score per sample is opposite of loss so that members mia_score > non-members mia_score."""
         # TODO : loss is assumed to be a np.ndarray. Ensure this at runtime ?
         # E.g. cast to numpy array to break if wrapper get_loss does not output a np.ndarray ?
-        return -self.signal_extractor.extract(self._estimator, batch)
+        raw_score = super().compute_batch_mia_score(batch)
+        return -raw_score

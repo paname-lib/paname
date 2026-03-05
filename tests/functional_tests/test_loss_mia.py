@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor
 
-from paname.attacks.mia.loss_mia import LossMIA
+from paname.attacks.mia.score_based_mia import LossMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.metrics import calibrate_decision_threshold
 from tests.functional_tests.scikit_helpers import (
