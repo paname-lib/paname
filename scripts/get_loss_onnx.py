@@ -25,6 +25,7 @@ from paname.signal_extractor.base import LossEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+
 logger = logging.getLogger(name="scripts")
 
 BatchLoss = Sequence[float]
@@ -53,8 +54,8 @@ def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Mo
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            logging.info("Epoch %s, Step %s, Loss %s", epoch, i, loss.item())
-    logging.info("Model fine-tuning complete.")
+            logger.info("Epoch %s, Step %s, Loss %s", epoch, i, loss.item())
+    logger.info("Model fine-tuning complete.")
 
     return base_model
 
@@ -124,7 +125,7 @@ if __name__ == "__main__":
         },
     )
 
-    logging.info("Exported model to %s...", model_path)
+    logger.info("Exported model to %s...", model_path)
 
     ######################## USER DEFINED : PANAME ADAPTERS ###############################
 
@@ -152,4 +153,4 @@ if __name__ == "__main__":
     first_batch_loss = compute_loss(
         custom_wrapped_model, {"input": np.array(batch[0]), "output": np.array(batch[1])}
     )  # type: ignore
-    logger.info("Loss : %s", first_batch_loss)
+    logging.info("Loss : %s", first_batch_loss)

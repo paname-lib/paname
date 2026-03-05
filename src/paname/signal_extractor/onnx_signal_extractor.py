@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+import warnings
+from collections.abc import Callable
 from pathlib import Path
 from typing import Union
 
@@ -36,25 +38,30 @@ class ONNXSignalExtractor(
      should take as input a dictionnary of numpy arrays and return a dictionary of numpy arrays
      (default is identity function)
     :param output_process_fn: an output processing function (eg., shifts in outputs for casual language
-     generation tasks), suhould take as input the target y and the output y_hat and return the processed
+     generation tasks), should take as input the target y and the output y_hat and return the processed
      target and output (default is identity function)
-    (default is identity function)
     """
 
     def __init__(
         self,
         model: ONNXModelLike,
         providers: list[str] | None = None,
-        target_key="output",
-        criterion=torch.nn.CrossEntropyLoss(reduction="none"),
-        input_process_fn=lambda dictionary: dictionary,
-        output_process_fn=lambda y, y_hat: (y, y_hat),
+        target_key: str = "output",
+        criterion: Callable = torch.nn.CrossEntropyLoss(reduction="none"),
+        input_process_fn: Callable = lambda input_dict: input_dict,
+        output_process_fn: Callable = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat)),
     ):
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
         self.criterion = criterion
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
+
+        default_input_process_fn = ONNXSignalExtractor.__init__.__defaults__[3]  # type: ignore
+        default_output_process_fn = ONNXSignalExtractor.__init__.__defaults__[4]  # type: ignore
+
+        if input_process_fn == default_input_process_fn or output_process_fn == default_output_process_fn:
+            warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
     def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
         if providers is None:
