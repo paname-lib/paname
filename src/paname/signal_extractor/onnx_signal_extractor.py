@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-import warnings
 from pathlib import Path
 from typing import Union
 
@@ -10,10 +9,8 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 import torch
-from onnx2pytorch import ConvertModel
 
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator
-from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
 
 
 ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
@@ -42,9 +39,6 @@ class ONNXSignalExtractor(
      generation tasks), suhould take as input the target y and the output y_hat and return the processed
      target and output (default is identity function)
     (default is identity function)
-    :param model_task: a string that specifies the type of model
-     (eg., "torch_classifier_model", "causal_language_model", "masking_language_model"),
-     used to adapt the loss gradient computation to the model architecture (default is None)
     """
 
     def __init__(
@@ -55,22 +49,12 @@ class ONNXSignalExtractor(
         criterion=torch.nn.CrossEntropyLoss(reduction="none"),
         input_process_fn=lambda dictionary: dictionary,
         output_process_fn=lambda y, y_hat: (y, y_hat),
-        model_task: str = None,  # type: ignore
     ):
-        self.model = model  # Conserve this in case we need to call get_loss_gradient_wrt_last_layer
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
         self.criterion = criterion
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
-        self.model_task = model_task
-
-        if model_task is None:
-            warnings.warn(
-                "If you want to compute get_loss_gradient_wrt_last_layer from this model,"
-                " you must specify 'model_task'. ",
-                UserWarning,
-            )
 
     def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
         if providers is None:
@@ -113,35 +97,6 @@ class ONNXSignalExtractor(
         :return: loss gradient for each individual item (features) in the input batch
         :rtype: ONNXBatchLossGradient
         """
-        model_proto = self._load_model(self.model, load_session=False)
-        torch_model = ConvertModel(model_proto)  # type: ignore
-
-        if self.model_task == "torch_classifier_model":
-            wrapped_model = TorchClassifierSignalExtractor(torch_model, self.criterion)
-
-            input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
-
-            # process inputs
-            if len(input_names) == 1:
-                x = np.array([batch[k] for k in input_names], dtype=np.float32)
-                x = torch.tensor(self.input_process_fn(x[0]))
-            else:
-                raise NotImplementedError(
-                    "get_loss_gradient_wrt_last_layer is currently only implemented for ONNX models",
-                    f"with a single input, but got {len(input_names)} inputs.",
-                )
-            # process targets
-            y = torch.tensor(batch[self.target_key])
-            return wrapped_model.get_loss_gradient_wrt_last_layer((x, y))
-        elif self.model_task in ["causal_language_model", "masking_language_model"]:
-            raise NotImplementedError(
-                f"get_loss_gradient_wrt_last_layer is not implemented yet for {self.model_task}",
-            )
-        else:
-            raise ValueError(
-                "model_task should be either 'torch_classifier_model'",
-                f"'causal_language_model', or 'masking_language_model', but got {self.model_task}",
-            )
 
         raise NotImplementedError("ONNX models exported for inference might not support gradient computation")
 
