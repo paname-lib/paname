@@ -20,7 +20,7 @@ from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelSha
 from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extractor.base import LossEstimator
-from paname.signal_extractor.signal import LossSignal
+from paname.signal_extractor.signal import LossExtractor
 from paname.utils import indices_to_mask, resampling_indices_strict_half
 
 
@@ -162,7 +162,7 @@ shadow_model_pool = LocalModelShadowModelPool(
 
 # Instantiate the MIA
 attack_model_mia = ShadowAttackModelMIA(
-    estimator=ScikitSignalExtractor(target_model), shadow_model_pool=shadow_model_pool, signal_extractor=LossSignal()
+    estimator=ScikitSignalExtractor(target_model), shadow_model_pool=shadow_model_pool, signal_extractor=LossExtractor()
 )
 
 # Fit MIA

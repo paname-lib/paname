@@ -16,7 +16,8 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowMo
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
-from paname.signal_extractor.signal import LogitsSignal, LossSignal, SignalExtractor
+from paname.signal_extractor.signal import LogitsExtractor, LossExtractor, SignalExtractor
+from paname.signal_extractor.signal_utils import format_shadow_signals, format_target_signals
 
 
 logger = logging.getLogger(name="paname")
@@ -57,8 +58,8 @@ class ShadowAttackModelMIA(AbstractMIA):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
 
         # Assess possible signal_extractor
-        if not isinstance(signal_extractor, LossSignal) and not isinstance(signal_extractor, LogitsSignal):
-            raise TypeError("ShadowAttackModelMIA handles only LossSignal & LogitsSignal.")
+        if not isinstance(signal_extractor, LossExtractor) and not isinstance(signal_extractor, LogitsExtractor):
+            raise TypeError("ShadowAttackModelMIA handles only LossExtractor & LogitsExtractor.")
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -98,7 +99,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
         # Flatten on models
-        X = self.signal_extractor.format_shadow_signals(shadow_signals)
+        X = format_shadow_signals(shadow_signals)
         y = labels_matrix.flatten()
 
         return X, y
@@ -111,7 +112,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         raw_signals = self.signal_extractor.extract(self._estimator, batch)
 
         # 2. Format them for scikit-learn
-        X_target = self.signal_extractor.format_target_signals(raw_signals)
+        X_target = format_target_signals(raw_signals)
 
         # 3. Predict
         return self.attack_model.predict_proba(X_target)[:, 1]  # type: ignore

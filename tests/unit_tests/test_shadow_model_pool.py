@@ -19,7 +19,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import (
     Signal,
 )
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.signal import LossSignal, SignalExtractor
+from paname.signal_extractor.signal import LossExtractor, SignalExtractor
 from paname.utils import indices_to_mask, resampling_indices_strict_half
 
 
@@ -166,5 +166,5 @@ class TestAbstractShadowModelPool:
 
         pool = BadPool(resampling_details=resampling_details)
         with pytest.raises(ValueError, match="Signal length mismatch"):
-            loss_extractor = LossSignal()
+            loss_extractor = LossExtractor()
             pool.get_signals(mia_dataset_20, dummy_dataloader_builder, loss_extractor)

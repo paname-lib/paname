@@ -28,36 +28,10 @@ class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
     Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
     """
 
-    required_estimator_type: type[EstimatorT]
-
-    def validate_estimator(self, estimator: Any) -> None:
-        """Runtime validation (in addition to static typing) to ensure the estimator supports the required signal."""
-        if not isinstance(estimator, self.required_estimator_type):
-            raise TypeError(
-                f"{self.__class__.__name__} requires estimator to be of type "
-                f"{self.required_estimator_type.__name__}, got {type(estimator).__name__}."
-            )
-
     @abstractmethod
     def extract(self, estimator: Any, batch: BatchT) -> np.ndarray:
         """Extracts the raw signal for a single batch."""
         pass
-
-    def format_shadow_signals(self, signals: np.ndarray) -> np.ndarray:
-        """
-        Default formatting for shadow pool signals, when using attack models.
-        Flatten (n_models, n_samples, *features) to 2D (n_models * n_samples, features_flat).
-        """
-        n_models, n_samples = signals.shape[0], signals.shape[1]
-        return signals.reshape(n_models * n_samples, -1)
-
-    def format_target_signals(self, signals: np.ndarray) -> np.ndarray:
-        """
-        Default formatting for target batch signals.
-        Flatten (batch_size, *features) to 2D (batch_size, features_flat).
-        """
-        batch_size = signals.shape[0]
-        return signals.reshape(batch_size, -1)
 
 
 ## ---------------------------------------------------------
@@ -65,23 +39,17 @@ class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
 ## ---------------------------------------------------------
 
 
-class LossSignal(SignalExtractor[BatchT, LossEstimator]):
-    required_estimator_type = LossEstimator
-
+class LossExtractor(SignalExtractor[BatchT, LossEstimator]):
     def extract(self, estimator: LossEstimator, batch: BatchT) -> np.ndarray:
         return estimator.get_loss(batch)
 
 
-class LogitsSignal(SignalExtractor[BatchT, LogitsEstimator]):
-    required_estimator_type = LogitsEstimator
-
+class LogitsExtractor(SignalExtractor[BatchT, LogitsEstimator]):
     def extract(self, estimator: LogitsEstimator, batch: BatchT) -> np.ndarray:
         return estimator.get_logits(batch)
 
 
-class LastLayerGradientSignal(SignalExtractor[BatchT, LossGradientEstimator]):
-    required_estimator_type = LossGradientEstimator
-
+class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator]):
     def extract(self, estimator: LossGradientEstimator, batch: BatchT) -> np.ndarray:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
         return estimator.get_loss_gradient_wrt_last_layer(batch)
@@ -92,10 +60,8 @@ class LastLayerGradientSignal(SignalExtractor[BatchT, LossGradientEstimator]):
 ## ---------------------------------------------------------
 
 
-class TrueClassLogitSignal(SignalExtractor[BatchT, LogitsAndLabelEstimator]):
+class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndLabelEstimator]):
     """For RMIA/LiRA"""
-
-    required_estimator_type = LogitsAndLabelEstimator
 
     def extract(self, estimator: LogitsAndLabelEstimator, batch: BatchT) -> np.ndarray:
         logits = estimator.get_logits(batch)  # (batch_size, n_classes)
