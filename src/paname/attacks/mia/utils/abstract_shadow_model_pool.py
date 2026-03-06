@@ -29,11 +29,24 @@ Signal = np.ndarray
 
 
 class ResamplingDetails(BaseModel):
+    """Resampling state for shadow model training.
+
+    This class validates and stores the membership masks indicating which samples
+    were used to train which shadow models.
+
+    Parameters
+    ----------
+
+    membership_masks : list of list of bool
+        Membership masks for shadow model training.
+        Shape: (n_shadow, n_samples).
+        `membership_masks[i][j]` is True if sample `j` was in shadow model `i`'s training set.
+
+    resampling_shadow : Literal["HALF"], default="HALF"
+        The resampling strategy used. Currently only "HALF" is supported.
     """
-    Resampling state for shadow model training.
 
     # TODO LATER More defensive/relevant checks ? (model performance, training loss trajectory ...)
-    """
 
     # Membership masks for shadow model training. Shape: (n_shadow, n_samples)
     # membership_masks[i][j] = True if sample j was in shadow model i's training set
@@ -45,9 +58,25 @@ class ResamplingDetails(BaseModel):
     @field_validator("membership_masks")
     @classmethod
     def _check_masks_size_consistency(cls, masks: list[list[bool]]) -> list[list[bool]]:
-        """Ensure
-        - There are masks
-        - All masks have the same length
+        """Ensure that masks exist and have consistent lengths.
+
+        Parameters
+        ----------
+
+        masks : list of list of bool
+            The membership masks to validate.
+
+        Returns
+        -------
+
+        masks : list of list of bool
+            The validated membership masks.
+
+        Raises
+        ------
+
+        ValueError
+            If no masks are provided or if mask lengths differ.
         """
 
         # Ensure there are membership masks
@@ -66,11 +95,23 @@ class ResamplingDetails(BaseModel):
 
     @model_validator(mode="after")
     def _check_resampling_balance(self) -> Self:
+        """Ensure resampling follows the HALF pattern (cf RMIA paper).
+
+        Returns
+        -------
+
+        res : ResamplingDetails
+            The validated model instance.
+
+        Raises
+        ------
+
+        ValueError
+            If the resampling strategy is not "HALF" or if the distribution of
+            samples across models deviates beyond the defined tolerance.
         """
-        Ensure
-        - Resampling follow the HALF pattern (cf RMIA paper)
-        #TODO extend to other resampling patterns
-        """
+
+        # TODO extend to other resampling patterns
 
         # Only HALF resampling is handled for now
         if not self.resampling_shadow == "HALF":
@@ -111,20 +152,31 @@ class ResamplingDetails(BaseModel):
 
     @property
     def n_shadow(self) -> int:
+        """int: The number of shadow models in the pool."""
         return len(self.membership_masks)
 
     @property
     def population_dataset_size(self) -> int:
+        """int: The expected size of the population dataset."""
         return len(self.membership_masks[0])
 
     @property
     def membership_masks_array(self) -> np.ndarray:
-        """Membership conversion from List[List[bool]] to np.ndarray."""
+        """np.ndarray: Membership masks converted to a boolean numpy array."""
         return np.array(self.membership_masks, dtype=bool)
 
 
 @dataclass
 class AbstractShadowModelPool(ABC):
+    """Abstract base class for managing a pool of shadow models.
+
+    Parameters
+    ----------
+
+    resampling_details : ResamplingDetails
+        The details regarding how the population dataset was resampled for the
+        shadow models.
+    """
 
     # TODO Add a chek on pop dataset ? compute statistics ?
     # - check on size, OOD or not ... (default methods for that ?)
@@ -133,17 +185,36 @@ class AbstractShadowModelPool(ABC):
 
     @property
     def n_shadow(self) -> int:
+        """int: The number of shadow models in the pool."""
         return self.resampling_details.n_shadow
 
     @property
     def population_dataset_size(self) -> int:
+        """int: The expected size of the population dataset."""
         return self.resampling_details.population_dataset_size
 
     def assert_same_training_dataset_size(self, dataset: MIADataset):
-        """Assert same size.
-        May be used as a proxy toward dataset consistency (would refute the hypothesis that it is the same dataset).
-        #TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
+        """Assert that the provided dataset has the expected size.
+
+        May be used as a proxy toward dataset consistency (would refute the
+        hypothesis that it is the same dataset).
+
+        Parameters
+        ----------
+
+        dataset : MIADataset
+            The dataset to validate.
+
+        Raises
+        ------
+
+        ValueError
+            If the dataset length does not match the population dataset size defined
+            in resampling details.
         """
+
+        # TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
+
         # Check size
         if len(dataset) != self.population_dataset_size:
             raise ValueError(
@@ -153,27 +224,71 @@ class AbstractShadowModelPool(ABC):
 
     @abstractmethod
     def get_model_signals(self, i, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor) -> Signal:
+        """Compute signals for a specific shadow model.
+
+        Parameters
+        ----------
+
+        i : int
+            The index of the shadow model.
+
+        dataloader : Iterable[BatchT]
+            The data loader providing batches for signal extraction.
+
+        signal_type : SignalType
+            The type of signal to extract.
+
+        Returns
+        -------
+
+        res : Signal
+            The extracted signals for the given model.
+        """
         raise NotImplementedError
 
     def get_signals(
         self, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_extractor: SignalExtractor
     ) -> np.ndarray:
+        """Compute all shadow model signals on a given dataset.
+
+        Parameters
+        ----------
+
+        dataset : MIADataset
+            The dataset on which to compute signals.
+
+        dataloader_factory : DataloaderBuilder
+            A callable to create dataloaders for the dataset.
+
+        signal_type : SignalType
+            The type of signal to extract from the models.
+
+        Returns
+        -------
+
+        shadow_signals : np.ndarray
+            Array of shape (n_shadow, dataset_length, signal_dimension) containing
+            signals from all shadow models.
+
+        Raises
+        ------
+
+        ValueError
+            If the shadow model pool is empty, if the dataloader is non-deterministic,
+            or if the signal length does not match the dataset size.
+
+        Notes
+        -----
+        Computation is performed on the whole dataset/dataloader model-by-model rather
+        than batch-wise because loading models can be time consuming. An alternative
+        could be to cache the model and compute on batches.
         """
-        Compute all shadow model signals on a given dataset.
-
-        Returns :
-            np.ndarray of shape (n_shadow, dataset_length, signal_dimension)
-
-
-        Note : Computation is performed on the whole dataset/dataloader rather than batch
-        because loading model can be time consuming. An alternative could be to cache the model and compute on batches.
-
         # TODO LATER do we want to keep track of each sample idx in MIA (in dataset and/or batches ?).
         # For now we only ensure that the dataloader is deterministic to avoid misalignment between the dataset
         # and iterating over the dataloader. Will this be sufficient ?
         # TODO LATER we will probably need to cache signals when too big (e.g. llm logits) ?
         # TODO LATER will we want to parallelize inference ?
-        """
+
         if self.n_shadow == 0:
             raise ValueError("No shadow models provided. Cannot query signals from an empty shadow model pool.")
 
