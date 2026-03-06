@@ -14,6 +14,7 @@ from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.signal import LossExtractor
 from paname.utils import indices_to_mask, resampling_indices_strict_half
 from tests.functional_tests.scikit_helpers import (
     ScikitClassifierSignalExtractor,
@@ -117,10 +118,11 @@ def test_shadow_attack_model_mia(tmp_path):
 
     # Build the attack
     target_estimator = ScikitClassifierSignalExtractor(target_model)
+    loss_signal = LossExtractor()
     attack = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_pool,
-        signal_type="Loss",
+        signal_extractor=loss_signal,
     )
 
     ## Check acc

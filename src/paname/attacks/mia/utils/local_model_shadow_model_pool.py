@@ -13,7 +13,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import (
     AbstractShadowModelPool,
     Signal,
 )
-from paname.signal_extractor.signal import SignalType, signal_access_factory
+from paname.signal_extractor.signal import SignalExtractor
 
 
 LocalModelT = TypeVar("LocalModelT")
@@ -80,7 +80,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
                 f"Got {self.n_shadow} masks for {len(self.model_paths)} paths. "
             )
 
-    def get_model_signals(self, i: int, dataloader: Iterable[BatchT], signal_type: SignalType) -> Signal:
+    def get_model_signals(self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor) -> Signal:
         """Extract signals for a specific local model.
 
         This method loads the model from disk, wraps it, and computes signals
@@ -95,8 +95,8 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         dataloader : Iterable[BatchT]
             The dataloader providing batches of data.
 
-        signal_type : SignalType
-            The type of signal to extract (e.g., 'Loss', 'Logits').
+        signal_extractor : SignalExtractor
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
@@ -110,14 +110,12 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         # TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
         # also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
 
-        signal_access_fn = signal_access_factory(signal_type)
-
         # Load model
         local_model = self.model_loader(self.model_paths[i])
         wrapped_model = self.model_signal_extractor(local_model)
 
         # compute mia score for each batch separately
-        batch_scores = [signal_access_fn(wrapped_model, batch) for batch in dataloader]
+        batch_scores = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
         signals = np.concatenate(batch_scores)
