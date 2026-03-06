@@ -13,6 +13,7 @@ from sklearn.base import BaseEstimator as ScikitBaseEstimator
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
+from sklearn.utils.validation import check_is_fitted
 
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
@@ -102,7 +103,11 @@ class ShadowAttackModelMIA(AbstractMIA):
 
     @property
     def is_fitted(self) -> bool:
-        return self._state is not None
+        if self._state is None:
+            return False
+        else:
+            check_is_fitted(self._state.attack_model)
+            return True
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals and train the attack model.
