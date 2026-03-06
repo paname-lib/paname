@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Miscellaneous functions."""
+
 import numpy as np
 
 
@@ -9,7 +11,23 @@ MIAScore = np.ndarray
 
 
 def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> list[list[int]]:
-    """Resample so that each sample is in exactly half of the shadow model training set."""
+    """Resample so that each sample is in exactly half of the shadow model training sets.
+
+    Parameters
+    ----------
+    n_models : int
+        Number of shadow models to train.
+    n_pop : int
+        Number of samples in the entire population.
+    seed : int, default=0
+        Random seed used for sampling.
+
+    Returns
+    -------
+    shadow_indices_list : list
+        List of shadow model training sets, where each training set is a list
+        of indices corresponding to samples from the entire population.
+    """
 
     rng = np.random.default_rng(seed)
 
@@ -30,7 +48,21 @@ def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> 
 
 
 def indices_to_mask(indices: list[int], size: int) -> list[bool]:
-    """Convert a list of indices to a boolean mask."""
+    """Convert a list of indices to a boolean mask.
+
+    Parameters
+    ----------
+    indices : list
+        List of indices to convert.
+    size : int
+        Number of elements in the indexed array.
+
+    Returns
+    -------
+    mask : list
+        Boolean mask (``mask[i]`` is ``True`` if ``i`` is in ``indices`` and ``False``
+        otherwise).
+    """
     mask = np.zeros(size, dtype=bool)
     mask[indices] = True
     return mask.tolist()

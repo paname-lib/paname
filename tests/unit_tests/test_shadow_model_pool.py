@@ -19,7 +19,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import (
     Signal,
 )
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.signal import SignalType
+from paname.signal_extractor.signal import LossExtractor, SignalExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -89,7 +89,7 @@ N_SAMPLES = 20
 class FakeShadowModelPool(AbstractShadowModelPool):
     """Fake pool, generates signals randomly for each shadow model query."""
 
-    def get_model_signals(self, i: int, dataloader: Iterable, signal_type: SignalType) -> Signal:
+    def get_model_signals(self, i: int, dataloader: Iterable, signal_extractor: SignalExtractor) -> Signal:
         n_samples = 0
         for batch in dataloader:
             n_samples += len(batch["x"])
@@ -161,9 +161,10 @@ class TestAbstractShadowModelPool:
         class BadPool(AbstractShadowModelPool):
             resampling_details: ResamplingDetails
 
-            def get_model_signals(self, i, dataloader, signal_type) -> Signal:
+            def get_model_signals(self, i, dataloader, signal_extractor) -> Signal:
                 return np.zeros(self.population_dataset_size + 1)  # wrong length
 
         pool = BadPool(resampling_details=resampling_details)
         with pytest.raises(ValueError, match="Signal length mismatch"):
-            pool.get_signals(mia_dataset_20, dummy_dataloader_builder, "Loss")
+            loss_extractor = LossExtractor()
+            pool.get_signals(mia_dataset_20, dummy_dataloader_builder, loss_extractor)

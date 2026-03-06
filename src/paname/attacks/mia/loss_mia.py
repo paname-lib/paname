@@ -2,11 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Loss-based membership inference attacks."""
+
 from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.abstract_mia import AbstractMIA, MIACard
+from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LossEstimator
 
@@ -18,28 +20,43 @@ MIAScore = np.ndarray
 class LossMIA(AbstractMIA[BatchT]):
 
     requires_fitting: bool = False
-    attack_card = MIACard(
-        name="Loss Threshold MIA",
-        paper_link="https://arxiv.org/abs/1709.01604",
-        year=2018,
-        description="Score based MIA using the loss.",
-        required_model_access="Black-Box",
-        requires_retraining=False,
-        fit_data_requirement="none",
-        data_modality="agnostic",
-        threat_model_description="Requires access to the target model's loss values for given inputs.",
-    )
+
+    """Membership Inference Attack based on the loss of the target model.
+
+    This attack assumes that members of the training set have lower loss values
+    than non-members. Therefore, the negated loss is used as the MIA score.
+
+    Parameters
+    ----------
+
+    estimator : LossEstimator
+        The estimator capable of computing the loss on a batch of data.
+    """
 
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Dummy fitted_ parameter set to True. A-priori unused in the compute_mia_score, since tag requires_fit=False.
-        Might only be accessed via the check_is_fitted(loss_mia_instance)."""
         pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """MIA score per sample is opposite of loss so that members mia_score > non-members mia_score."""
-        # TODO : loss is assumed to be a np.ndarray. Ensure this at runtime ?
-        # E.g. cast to numpy array to break if wrapper get_loss does not output a np.ndarray ?
-        return -self._estimator.get_loss(batch)
+        """Compute the MIA score for a batch of data.
+
+        The MIA score is defined as the opposite of the loss, so that higher scores
+        indicate a higher likelihood of membership.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to evaluate.
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of mia scores containing the concatenated results of all batches.
+            Shape: `(n_samples,)`.
+        """
+
+        return -self._estimator.get_loss(batch)  # type: ignore #TODO

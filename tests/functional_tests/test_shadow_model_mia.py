@@ -16,6 +16,7 @@ from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
+from paname.signal_extractor.signal import LossExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional_tests.scikit_helpers import (
     ScikitClassifierSignalExtractor,
@@ -111,7 +112,7 @@ def build_attack_context(tmp_path):
         resampling_details=resampling_details,
         model_paths=model_paths,
         model_loader=_load_model,
-        model_signal_extractor=_wrap_model,
+        model_wrapper=_wrap_model,
     )
 
     # Build the attack
@@ -130,10 +131,12 @@ def dataloader_builder(dataset):
 def test_compute_mia_score_without_fit_raises(build_attack_context):
     mia_dataset, _, _, target_estimator, shadow_pool = build_attack_context
 
+    loss_signal = LossExtractor()
+
     attack = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_pool,
-        signal_type="Loss",
+        signal_extractor=loss_signal,
     )
 
     with pytest.raises(NotFittedError, match="must be fitted"):
@@ -144,10 +147,11 @@ def test_compute_mia_score_without_fit_raises(build_attack_context):
 def test_shadow_attack_model_mia(build_attack_context):
     mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool = build_attack_context
 
+    loss_extractor = LossExtractor()
     attack = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_pool,
-        signal_type="Loss",
+        signal_extractor=loss_extractor,
     )
 
     ## Check acc
