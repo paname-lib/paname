@@ -2,37 +2,87 @@
 #
 # SPDX-License-Identifier: MIT
 
-from collections.abc import Callable
-from typing import Any, Literal, TypeVar, get_args
+"""
+SignalExtractor aims at abstracting away signal extraction for inference techniques.
+SignalExtractor handle the typing of signals to extract from pair model+batch.
+Formatting is delegated in signal_utils.py.
+"""
+
+
+from abc import ABC, abstractmethod
+from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extractor.base import LogitsAndLabelEstimator, LogitsEstimator, LossEstimator, LossGradientEstimator
 
 
 BatchT = TypeVar("BatchT")
-SignalAccessFn = Callable[[Any, BatchT], np.ndarray]
-SignalType = Literal[
-    "Loss", "Logits"
-]  # TODO Literal for now, to type ? (e.g. for more complicated gradient/activations)
+EstimatorT = TypeVar("EstimatorT")
 
 
-def signal_access_factory(signal_type: SignalType) -> SignalAccessFn:
+class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
+    """Encapsulates how to extract and format signals from a pair model+batch.
+    Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
+    """
 
-    match signal_type:
-        case "Logits":
+    @abstractmethod
+    def extract(self, estimator: EstimatorT, batch: BatchT) -> np.ndarray:
+        """
+        Extracts the signal for a single batch.
 
-            def _default_logits_signal(model: LogitsEstimator, batch: Any) -> np.ndarray:
-                """Default signal function: extracts logits from model."""
-                return model.get_logits(batch)
+        Parameters
+        ----------
+        estimator : EstimatorT
+            Wrapped model.
+        batch : BatchT
+            Data batch.
 
-            return _default_logits_signal
-        case "Loss":
+        Returns
+        -------
+        np.ndarray
+            Signal on the form of a np.ndarray of shape (batch_size, D)
+        """
 
-            def _default_loss_signal(model: LossEstimator, batch: Any) -> np.ndarray:
-                """Default signal function: extracts loss from model."""
-                return model.get_loss(batch)
+        pass
 
-            return _default_loss_signal
-        case _:
-            raise ValueError(f"Signal type should be one of {get_args(SignalType)}. Got {signal_type} instead.")
+
+## ---------------------------------------------------------
+## Raw Signals
+## ---------------------------------------------------------
+
+
+class LossExtractor(SignalExtractor[BatchT, LossEstimator]):
+    def extract(self, estimator: LossEstimator, batch: BatchT) -> np.ndarray:
+        return estimator.get_loss(batch)
+
+
+class LogitsExtractor(SignalExtractor[BatchT, LogitsEstimator]):
+    def extract(self, estimator: LogitsEstimator, batch: BatchT) -> np.ndarray:
+        return estimator.get_logits(batch)
+
+
+class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator]):
+    def extract(self, estimator: LossGradientEstimator, batch: BatchT) -> np.ndarray:
+        # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
+        return estimator.get_loss_gradient_wrt_last_layer(batch)
+
+
+## ---------------------------------------------------------
+## Combined Signals
+## ---------------------------------------------------------
+
+
+class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndLabelEstimator]):
+    """Extracts the logits corresponding to the true labels.
+    Used for both RMIA & LiRA."""
+
+    def extract(self, estimator: LogitsAndLabelEstimator, batch: BatchT) -> np.ndarray:
+
+        logits = estimator.get_logits(batch)  # (batch_size, n_classes)
+        labels = estimator.get_label(batch)  # (batch_size,)
+
+        batch_indices = np.arange(len(logits))
+        true_class_logits = logits[batch_indices, labels]
+
+        return true_class_logits
