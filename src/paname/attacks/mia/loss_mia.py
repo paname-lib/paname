@@ -6,7 +6,7 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.attacks.mia.abstract_mia import AbstractMIA, MIACard
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LossEstimator
 
@@ -18,6 +18,17 @@ MIAScore = np.ndarray
 class LossMIA(AbstractMIA[BatchT]):
 
     requires_fitting: bool = False
+    attack_card = MIACard(
+        name="Loss Threshold MIA",
+        paper_link="https://arxiv.org/abs/1709.01604",
+        year=2018,
+        description="Score based MIA using the loss.",
+        required_model_access="Black-Box",
+        requires_retraining=False,
+        fit_data_requirement="none",
+        data_modality="agnostic",
+        threat_model_description="Requires access to the target model's loss values for given inputs.",
+    )
 
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)

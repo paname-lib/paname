@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, TypeVar
+from dataclasses import dataclass
+from typing import Any, Generic, Literal, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
@@ -13,7 +14,27 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 
 MIAScore = np.ndarray
 BatchT = TypeVar("BatchT")
-# SignalT = TypeVar("SignalT") #TODO use intermediate callable Signal object ? (GradientNorm, Loss, Logits ...)
+
+
+ModelAccess = Literal["Label-only", "Black-Box", "White-Box"]
+FitDataRequirement = Literal["none", "distribution", "labeled"]
+DataModality = Literal["image", "text", "tabular", "audio", "agnostic"]
+
+
+@dataclass(frozen=True)
+class MIACard:
+    """Structured documentation for MIAs."""
+
+    name: str
+    paper_link: str
+    year: int
+    description: str
+    # Threat Model
+    required_model_access: ModelAccess
+    requires_retraining: bool  # shadow and/or reference models
+    fit_data_requirement: FitDataRequirement
+    data_modality: DataModality
+    threat_model_description: str
 
 
 class AbstractMIA(ABC, Generic[BatchT]):

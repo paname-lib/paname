@@ -12,7 +12,7 @@ from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 
-from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
+from paname.attacks.mia.abstract_mia import AbstractMIA, MIACard, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -42,12 +42,22 @@ class ShadowAttackModelMIA(AbstractMIA):
     """
     A learned MIA that trains a binary classifier to distinguish
     Members (IN) from Non-Members (OUT) based on model signals.
-
-    # TODO for factorization, could this class just be a "shadow_model" version of the classical
-    # loss attack in loss_mia.py ?
     """
 
     requires_fitting: bool = True
+    attack_card = MIACard(
+        name="Shadow Model MIA",
+        paper_link="https://arxiv.org/abs/1610.05820",
+        year=2017,
+        description="Trains shadow model from data sampled from the same distribution as the target model training"
+        " dataset. Then trains a binary classifier on signals extracted from shadow models.",
+        required_model_access="Black-Box",
+        requires_retraining=True,
+        fit_data_requirement="distribution",
+        data_modality="agnostic",
+        threat_model_description="Requires knowledge of the training data distribution to train shadow models, "
+        "and black-box access to target logits/probs, but could be other signals.",
+    )
 
     def __init__(
         self,
@@ -63,7 +73,6 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         # Possibly Fitted  Attributes
         self._state: ShadowAttackModelMIAState | None = None
-        self._is_fitted: bool = False
 
         # Check Signal type #NOTE: redundant with the estimator typing ?
         if self.signal_type not in ["Loss", "Logits"]:
@@ -93,7 +102,7 @@ class ShadowAttackModelMIA(AbstractMIA):
 
     @property
     def is_fitted(self) -> bool:
-        return self._is_fitted
+        return self._state is not None
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
@@ -141,15 +150,12 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Train the Attack Model
         attack_model_to_train.fit(X_train, y_train)  # type: ignore
 
-        # Store the result in fitted state
+        # Store the result in fitted state (_state not to None indicate MIA has been fitted)
         self._state = ShadowAttackModelMIAState(
             attack_model=attack_model_to_train,
             shadow_model_pool=self.shadow_model_pool,
             signal_access_fn=signal_access_fn,
         )
-
-        # Set if_fitted
-        self._is_fitted = True
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
