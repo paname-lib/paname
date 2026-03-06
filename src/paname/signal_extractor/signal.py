@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Helper functions for signal extraction."""
+
 from collections.abc import Callable
 from typing import Any, Literal, TypeVar, get_args
 
@@ -18,7 +20,19 @@ SignalType = Literal[
 
 
 def signal_access_factory(signal_type: SignalType) -> SignalAccessFn:
+    """Returns a function extracting the desired signal from a model for a batch of inputs.
+    The function takes two arguments (the model and the batch) and returns the signal.
 
+    Parameters
+    ----------
+    signal_type : {'Loss', 'Logits'}
+        Name of the signal to extract.
+
+    Returns
+    -------
+    signal_access_function : callable
+        Signal-extracting function.
+    """
     match signal_type:
         case "Logits":
 
