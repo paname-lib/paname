@@ -27,10 +27,19 @@ class AbstractEstimator(ABC):
 class LabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
     def get_label(self, batch: BatchT) -> BatchLabelT:
-        """Extract prediction per sample of the batch.
-        NOTE: this is data only (unlike loss, logits that needs model inference ...)
-        NOTE: is it classification only ?
+        """Extract prediction per sample of the batch. Data-only, no need for model inference
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_label : BatchLabelT
+            Label for each input sample.
         """
+
         raise NotImplementedError
 
 

@@ -18,7 +18,7 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowMo
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
-from paname.signal_extractor.signal import LogitsExtractor, LossExtractor, SignalExtractor
+from paname.signal_extractor.signal import SignalExtractor
 from paname.signal_extractor.signal_utils import format_shadow_signals, format_target_signals
 
 
@@ -79,10 +79,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         if not hasattr(self.attack_model, "predict_proba"):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
 
-        # Assess possible signal_extractor
-        if not isinstance(signal_extractor, LossExtractor) and not isinstance(signal_extractor, LogitsExtractor):
-            raise TypeError("ShadowAttackModelMIA handles only LossExtractor & LogitsExtractor.")
-
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals and train the attack model.
 
@@ -133,7 +129,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         self.attack_model.fit(X_train, y_train)  # type: ignore
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Formats shadow signals and create corresponding labels.
+        """Format shadow signals and create corresponding labels.
 
         Parameters
         ----------

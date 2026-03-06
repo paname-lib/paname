@@ -96,7 +96,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
             The dataloader providing batches of data.
 
         signal_extractor : SignalExtractor
-            Class that encapsulate the type of signal computation from model & batch.
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------

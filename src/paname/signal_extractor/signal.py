@@ -3,16 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 """
-SignalExtractor handle the typing of signals to extract from pair model+batch, as well as the formatting to np.ndarray.
-Np.ndarrays can then be used by attacks, agnostic of the pair model+batch.
-
-NOTE: In the future, will we need to define operators on Signals ?
-(For now we can do it on the output np.ndarray directly)
+SignalExtractor aims at abstracting away signal extraction for inference techniques.
+SignalExtractor handle the typing of signals to extract from pair model+batch.
+Formatting is delegated in signal_utils.py.
 """
 
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -29,8 +27,23 @@ class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
     """
 
     @abstractmethod
-    def extract(self, estimator: Any, batch: BatchT) -> np.ndarray:
-        """Extracts the raw signal for a single batch."""
+    def extract(self, estimator: EstimatorT, batch: BatchT) -> np.ndarray:
+        """
+        Extracts the signal for a single batch.
+
+        Parameters
+        ----------
+        estimator : EstimatorT
+            Wrapped model.
+        batch : BatchT
+            Data batch.
+
+        Returns
+        -------
+        np.ndarray
+            Signal on the form of a np.ndarray of shape (batch_size, D)
+        """
+
         pass
 
 
@@ -61,9 +74,11 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator])
 
 
 class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndLabelEstimator]):
-    """For RMIA/LiRA"""
+    """Extracts the logits corresponding to the true labels.
+    Used for both RMIA & LiRA."""
 
     def extract(self, estimator: LogitsAndLabelEstimator, batch: BatchT) -> np.ndarray:
+
         logits = estimator.get_logits(batch)  # (batch_size, n_classes)
         labels = estimator.get_label(batch)  # (batch_size,)
 
