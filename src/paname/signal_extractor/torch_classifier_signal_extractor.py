@@ -58,7 +58,7 @@ class TorchClassifierSignalExtractor(
         with torch.no_grad():
             out = self.model(x)
         return out.argmax(dim=-1).cpu().detach().numpy()
-    
+
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
         """Computes the loss for each sample in the batch, returned as a 1D array.
 

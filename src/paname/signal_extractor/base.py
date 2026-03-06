@@ -14,6 +14,7 @@ BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
+
 class LabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
     """Base class for labels estimators."""
 
@@ -33,6 +34,7 @@ class LabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
             Labels for each input sample.
         """
         raise NotImplementedError
+
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
     """Base class for loss estimators."""
