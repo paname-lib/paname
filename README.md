@@ -59,6 +59,14 @@ See scripts/ for examples :
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
 
+## Documentation
+
+To generate the API documentation using Sphinx:
+```bash
+cd docs/
+make html
+```
+
 ## DINUM Tests
 
 * [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
