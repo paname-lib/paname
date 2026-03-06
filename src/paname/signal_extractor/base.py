@@ -9,12 +9,41 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
-BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
+BatchLabelT = TypeVar("BatchLabelT")
+BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
-class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
+class AbstractEstimator(ABC):
+    pass
+
+
+## ---------------------------------------------------------
+## Single method Estimator Mixins
+## ---------------------------------------------------------
+
+
+class LabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+    @abstractmethod
+    def get_label(self, batch: BatchT) -> BatchLabelT:
+        """Extract prediction per sample of the batch. Data-only, no need for model inference
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_label : BatchLabelT
+            Label for each input sample.
+        """
+
+        raise NotImplementedError
+
+
+class LossEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossT]):
     """Base class for loss estimators."""
 
     @abstractmethod
@@ -36,7 +65,7 @@ class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
         raise NotImplementedError
 
 
-class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
+class LogitsEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
     """Base class for logits estimators."""
 
     @abstractmethod
@@ -56,7 +85,7 @@ class LogitsEstimator(ABC, Generic[BatchT, BatchLogitsT]):
         raise NotImplementedError
 
 
-class LossGradientEstimator(ABC, Generic[BatchT, BatchLossGradientT]):
+class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGradientT]):
     """Base class for loss gradient estimators."""
 
     @abstractmethod
@@ -74,3 +103,12 @@ class LossGradientEstimator(ABC, Generic[BatchT, BatchLossGradientT]):
             Loss gradient for each input sample.
         """
         raise NotImplementedError
+
+
+## ---------------------------------------------------------
+## Combined method Estimator Mixins
+## ---------------------------------------------------------
+
+
+class LogitsAndLabelEstimator(LogitsEstimator, LabelEstimator):
+    pass

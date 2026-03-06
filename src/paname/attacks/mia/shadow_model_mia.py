@@ -18,7 +18,8 @@ from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowMo
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
-from paname.signal_extractor.signal import SignalType, signal_access_factory
+from paname.signal_extractor.signal import SignalExtractor
+from paname.signal_extractor.signal_utils import format_shadow_signals, format_target_signals
 
 
 logger = logging.getLogger(name="paname")
@@ -61,14 +62,14 @@ class ShadowAttackModelMIA(AbstractMIA):
         self,
         estimator: LossEstimator | LogitsEstimator,
         shadow_model_pool: AbstractShadowModelPool,
-        signal_type: SignalType,
+        signal_extractor: SignalExtractor,
         attack_model: ScikitBaseEstimator | None = None,
     ):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
-        self.signal_type: SignalType = signal_type
+        self.signal_extractor = signal_extractor
 
-        # Instantiate u the attack nfitted scikit-learn model
+        # Instantiate the unfitted scikit-learn attack model
         if attack_model is not None:
             self.attack_model = clone(attack_model)
         else:
@@ -77,15 +78,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Check it predicts probability
         if not hasattr(self.attack_model, "predict_proba"):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
-
-        # Assess consistency Signal Access - Model SignalExtractor
-        if signal_type == "Loss" and not isinstance(estimator, LossEstimator):
-            raise TypeError("signal_type='Loss' requires LossEstimator (.get_loss()).")
-        if signal_type == "Logits" and not isinstance(estimator, LogitsEstimator):
-            raise TypeError("signal_type='Logits' requires LogitsEstimator (.get_logits()).")
-
-        # Set signal access function
-        self.signal_access_fn = signal_access_factory(self.signal_type)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals and train the attack model.
@@ -128,16 +120,16 @@ class ShadowAttackModelMIA(AbstractMIA):
             )
 
         # Compute shadow signals
-        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_type)
+        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_extractor)
 
-        # Prepare Training Data for the Attack Model using stored resampling info from ShadowModelPool
+        # Prepare Training Data for the Attack Model
         X_train, y_train = self._prepare_attack_dataset(shadow_signals)
 
         # Train the Attack Model
         self.attack_model.fit(X_train, y_train)  # type: ignore
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Flatten shadow signals and create corresponding labels.
+        """Format shadow signals and create corresponding labels.
 
         Parameters
         ----------
@@ -166,19 +158,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
         # Flatten on models
-        if shadow_signals.ndim == 2:
-            # Signal is scalar (e.g. loss) : (n_models, n_samples) -> (n_models * n_samples, 1)
-            X = shadow_signals.reshape(-1, 1)
-        elif shadow_signals.ndim == 3:
-            # Signal is 1D array (e.g. logits) : (n_models, n_samples, n_features) -> (n_models * n_samples, n_features)
-            n_features = shadow_signals.shape[2]
-            X = shadow_signals.reshape(-1, n_features)
-        else:
-            raise ValueError(
-                "Issue with raw signals dimensions. For now we only handle scalar (e.g. loss) "
-                "or 1D (e.g. logits) signals. We don't handle for now : activations & gradients. "
-                "Maybe use dict or type the signals (probably cleaner)."
-            )
+        X = format_shadow_signals(shadow_signals)
         y = labels_matrix.flatten()
 
         return X, y
@@ -202,11 +182,11 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         check_is_fitted(self.attack_model)
 
-        signals = self.signal_access_fn(self._estimator, batch)
+        # 1. Extract raw batch signals
+        raw_signals = self.signal_extractor.extract(self._estimator, batch)
 
-        if signals.ndim == 1:
-            X_target = signals.reshape(-1, 1)
-        else:
-            X_target = signals
+        # 2. Format them for scikit-learn
+        X_target = format_target_signals(raw_signals)
 
+        # 3. Predict
         return self.attack_model.predict_proba(X_target)[:, 1]  # type: ignore
