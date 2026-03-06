@@ -9,10 +9,30 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
+BatchLabelsT = TypeVar("BatchLabelsT")
 BatchLossT = TypeVar("BatchLossT")  # TODO type to 1D np.ndarray directly ?
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
+class LabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
+    """Base class for labels estimators."""
+
+    @abstractmethod
+    def get_loss(self, batch: BatchT) -> BatchLabelsT:
+        """Computes the labels for each sample in the batch.
+        The result is a 1D array.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_labels : BatchLabelsT
+            Labels for each input sample.
+        """
+        raise NotImplementedError
 
 class LossEstimator(ABC, Generic[BatchT, BatchLossT]):
     """Base class for loss estimators."""
