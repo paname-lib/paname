@@ -7,16 +7,15 @@ import random
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset
 from transformers import (
     AutoModelForMaskedLM,
     AutoTokenizer,
-    DataCollatorForLanguageModeling,
     PreTrainedModel,
     PreTrainedTokenizer,
 )
 
 from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceBatch,
     HuggingfaceLanguageModelingSignalExtractor,
 )
 
@@ -41,42 +40,46 @@ def set_seed(seed=1337):
 @pytest.fixture(name="transformers_signal_estimator")
 def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingSignalExtractor:
     set_seed()
-    model, _ = get_tokenizer_and_model(MODEL_NAME)
-    transformers_signal_estimator = HuggingfaceLanguageModelingSignalExtractor(model, device=DEVICE)
+    model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
+    transformers_signal_estimator = HuggingfaceLanguageModelingSignalExtractor(
+        model, tokenizer, mlm=True, device=DEVICE
+    )
     return transformers_signal_estimator
 
 
-@pytest.fixture(name="transformers_batch")
-def fixture_transformers_batch() -> HuggingfaceBatch:
+@pytest.fixture(name="transformers_dataset")
+def fixture_transformers_dataset():
     set_seed()
     # Text Dataset
     user_text = ["I am a test sentence that need to be masked."]
-    _, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-
-    data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm_probability=0.15, return_tensors="pt")
-    tokenized_text = tokenizer(user_text, truncation=True, padding="max_length", max_length=16)
-    collated_texts = data_collator([{k: v[0] for k, v in tokenized_text.items()}])
-
-    return collated_texts
+    return Dataset.from_dict({"text": user_text})
 
 
-def test_get_loss(
-    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_batch: HuggingfaceBatch
-):
+def test_get_loss(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
+    Check constant behavior of get_loss function of HuggingfaceLanguageModelingSignalExtractor.
     """
-    batch_loss = transformers_signal_estimator.get_loss(transformers_batch)
-    assert pytest.approx(11.49103, abs=0.1) == batch_loss.sum()
+    batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
+    assert pytest.approx(4.339467, abs=0.1) == batch_loss.sum()
     assert len(batch_loss) == 1
 
 
-def test_get_logits(
-    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_batch: HuggingfaceBatch
-):
+def test_get_logits(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
+    Check constant behavior of get_logits function of HuggingfaceLanguageModelingSignalExtractor.
     """
-    batch_logits = transformers_signal_estimator.get_logits(transformers_batch)
-    assert pytest.approx(-5.104399, abs=0.001) == batch_logits.mean()
+    batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
+    assert pytest.approx(-5.1009493, abs=0.001) == batch_logits.mean()
     assert len(batch_logits) == 1
+
+
+def test_get_perplexity(transformers_signal_estimator, transformers_dataset):
+    """
+    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingSignalExtractor.
+    """
+
+    try:
+        transformers_signal_estimator.get_perplexity(transformers_dataset)
+        assert False, "Error: Perplexity should return an AssertionError when used on a masked language model."
+    except ValueError:
+        assert True
