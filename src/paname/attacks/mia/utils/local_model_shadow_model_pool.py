@@ -58,6 +58,18 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     **Warning:**
     If the training of the shadow models was not done correctly (e.g., respecting
     the resampling masks), MIAs will silently fail.
+    Notes
+    -----
+    **On Dataset Consistency:**
+    In the case of inference on (a part of) the population dataset Z (which happens
+    in RMIA, LiRA, ShadowModelMIA), the dataset on which to perform inference is
+    usually the same (or a subset) as the training dataset for the shadow models.
+    Users must ensure consistency between the provided dataset and the one used
+    to train the local models.
+
+    **Warning:**
+    If the training of the shadow models was not done correctly (e.g., respecting
+    the resampling masks), MIAs will silently fail.
     """
 
     model_paths: list[Path]
@@ -65,6 +77,15 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_signal_extractor: Callable[[LocalModelT], WrappedModelT]
 
     def __post_init__(self):
+        """Validate consistency between model paths and resampling masks.
+
+        Raises
+        ------
+
+        ValueError
+            If the number of provided model paths does not match the number of
+            masks in the resampling details.
+        """
         """Validate consistency between model paths and resampling masks.
 
         Raises

@@ -46,6 +46,23 @@ class ResamplingDetails(BaseModel):
         The resampling strategy used. Currently only "HALF" is supported.
     """
 
+    """Resampling state for shadow model training.
+
+    This class validates and stores the membership masks indicating which samples
+    were used to train which shadow models.
+
+    Parameters
+    ----------
+
+    membership_masks : list of list of bool
+        Membership masks for shadow model training.
+        Shape: (n_shadow, n_samples).
+        `membership_masks[i][j]` is True if sample `j` was in shadow model `i`'s training set.
+
+    resampling_shadow : Literal["HALF"], default="HALF"
+        The resampling strategy used. Currently only "HALF" is supported.
+    """
+
     # TODO LATER More defensive/relevant checks ? (model performance, training loss trajectory ...)
 
     # Membership masks for shadow model training. Shape: (n_shadow, n_samples)
@@ -112,6 +129,23 @@ class ResamplingDetails(BaseModel):
         """
 
         # TODO extend to other resampling patterns
+        """Ensure resampling follows the HALF pattern (cf RMIA paper).
+
+        Returns
+        -------
+
+        res : ResamplingDetails
+            The validated model instance.
+
+        Raises
+        ------
+
+        ValueError
+            If the resampling strategy is not "HALF" or if the distribution of
+            samples across models deviates beyond the defined tolerance.
+        """
+
+        # TODO extend to other resampling patterns
 
         # Only HALF resampling is handled for now
         if not self.resampling_shadow == "HALF":
@@ -153,21 +187,34 @@ class ResamplingDetails(BaseModel):
     @property
     def n_shadow(self) -> int:
         """int: The number of shadow models in the pool."""
+        """int: The number of shadow models in the pool."""
         return len(self.membership_masks)
 
     @property
     def population_dataset_size(self) -> int:
+        """int: The expected size of the population dataset."""
         """int: The expected size of the population dataset."""
         return len(self.membership_masks[0])
 
     @property
     def membership_masks_array(self) -> np.ndarray:
         """np.ndarray: Membership masks converted to a boolean numpy array."""
+        """np.ndarray: Membership masks converted to a boolean numpy array."""
         return np.array(self.membership_masks, dtype=bool)
 
 
 @dataclass
 class AbstractShadowModelPool(ABC):
+    """Abstract base class for managing a pool of shadow models.
+
+    Parameters
+    ----------
+
+    resampling_details : ResamplingDetails
+        The details regarding how the population dataset was resampled for the
+        shadow models.
+    """
+
     """Abstract base class for managing a pool of shadow models.
 
     Parameters
@@ -186,14 +233,37 @@ class AbstractShadowModelPool(ABC):
     @property
     def n_shadow(self) -> int:
         """int: The number of shadow models in the pool."""
+        """int: The number of shadow models in the pool."""
         return self.resampling_details.n_shadow
 
     @property
     def population_dataset_size(self) -> int:
         """int: The expected size of the population dataset."""
+        """int: The expected size of the population dataset."""
         return self.resampling_details.population_dataset_size
 
     def assert_same_training_dataset_size(self, dataset: MIADataset):
+        """Assert that the provided dataset has the expected size.
+
+        May be used as a proxy toward dataset consistency (would refute the
+        hypothesis that it is the same dataset).
+
+        Parameters
+        ----------
+
+        dataset : MIADataset
+            The dataset to validate.
+
+        Raises
+        ------
+
+        ValueError
+            If the dataset length does not match the population dataset size defined
+            in resampling details.
+        """
+
+        # TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
+
         """Assert that the provided dataset has the expected size.
 
         May be used as a proxy toward dataset consistency (would refute the

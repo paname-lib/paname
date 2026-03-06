@@ -55,6 +55,28 @@ class ShadowAttackModelMIA(AbstractMIA):
         RandomForestClassifier is used.
     """
 
+    """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
+
+    This attack uses a pool of shadow models to generate training data (signals and
+    membership labels) for a meta-classifier (the attack model).
+
+    Parameters
+    ----------
+
+    estimator : LossEstimator or LogitsEstimator
+        The target model wrapper. Must match the capability required by `signal_type`.
+
+    shadow_model_pool : AbstractShadowModelPool
+        The pool of shadow models used to generate training data for the attack model.
+
+    signal_type : SignalType
+        The type of signal to extract (e.g., 'Loss', 'Logits').
+
+    attack_model : sklearn.base.BaseEstimator, optional
+        The binary classifier used as the attack model. If None, a default
+        RandomForestClassifier is used.
+    """
+
     # TODO for factorization, could this class just be a "shadow_model" version of the classical
     # loss attack in loss_mia.py ?
 
@@ -168,6 +190,21 @@ class ShadowAttackModelMIA(AbstractMIA):
         return X, y
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Compute MIA scores for a single batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to analyze.
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of mia scores containing the concatenated results of all batches.
+            Shape: `(n_samples,)`.
+        """
         """Compute MIA scores for a single batch.
 
         Parameters
