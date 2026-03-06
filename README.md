@@ -67,14 +67,12 @@ cd docs/
 make html
 ```
 
-## Contributing
+## DINUM Tests
 
-- Make sure pre-commit hooks are installed `poetry run pre-commit install`
-- Build branch linked to issue <issue_number>-<branch_name> and add contribution
-- Merge on main and solve potential conflicts
-- Open MR and assign reviewer
+* [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
+* [Guide and instructions](theory/guide_dinum.md) for running the tests
+* Feedbacks : you can provide feedbacks by creating issues, and/or writting a report (feel free to do as you feel)
 
-More information in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Licence
 
