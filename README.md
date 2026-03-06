@@ -59,22 +59,12 @@ See scripts/ for examples :
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
 
-## Documentation
+## DINUM Tests
 
-To generate the API documentation using Sphinx:
-```bash
-cd docs/
-make html
-```
+* [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
+* [Guide and instructions](theory/guide_dinum.md) for running the tests
+* Feedbacks : you can provide feedbacks by creating issues, and/or writting a report (feel free to do as you feel)
 
-## Contributing
-
-- Make sure pre-commit hooks are installed `poetry run pre-commit install`
-- Build branch linked to issue <issue_number>-<branch_name> and add contribution
-- Merge on main and solve potential conflicts
-- Open MR and assign reviewer
-
-More information in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Licence
 
