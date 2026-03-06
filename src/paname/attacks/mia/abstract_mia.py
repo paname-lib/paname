@@ -40,7 +40,8 @@ class MIACard:
 class AbstractMIA(ABC, Generic[BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set."""
 
-    requires_fitting: bool = True  # Wether fit_mia is required before running compute_mia_score
+    requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
+    attack_card: MIACard
     # NOTE: also requires_shadow_models ? supports_fit_predict ?
 
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
