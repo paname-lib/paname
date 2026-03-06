@@ -3,12 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 import logging
-from typing import TypeVar
+from dataclasses import dataclass
+from typing import Any, TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import NotFittedError
 
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
 from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
@@ -16,7 +18,6 @@ from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelSha
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalType, signal_access_factory
-from paname.utils.validation import check_is_mia_fitted
 
 
 logger = logging.getLogger(name="paname")
@@ -28,6 +29,15 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
 )
 
 
+@dataclass
+class ShadowAttackModelMIAState:
+    """Container for all objects created and/or validated during fit_mia."""
+
+    attack_model: Any
+    shadow_model_pool: Any
+    signal_access_fn: Any
+
+
 class ShadowAttackModelMIA(AbstractMIA):
     """
     A learned MIA that trains a binary classifier to distinguish
@@ -37,17 +47,23 @@ class ShadowAttackModelMIA(AbstractMIA):
     # loss attack in loss_mia.py ?
     """
 
+    requires_fitting: bool = True
+
     def __init__(
         self,
         estimator: LossEstimator | LogitsEstimator,
         shadow_model_pool: AbstractShadowModelPool,
         signal_type: SignalType,
-        attack_model: ScikitBaseEstimator | None = None,
+        attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
         self.signal_type: SignalType = signal_type
-        self._attack_model = attack_model
+        self._attack_model_blueprint = attack_model_blueprint
+
+        # Possibly Fitted  Attributes
+        self._state: ShadowAttackModelMIAState | None = None
+        self._is_fitted: bool = False
 
         # Check Signal type #NOTE: redundant with the estimator typing ?
         if self.signal_type not in ["Loss", "Logits"]:
@@ -66,6 +82,19 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
             )
 
+    @property
+    def state(self) -> ShadowAttackModelMIAState:
+        if self._state is None:
+            raise NotFittedError(
+                f"Fitted state of class {ShadowAttackModelMIAState.__class__} is None."
+                "MIA probably has not been fitted."
+            )
+        return self._state
+
+    @property
+    def is_fitted(self) -> bool:
+        return self._is_fitted
+
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         """Compute ShadowModelPool signals for all shadow models on the dataset.
         Then train an attack model on the concatenated signals to predict shadow model pool membership.
@@ -76,8 +105,8 @@ class ShadowAttackModelMIA(AbstractMIA):
         ## Checks
 
         # Instantiate the unfitted scikit-learn attack model
-        if self._attack_model is not None:
-            attack_model_to_train = clone(self._attack_model)
+        if self._attack_model_blueprint is not None:
+            attack_model_to_train = clone(self._attack_model_blueprint)
         else:
             attack_model_to_train = clone(DEFAULT_ATTACK_MODEL)
 
@@ -98,10 +127,6 @@ class ShadowAttackModelMIA(AbstractMIA):
                 "for the underlying attack model. "
             )
 
-        # Shadow_model_pool_ attribute has been validated and can now be accessed
-        # with the underscore suffix (scikit-learn style).
-        self.shadow_model_pool_ = self.shadow_model_pool
-
         # Set signal access function
         signal_access_fn = signal_access_factory(self.signal_type)
 
@@ -116,14 +141,20 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Train the Attack Model
         attack_model_to_train.fit(X_train, y_train)  # type: ignore
 
-        # Store the result in attributes with trailing underscore (scikit-learn way of showing this has been fitted)
-        self.attack_model_ = attack_model_to_train
-        self.signal_access_fn_ = signal_access_fn
+        # Store the result in fitted state
+        self._state = ShadowAttackModelMIAState(
+            attack_model=attack_model_to_train,
+            shadow_model_pool=self.shadow_model_pool,
+            signal_access_fn=signal_access_fn,
+        )
+
+        # Set if_fitted
+        self._is_fitted = True
 
     def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Flattens the shadow signals and creates corresponding labels (0/1) based on the shadow pool information."""
         # Get membership labels directly from masks
-        infos = self.shadow_model_pool_.resampling_details
+        infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
         # TODO use intermediate signal abstraction to factor out this
@@ -148,25 +179,12 @@ class ShadowAttackModelMIA(AbstractMIA):
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores."""
 
-        check_is_mia_fitted(self)
-
-        signals = self.signal_access_fn_(self._estimator, batch)
+        # Run inference
+        signals = self.state.signal_access_fn(self._estimator, batch)
 
         if signals.ndim == 1:
             X_target = signals.reshape(-1, 1)
         else:
             X_target = signals
 
-        return self.attack_model_.predict_proba(X_target)[:, 1]  # type: ignore
-
-    def __paname_tags__(self):
-        tags = super().__paname_tags__()
-        tags.requires_shadow_models = True
-        return tags
-
-    def __paname_is_fitted__(self):
-        return (
-            hasattr(self, "attack_model_")
-            and hasattr(self, "signal_access_fn_")
-            and hasattr(self, "shadow_model_pool_")
-        )
+        return self.state.attack_model.predict_proba(X_target)[:, 1]  # type: ignore

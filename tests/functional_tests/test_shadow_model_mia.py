@@ -136,7 +136,7 @@ def test_compute_mia_score_without_fit_raises(build_attack_context):
         signal_type="Loss",
     )
 
-    with pytest.raises(NotFittedError, match="not fitted yet"):
+    with pytest.raises(NotFittedError, match="must be fitted"):
         # Score (without fit first, should fail)
         attack.compute_mia_score(mia_dataset, dataloader_builder)
 

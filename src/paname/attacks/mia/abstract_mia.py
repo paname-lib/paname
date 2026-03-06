@@ -6,10 +6,9 @@ from abc import ABC, abstractmethod
 from typing import Any, Generic, TypeVar
 
 import numpy as np
+from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.utils.tags import MIATags
-from paname.utils.validation import check_is_mia_fitted
 
 
 MIAScore = np.ndarray
@@ -20,11 +19,18 @@ BatchT = TypeVar("BatchT")
 class AbstractMIA(ABC, Generic[BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set."""
 
+    requires_fitting: bool = True  # Wether fit_mia is required before running compute_mia_score
+    # NOTE: also requires_shadow_models ? supports_fit_predict ?
+
     def __init__(self, estimator: Any):  # TODO Should we replace Any with e.g. BaseEstimator ?
         self._estimator = estimator
 
         # TODO add MIA card (threat model, paper link ...)
         # TODO HPO
+
+    @property
+    def is_fitted(self) -> bool:
+        return False
 
     @abstractmethod
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -61,6 +67,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores.
         Higher score = more likely member."""
+
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
@@ -91,7 +98,9 @@ class AbstractMIA(ABC, Generic[BatchT]):
             - Use fromiter ?
         """
 
-        check_is_mia_fitted(self)
+        # Attack must be already fitted if it requires fitting
+        if self.requires_fitting and not self.is_fitted:
+            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
         # User provided dataloader builder for arrow table dataset
         dataloader = dataloader_builder(mia_dataset)
@@ -108,6 +117,3 @@ class AbstractMIA(ABC, Generic[BatchT]):
                 f"{type(self).__name__} requires an estimator that implements {estimator_type.__name__} "
                 "specific method."
             )
-
-    def __paname_tags__(self):
-        return MIATags()
