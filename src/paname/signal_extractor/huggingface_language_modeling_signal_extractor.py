@@ -181,8 +181,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         # forward pass
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
-
-        return output["logits"].cpu().detach().numpy()
+        return output["logits"].float().cpu().detach().numpy()
 
     def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
         """Standardized access to the perplexity for one sequence.
