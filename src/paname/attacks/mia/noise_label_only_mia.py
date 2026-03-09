@@ -11,8 +11,8 @@ import numpy as np
 
 from paname.attacks.mia.abstract_mia import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbation_estimator.base import PerturbationEstimator
-
+from paname.attacks.mia.utils.perturbation_estimator.base import PerturbationEstimator
+from paname.signal_extractor.base import LabelsEstimator
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
@@ -31,8 +31,9 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         The estimator capable of computing the labels on a batch of data.
     """
 
-    def __init__(self, perturbation_estimator: PerturbationEstimator):
-        super().__init__(perturbation_estimator)
+    def __init__(self, estimator: LabelsEstimator, perturbation_estimator: PerturbationEstimator):
+        super().__init__(estimator)
+        self.perturbation_estimator = perturbation_estimator
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Fit the MIA.
@@ -75,13 +76,13 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         -------
 
         batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated robustness score results of all input in the batch.
+            A 1D array of mia scores containing the concatenated robustness score results per input in the batch.
             Shape: `batch_size,)`.
         """
-
-        batch_size = batch.shape[0]
-        correct_counts = np.zeros(batch_size)
         inputs, labels = batch
+        batch_size = inputs.shape[0]
+        correct_counts = np.zeros(batch_size)
+        
 
         for _ in range(n_queries):
             # Create Gaussian noise
@@ -89,6 +90,6 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
             perturbated_inputs = self.perturbation_estimator.perturbate(inputs)
 
             predicted_labels = self._estimator.get_labels(perturbated_inputs)
-            correct_counts += (predicted_labels == labels).float()
+            correct_counts += (predicted_labels == labels).astype(float)
 
-        return (correct_counts / n_queries).cpu().numpy()
+        return correct_counts / n_queries
