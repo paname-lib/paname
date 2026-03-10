@@ -110,6 +110,9 @@ if __name__ == "__main__":
     logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
     # MLM Loss : [1.6818261 2.1912153 2.5329525 1.5968426 1.235304  4.446245 ]
 
+    batch_loss_grad = loss_estimator.get_loss_gradient_wrt_last_layer(dataset.huggingface_dataset)
+    logger.info("Loss gradients shape : %s", batch_loss_grad.shape)
+
     ###### Compute losses on neighbors of input data #######
 
     # Build sample neighbor on samples (pre-dataloader & preprocessing)
