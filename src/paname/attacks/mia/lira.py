@@ -3,15 +3,18 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+from dataclasses import dataclass
 from typing import TypeVar
 
 import numpy as np
 from scipy.stats import norm
+from sklearn.exceptions import NotFittedError
 
 from paname.attacks.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.attacks.mia.base import MIAScore
 from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
 
@@ -21,6 +24,13 @@ logger = logging.getLogger(name="paname")
 BatchT = TypeVar("BatchT")
 
 EPSILON = 1e-30  # to avoid divisions by 0
+
+
+@dataclass
+class LiRAState:
+    """Container for all objects created and/or validated during fit_mia."""
+
+    shadow_model_pool: LocalModelShadowModelPool
 
 
 class LiRA(AbstractONOFFShadowMIA[BatchT]):
@@ -53,17 +63,37 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         - Adapted from LeakPro
     """
 
+    def __init__(
+        self, estimator: LogitsAndTrueLabelEstimator, shadow_model_pool: LocalModelShadowModelPool, online: bool = False
+    ):
+        super().__init__(estimator, shadow_model_pool, online)
+
+        # Possibly Fitted  Attributes
+        self._state: LiRAState | None = None
+
+    @property
+    def state(self) -> LiRAState:
+        if self._state is None:
+            raise NotFittedError(
+                f"Fitted state of class {LiRAState.__name__} is None." "MIA probably has not been fitted."
+            )
+        return self._state
+
+    @property
+    def is_fitted(self) -> bool:
+        return self._state is not None
+
     def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]):
         logits_extractor = LogitsExtractor()
         true_labels_extractor = TrueLabelExtractor()
         labels = self._get_target_model_signals(mia_dataset, dataloader_builder, true_labels_extractor)
         target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, logits_extractor)
-        shadow_logits = self.shadow_model_pool_.get_signals(mia_dataset, dataloader_builder, logits_extractor)
+        shadow_logits = self.state.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, logits_extractor)
 
         # Rescale logits
         target_rescaled_logits = rescale_logits(target_logits, labels)
         rescaled_shadow_logits = np.stack(
-            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool_.n_shadow)]
+            [rescale_logits(shadow_logits[i], labels) for i in range(self.state.shadow_model_pool.n_shadow)]
         )
 
         return target_rescaled_logits, rescaled_shadow_logits
@@ -89,8 +119,8 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
             )
 
         # Shadow_model_pool_ attribute has been validated and can now be accessed
-        # with the underscore suffix (scikit-learn style).
-        self.shadow_model_pool_ = self.shadow_model_pool
+        # Store the result in fitted state (_state not to None indicate MIA has been fitted)
+        self._state = LiRAState(shadow_model_pool=self.shadow_model_pool)
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Score an audit dataset different from the population dataset (non-transductive case).
@@ -103,14 +133,16 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
 
         """
 
-        # TODO check if MIA is fitted
-
         # Online case not handled for now (needs TrainableShadowModelPool)
         if self.online:
             raise ValueError(
                 "online=True is currently not supported in compute_mia_scores(). "
                 "Please use fit_compute_mia_score() instead (transductive case)."
             )
+
+        # In the classical "predict" case, LiRA needs to have been fitted first
+        if not self.is_fitted:
+            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
         # Acquire signals & rescale
         target_rescaled_logits, rescaled_shadow_logits = self._acquire_signals(mia_dataset, dataloader_builder)
@@ -136,7 +168,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         # TODO check_is_mia_fitted(self)
 
         # Get membership masks to be able to filter IN/OUT models for each population sample
-        membership_mask = self.shadow_model_pool_.resampling_details.membership_masks_array
+        membership_mask = self.state.shadow_model_pool.resampling_details.membership_masks_array
         out_mask = 1 - membership_mask
 
         # Acquire signals & rescale
