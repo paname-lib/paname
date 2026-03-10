@@ -12,7 +12,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
-from tests.functional_tests.scikit_helpers import ScikitRegressorSignalExtractor, build_scikit_dataloader
+from tests.functional.scikit_helpers import ScikitRegressorSignalExtractor, build_scikit_dataloader
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
