@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Protocol, TypeVar, runtime_checkable
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -16,12 +16,17 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
-from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
 from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LogitsEstimator, LossEstimator
 from paname.signal_extractor.signal import SignalExtractor
 from paname.signal_extractor.signal_utils import format_shadow_signals, format_target_signals
+
+
+@runtime_checkable
+class SklearnClassifier(Protocol):
+    def fit(self, X, y): ...
+    def predict_proba(self, X): ...
 
 
 logger = logging.getLogger(name="paname")
@@ -37,9 +42,9 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
 class ShadowAttackModelMIAState:
     """Container for all objects created and/or validated during fit_mia."""
 
-    attack_model: Any
-    shadow_model_pool: Any
-    signal_extractor: Any
+    attack_model: SklearnClassifier
+    shadow_model_pool: LocalModelShadowModelPool
+    signal_extractor: SignalExtractor
 
 
 class ShadowAttackModelMIA(AbstractMIA):
@@ -54,7 +59,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     estimator : LossEstimator or LogitsEstimator
         The target model wrapper. Must match the capability required by `signal_extractor`.
 
-    shadow_model_pool : AbstractShadowModelPool
+    shadow_model_pool : LocalModelShadowModelPool
         The pool of shadow models used to generate training data for the attack model.
 
     signal_extractor : SignalExtractor
@@ -68,7 +73,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     def __init__(
         self,
         estimator: LossEstimator | LogitsEstimator,
-        shadow_model_pool: AbstractShadowModelPool,
+        shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
@@ -84,13 +89,6 @@ class ShadowAttackModelMIA(AbstractMIA):
         # Possibly Fitted  Attributes
         self._state: ShadowAttackModelMIAState | None = None
         self._attack_model_blueprint = attack_model_blueprint
-
-        # Check ShadowModelPool type
-        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
-            raise ValueError(
-                "Only handles LocalModelShadowModelPool for now. "
-                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
-            )
 
     @property
     def state(self) -> ShadowAttackModelMIAState:
@@ -109,7 +107,7 @@ class ShadowAttackModelMIA(AbstractMIA):
             check_is_fitted(self._state.attack_model)
             return True
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Compute ShadowModelPool signals and train the attack model.
 
         This method computes signals for all shadow models on the provided dataset,
@@ -137,10 +135,15 @@ class ShadowAttackModelMIA(AbstractMIA):
 
         # Instantiate the unfitted scikit-learn attack model
         if self._attack_model_blueprint is not None:
-            attack_model_to_train = clone(self._attack_model_blueprint)
+            attack_model_to_train: SklearnClassifier = clone(
+                self._attack_model_blueprint
+            )  # type: ignore[no-untyped-call]
         else:
-            attack_model_to_train = clone(DEFAULT_ATTACK_MODEL)
+            attack_model_to_train: SklearnClassifier = clone(DEFAULT_ATTACK_MODEL)  # type: ignore[no-untyped-call]
 
+        # Check ScikitBaseEstimator can be fitted
+        if not hasattr(attack_model_to_train, "fit"):
+            raise ValueError("Cloned attack model must have a 'fit' method")
         # Check it predicts probability
         if not hasattr(attack_model_to_train, "predict_proba"):
             raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
@@ -167,7 +170,7 @@ class ShadowAttackModelMIA(AbstractMIA):
         X_train, y_train = self._prepare_attack_dataset(shadow_signals)
 
         # Train the Attack Model
-        attack_model_to_train.fit(X_train, y_train)  # type: ignore
+        attack_model_to_train.fit(X_train, y_train)
 
         # Store the result in fitted state (_state not to None indicate MIA has been fitted)
         self._state = ShadowAttackModelMIAState(

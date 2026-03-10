@@ -17,6 +17,9 @@ PerplexityScore = np.ndarray
 
 class PerplexityMIA(AbstractMIA[BatchT]):
 
+    requires_fitting: bool = False
+    _estimator: PerplexityEstimator
+
     def __init__(self, estimator: PerplexityEstimator):
         super().__init__(estimator)
 
@@ -26,4 +29,4 @@ class PerplexityMIA(AbstractMIA[BatchT]):
 
     def compute_batch_mia_score(self, batch: BatchT) -> PerplexityScore:
         """MIA score per sample is opposite of perplexity so that members mia_score > non-members mia_score."""
-        return -self._estimator.get_perplexity(batch)  # type: ignore #TODO
+        return -self._estimator.get_perplexity(batch)

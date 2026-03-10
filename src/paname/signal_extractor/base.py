@@ -11,8 +11,6 @@ from typing import Generic, TypeVar
 BatchT = TypeVar("BatchT")
 BatchLabelT = TypeVar("BatchLabelT")
 BatchLossT = TypeVar("BatchLossT")
-BatchLabelT = TypeVar("BatchLabelT")
-BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 

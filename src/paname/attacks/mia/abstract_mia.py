@@ -59,9 +59,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Computes mia scores for a single batch. Must return a 1D array of mia scores.
-        Higher score = more likely member."""
-
-        """Computes mia scores for a single batch.
+        Higher score = more likely member.
 
         Parameters
         ----------
