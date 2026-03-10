@@ -13,6 +13,7 @@ BatchLabelT = TypeVar("BatchLabelT")
 BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
+BatchPerplexityT = TypeVar("BatchPerplexityT")
 
 
 class AbstractEstimator(ABC):
@@ -110,11 +111,11 @@ class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGra
 ## ---------------------------------------------------------
 
 
-class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
+class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexityT]):
     """Base class for perplexity estimators."""
 
     @abstractmethod
-    def get_perplexity(self, batch: BatchT) -> BatchLogitsT:
+    def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
         """Computes perplexity for each tokens of each sentence in the batch.
 
         Parameters

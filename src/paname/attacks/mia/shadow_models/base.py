@@ -13,7 +13,7 @@ from pydantic import BaseModel, field_validator, model_validator
 from typing_extensions import Self
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
-from paname.signal_extraction.signal_extractors import SignalExtractor
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 logger = logging.getLogger(name="paname")
@@ -178,7 +178,7 @@ class AbstractShadowModelPool(ABC):
         shadow models.
     """
 
-    # TODO Add a chek on pop dataset ? compute statistics ?
+    # TODO Add a check on pop dataset ? compute statistics ?
     # - check on size, OOD or not ... (default methods for that ?)
 
     resampling_details: ResamplingDetails

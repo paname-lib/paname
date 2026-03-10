@@ -25,7 +25,7 @@ In practice, extraction techniques are segmented in 3 types :
 * **Reconstruction Attacks (RA)**: reconstruct training samples. 
 
 These inference attacks require more or less priors and access on training data and the AI model, denoted as the Threat Model.
-Performance of extraction techniques may vary depending on the Threat Model, which may help oriente defense mechanisms in ai systems.
+Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
 
 .. toctree::

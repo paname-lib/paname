@@ -31,7 +31,7 @@ In practice, extraction techniques are segmented in 3 types :
 - **Reconstruction Attacks (RA)** : reconstruct training samples. <!-- TODO is this rather called m-inv ?-->
 
 These inference attacks require more or less priors and access on training data and the ai model, denoted as the **Threat Model**.
-Performance of extraction techniques may vary depending on the Threat Model, which may help oriente defense mechanisms in ai systems.
+Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
 
 
@@ -71,7 +71,7 @@ make html
 
 * [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
 * [Guide and instructions](theory/guide_dinum.md) for running the tests
-* Feedbacks : you can provide feedbacks by creating issues, and/or writting a report (feel free to do as you feel)
+* Feedbacks : you can provide feedbacks by creating issues, and/or writing a report (feel free to do as you feel)
 
 
 ## Licence

@@ -195,21 +195,3 @@ if __name__ == "__main__":
     batch: TorchBatch = next(iter(dataloader_neighbors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
-
-    ## Option 2 : dynamically build neighbors in the dataloader
-
-"""
-    #### Allow flexibility to work on raw data (e.g. : neighbors)
-    from abc import ABC, abstractmethod
-    from typing import Generic, Sequence
-
-    from paname.signal_extractor.base import BatchT
-
-    class neighborSampler(ABC, Generic[BatchT]):
-        @abstractmethod
-        def __call__(self, batch: BatchT) -> BatchT:
-            raise NotImplementedError
-
-        def Compose():
-            raise NotImplementedError
-    """

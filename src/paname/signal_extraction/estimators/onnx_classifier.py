@@ -28,7 +28,7 @@ class ONNXEstimator(
     LossGradientEstimator[ONNXBatch, ONNXBatchLossGradient],
 ):
     """
-    Standarized access to signal extractors for ONNX models.
+    Standardized access to signal extractors for ONNX models.
 
     :param model : either onnxruntime.InferenceSession or path to ONNX model
     :param providers : used device for the ONNX session
