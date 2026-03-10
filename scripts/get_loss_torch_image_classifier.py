@@ -22,7 +22,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import LossEstimator, LossGradientEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -149,9 +149,9 @@ if __name__ == "__main__":
         return dataloader
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
+    from paname.signal_extraction.estimators.torch_classifier import TorchClassifierEstimator
 
-    custom_wrapped_model = TorchClassifierSignalExtractor(model, criterion=nn.CrossEntropyLoss(reduction="none"))
+    custom_wrapped_model = TorchClassifierEstimator(model, criterion=nn.CrossEntropyLoss(reduction="none"))
 
     ########################### MODEL ACCESS  #############################
 
@@ -195,21 +195,3 @@ if __name__ == "__main__":
     batch: TorchBatch = next(iter(dataloader_neighbors))
     first_batch_loss = custom_wrapped_model.get_loss(batch)
     logger.info("Loss : %s", first_batch_loss)
-
-    ## Option 2 : dynamically build neighbors in the dataloader
-
-"""
-    #### Allow flexibility to work on raw data (e.g. : neighbors)
-    from abc import ABC, abstractmethod
-    from typing import Generic, Sequence
-
-    from paname.signal_extractor.base import BatchT
-
-    class neighborSampler(ABC, Generic[BatchT]):
-        @abstractmethod
-        def __call__(self, batch: BatchT) -> BatchT:
-            raise NotImplementedError
-
-        def Compose():
-            raise NotImplementedError
-    """

@@ -40,13 +40,12 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
-from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool, Signal
-from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
+from paname.attacks.mia.base import AbstractMIA, MIAScore
+from paname.attacks.mia.shadow_models.base import Signal
+from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
-from paname.signal_extractor.base import LabelEstimator, LogitsEstimator
-from paname.signal_extractor.signal import SignalType, signal_access_factory
-from paname.utils.tags import MIATags
+from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 logger = logging.getLogger(name="paname")
@@ -64,45 +63,37 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
     - compute_batch_mia_score rejection (score whole datasets only for now)
 
     NOTE: In fit_mia :
-    - ShadowModelPool : 
+    - ShadowModelPool :
         - validate if pre-trained
         - trains if not pre-trained (not supported yet)
     - Optionnaly computes statistics and store them in attributes ?
+
+        "Only handles LocalModelShadowModelPool for now. "
+        "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
     """
 
     def __init__(
         self,
-        estimator: LogitsEstimator,  # NOTE: Both Logits & Labels, use protocol instead ? Or build class ?
-        shadow_model_pool: AbstractShadowModelPool,
+        estimator: LogitsAndTrueLabelEstimator,
+        shadow_model_pool: LocalModelShadowModelPool,  # NOTE: only local models handled for now
         online: bool = False,
     ):
         super().__init__(estimator)
         self.shadow_model_pool = shadow_model_pool
         self.online = online
 
-        # Dynamic typing check of estimator
-        self._raise_if_estimator_type_is_not(estimator, LogitsEstimator)
-        self._raise_if_estimator_type_is_not(estimator, LabelEstimator)
-
-        # Check ShadowModelPool type
-        if not isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
-            raise ValueError(
-                "Only handles LocalModelShadowModelPool for now. "
-                "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
-            )
-
     def _get_target_model_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT], signal_type: SignalType
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT], signal_extractor: SignalExtractor
     ) -> Signal:
         """Factorize signal extraction from the target models.
         NOTE: could be moved to the signal abstraction if relevant."""
         dataloader = dataloader_builder(mia_dataset)
 
-        #NOTE: for consistency, but unsure this is enough (hash/index samples instead ?)
+        # NOTE: for consistency, but unsure this is enough (hash/index samples instead ?)
         raise_if_non_deterministic_dataloader(dataloader)
 
-        signal_access_fn = signal_access_factory(signal_type)
-        batch_scores = [signal_access_fn(self._estimator, batch) for batch in dataloader]
+        batch_scores = [signal_extractor.extract(self._estimator, batch) for batch in dataloader]
+
         return np.concatenate(batch_scores)
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
@@ -126,13 +117,3 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
         dataset X which ShadowModelPool was trained on. But we don't have extra data to audit on.
         """
         raise NotImplementedError
-
-    def __paname_tags__(self) -> MIATags:
-        tags = super().__paname_tags__()
-        tags.requires_shadow_models = True
-        tags.supports_fit_predict = True
-        tags.supports_compute_mia_score_per_batch = False
-        return tags
-
-    def __paname_is_fitted__(self):
-        return hasattr(self, "shadow_model_pool_")

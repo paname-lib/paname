@@ -8,14 +8,12 @@ from typing import TypeVar
 import numpy as np
 from scipy.stats import norm
 
-from paname.attacks.mia.abstract_mia import MIAScore
 from paname.attacks.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.attacks.mia.utils.abstract_shadow_model_pool import AbstractShadowModelPool
-from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
-from paname.attacks.mia.utils.signal_utils import estimate_gaussian_shadow_distribution, rescale_logits
+from paname.attacks.mia.base import MIAScore
+from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LogitsEstimator
-from paname.utils.validation import check_is_mia_fitted
+from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
+from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
 
 
 logger = logging.getLogger(name="paname")
@@ -53,6 +51,21 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         - Adapted from LeakPro
     """
 
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]):
+        logits_extractor = LogitsExtractor()
+        true_labels_extractor = TrueLabelExtractor()
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, true_labels_extractor)
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, logits_extractor)
+        shadow_logits = self.shadow_model_pool_.get_signals(mia_dataset, dataloader_builder, logits_extractor)
+
+        # Rescale logits
+        target_rescaled_logits = rescale_logits(target_logits, labels)
+        rescaled_shadow_logits = np.stack(
+            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool_.n_shadow)]
+        )
+
+        return target_rescaled_logits, rescaled_shadow_logits
+
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Validate shadow model pool against the population dataset.
 
@@ -73,9 +86,9 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
                 "for the underlying attack model. "
             )
 
-        # Shadow_model_pool_ attribute has been validated and can now be accessed 
+        # Shadow_model_pool_ attribute has been validated and can now be accessed
         # with the underscore suffix (scikit-learn style).
-        self.shadow_model_pool_ = self.shadow_model_pool  
+        self.shadow_model_pool_ = self.shadow_model_pool
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Score an audit dataset different from the population dataset (non-transductive case).
@@ -85,7 +98,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         - Requires fit_mia() to have been called first.
         """
 
-        check_is_mia_fitted(self)
+        # TODO check if MIA is fitted
 
         # Online case not handled for now (needs TrainableShadowModelPool)
         if self.online:
@@ -94,16 +107,8 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
                 "Please use fit_compute_mia_score() instead (transductive case)."
             )
 
-        # Acquire signals
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, "Logits")
-        shadow_logits = self.shadow_model_pool_.get_signals(mia_dataset, dataloader_builder, "Logits")
-
-        # Rescale logits
-        target_rescaled_logits = rescale_logits(target_logits, labels)
-        rescaled_shadow_logits = np.stack(
-            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool_.n_shadow)]
-        )
+        # Acquire signals & rescale
+        target_rescaled_logits, rescaled_shadow_logits = self._acquire_signals(mia_dataset, dataloader_builder)
 
         # Estimate gaussian parameters
         # (all shadow models assumed to be OUT in offline case => no membership mask filtering)
@@ -123,22 +128,14 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         self.fit_mia(mia_dataset, dataloader_builder)
 
         # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
-        check_is_mia_fitted(self)
+        # TODO check_is_mia_fitted(self)
 
         # Get membership masks to be able to filter IN/OUT models for each population sample
         membership_mask = self.shadow_model_pool_.resampling_details.membership_masks_array
         out_mask = 1 - membership_mask
 
-        # Acquire signals
-        shadow_logits = self.shadow_model_pool_.get_signals(mia_dataset, dataloader_builder, "Logits")
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, "Logits")
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, "Label")
-
-        # Rescale logits
-        rescaled_shadow_logits = np.stack(
-            [rescale_logits(shadow_logits[i], labels) for i in range(self.shadow_model_pool_.n_shadow)]
-        )
-        target_rescaled_logits = rescale_logits(target_logits, labels)
+        # Acquire signals & rescale
+        target_rescaled_logits, rescaled_shadow_logits = self._acquire_signals(mia_dataset, dataloader_builder)
 
         # Compute MIA score from signals
         if not self.online:

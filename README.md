@@ -31,7 +31,7 @@ In practice, extraction techniques are segmented in 3 types :
 - **Reconstruction Attacks (RA)** : reconstruct training samples. <!-- TODO is this rather called m-inv ?-->
 
 These inference attacks require more or less priors and access on training data and the ai model, denoted as the **Threat Model**.
-Performance of extraction techniques may vary depending on the Threat Model, which may help oriente defense mechanisms in ai systems.
+Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
 
 
@@ -59,14 +59,20 @@ See scripts/ for examples :
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
 
-## Contributing
+## Documentation
 
-- Make sure pre-commit hooks are installed `poetry run pre-commit install`
-- Build branch linked to issue <issue_number>-<branch_name> and add contribution
-- Merge on main and solve potential conflicts
-- Open MR and assign reviewer
+To generate the API documentation using Sphinx:
+```bash
+cd docs/
+make html
+```
 
-More information in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+## DINUM Tests
+
+* [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
+* [Guide and instructions](theory/guide_dinum.md) for running the tests
+* Feedbacks : you can provide feedback by creating issues, and/or writing a report (feel free to do as you feel)
+
 
 ## Licence
 

@@ -2,6 +2,12 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Configuration and logging setup for the project.
+
+This module defines the directory structure, default logging configuration,
+and the Pydantic settings class used to manage environment variables and
+application settings.
+"""
 
 import json
 import logging.config
@@ -12,11 +18,19 @@ from pydantic_settings import BaseSettings
 
 
 PACKAGE_PATH = Path(__file__).resolve().parent
+
+"""Path: The absolute path to the package directory."""
+
+
 SRC_PATH = PACKAGE_PATH.parent
+
+"""Path: The absolute path to the source directory."""
+
+
 _ROOT_PATH = PACKAGE_PATH.parent.parent  # Accessible from clone of the project, not from package
 _LOGS_PATH = _ROOT_PATH / "logs"
 _HF_CACHE_DIR = _ROOT_PATH / ".hf_cache"
-
+_ONNX_CACHE_DIR = _ROOT_PATH / ".onnx_cache"
 
 DEFAULT_LOGGING_CONF = (
     """
@@ -63,12 +77,27 @@ DEFAULT_LOGGING_CONF = (
 """
 )
 
+"""str: The default logging configuration in JSON format."""
+
 
 class Config(BaseSettings):
+    """Configuration settings for the application.
+
+    This class loads settings from environment variables or uses defaults defined
+    in the code.
+
+    Parameters
+    ----------
+
+    logging_conf_str : str, default=DEFAULT_LOGGING_CONF
+        Logging configuration as a json str.
+    """
+
     logging_conf_str: str = Field(default=DEFAULT_LOGGING_CONF, description="Logging config as a json str")
 
 
 env_config = Config()
+"""Config: The instantiated configuration object."""
 
 _LOGS_PATH.mkdir(exist_ok=True)
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
