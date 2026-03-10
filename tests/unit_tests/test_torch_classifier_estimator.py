@@ -119,6 +119,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
     """
+
     batch_loss_gradient = torch_signal_estimator.get_loss_gradient_wrt_last_layer(torch_batch)
     x, y = torch_batch
     for i, (x_i, y_i) in enumerate(zip(x, y)):

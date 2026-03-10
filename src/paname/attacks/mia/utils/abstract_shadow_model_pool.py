@@ -236,7 +236,7 @@ class AbstractShadowModelPool(ABC):
             The data loader providing batches for signal extraction.
 
         signal_extractor : SignalExtractor
-            Call extract() to compute signal from wrapped model & batch.
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
@@ -260,8 +260,8 @@ class AbstractShadowModelPool(ABC):
         dataloader_factory : DataloaderBuilder
             A callable to create dataloaders for the dataset.
 
-        signal_type : SignalType
-            The type of signal to extract from the models.
+        signal_extractor : SignalExtractor
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
