@@ -136,10 +136,3 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
         # Concatenate batches
         return np.concatenate(batch_scores)
-
-    def _raise_if_estimator_type_is_not(self, estimator, estimator_type):
-        if not isinstance(estimator, estimator_type):
-            raise TypeError(
-                f"{type(self).__name__} requires an estimator that implements {estimator_type.__name__} "
-                "specific method."
-            )

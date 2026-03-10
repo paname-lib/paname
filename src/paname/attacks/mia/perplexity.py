@@ -24,8 +24,7 @@ class PerplexityMIA(AbstractMIA[BatchT]):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        # TODO does running fit_mia in PerplexityMIA implicitly indicate the use of shadow models ?
-        raise NotImplementedError
+        pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """MIA score per sample is opposite of perplexity so that members mia_score > non-members mia_score."""

@@ -71,7 +71,7 @@ make html
 
 * [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
 * [Guide and instructions](theory/guide_dinum.md) for running the tests
-* Feedbacks : you can provide feedbacks by creating issues, and/or writing a report (feel free to do as you feel)
+* Feedbacks : you can provide feedback by creating issues, and/or writing a report (feel free to do as you feel)
 
 
 ## Licence
