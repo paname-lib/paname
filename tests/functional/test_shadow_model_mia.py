@@ -18,7 +18,7 @@ from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPo
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from tests.functional_tests.scikit_helpers import (
+from tests.functional.scikit_helpers import (
     ScikitClassifierSignalExtractor,
     build_classification_mia_dataset,
     build_scikit_dataloader,
