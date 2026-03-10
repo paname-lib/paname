@@ -20,6 +20,8 @@ logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
 
+EPSILON = 1e-30  # to avoid divisions by 0
+
 
 class LiRA(AbstractONOFFShadowMIA[BatchT]):
     """
@@ -96,6 +98,9 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
         - Only offline mode is supported (not online).
             - All shadow models are treated as OUT (== none were trained on audit data).
         - Requires fit_mia() to have been called first.
+
+        cdf comes from leakpro implementation. Unsure this is this signal in Carlini et al paper.
+
         """
 
         # TODO check if MIA is fitted
@@ -116,7 +121,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
 
         # MIA score via 1-sided likelihood test
         pr_in = 0.0
-        pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
+        pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + EPSILON)
         mia_score = pr_in - pr_out
 
         return mia_score
@@ -142,14 +147,14 @@ class LiRA(AbstractONOFFShadowMIA[BatchT]):
             # Offline: 1-sided test, filter OUT models (via ShadowModelPool membership mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=out_mask)
             pr_in = 0.0
-            pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + 1e-30)
+            pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + EPSILON)
         else:
             # Online: 2-sided test, IN vs OUT
             # MIA Score = log( P(y|IN) / P(y|OUT) ) = logPDF(IN) - logPDF(OUT)
             mean_in, std_in = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=membership_mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(rescaled_shadow_logits, mask=out_mask)
-            pr_in = norm.logpdf(target_rescaled_logits, mean_in, std_in + 1e-30)
-            pr_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + 1e-30)
+            pr_in = norm.logpdf(target_rescaled_logits, mean_in, std_in + EPSILON)
+            pr_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + EPSILON)
 
         mia_score = pr_in - pr_out
 

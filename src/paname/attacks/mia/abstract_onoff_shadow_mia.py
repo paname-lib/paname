@@ -56,6 +56,7 @@ BatchT = TypeVar("BatchT")
 class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
     """Base class for shadow-model & likelihood based MIAs (LiRA, RMIA, ...).
 
+
     Factors for LiRA and RMIA :
     - Tags : supports_fit_predict
     - Online/offline mode flag
@@ -66,7 +67,7 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC):
     - ShadowModelPool :
         - validate if pre-trained
         - trains if not pre-trained (not supported yet)
-    - Optionnaly computes statistics and store them in attributes ?
+    - Optionally computes statistics and store them in attributes ?
 
         "Only handles LocalModelShadowModelPool for now. "
         "A TrainableShadowModelPool would allow training shadow models during fit_mia/fit_compute_mia_score."
