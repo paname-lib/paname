@@ -26,7 +26,7 @@ from tests.functional.scikit_helpers import (
     get_x_y_from_mia_dataset,
 )
 
-
+EPSILON = 1e-12
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
 N_TRAINING = 150
@@ -48,7 +48,7 @@ class ScikitClassifierLogitsExtractor(
     def get_logits(self, batch: ScikitBatch) -> np.ndarray:
         x, _ = batch
         proba = self.model.predict_proba(x)
-        return np.log(proba + 1e-12)
+        return np.log(proba + EPSILON)
 
     def get_true_labels(self, batch: ScikitBatch) -> np.ndarray:
         _, y = batch

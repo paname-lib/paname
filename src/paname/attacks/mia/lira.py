@@ -276,11 +276,8 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
         self.fit_mia(mia_dataset, dataloader_builder)
 
-        if not self.is_fitted:
-            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
-
         membership_mask = self.state.shadow_model_pool.resampling_details.membership_masks_array
-        out_mask = 1 - membership_mask
+        out_mask = ~membership_mask
 
         # Acquire signals & rescale
         target_rescaled_logits, rescaled_shadow_logits = self._acquire_signals(mia_dataset, dataloader_builder)

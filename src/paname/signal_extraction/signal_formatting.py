@@ -5,6 +5,9 @@
 import numpy as np
 
 
+EPSILON = 1e-45
+
+
 def format_shadow_signals(signals: np.ndarray) -> np.ndarray:
     """
     Default formatting for shadow pool signals, when using attack models.
@@ -43,7 +46,7 @@ def rescale_logits(logits: np.ndarray, labels: np.ndarray) -> np.ndarray:
     predictions[np.arange(n), labels] = 0
     y_wrong = np.sum(predictions, axis=1)
 
-    return np.log(y_true + 1e-45) - np.log(y_wrong + 1e-45)
+    return np.log(y_true + EPSILON) - np.log(y_wrong + EPSILON)
 
 
 def estimate_gaussian_shadow_distribution(
