@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import AbstractEstimator
+from paname.signal_extraction.estimators.base import AbstractEstimator
 
 
 MIAScore = np.ndarray

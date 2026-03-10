@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Base classes for signal extraction."""
+"""Mixins for signal extraction capabilities from wrapped models."""
 
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar

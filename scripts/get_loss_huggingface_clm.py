@@ -24,8 +24,8 @@ from transformers import (
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceLanguageModelingSignalExtractor,
+from paname.signal_extraction.estimators.huggingface_lm import (
+    HuggingfaceLanguageModelingEstimator,
 )
 
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
+    custom_wrapped_model = HuggingfaceLanguageModelingEstimator(user_model, user_tokenizer)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})

@@ -18,9 +18,9 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+from paname.signal_extraction.estimators.huggingface_lm import (
     HuggingfaceBatch,
-    HuggingfaceLanguageModelingSignalExtractor,
+    HuggingfaceLanguageModelingEstimator,
 )
 
 
@@ -56,7 +56,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(
+    custom_wrapped_model = HuggingfaceLanguageModelingEstimator(
         user_model, user_tokenizer, custom_preprocess_batch=custom_preprocess_batch
     )
 

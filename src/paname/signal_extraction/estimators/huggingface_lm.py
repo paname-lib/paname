@@ -17,7 +17,12 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator, PerplexityEstimator
+from paname.signal_extraction.estimators.base import (
+    LogitsEstimator,
+    LossEstimator,
+    LossGradientEstimator,
+    PerplexityEstimator,
+)
 
 
 HuggingfaceBatch = Dataset | dict
@@ -27,7 +32,7 @@ HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 
 
-class HuggingfaceLanguageModelingSignalExtractor(
+class HuggingfaceLanguageModelingEstimator(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
     PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],

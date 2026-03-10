@@ -14,7 +14,12 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.signal_extractor.base import LogitsAndLabelEstimator, LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import (
+    LogitsAndLabelEstimator,
+    LogitsEstimator,
+    LossEstimator,
+    LossGradientEstimator,
+)
 
 
 BatchT = TypeVar("BatchT")

@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator, LossGradientEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -16,7 +16,7 @@ TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
 
 
-class TorchClassifierSignalExtractor(
+class TorchClassifierEstimator(
     LossEstimator[TorchBatch, TorchBatchLoss],
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],

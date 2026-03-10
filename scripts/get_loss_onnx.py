@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ONNX_CACHE_DIR, env_config
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -132,9 +132,9 @@ if __name__ == "__main__":
     ## TODO Add script on membership inference
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.signal_extractor.onnx_signal_extractor import ONNXSignalExtractor
+    from paname.signal_extraction.estimators.onnx_classifier import ONNXEstimator
 
-    custom_wrapped_model = ONNXSignalExtractor(
+    custom_wrapped_model = ONNXEstimator(
         model_path,
         target_key="output",
         criterion=torch.nn.CrossEntropyLoss(reduction="none"),

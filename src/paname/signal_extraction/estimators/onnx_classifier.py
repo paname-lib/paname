@@ -12,7 +12,7 @@ import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator, LossGradientEstimator
 
 
 ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
@@ -22,7 +22,7 @@ ONNXBatchLossGradient = np.ndarray
 ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
 
 
-class ONNXSignalExtractor(
+class ONNXEstimator(
     LossEstimator[ONNXBatch, ONNXBatchLoss],
     LogitsEstimator[ONNXBatch, ONNXBatchLogits],
     LossGradientEstimator[ONNXBatch, ONNXBatchLossGradient],
@@ -57,8 +57,8 @@ class ONNXSignalExtractor(
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
 
-        default_input_process_fn = ONNXSignalExtractor.__init__.__defaults__[3]  # type: ignore
-        default_output_process_fn = ONNXSignalExtractor.__init__.__defaults__[4]  # type: ignore
+        default_input_process_fn = ONNXEstimator.__init__.__defaults__[3]  # type: ignore
+        default_output_process_fn = ONNXEstimator.__init__.__defaults__[4]  # type: ignore
 
         if input_process_fn == default_input_process_fn or output_process_fn == default_output_process_fn:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)

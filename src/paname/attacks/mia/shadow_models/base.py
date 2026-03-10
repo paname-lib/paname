@@ -13,7 +13,7 @@ from pydantic import BaseModel, field_validator, model_validator
 from typing_extensions import Self
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
-from paname.signal_extractor.signal import SignalExtractor
+from paname.signal_extraction.signal_extractors import SignalExtractor
 
 
 logger = logging.getLogger(name="paname")

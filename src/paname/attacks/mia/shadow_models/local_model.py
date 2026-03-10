@@ -9,11 +9,11 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.utils.abstract_shadow_model_pool import (
+from paname.attacks.mia.shadow_models.base import (
     AbstractShadowModelPool,
     Signal,
 )
-from paname.signal_extractor.signal import SignalExtractor
+from paname.signal_extraction.signal_extractors import SignalExtractor
 
 
 LocalModelT = TypeVar("LocalModelT")

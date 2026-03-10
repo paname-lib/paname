@@ -15,12 +15,12 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
-from paname.attacks.mia.abstract_mia import AbstractMIA, MIAScore
-from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
+from paname.attacks.mia.base import AbstractMIA, MIAScore
+from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
-from paname.signal_extractor.signal import SignalExtractor
-from paname.signal_extractor.signal_utils import format_shadow_signals, format_target_signals
+from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.signal_extractors import SignalExtractor
+from paname.signal_extraction.signal_utils import format_shadow_signals, format_target_signals
 
 
 @runtime_checkable

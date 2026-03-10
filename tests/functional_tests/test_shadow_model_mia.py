@@ -12,11 +12,11 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.tree import DecisionTreeClassifier
 
-from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
-from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
-from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
+from paname.attacks.mia.shadow_model import ShadowAttackModelMIA
+from paname.attacks.mia.shadow_models.base import ResamplingDetails
+from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.signal import LossExtractor
+from paname.signal_extraction.signal_extractors import LossExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional_tests.scikit_helpers import (
     ScikitClassifierSignalExtractor,
