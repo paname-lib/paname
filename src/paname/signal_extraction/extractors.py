@@ -19,6 +19,7 @@ from paname.signal_extraction.estimators.base import (
     LogitsEstimator,
     LossEstimator,
     LossGradientEstimator,
+    TrueLabelEstimator,
 )
 
 
@@ -50,6 +51,16 @@ class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
         """
 
         pass
+
+
+## ---------------------------------------------------------
+## Batch Data
+## ---------------------------------------------------------
+
+
+class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelEstimator]):
+    def extract(self, estimator: TrueLabelEstimator, batch: BatchT) -> np.ndarray:
+        return estimator.get_true_labels(batch)
 
 
 ## ---------------------------------------------------------
@@ -85,7 +96,7 @@ class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelEstimato
     def extract(self, estimator: LogitsAndTrueLabelEstimator, batch: BatchT) -> np.ndarray:
 
         logits = estimator.get_logits(batch)  # (batch_size, n_classes)
-        labels = estimator.get_true_label(batch)  # (batch_size,)
+        labels = estimator.get_true_labels(batch)  # (batch_size,)
 
         batch_indices = np.arange(len(logits))
         true_class_logits = logits[batch_indices, labels]
