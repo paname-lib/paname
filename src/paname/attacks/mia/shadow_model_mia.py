@@ -19,8 +19,8 @@ from paname.attacks.mia.base import AbstractMIA, MIACard, MIAScore
 from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
-from paname.signal_extraction.signal_extractors import SignalExtractor
-from paname.signal_extraction.signal_utils import format_shadow_signals, format_target_signals
+from paname.signal_extraction.extractors import SignalExtractor
+from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
 
 
 @runtime_checkable
@@ -47,7 +47,7 @@ class ShadowAttackModelMIAState:
     signal_extractor: SignalExtractor
 
 
-class ShadowAttackModelMIA(AbstractMIA):
+class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     This attack uses a pool of shadow models to generate training data (signals and
@@ -108,7 +108,7 @@ class ShadowAttackModelMIA(AbstractMIA):
     def state(self) -> ShadowAttackModelMIAState:
         if self._state is None:
             raise NotFittedError(
-                f"Fitted state of class {ShadowAttackModelMIAState.__class__} is None."
+                f"Fitted state of class {ShadowAttackModelMIAState.__name__} is None."
                 "MIA probably has not been fitted."
             )
         return self._state

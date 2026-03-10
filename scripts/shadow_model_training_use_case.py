@@ -14,13 +14,13 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
-from paname.attacks.mia.shadow_model import ShadowAttackModelMIA
+from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
 from paname.attacks.mia.shadow_models.base import ResamplingDetails
 from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.base import LossEstimator
-from paname.signal_extraction.signal_extractors import LossExtractor
+from paname.signal_extraction.extractors import LossExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 

@@ -35,7 +35,7 @@ HuggingfaceBatchPerplexity = np.ndarray
 class HuggingfaceLanguageModelingEstimator(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
-    PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
+    PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchPerplexity],
     LossGradientEstimator[HuggingfaceBatch, HuggingfaceBatchLossGradient],
 ):
     """Signal extractor for HuggingFace language models.
@@ -214,8 +214,8 @@ class HuggingfaceLanguageModelingEstimator(
         # TODO this is the reason there should be a subclass, MLM is not PerplexityEstimator while CLM is.
         if self.mlm:
             raise ValueError(
-                "Perplexity applies specifically to causal language models\
-                and is not well defined for masked language models like BERT."
+                "Perplexity applies specifically to causal language models "
+                "and is not well defined for masked language models like BERT."
             )
 
         preprocessed_batch = self._preprocess(batch)

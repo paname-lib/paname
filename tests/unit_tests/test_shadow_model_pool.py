@@ -19,7 +19,7 @@ from paname.attacks.mia.shadow_models.base import (
     Signal,
 )
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.signal_extractors import LossExtractor, SignalExtractor
+from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 

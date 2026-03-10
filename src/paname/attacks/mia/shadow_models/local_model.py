@@ -13,7 +13,7 @@ from paname.attacks.mia.shadow_models.base import (
     AbstractShadowModelPool,
     Signal,
 )
-from paname.signal_extraction.signal_extractors import SignalExtractor
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 LocalModelT = TypeVar("LocalModelT")
@@ -114,10 +114,10 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         local_model = self.model_loader(self.model_paths[i])
         wrapped_model = self.model_wrapper(local_model)
 
-        # compute mia score for each batch separately
-        batch_scores = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
+        # compute signals for each batch separately
+        batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
-        signals = np.concatenate(batch_scores)
+        signals = np.concatenate(batch_signals)
 
         return signals

@@ -21,6 +21,9 @@ ONNXBatchLogits = np.ndarray
 ONNXBatchLossGradient = np.ndarray
 ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
 
+DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
+DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))
+
 
 class ONNXEstimator(
     LossEstimator[ONNXBatch, ONNXBatchLoss],
@@ -28,7 +31,7 @@ class ONNXEstimator(
     LossGradientEstimator[ONNXBatch, ONNXBatchLossGradient],
 ):
     """
-    Standarized access to signal extractors for ONNX models.
+    Standardized access to signal extractors for ONNX models.
 
     :param model : either onnxruntime.InferenceSession or path to ONNX model
     :param providers : used device for the ONNX session
@@ -48,8 +51,8 @@ class ONNXEstimator(
         providers: list[str] | None = None,
         target_key: str = "output",
         criterion: Callable = torch.nn.CrossEntropyLoss(reduction="none"),
-        input_process_fn: Callable = lambda input_dict: input_dict,
-        output_process_fn: Callable = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat)),
+        input_process_fn: Callable = DEFAULT_INPUT_PROCESS,
+        output_process_fn: Callable = DEFAULT_OUTPUT_PROCESS,
     ):
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
@@ -57,10 +60,7 @@ class ONNXEstimator(
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
 
-        default_input_process_fn = ONNXEstimator.__init__.__defaults__[3]  # type: ignore
-        default_output_process_fn = ONNXEstimator.__init__.__defaults__[4]  # type: ignore
-
-        if input_process_fn == default_input_process_fn or output_process_fn == default_output_process_fn:
+        if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
     def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):

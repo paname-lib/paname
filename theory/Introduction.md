@@ -62,6 +62,8 @@ Les métriques les plus communes d'évaluation de la performance d'une MIA sont 
 ### Pour approfondir
 *   [Membership Inference Attacks on Machine Learning: A Survey](https://arxiv.org/pdf/2103.07853), Hu et. al. 21.
 
+<!--
+
 [## 2. Attaques par Inférence d'Attribut (Attribute Inference Attacks - AIA)
 
 
@@ -84,6 +86,8 @@ Si le modèle a appris que `Ville=Paris` + `Profession=Tech` est fortement corr�
 #TODO : trouver référence
 
 ---]: #
+
+-->
 
 ## 2. Attaques par reconstruction 
 
