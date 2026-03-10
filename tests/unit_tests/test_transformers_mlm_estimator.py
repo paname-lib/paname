@@ -16,6 +16,7 @@ from transformers import (
 )
 
 from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
+    HuggingfaceBatch,
     HuggingfaceLanguageModelingSignalExtractor,
 )
 
@@ -37,6 +38,42 @@ def set_seed(seed=1337):
     random.seed(seed)
 
 
+def get_model_last_layer(model: torch.nn.Module) -> torch.nn.Module:
+    last_layer = None
+    for _, module in reversed(list(model.named_modules())):
+        params = list(module.parameters(recurse=False))
+        if any(p.requires_grad for p in params):  # Look for last trainable layer
+            last_layer = module
+            break
+    if last_layer is None:
+        raise ValueError("No trainable layer found in the model")
+    return last_layer
+
+
+def compute_last_layer_grads_using_model_backward(
+    model, tokenizer, batch, criterion=torch.nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
+):
+    model.eval()
+    last_layer = get_model_last_layer(model)
+
+    for p in model.parameters():
+        p.requires_grad = False
+    for p in last_layer.parameters():
+        p.requires_grad = True
+
+    last_layer.zero_grad()
+    out = model(input_ids=batch.input_ids, attention_mask=batch.attention_mask).logits.float()
+    labels = batch.labels.clone()
+    for id in tokenizer.all_special_ids + [tokenizer.pad_token_id]:
+        labels[labels == id] = -100
+
+    loss = criterion(out[0], labels[0])
+    loss.backward(retain_graph=False)
+    backward_grad_W_ref = last_layer.weight.grad.detach().clone()  # type: ignore
+    backward_grad_b_ref = last_layer.bias.grad.detach().clone()  # type: ignore
+    return torch.cat((backward_grad_b_ref.unsqueeze(-1), backward_grad_W_ref), dim=-1).float().numpy()
+
+
 @pytest.fixture(name="transformers_signal_estimator")
 def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingSignalExtractor:
     set_seed()
@@ -55,10 +92,20 @@ def fixture_transformers_dataset():
     return Dataset.from_dict({"text": user_text})
 
 
-def test_get_loss(transformers_signal_estimator, transformers_dataset):
+@pytest.fixture(name="transformer_non_wrapped_model")
+def fixture_transformer_non_wrapped_model():
+    model, _ = get_tokenizer_and_model(MODEL_NAME)
+    model.eval().to(DEVICE)  # type: ignore
+    return model
+
+
+def test_get_loss(
+    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_dataset: HuggingfaceBatch
+):
     """
     Check constant behavior of get_loss function of HuggingfaceLanguageModelingSignalExtractor.
     """
+    set_seed(1337)
     batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
     assert pytest.approx(4.339467, abs=0.1) == batch_loss.sum()
     assert len(batch_loss) == 1
@@ -77,9 +124,50 @@ def test_get_perplexity(transformers_signal_estimator, transformers_dataset):
     """
     Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingSignalExtractor.
     """
-
+    set_seed(1337)
     try:
         transformers_signal_estimator.get_perplexity(transformers_dataset)
         assert False, "Error: Perplexity should return an AssertionError when used on a masked language model."
     except ValueError:
         assert True
+
+
+def test_get_loss_gradient_wrt_last_layer_shape(
+    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor, transformers_dataset: HuggingfaceBatch
+):
+    """
+    Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
+    """
+    batch_loss_gradient = transformers_signal_estimator.get_loss_gradient_wrt_last_layer(transformers_dataset)
+
+    assert batch_loss_gradient.shape[0] == 1, "Gradients first dimension should match the batch size"
+
+    # TODO Batch processing is not supported for now
+
+    assert batch_loss_gradient.shape[-1] == 313, "Gradient dimensions do not match the last layer's dimensions"
+
+
+def test_get_loss_gradient_wrt_last_layer_values(
+    transformers_signal_estimator: HuggingfaceLanguageModelingSignalExtractor,
+    transformer_non_wrapped_model: PreTrainedModel,
+    transformers_dataset: HuggingfaceBatch,
+):
+    """
+    Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
+    """
+    set_seed(42)
+    batch_loss_gradient = transformers_signal_estimator.get_loss_gradient_wrt_last_layer(transformers_dataset)
+
+    # Adapt dataset to raw model input for backward pass
+    set_seed(42)  # This guarentees that the same tokens will be masked for both the signal estimator
+    # and the raw model backward pass
+    processed_batch = transformers_signal_estimator._preprocess(transformers_dataset)
+    processed_batch["attention_mask"] = torch.tensor(processed_batch["attention_mask"])
+
+    ref_backward_values = compute_last_layer_grads_using_model_backward(
+        transformer_non_wrapped_model, transformers_signal_estimator.tokenizer, processed_batch
+    )
+    assert np.allclose(batch_loss_gradient[0], ref_backward_values, atol=1e-6), "Gradients computed do not match"
+
+
+# TODO do we have to test the types of transformer_signal_estimator.get_loss(batch) ??

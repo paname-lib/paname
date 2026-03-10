@@ -114,6 +114,9 @@ if __name__ == "__main__":
     logger.info("CLM Loss : %s", batch_loss)
     # CLM Loss : [6.4908705 6.1169143 5.9797387 6.7290206 6.1448092 6.7175293]
 
+    batch_loss_grad = custom_wrapped_model.get_loss_gradient_wrt_last_layer(dataset.huggingface_dataset)
+    logger.info("Loss gradients shape : %s", batch_loss_grad.shape)
+
     ###### Compute losses on neighbors of input data #######
 
     # Build sample neighbor on samples (pre-dataloader & preprocessing)
