@@ -8,8 +8,13 @@ from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
 
+# Data
 BatchT = TypeVar("BatchT")
-BatchLabelT = TypeVar("BatchLabelT")
+
+# Both Data & Model Signal
+BatchLabelT = TypeVar("BatchLabelT")  # predicted or true
+
+# Model Signal
 BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
@@ -24,11 +29,32 @@ class AbstractEstimator(ABC):
 ## Single method Estimator Mixins
 ## ---------------------------------------------------------
 
+# TODO regroup TrueLabel and PredictedLabel estimator ? Since it corresponds to a single case in practice.
 
-class LabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+
+class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
-    def get_label(self, batch: BatchT) -> BatchLabelT:
-        """Extract prediction per sample of the batch. Data-only, no need for model inference
+    def get_true_label(self, batch: BatchT) -> BatchLabelT:
+        """Extract true label per sample of the batch. Data-only, no need for model inference. Classifier only.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_label : BatchLabelT
+            Label for each input sample.
+        """
+
+        raise NotImplementedError
+
+
+class PredictedLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+    @abstractmethod
+    def get_predicted_label(self, batch: BatchT) -> BatchLabelT:
+        """Extract predicted label per sample of the batch. Data-only. Classifier only.
 
         Parameters
         ----------
@@ -136,5 +162,5 @@ class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexit
 ## ---------------------------------------------------------
 
 
-class LogitsAndLabelEstimator(LogitsEstimator, LabelEstimator):
+class LogitsAndTrueLabelEstimator(LogitsEstimator, TrueLabelEstimator):
     pass

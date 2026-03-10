@@ -15,7 +15,7 @@ from typing import Generic, TypeVar
 import numpy as np
 
 from paname.signal_extraction.estimators.base import (
-    LogitsAndLabelEstimator,
+    LogitsAndTrueLabelEstimator,
     LogitsEstimator,
     LossEstimator,
     LossGradientEstimator,
@@ -78,14 +78,14 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator])
 ## ---------------------------------------------------------
 
 
-class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndLabelEstimator]):
+class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelEstimator]):
     """Extracts the logits corresponding to the true labels.
     Used for both RMIA & LiRA."""
 
-    def extract(self, estimator: LogitsAndLabelEstimator, batch: BatchT) -> np.ndarray:
+    def extract(self, estimator: LogitsAndTrueLabelEstimator, batch: BatchT) -> np.ndarray:
 
         logits = estimator.get_logits(batch)  # (batch_size, n_classes)
-        labels = estimator.get_label(batch)  # (batch_size,)
+        labels = estimator.get_true_label(batch)  # (batch_size,)
 
         batch_indices = np.arange(len(logits))
         true_class_logits = logits[batch_indices, labels]
