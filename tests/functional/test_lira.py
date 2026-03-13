@@ -26,6 +26,7 @@ from tests.functional.scikit_helpers import (
     get_x_y_from_mia_dataset,
 )
 
+
 EPSILON = 1e-12
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
