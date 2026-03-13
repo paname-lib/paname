@@ -15,7 +15,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
-from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA, MIACard, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
@@ -71,6 +71,20 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         The binary classifier used as the binary classifier. If None, a default
         RandomForestClassifier is used.
     """
+
+    attack_card = MIACard(
+        name="Shadow Model MIA",
+        paper_link="https://arxiv.org/abs/1610.05820",
+        year=2017,
+        description="Trains shadow model from data sampled from the same distribution as the target model training"
+        " dataset. Then trains a binary classifier on signals extracted from shadow models.",
+        required_model_access="Black-Box",
+        requires_retraining=True,
+        fit_data_requirement="distribution",
+        data_modality="agnostic",
+        threat_model_description="Requires knowledge of the training data distribution to train shadow models, "
+        "and black-box access to target logits/probs, but could be other signals.",
+    )
 
     def __init__(
         self,

@@ -5,7 +5,8 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from dataclasses import dataclass
+from typing import Generic, Literal, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
