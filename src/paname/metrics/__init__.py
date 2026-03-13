@@ -2,4 +2,4 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Computation, storage, and export of attack results and performance metrics."""
+"""Computation, storage, and export of extraction technique results and performance metrics."""

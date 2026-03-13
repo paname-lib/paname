@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator, PredictedLabelsEstimator
+from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator, LossGradientEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -17,13 +17,12 @@ TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
 
 
-class TorchClassifierSignalExtractor(
-    PredictedLabelsEstimator[TorchBatch, TorchBatchLabels],
+class TorchClassifierWrapper(
     LossEstimator[TorchBatch, TorchBatchLoss],
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],
 ):
-    """Signal extractor for PyTorch classifiers.
+    """Paname allowed methods on target models for PyTorch classifiers.
 
     Parameters
     ----------
@@ -38,26 +37,6 @@ class TorchClassifierSignalExtractor(
         self.model.eval()
         self.criterion = criterion
         # TODO no device for now
-
-    def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
-        """Computes predicted labels for each sample in the batch.
-
-        Parameters
-        ----------
-        batch : tuple[Tensor, Tensor]
-            Input samples.
-            The first tensor contains the features; the second tensor contains the labels.
-            Note that the labels are not used here.
-
-        Returns
-        -------
-        batch_labels : ndarray of shape (n_samples,)
-            Labels for each input sample.
-        """
-        x, _ = batch
-        with torch.no_grad():
-            out = self.model(x)
-        return out.argmax(dim=-1).cpu().detach().numpy()
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
         """Computes the loss for each sample in the batch, returned as a 1D array.

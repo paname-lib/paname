@@ -17,17 +17,26 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.estimators.base import (
+    LogitsEstimator,
+    LossEstimator,
+    LossGradientEstimator,
+    PerplexityEstimator,
+)
 
 
 HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
+HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 
 
-class HuggingfaceLanguageModelingSignalExtractor(
-    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss], LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits]
+class HuggingfaceLanguageModelingWrapper(
+    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
+    LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
+    PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchPerplexity],
+    LossGradientEstimator[HuggingfaceBatch, HuggingfaceBatchLossGradient],
 ):
     """Signal extractor for HuggingFace language models.
 
@@ -66,10 +75,10 @@ class HuggingfaceLanguageModelingSignalExtractor(
         self.model.to(self.device)  # type: ignore
         # TODO multi gpu
         self.model.eval()
-        self.criterion = nn.CrossEntropyLoss()
+        self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
         self.mlm = mlm
         self.tokenizer = tokenizer
-        self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=mlm)
+        self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
@@ -154,7 +163,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         losses = []
         for i in range(x.size(0)):
             loss_sample = self.criterion(y_hat[i], y[i])
-            losses.append(loss_sample.detach().item())
+            losses.append(loss_sample.float().detach().item())
 
         return np.array(losses, dtype=np.float32)
 
@@ -181,8 +190,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         # forward pass
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
-
-        return output["logits"].cpu().detach().numpy()
+        return output["logits"].float().cpu().detach().numpy()
 
     def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
         """Standardized access to the perplexity for one sequence.
@@ -203,10 +211,11 @@ class HuggingfaceLanguageModelingSignalExtractor(
         perplexities : HuggingfaceBatchPerplexity
             Perplexity for each individual sequence in the input batch.
         """
+        # TODO this is the reason there should be a subclass, MLM is not PerplexityEstimator while CLM is.
         if self.mlm:
             raise ValueError(
-                "Perplexity applies specifically to causal language models\
-                and is not well defined for masked language models like BERT."
+                "Perplexity applies specifically to causal language models "
+                "and is not well defined for masked language models like BERT."
             )
 
         preprocessed_batch = self._preprocess(batch)
@@ -262,3 +271,72 @@ class HuggingfaceLanguageModelingSignalExtractor(
             perplexities[i] = torch.exp(avg_nll).squeeze().cpu().detach().numpy()  # type: ignore
 
         return perplexities
+
+    def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
+        """
+        Standardized access to the model's last layer's gradient.
+
+        :param batch: input batch made of features and labels
+        :type batch: HuggingfaceBatchLoss
+        :return: [b,w] concatenated gradients of the model's last layer for each feature in the input batch
+        :rtype: HuggingfaceBatchLossGradient
+        """
+
+        # Get the params with grad
+        last_layer = None
+        for _, module in reversed(list(self.model.named_modules())):
+            params = list(module.parameters(recurse=False))
+            if any(p.requires_grad for p in params):  # Look for last trainable layer
+                last_layer = module
+                break
+        assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
+
+        for p in self.model.parameters():
+            p.requires_grad = False
+        for p in last_layer.parameters():
+            p.requires_grad = True
+
+        # Preprocess Data
+        preprocessed_batch = self._preprocess(batch)
+        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
+        y = preprocessed_batch["labels"].to(self.device).clone()  # type: ignore
+        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+
+        assert x is not None
+        assert y is not None
+        assert attention_mask is not None
+        for id in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
+            y[y == id] = -100
+
+        # Model inference
+        output = self.model(input_ids=x, attention_mask=attention_mask)
+        y_hat = output.logits if hasattr(output, "logits") else output[0]
+
+        # Label transformation (TODO subclass MLM/CLM)
+        if not self.mlm:
+            y_hat = y_hat[..., :-1, :].contiguous()
+            y = y[..., 1:].contiguous()
+
+        # Vmap is not compatible with sdpa implementation of LLMs AM.
+        # Loop over each sample and use autograd to compute gradient (for the moment)
+        # TODO Optimize loop
+        loss_gradients = []
+        for i in range(x.size(0)):
+            last_layer.zero_grad()
+            loss_sample = self.criterion(y_hat[i], y[i])
+            if last_layer.bias is not None:
+                grads = torch.autograd.grad(
+                    loss_sample,
+                    [last_layer.weight, last_layer.bias],
+                    retain_graph=False,
+                )
+
+                loss_gradients.append(
+                    torch.cat((grads[1].unsqueeze(-1), grads[0]), dim=-1).float().cpu().detach().clone()
+                )  # Concatenate bias grad and weight grads in the form [b,w]
+
+            else:
+                grads = torch.autograd.grad(loss_sample, last_layer.weight)
+                loss_gradients.append(grads[0].float().cpu().detach().clone())
+
+        return np.array(loss_gradients, dtype=np.float32)

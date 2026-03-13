@@ -13,7 +13,7 @@ from pydantic import BaseModel, field_validator, model_validator
 from typing_extensions import Self
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
-from paname.signal_extractor.signal import SignalType
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 logger = logging.getLogger(name="paname")
@@ -178,7 +178,7 @@ class AbstractShadowModelPool(ABC):
         shadow models.
     """
 
-    # TODO Add a chek on pop dataset ? compute statistics ?
+    # TODO Add a check on pop dataset ? compute statistics ?
     # - check on size, OOD or not ... (default methods for that ?)
 
     resampling_details: ResamplingDetails
@@ -223,7 +223,7 @@ class AbstractShadowModelPool(ABC):
             )
 
     @abstractmethod
-    def get_model_signals(self, i, dataloader: Iterable[BatchT], signal_type: SignalType) -> Signal:
+    def get_model_signals(self, i, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor) -> Signal:
         """Compute signals for a specific shadow model.
 
         Parameters
@@ -235,8 +235,8 @@ class AbstractShadowModelPool(ABC):
         dataloader : Iterable[BatchT]
             The data loader providing batches for signal extraction.
 
-        signal_type : SignalType
-            The type of signal to extract.
+        signal_extractor : SignalExtractor
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
@@ -247,7 +247,7 @@ class AbstractShadowModelPool(ABC):
         raise NotImplementedError
 
     def get_signals(
-        self, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_type: SignalType
+        self, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_extractor: SignalExtractor
     ) -> np.ndarray:
         """Compute all shadow model signals on a given dataset.
 
@@ -260,8 +260,8 @@ class AbstractShadowModelPool(ABC):
         dataloader_factory : DataloaderBuilder
             A callable to create dataloaders for the dataset.
 
-        signal_type : SignalType
-            The type of signal to extract from the models.
+        signal_extractor : SignalExtractor
+            Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
@@ -302,7 +302,7 @@ class AbstractShadowModelPool(ABC):
             dataloader = dataloader_factory(dataset)
 
             # compute mia score for each batch separately for shadow model i
-            model_signals = self.get_model_signals(i, dataloader, signal_type)
+            model_signals = self.get_model_signals(i, dataloader, signal_extractor)
 
             # Validate signal length matches dataset size (e.g. due to possible misalignment of the dataloader)
             expected_length = len(dataset)

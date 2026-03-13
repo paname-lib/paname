@@ -8,7 +8,7 @@ import numpy as np
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LabelsEstimator, LossEstimator
+from paname.signal_extraction.estimators.base import LossEstimator
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -61,7 +61,9 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
 ### Data / Classification Helpers
 
 
-def build_classification_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
+def build_classification_mia_dataset(
+    n_samples: int, n_members: int, n_features: int, n_informative: int, random_state: int
+):
     """MIADataset with first half members then second half non-members."""
     from sklearn.datasets import make_classification
 
@@ -69,7 +71,7 @@ def build_classification_mia_dataset(n_samples: int, n_members: int, n_features:
         n_samples=n_samples,
         n_features=n_features,
         random_state=random_state,
-        n_informative=n_features,
+        n_informative=n_informative,
         n_redundant=0,
         n_repeated=0,
         flip_y=0.2,
@@ -98,7 +100,7 @@ def build_regression_mia_dataset(n_samples: int, n_members: int, n_features: int
 #### Regression
 
 
-class ScikitRegressorSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
     def __init__(self, model):
         self.model = model
 
@@ -114,7 +116,7 @@ class ScikitRegressorSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
 #### Classification
 
 
-class ScikitClassifierSignalExtractor(LossEstimator[ScikitBatch, BatchLoss], LabelsEstimator[ScikitBatch, BatchLabels]):
+class ScikitClassifierSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
 
     def __init__(self, model):
         self.model = model

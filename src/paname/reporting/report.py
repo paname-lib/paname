@@ -12,7 +12,7 @@ import numpy as np
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
-from paname.metrics.mia import MIAAttackResult
+from paname.metrics.mia import MIAResult
 
 
 sns.set_theme(style="whitegrid")
@@ -28,10 +28,10 @@ class MIAReport:
     n_audit_non_members: int | None = None
     n_shadow_models: int | None = None
     shadow_population_size: int | None = None
-    _results: dict[str, MIAAttackResult] = field(default_factory=dict, init=False)
+    _results: dict[str, MIAResult] = field(default_factory=dict, init=False)
 
-    def add(self, name: str, result: MIAAttackResult) -> None:
-        """Accumulate attack results one by one."""
+    def add(self, name: str, result: MIAResult) -> None:
+        """Accumulate MIA results one by one."""
         self._results[name] = result
 
     def generate(self, output_dir: str | Path = ".", stem: str = "mia_report") -> Path:
@@ -135,7 +135,7 @@ class MIAReport:
         # Metrics table
         lines += ["## Metrics", ""]
         metric_names = list(next(iter(self._results.values())).metrics.keys()) if self._results else []
-        header = "| Attack | " + " | ".join(metric_names) + " |"
+        header = "| MIA | " + " | ".join(metric_names) + " |"
         separator = "|" + "|".join("--------" for _ in range(1 + len(metric_names))) + "|"
         lines += [header, separator]
         for name, result in self._results.items():
