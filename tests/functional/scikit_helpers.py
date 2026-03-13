@@ -8,7 +8,7 @@ import numpy as np
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.estimators.base import LabelEstimator, LossEstimator
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -116,7 +116,7 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 #### Classification
 
 
-class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss], LabelEstimator[ScikitBatch, BatchLabels]):
 
     def __init__(self, model):
         self.model = model
@@ -129,7 +129,7 @@ class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
         true_class_proba = proba[np.arange(len(y)), y.astype(int)]
         return -np.log(np.clip(true_class_proba, eps, None))
 
-    def get_predicted_labels(self, batch: ScikitBatch) -> BatchLabels:
+    def get_predicted_label(self, batch: ScikitBatch) -> BatchLabels:
         """Per-sample predicted labels"""
 
         x, _ = batch

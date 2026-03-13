@@ -31,6 +31,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         The estimator capable of computing the labels on a batch of data.
     """
 
+    requires_fitting: bool = False
     _estimator: LabelEstimator
 
     def __init__(self, estimator: LabelEstimator, perturbation_estimator: PerturbationEstimator, n_queries: int = 25):
@@ -50,14 +51,8 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         dataloader_builder : DataloaderBuilder[BatchT]
             The function to create dataloaders.
 
-        Raises
-        ------
-
-        NotImplementedError
-            Always raises this error as fitting is not yet supported.
         """
-        # TODO does running fit_mia in LossMIA implictely indicate the use of shadow models ?
-        raise NotImplementedError
+        pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
