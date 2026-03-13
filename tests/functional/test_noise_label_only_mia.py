@@ -52,7 +52,11 @@ def test_noise_label_only_mia(tmp_path):
 
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES,         n_informative=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        n_informative=N_FEATURES,
+        random_state=RANDOM_STATE,
     )
 
     dataset_pop = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
