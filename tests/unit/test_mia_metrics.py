@@ -8,7 +8,7 @@ import json
 import pytest
 
 from paname.metrics.metrics import average_precision, roc_auc, tpr_at_fpr
-from paname.metrics.mia import MIAAttackResult
+from paname.metrics.mia import MIAResult
 
 
 METRICS = {
@@ -26,10 +26,10 @@ def fixture_mia_labels_predictions():
 
 
 def test_default_metrics(mia_labels_predictions):
-    """Check that creating an MIAAttackResult with the default metrics works"""
+    """Check that creating an MIAResult with the default metrics works"""
 
     labels, predictions = mia_labels_predictions
-    result = MIAAttackResult(labels, predictions)
+    result = MIAResult(labels, predictions)
     print(result)
 
 
@@ -66,7 +66,7 @@ def test_to_csv(tmp_path, mia_labels_predictions):
     """Check that writing MIA metrics and results to a CSV file works as intended"""
 
     labels, predictions = mia_labels_predictions
-    result = MIAAttackResult(labels, predictions, metrics=METRICS)
+    result = MIAResult(labels, predictions, metrics=METRICS)
     file_path_results = tmp_path / "results.csv"
     file_path_metrics = tmp_path / "metrics.csv"
     result.to_csv(file_path_metrics=str(file_path_metrics), file_path_results=str(file_path_results))
@@ -92,7 +92,7 @@ def test_to_csv_metrics_only(tmp_path, mia_labels_predictions):
     """Check that writing only MIA metrics to a CSV file works as intended"""
 
     labels, predictions = mia_labels_predictions
-    result = MIAAttackResult(labels, predictions, metrics=METRICS)
+    result = MIAResult(labels, predictions, metrics=METRICS)
     file_path = tmp_path / "results.csv"
     result.to_csv(file_path_metrics=str(file_path))
     content = file_path.read_text().split("\n")[1:-1]
@@ -106,7 +106,7 @@ def test_to_json(tmp_path, mia_labels_predictions):
     """Check that writing MIA metrics and results to a JSON file works as intended"""
 
     labels, predictions = mia_labels_predictions
-    result = MIAAttackResult(labels, predictions, metrics=METRICS)
+    result = MIAResult(labels, predictions, metrics=METRICS)
     file_path = tmp_path / "results.json"
     result.to_json(str(file_path), write_results=True)
 
@@ -131,7 +131,7 @@ def test_to_json_metrics_only(tmp_path, mia_labels_predictions):
     """Check that writing only MIA metrics to a JSON file works as intended"""
 
     labels, predictions = mia_labels_predictions
-    result = MIAAttackResult(labels, predictions, metrics=METRICS)
+    result = MIAResult(labels, predictions, metrics=METRICS)
     file_path = tmp_path / "results.json"
     result.to_json(str(file_path))
     content = file_path.read_text()

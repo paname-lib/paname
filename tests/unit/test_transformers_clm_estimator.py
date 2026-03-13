@@ -17,7 +17,7 @@ from transformers import (
 
 from paname.signal_extraction.estimators.huggingface_lm import (
     HuggingfaceBatch,
-    HuggingfaceLanguageModelingEstimator,
+    HuggingfaceLanguageModelingWrapper,
 )
 
 
@@ -75,10 +75,10 @@ def compute_last_layer_grads_using_model_backward(
 
 
 @pytest.fixture(name="transformers_signal_estimator")
-def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingEstimator:
+def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingWrapper:
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    transformers_signal_estimator = HuggingfaceLanguageModelingEstimator(model, tokenizer, device=DEVICE)
+    transformers_signal_estimator = HuggingfaceLanguageModelingWrapper(model, tokenizer, device=DEVICE)
     return transformers_signal_estimator
 
 
@@ -92,7 +92,7 @@ def fixture_transformers_dataset():
 
 def test_get_loss(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_loss function of HuggingfaceLanguageModelingEstimator
+    Check constant behavior of get_loss function of HuggingfaceLanguageModelingWrapper
     """
     batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
@@ -101,7 +101,7 @@ def test_get_loss(transformers_signal_estimator, transformers_dataset):
 
 def test_get_logits(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_logits function of HuggingfaceLanguageModelingEstimator
+    Check constant behavior of get_logits function of HuggingfaceLanguageModelingWrapper
     """
     batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
     assert pytest.approx(-8.796639e-05, abs=0.001) == batch_logits.mean()
@@ -109,7 +109,7 @@ def test_get_logits(transformers_signal_estimator, transformers_dataset):
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_signal_estimator: HuggingfaceLanguageModelingEstimator, transformers_dataset: HuggingfaceBatch
+    transformers_signal_estimator: HuggingfaceLanguageModelingWrapper, transformers_dataset: HuggingfaceBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -121,7 +121,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 
 
 def test_get_loss_gradient_wrt_last_layer_values(
-    transformers_signal_estimator: HuggingfaceLanguageModelingEstimator,
+    transformers_signal_estimator: HuggingfaceLanguageModelingWrapper,
     transformers_dataset: HuggingfaceBatch,
 ):
     """
@@ -151,7 +151,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
 
 def test_get_perplexity(transformers_signal_estimator, transformers_dataset):
     """
-    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingEstimator.
+    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingWrapper.
     """
     perplexity = transformers_signal_estimator.get_perplexity(transformers_dataset)
 

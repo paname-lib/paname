@@ -132,9 +132,9 @@ if __name__ == "__main__":
     ## TODO Add script on membership inference
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.signal_extraction.estimators.onnx_classifier import ONNXEstimator
+    from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
 
-    custom_wrapped_model = ONNXEstimator(
+    custom_wrapped_model = ONNXWrapper(
         model_path,
         target_key="output",
         criterion=torch.nn.CrossEntropyLoss(reduction="none"),

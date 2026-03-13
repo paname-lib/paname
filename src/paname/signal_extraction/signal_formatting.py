@@ -10,7 +10,7 @@ EPSILON = 1e-45
 
 def format_shadow_signals(signals: np.ndarray) -> np.ndarray:
     """
-    Default formatting for shadow pool signals, when using attack models.
+    Default formatting for shadow pool signals, when using attack models (binary classifiers).
     Flatten (n_models, n_samples, *features) to 2D (n_models * n_samples, features_flat).
     """
     n_models, n_samples = signals.shape[0], signals.shape[1]

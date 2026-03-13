@@ -6,7 +6,7 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import PerplexityEstimator
 
