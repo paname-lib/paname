@@ -46,9 +46,9 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.base import AbstractMIA, MIAScore
-from paname.attacks.mia.shadow_models.base import Signal
-from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.shadow_models.base import Signal
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
 from paname.signal_extraction.extractors import SignalExtractor
@@ -60,16 +60,16 @@ BatchT = TypeVar("BatchT")
 
 
 class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC, Generic[BatchT]):
-    """Base class for shadow-model & likelihood-based Membership Inference Attacks (LiRA, RMIA, ...).
+    """Base class for shadow-model & likelihood-based MIAs (LiRA, RMIA, ...).
 
-    This class factors common logic for attacks that use shadow models and likelihood-based scoring.
+    This class factors common logic for MIA that use shadow models and likelihood-based scoring.
 
     Parameters
     ----------
     estimator : LogitsAndTrueLabelEstimator
         Estimator providing logits and true labels.
     shadow_model_pool : LocalModelShadowModelPool
-        Pool of shadow models for the attack.
+        Pool of shadow models for the MIA.
     online : bool, default=False
         If True, enables online mode (only supported for fit_predict).
 
@@ -78,7 +78,7 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC, Generic[BatchT]):
     shadow_model_pool : LocalModelShadowModelPool
         The pool of shadow models.
     online : bool
-        Whether the attack is in online mode.
+        Whether the MIA is in online mode.
 
     Notes
     -----
