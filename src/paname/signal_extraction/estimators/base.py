@@ -34,7 +34,7 @@ class AbstractEstimator(ABC):
 
 class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
-    def get_true_labels(self, batch: BatchT) -> BatchLabelT:
+    def get_true_label(self, batch: BatchT) -> BatchLabelT:
         """Extract true label per sample of the batch. Data-only, no need for model inference. Classifier only.
 
         Parameters
@@ -160,6 +160,10 @@ class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexit
 ## ---------------------------------------------------------
 ## Combined method Estimator Mixins
 ## ---------------------------------------------------------
+
+
+class LabelEstimator(PredictedLabelEstimator, TrueLabelEstimator, Generic[BatchT, BatchLabelT]):
+    pass
 
 
 class LogitsAndTrueLabelEstimator(LogitsEstimator, TrueLabelEstimator, Generic[BatchT, BatchLabelT]):

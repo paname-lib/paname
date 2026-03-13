@@ -136,7 +136,7 @@ class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
         predicted_label = self.model.predict(x)
         return predicted_label
 
-    def get_true_labels(self, batch: ScikitBatch) -> BatchLabels:
+    def get_true_label(self, batch: ScikitBatch) -> BatchLabels:
         """Per-sample predicted labels"""
 
         _, y = batch

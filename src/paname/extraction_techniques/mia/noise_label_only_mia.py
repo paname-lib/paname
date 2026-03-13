@@ -8,10 +8,10 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.attacks.mia.utils.perturbation_estimator.base import PerturbationEstimator
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LabelsEstimator
+from paname.signal_extraction.estimators.base import LabelEstimator
+from paname.signal_extraction.perturbation_estimator.base import PerturbationEstimator
 
 
 BatchT = TypeVar("BatchT")
@@ -31,7 +31,9 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         The estimator capable of computing the labels on a batch of data.
     """
 
-    def __init__(self, estimator: LabelsEstimator, perturbation_estimator: PerturbationEstimator, n_queries: int = 25):
+    _estimator: LabelEstimator
+
+    def __init__(self, estimator: LabelEstimator, perturbation_estimator: PerturbationEstimator, n_queries: int = 25):
         super().__init__(estimator)
         self.perturbation_estimator = perturbation_estimator
         self.n_queries = n_queries
@@ -82,7 +84,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         """
 
         # Get true labels once
-        true_labels = self._estimator.get_true_labels(batch)
+        true_labels = self._estimator.get_true_label(batch)
 
         correct_counts = np.zeros_like(true_labels)
         for _ in range(self.n_queries):
@@ -91,7 +93,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
             perturbated_batch = self.perturbation_estimator.perturbate(batch)
 
             # Predict labels on perturbed batch
-            predicted_labels = self._estimator.get_predicted_labels(perturbated_batch)
+            predicted_labels = self._estimator.get_predicted_label(perturbated_batch)
 
             # Increment correct_counts to estimate accuracy
             correct_counts += predicted_labels == true_labels

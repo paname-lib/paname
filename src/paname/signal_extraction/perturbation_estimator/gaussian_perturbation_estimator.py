@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 
-from paname.attacks.mia.utils.perturbation_estimator.base import PerturbationEstimator
+from paname.signal_extraction.perturbation_estimator.base import PerturbationEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
