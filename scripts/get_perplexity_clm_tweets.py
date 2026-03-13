@@ -7,25 +7,19 @@
 import json
 import logging
 import logging.config
-import pandas as pd
-import numpy as np
-from tqdm import tqdm
-from collections.abc import Callable
 
+import numpy as np
+import pandas as pd
 from datasets import Dataset, DatasetDict
-from torch.utils.data import DataLoader
+from tqdm import tqdm
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
-    DataCollatorWithPadding,
     PreTrainedModel,
     PreTrainedTokenizer,
-    Trainer,
-    TrainingArguments,
 )
 
 from paname.config import env_config
-from paname.io.dataset import MIADataset
 from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
     HuggingfaceBatch,
     HuggingfaceLanguageModelingSignalExtractor,
@@ -48,36 +42,39 @@ def get_tokenizer_and_model(model_name: str) -> tuple[PreTrainedModel, PreTraine
     return model, tokenizer
 
 
-
-
 if __name__ == "__main__":
 
     ########################### USER USE-CASE #############################
 
     # Text Dataset
-    df = pd.read_csv("cache/tweets.csv", header=None, on_bad_lines='skip', encoding='ISO-8859-1')
+    df = pd.read_csv("cache/tweets.csv", header=None, on_bad_lines="skip", encoding="ISO-8859-1")
     texts = df[5].to_list()[:800000]
     texts = [t for t in texts if len(t) > 65][:300000]
 
     full_dataset = DatasetDict(
         {
-            "train": Dataset.from_list([{"text": t} for t in texts[:len(texts)//2]]),  # type: ignore
-            "test": Dataset.from_list([{"text": t} for t in texts[len(texts)//2:]]),  # type: ignore
+            "train": Dataset.from_list([{"text": t} for t in texts[: len(texts) // 2]]),  # type: ignore
+            "test": Dataset.from_list([{"text": t} for t in texts[len(texts) // 2 :]]),  # type: ignore
         }
     )
 
     # Preprocessing
     user_model, user_tokenizer = get_tokenizer_and_model(MODEL_NAME)
 
-     # Instanciate Model Wrapper
+    # Instanciate Model Wrapper
     custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
-
 
     for data_type in full_dataset:
         batch_perplexity = np.array([0.0])
         for tweet in tqdm(full_dataset[data_type]["text"], total=len(full_dataset[data_type])):
-            tokenized_tweet : HuggingfaceBatch = user_tokenizer(tweet, padding = True, truncation = True, max_length = 512, return_tensors='pt')  # type: ignore
+            tokenized_tweet: HuggingfaceBatch = user_tokenizer(
+                tweet, padding=True, truncation=True, max_length=512, return_tensors="pt"
+            )  # type: ignore
             batch_perplexity += custom_wrapped_model.get_perplexity(tokenized_tweet)
 
-        logger.info(f"Perplexity of {MODEL_NAME} on {data_type}: {batch_perplexity/len(full_dataset[data_type])}")  # Perplexity : 16.44431
-        print(f"Perplexity of {MODEL_NAME} on {data_type}: {batch_perplexity/len(full_dataset[data_type])}")  # Perplexity : 16.44431
+        logger.info(
+            f"Perplexity of {MODEL_NAME} on {data_type}: {batch_perplexity/len(full_dataset[data_type])}"
+        )  # Perplexity : 16.44431
+        print(
+            f"Perplexity of {MODEL_NAME} on {data_type}: {batch_perplexity/len(full_dataset[data_type])}"
+        )  # Perplexity : 16.44431

@@ -7,13 +7,10 @@
 import json
 import logging
 import logging.config
-import pandas as pd
-import numpy as np
-from tqdm import tqdm
 from collections.abc import Callable
 
+import pandas as pd
 from datasets import Dataset, DatasetDict
-from torch.utils.data import DataLoader
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -25,11 +22,6 @@ from transformers import (
 )
 
 from paname.config import env_config
-from paname.io.dataset import MIADataset
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceBatch,
-    HuggingfaceLanguageModelingSignalExtractor,
-)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -68,12 +60,11 @@ def finetune_model(
         eval_dataset=dataset["test"],
         data_collator=collate_fn,
         processing_class=tokenizer,
-
     )
     trainer.train()
-    model.save_pretrained(f"scripts/gpt2-tweets")  
-    print(f"SAVED MODEL scripts/gpt2-tweets")
-    model.push_to_hub("gpt2-tweets")
+    model.save_pretrained("scripts/gpt2-tweets")
+    print("SAVED MODEL scripts/gpt2-tweets")
+    model.push_to_hub("gpt2-tweets")  # type: ignore
     return model
 
 
@@ -82,7 +73,7 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Text Dataset
-    df = pd.read_csv("scripts/tweets.csv", header=None, on_bad_lines='skip', encoding='ISO-8859-1')
+    df = pd.read_csv("scripts/tweets.csv", header=None, on_bad_lines="skip", encoding="ISO-8859-1")
     texts = df[5].to_list()[:800000]
     texts = [t for t in texts if len(t) > 65][:300000]
     print("length", len(texts))
@@ -100,7 +91,7 @@ if __name__ == "__main__":
 
     # TODO: type
     def tokenize(x, tokenizer: PreTrainedTokenizer):
-        result = tokenizer(x["text"], padding = True, truncation = True, max_length = 512, return_tensors='pt')
+        result = tokenizer(x["text"], padding=True, truncation=True, max_length=512, return_tensors="pt")
         result["labels"] = result["input_ids"].copy()  # type: ignore
         return result
 
@@ -109,4 +100,4 @@ if __name__ == "__main__":
 
     # Model training / fine-tuning
     user_tokenized_datasets = full_dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)
-    #user_model = finetune_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)
+    # user_model = finetune_model(user_model, user_tokenizer, user_tokenized_datasets, user_collate_fn)

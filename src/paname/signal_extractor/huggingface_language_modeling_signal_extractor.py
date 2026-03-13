@@ -12,11 +12,11 @@ import torch.nn as nn
 from datasets import Dataset
 from transformers import (
     BatchEncoding,
+    BertForMaskedLM,
     DataCollatorForLanguageModeling,
+    DistilBertForMaskedLM,
     PreTrainedModel,
     PreTrainedTokenizer,
-    BertForMaskedLM,
-    DistilBertForMaskedLM,
     RobertaForMaskedLM,
 )
 
@@ -114,10 +114,14 @@ class HuggingfaceLanguageModelingSignalExtractor(
         """
 
         texts = batch["text"]
-        if not isinstance(texts, list):
+        if isinstance(texts, str):
+            texts = [texts]  # useful if only one string is used as a batch
+        elif not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
+        result = self.tokenizer(
+            texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length, return_tensors="pt"
+        )
 
         result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
@@ -143,11 +147,11 @@ class HuggingfaceLanguageModelingSignalExtractor(
         preprocessed_batch = self._preprocess(batch)
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
         y = preprocessed_batch["labels"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+        attention_mask = preprocessed_batch["attention_mask"].to(self.device)  # type: ignore
 
         # forward pass
         with torch.no_grad():
-            output = self.model(input_ids=x, attention_mask=attention_mask)
+            output = self.model(input_ids=x, attention_mask=attention_mask, labels=y)
             y_hat = output["logits"]
 
         if not self.mlm:
@@ -180,7 +184,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         preprocessed_batch = self._preprocess(batch)
 
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+        attention_mask = preprocessed_batch["attention_mask"].to(self.device)  # type: ignore
 
         # forward pass
         with torch.no_grad():
@@ -198,7 +202,7 @@ class HuggingfaceLanguageModelingSignalExtractor(
         :rtype: HuggingfaceBatchEmbeddings
         """
 
-        #TODO faire mieux: ajouter des modeles ou trouver une généralisation ?
+        # TODO faire mieux: ajouter des modeles ou trouver une généralisation ?
         if isinstance(self.model, BertForMaskedLM):
             model_embed = self.model.bert.embeddings
         elif isinstance(self.model, DistilBertForMaskedLM):
@@ -212,7 +216,8 @@ class HuggingfaceLanguageModelingSignalExtractor(
 
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
 
-        embeddings = model_embed(x)
+        with torch.no_grad():
+            embeddings = model_embed(x)
 
         return embeddings.cpu().detach().numpy()
 
@@ -259,9 +264,8 @@ class HuggingfaceLanguageModelingSignalExtractor(
                 trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
                 input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
                 input_ids = input_ids[:, begin_loc:end_loc]
-                attention_mask = torch.tensor(
-                    preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                )
+                attention_mask = preprocessed_batch["attention_mask"].to(self.device)  # type: ignore
+
                 attention_mask = attention_mask[begin_loc:end_loc]
 
                 target_ids = input_ids.clone()
