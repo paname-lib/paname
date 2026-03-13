@@ -9,9 +9,9 @@ import numpy as np
 from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
-from paname.attacks.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.attacks.mia.base import MIAScore
-from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
+from paname.extraction_techniques.mia.base import MIAScore
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
