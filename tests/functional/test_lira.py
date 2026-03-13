@@ -13,9 +13,9 @@ from datasets import concatenate_datasets
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 
-from paname.attacks.mia.lira import LiRA
-from paname.attacks.mia.shadow_models.base import ResamplingDetails
-from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half

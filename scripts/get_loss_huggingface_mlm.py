@@ -24,7 +24,7 @@ from transformers import (
 from paname.config import env_config
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.huggingface_lm import (
-    HuggingfaceLanguageModelingEstimator,
+    HuggingfaceLanguageModelingWrapper,
 )
 
 
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = HuggingfaceLanguageModelingEstimator(user_model, user_tokenizer, mlm=True)
+    loss_estimator = HuggingfaceLanguageModelingWrapper(user_model, user_tokenizer, mlm=True)
 
     # Add the membership information and build the MIADataset
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})

@@ -16,12 +16,12 @@ TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
 
 
-class TorchClassifierEstimator(
+class TorchClassifierWrapper(
     LossEstimator[TorchBatch, TorchBatchLoss],
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],
 ):
-    """Signal extractor for PyTorch classifiers.
+    """Paname allowed methods on target models for PyTorch classifiers.
 
     Parameters
     ----------

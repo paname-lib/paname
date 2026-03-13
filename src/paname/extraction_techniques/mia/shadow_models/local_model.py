@@ -9,7 +9,7 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.shadow_models.base import (
+from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     Signal,
 )

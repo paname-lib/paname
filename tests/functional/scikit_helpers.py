@@ -99,7 +99,7 @@ def build_regression_mia_dataset(n_samples: int, n_members: int, n_features: int
 #### Regression
 
 
-class ScikitRegressorSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
     def __init__(self, model):
         self.model = model
 
@@ -115,7 +115,7 @@ class ScikitRegressorSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
 #### Classification
 
 
-class ScikitClassifierSignalExtractor(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 
     def __init__(self, model):
         self.model = model

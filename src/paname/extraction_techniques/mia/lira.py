@@ -9,9 +9,9 @@ import numpy as np
 from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
-from paname.attacks.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.attacks.mia.base import MIAScore
-from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
+from paname.extraction_techniques.mia.base import MIAScore
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsAndTrueLabelEstimator
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
@@ -26,12 +26,12 @@ EPSILON = 1e-30  # Small constant to avoid division by zero
 
 @dataclass
 class LiRAState:
-    """State container for LiRA attack after fitting.
+    """State container for LiRA after fitting.
 
     Attributes
     ----------
     shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used for the attack.
+        The pool of shadow models used for the MIA.
     """
 
     shadow_model_pool: LocalModelShadowModelPool
@@ -49,20 +49,20 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     estimator : LogitsAndTrueLabelEstimator
         Estimator providing logits and true labels.
     shadow_model_pool : LocalModelShadowModelPool
-        Pool of shadow models for the attack.
+        Pool of shadow models for the MIA.
     online : bool, default=False
         If True, enables online mode (only supported for fit_predict).
 
     Attributes
     ----------
     state : LiRAState or None
-        The fitted state of the attack. None if not fitted.
+        The fitted state of LiRA. None if not fitted.
 
     Notes
     -----
     - Authors: Carlini et al. (2022)
     - Title: Membership Inference Attacks From First Principles
-    - Attack Type: Likelihood Ratio Attack (LiRA)
+    - MIA Type: Likelihood Ratio Attack (LiRA)
     - Threat Model:
         - Computational cost: (n_shadow + 1) inferences (offline)
         - Signal: LABEL, LOGITS (classifiers only)
@@ -73,7 +73,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
     See Also
     --------
-    AbstractONOFFShadowMIA : Base class for ON/OFF shadow model attacks.
+    AbstractONOFFShadowMIA : Base class for ON/OFF shadow model MIAs.
     """
 
     def __init__(
@@ -87,7 +87,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
     @property
     def state(self) -> LiRAState:
-        """Get the fitted state of the attack. Raise at runtime if None.
+        """Get the fitted state of the MIA. Raise at runtime if None.
 
         Returns
         -------
@@ -97,7 +97,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         Raises
         ------
         NotFittedError
-            If the attack has not been fitted.
+            If the MIA has not been fitted.
         """
         if self._state is None:
             raise NotFittedError(
@@ -107,7 +107,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
     @property
     def is_fitted(self) -> bool:
-        """Check if the attack has been fitted.
+        """Check if the MIA has been fitted.
 
         Returns
         -------
@@ -153,7 +153,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         mia_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[BatchT],
     ) -> None:
-        """Fit the attack using the provided dataset.
+        """Fit the MIA using the provided dataset.
 
         For now with LocalModelShadowModelPool it only
         - validates the shadow model pool against the population dataset.
@@ -182,8 +182,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
                 "Used a ShadowModelPool instantiating (already trained) models locally. "
                 "Please ensure that the dataset used in LiRA is EXACTLY the one (same samples, "
                 "same order) as the one used to train the shadow models. "
-                "This ensures consistency between masks and attack train/test split "
-                "for the underlying attack model."
+                "This ensures consistency between masks and MIA train/test split "
             )
 
         self._state = LiRAState(shadow_model_pool=self.shadow_model_pool)
@@ -213,7 +212,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         ValueError
             If online mode is enabled.
         NotFittedError
-            If the attack has not been fitted.
+            If the MIA has not been fitted.
 
         Notes
         -----
