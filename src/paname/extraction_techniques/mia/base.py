@@ -5,8 +5,7 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import Generic, Literal, TypeVar
+from typing import Generic, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
@@ -48,7 +47,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
     ----------
 
     estimator : AbstractEstimator
-        The target model or estimator to attack.
+        The target model or estimator which conformity we want to assess.
     """
 
     def __init__(self, estimator: AbstractEstimator):
@@ -63,14 +62,14 @@ class AbstractMIA(ABC, Generic[BatchT]):
         """Fit the MIA.
 
         Some MIAs require fitting (e.g. fitting n shadow models for RMIA,
-        fitting attack model for AttackModel MIA), while others do not
+        fitting binary classifier for Shokri et al 2017), while others do not
         (e.g. signal-based MIA like loss or gradient norm).
 
         Parameters
         ----------
 
         mia_dataset : MIADataset
-            The dataset used to fit the attack model.
+            The dataset used to fit the binary classifier.
 
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
@@ -107,7 +106,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         (e.g. loss, norm of gradient).
 
         Override if :
-        - raw data is required (e.g. neighborhood attack builds neighbor from mia_dataset, although we could
+        - raw data is required (e.g. "neighborhood MIA" builds neighbor from mia_dataset, although we could
         also use "rich" batch that contain both raw and processed data).
 
         Parameters
@@ -130,9 +129,9 @@ class AbstractMIA(ABC, Generic[BatchT]):
         -----
         **On threat model & current mia interface:**
         Note that dataloader_builder includes both target model preprocessing & collate logics.
-        We provide these for now, in order to give as much freedom as possible to build attacks.
+        We provide these for now, in order to give as much freedom as possible to build extraction techniques.
         However, knowing true preprocessing & collate logics is part of the threat model.
-        Be watchful of data leakage in the cases it is not assumed that the attacker has these information.
+        Be watchful of data leakage in the cases it is not assumed that the auditing party has these information.
 
         On output determinism :
         Note that implementation of the wrapper must ensure deterministic behavior (e.g., disabling dropout/batch-norm).
@@ -145,7 +144,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
                 mia_scores = np.fromiter(flat_generator, dtype=np.float32, count=total_count)
         """
 
-        # Attack must be already fitted if it requires fitting
+        # MIA must be already fitted if it requires fitting
         if self.requires_fitting and not self.is_fitted:
             raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 

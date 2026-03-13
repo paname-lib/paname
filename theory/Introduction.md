@@ -123,7 +123,7 @@ Ces modèles sont conçus pour générer des données qui sont statistiquement s
 L'attaque exploite la propension du modèle à attribuer une **perplexité (loss) anormalement basse** aux séquences qu'il a déjà vues ("Overfitting" local).
 
 #### Stratégies d'Implémentation
-1.  **Prompt Engineering / Prefix Attack :**
+1.  **"Prompt Engineering" / "Prefix Attack" :**
     On utilise le modèle avec des prompts contextuels (ex: "Jean Dupont email is", blocs de code spécifiques) pour déclencher la complétion automatique par mémorisation.
 2.  **Membership Inference comme filtre :**
     On génère des milliers d'échantillons, puis on utilise une métrique (ex: zlib ratio, min-k prob) pour trier les générations. Celles qui ont la plus faible entropie sont statistiquement des données d'entraînement pures.

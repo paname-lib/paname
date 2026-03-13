@@ -13,7 +13,7 @@ import pytest
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
-from paname.attacks.mia.shadow_models.base import (
+from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
     Signal,

@@ -15,8 +15,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
-from paname.attacks.mia.base import AbstractMIA, MIACard, MIAScore
-from paname.attacks.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
 from paname.signal_extraction.extractors import SignalExtractor
@@ -33,7 +33,7 @@ logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
 
-DEFAULT_ATTACK_MODEL = RandomForestClassifier(
+DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
 )
 
@@ -42,7 +42,7 @@ DEFAULT_ATTACK_MODEL = RandomForestClassifier(
 class ShadowAttackModelMIAState:
     """Container for all objects created and/or validated during fit_mia."""
 
-    attack_model: SklearnClassifier
+    binary_classifier: SklearnClassifier
     shadow_model_pool: LocalModelShadowModelPool
     signal_extractor: SignalExtractor
 
@@ -50,8 +50,10 @@ class ShadowAttackModelMIAState:
 class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
-    This attack uses a pool of shadow models to generate training data (signals and
-    membership labels) for a meta-classifier (the attack model).
+    This MIA uses a pool of shadow models to generate training data (signals and
+    membership labels) for a binary classifier (the "binary classifier" cf Shokri et al 2017).
+
+    !!!!TODO usefull only for multi-dimensional signals (logits), not for 1D (loss)
 
     Parameters
     ----------
@@ -60,29 +62,15 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         The target model wrapper. Must match the capability required by `signal_extractor`.
 
     shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used to generate training data for the attack model.
+        The pool of shadow models used to generate training data for the binary classifier.
 
     signal_extractor : SignalExtractor
         The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
 
-    attack_model : sklearn.base.BaseEstimator, optional
-        The binary classifier used as the attack model. If None, a default
+    binary_classifier : sklearn.base.BaseEstimator, optional
+        The binary classifier used as the binary classifier. If None, a default
         RandomForestClassifier is used.
     """
-
-    attack_card = MIACard(
-        name="Shadow Model MIA",
-        paper_link="https://arxiv.org/abs/1610.05820",
-        year=2017,
-        description="Trains shadow model from data sampled from the same distribution as the target model training"
-        " dataset. Then trains a binary classifier on signals extracted from shadow models.",
-        required_model_access="Black-Box",
-        requires_retraining=True,
-        fit_data_requirement="distribution",
-        data_modality="agnostic",
-        threat_model_description="Requires knowledge of the training data distribution to train shadow models, "
-        "and black-box access to target logits/probs, but could be other signals.",
-    )
 
     def __init__(
         self,
@@ -98,7 +86,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         # Check it predicts probability
         if attack_model_blueprint is not None:
             if not hasattr(attack_model_blueprint, "predict_proba"):
-                raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
+                raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
 
         # Possibly Fitted  Attributes
         self._state: ShadowAttackModelMIAState | None = None
@@ -118,15 +106,15 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         if self._state is None:
             return False
         else:
-            check_is_fitted(self._state.attack_model)
+            check_is_fitted(self._state.binary_classifier)
             return True
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Compute ShadowModelPool signals and train the attack model.
+        """Compute ShadowModelPool signals and train the binary classifier.
 
         This method computes signals for all shadow models on the provided dataset,
         prepares the training data (signals as features, membership as labels),
-        and fits the attack model.
+        and fits the binary classifier.
 
         Parameters
         ----------
@@ -147,20 +135,20 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
 
         ## Checks
 
-        # Instantiate the unfitted scikit-learn attack model
+        # Instantiate the unfitted scikit-learn binary classifier
         if self._attack_model_blueprint is not None:
             attack_model_to_train: SklearnClassifier = clone(
                 self._attack_model_blueprint
             )  # type: ignore[no-untyped-call]
         else:
-            attack_model_to_train: SklearnClassifier = clone(DEFAULT_ATTACK_MODEL)  # type: ignore[no-untyped-call]
+            attack_model_to_train: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
 
         # Check ScikitBaseEstimator can be fitted
         if not hasattr(attack_model_to_train, "fit"):
-            raise ValueError("Cloned attack model must have a 'fit' method")
+            raise ValueError("Cloned binary classifier must have a 'fit' method")
         # Check it predicts probability
         if not hasattr(attack_model_to_train, "predict_proba"):
-            raise ValueError("Sklearn attack_model must implement 'predict_proba' method.")
+            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
 
         # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
         # Shadow models were trained on.
@@ -172,7 +160,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
                 "Please ensure that the dataset used in ShadowAttackModelMIA is EXACTLY the one (same samples, "
                 "same order) to the one that was used to train the shadow models. "
                 "In order to ensure consistency between masks and attack train/test split "
-                "for the underlying attack model. "
+                "for the underlying binary classifier. "
             )
 
         ## Signals
@@ -180,20 +168,20 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         # Compute shadow signals
         shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_extractor)
 
-        # Prepare Training Data for the Attack Model
-        X_train, y_train = self._prepare_attack_dataset(shadow_signals)
+        # Prepare Training Data for the binary classifier
+        X_train, y_train = self._prepare_binary_classification_dataset(shadow_signals)
 
-        # Train the Attack Model
+        # Train the Binary classifier
         attack_model_to_train.fit(X_train, y_train)
 
         # Store the result in fitted state (_state not to None indicate MIA has been fitted)
         self._state = ShadowAttackModelMIAState(
-            attack_model=attack_model_to_train,
+            binary_classifier=attack_model_to_train,
             shadow_model_pool=self.shadow_model_pool,
             signal_extractor=self.signal_extractor,
         )
 
-    def _prepare_attack_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _prepare_binary_classification_dataset(self, shadow_signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Format shadow signals and create corresponding labels.
 
         Parameters
@@ -206,7 +194,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         -------
 
         X : np.ndarray
-            The feature matrix for the attack model, flattened to (n_samples * n_models, n_features).
+            The feature matrix for the binary classifier, flattened to (n_samples * n_models, n_features).
 
         y : np.ndarray
             The target labels (0 for non-member, 1 for member), flattened to match X.
@@ -252,4 +240,4 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         # Format
         X_target = format_target_signals(signals)
 
-        return self.state.attack_model.predict_proba(X_target)[:, 1]  # type: ignore
+        return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore

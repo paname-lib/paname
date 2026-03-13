@@ -8,7 +8,7 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.base import AbstractMIA, MIACard
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LossEstimator
 
@@ -18,9 +18,13 @@ MIAScore = np.ndarray
 
 
 class LossMIA(AbstractMIA[BatchT]):
-    """Membership Inference Attack based on the loss of the target model.
 
-    This attack assumes that members of the training set have lower loss values
+    requires_fitting: bool = False
+    _estimator: LossEstimator  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
+
+    """Membership Inference Attack (MIA) based on the loss of the target model.
+
+    This MIA assumes that members of the training set have lower loss values
     than non-members. Therefore, the negated loss is used as the MIA score.
 
     Parameters
