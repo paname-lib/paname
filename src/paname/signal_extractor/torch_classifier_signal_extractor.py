@@ -7,18 +7,18 @@
 import numpy as np
 import torch
 
-from paname.signal_extractor.base import LabelsEstimator, LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator, PredictedLabelsEstimator
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
-TorchBatchLabels = np.array
+TorchBatchLabels = np.ndarray
 TorchBatchLoss = np.ndarray
 TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
 
 
 class TorchClassifierSignalExtractor(
-    LabelsEstimator[TorchBatch, TorchBatchLabels],
+    PredictedLabelsEstimator[TorchBatch, TorchBatchLabels],
     LossEstimator[TorchBatch, TorchBatchLoss],
     LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
     LogitsEstimator[TorchBatch, TorchBatchLogits],
@@ -39,8 +39,8 @@ class TorchClassifierSignalExtractor(
         self.criterion = criterion
         # TODO no device for now
 
-    def get_labels(self, batch: TorchBatch) -> TorchBatchLabels:
-        """Computes labels for each sample in the batch.
+    def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
+        """Computes predicted labels for each sample in the batch.
 
         Parameters
         ----------

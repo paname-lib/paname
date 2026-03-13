@@ -8,11 +8,11 @@ from typing import TypeVar
 
 import numpy as np
 
-
 from paname.attacks.mia.abstract_mia import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.attacks.mia.utils.perturbation_estimator.base import PerturbationEstimator
+from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extractor.base import LabelsEstimator
+
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
@@ -31,9 +31,10 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         The estimator capable of computing the labels on a batch of data.
     """
 
-    def __init__(self, estimator: LabelsEstimator, perturbation_estimator: PerturbationEstimator):
+    def __init__(self, estimator: LabelsEstimator, perturbation_estimator: PerturbationEstimator, n_queries: int = 25):
         super().__init__(estimator)
         self.perturbation_estimator = perturbation_estimator
+        self.n_queries = n_queries
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Fit the MIA.
@@ -56,7 +57,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         # TODO does running fit_mia in LossMIA implictely indicate the use of shadow models ?
         raise NotImplementedError
 
-    def compute_batch_mia_score(self, batch: BatchT, n_queries: int = 25) -> MIAScore:
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
 
         The MIA score is defined as the empirical probability of changing the predicted label
@@ -79,17 +80,20 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
             A 1D array of mia scores containing the concatenated robustness score results per input in the batch.
             Shape: `batch_size,)`.
         """
-        inputs, labels = batch
-        batch_size = inputs.shape[0]
-        correct_counts = np.zeros(batch_size)
-        
 
-        for _ in range(n_queries):
+        # Get true labels once
+        true_labels = self._estimator.get_true_labels(batch)
+
+        correct_counts = np.zeros_like(true_labels)
+        for _ in range(self.n_queries):
+
             # Create Gaussian noise
+            perturbated_batch = self.perturbation_estimator.perturbate(batch)
 
-            perturbated_inputs = self.perturbation_estimator.perturbate(inputs)
+            # Predict labels on perturbed batch
+            predicted_labels = self._estimator.get_predicted_labels(perturbated_batch)
 
-            predicted_labels = self._estimator.get_labels(perturbated_inputs)
-            correct_counts += (predicted_labels == labels).astype(float)
+            # Increment correct_counts to estimate accuracy
+            correct_counts += predicted_labels == true_labels
 
-        return correct_counts / n_queries
+        return correct_counts / self.n_queries
