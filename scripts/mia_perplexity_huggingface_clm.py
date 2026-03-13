@@ -24,13 +24,13 @@ from transformers import (
     set_seed,
 )
 
-from paname.attacks.mia.perplexity_mia import PerplexityMIA
 from paname.config import env_config
+from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.io.dataset import MIADataset
-from paname.metrics.mia import MIAAttackResult
+from paname.metrics.mia import MIAResult
 from paname.reporting.report import MIAReport
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceLanguageModelingSignalExtractor,
+from paname.signal_extraction.estimators.huggingface_lm import (
+    HuggingfaceLanguageModelingWrapper,
 )
 
 
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Signal Extractor
-    signal_extractor = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
+    signal_extractor = HuggingfaceLanguageModelingWrapper(user_model, user_tokenizer)
     # Add the membership information and build the MIADataset
     train_imdb_dataset = imdb_dataset["train"].map(lambda _: {"membership": 1})
     test_imdb_dataset = imdb_dataset["test"].map(lambda _: {"membership": 0})
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     mia_scores = mia.compute_mia_score(dataset, get_dataloader)
     membership_audit = np.array(dataset.huggingface_dataset["membership"])
 
-    mia_results = MIAAttackResult(membership_audit, mia_scores)
+    mia_results = MIAResult(membership_audit, mia_scores)
 
     report = MIAReport(
         title="MIA Report — Synthetic Classification",

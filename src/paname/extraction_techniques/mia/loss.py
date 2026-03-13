@@ -8,9 +8,9 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.abstract_mia import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossEstimator
 
 
 BatchT = TypeVar("BatchT")
@@ -18,9 +18,13 @@ MIAScore = np.ndarray
 
 
 class LossMIA(AbstractMIA[BatchT]):
-    """Membership Inference Attack based on the loss of the target model.
 
-    This attack assumes that members of the training set have lower loss values
+    requires_fitting: bool = False
+    _estimator: LossEstimator  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
+
+    """Membership Inference Attack (MIA) based on the loss of the target model.
+
+    This MIA assumes that members of the training set have lower loss values
     than non-members. Therefore, the negated loss is used as the MIA score.
 
     Parameters
@@ -34,25 +38,7 @@ class LossMIA(AbstractMIA[BatchT]):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Fit the MIA.
-
-        Parameters
-        ----------
-
-        mia_dataset : MIADataset
-            The dataset used for fitting.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            The function to create dataloaders.
-
-        Raises
-        ------
-
-        NotImplementedError
-            Always raises this error as fitting is not yet supported.
-        """
-        # TODO does running fit_mia in LossMIA implictely indicate the use of shadow models ?
-        raise NotImplementedError
+        pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -73,6 +59,5 @@ class LossMIA(AbstractMIA[BatchT]):
             A 1D array of mia scores containing the concatenated results of all batches.
             Shape: `(n_samples,)`.
         """
-        # TODO : loss is assumed to be a np.ndarray. Ensure this at runtime ?
-        # E.g. cast to numpy array to break if wrapper get_loss does not output a np.ndarray ?
+
         return -self._estimator.get_loss(batch)

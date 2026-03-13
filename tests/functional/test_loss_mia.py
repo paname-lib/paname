@@ -8,11 +8,11 @@ from collections.abc import Sequence
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor
 
-from paname.attacks.mia.loss_mia import LossMIA
+from paname.extraction_techniques.mia.loss import LossMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.metrics import calibrate_decision_threshold
-from tests.functional_tests.scikit_helpers import (
-    ScikitRegressorSignalExtractor,
+from tests.functional.scikit_helpers import (
+    ScikitRegressorWrapper,
     build_regression_mia_dataset,
     build_scikit_dataloader,
     get_x_y_from_mia_dataset,
@@ -58,13 +58,14 @@ def test_run_loss_mia():
 
     # Train regressor
     regressor = train_target_model(X, y)
-    regressor_signal_extractor = ScikitRegressorSignalExtractor(regressor)
+    regressor_signal_extractor = ScikitRegressorWrapper(regressor)
 
-    ## Run the attack
+    ## Run the MIA
     loss_mia = LossMIA(regressor_signal_extractor)
+    loss_mia.fit_mia(mia_dataset, build_scikit_dataloader)
     mia_scores = loss_mia.compute_mia_score(mia_dataset, build_scikit_dataloader)
 
-    ## Assertions on attack results
+    ## Assertions on MIA results
     assert len(mia_scores) == len(mia_dataset)
     assert np.all(np.isfinite(mia_scores))
 

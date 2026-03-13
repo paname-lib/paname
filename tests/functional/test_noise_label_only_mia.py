@@ -10,8 +10,8 @@ import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 
 from paname.io.dataset import MIADataset
-from tests.functional_tests.scikit_helpers import (
-    ScikitClassifierSignalExtractor,
+from tests.functional.scikit_helpers import (
+    ScikitClassifierWrapper,
     build_classification_mia_dataset,
     build_scikit_dataloader,
     get_x_y_from_mia_dataset,
@@ -30,8 +30,8 @@ def _load_model(path: Path):
         return pickle.load(f)
 
 
-def _wrap_model(model) -> ScikitClassifierSignalExtractor:
-    return ScikitClassifierSignalExtractor(model)
+def _wrap_model(model) -> ScikitClassifierWrapper:
+    return ScikitClassifierWrapper(model)
 
 
 ## Target Model Training Loop
@@ -52,7 +52,7 @@ def test_noise_label_only_mia(tmp_path):
 
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES,         n_informative=N_FEATURES, random_state=RANDOM_STATE
     )
 
     dataset_pop = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
@@ -65,10 +65,10 @@ def test_noise_label_only_mia(tmp_path):
     target_model = train_target_model(X_member, y_member)
 
     # Build the attack
-    target_estimator = ScikitClassifierSignalExtractor(target_model)
+    target_estimator = ScikitClassifierWrapper(target_model)
 
-    from paname.attacks.mia.noise_label_only_mia import NoiseLabelOnlyMIA
-    from paname.attacks.mia.utils.perturbation_estimator.gaussian_perturbation_estimator import (
+    from paname.extraction_techniques.mia.noise_label_only_mia import NoiseLabelOnlyMIA
+    from paname.signal_extraction.perturbation_estimator.gaussian_perturbation_estimator import (
         ScikitGaussianNoisePerturbator,
     )
 
