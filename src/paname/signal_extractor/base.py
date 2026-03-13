@@ -15,11 +15,32 @@ BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 
 
-class LabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
+class TrueLabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
     """Base class for labels estimators."""
 
     @abstractmethod
-    def get_loss(self, batch: BatchT) -> BatchLabelsT:
+    def get_true_labels(self, batch: BatchT) -> BatchLabelsT:
+        """Get the true labels for each sample in the batch. No need for model inference.
+        The result is a 1D array.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_labels : BatchLabelsT
+            Labels for each input sample.
+        """
+        raise NotImplementedError
+
+
+class PredictedLabelsEstimator(ABC, Generic[BatchT, BatchLabelsT]):
+    """Base class for labels estimators."""
+
+    @abstractmethod
+    def get_predicted_labels(self, batch: BatchT) -> BatchLabelsT:
         """Computes the labels for each sample in the batch.
         The result is a 1D array.
 
@@ -96,3 +117,10 @@ class LossGradientEstimator(ABC, Generic[BatchT, BatchLossGradientT]):
             Loss gradient for each input sample.
         """
         raise NotImplementedError
+
+
+# Combined
+
+
+class LabelsEstimator(TrueLabelsEstimator, PredictedLabelsEstimator, Generic[BatchT, BatchLabelsT]):
+    pass
