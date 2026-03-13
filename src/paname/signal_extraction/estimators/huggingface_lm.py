@@ -32,7 +32,7 @@ HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 
 
-class HuggingfaceLanguageModelingEstimator(
+class HuggingfaceLanguageModelingWrapper(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
     PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchPerplexity],

@@ -10,8 +10,8 @@ from abc import ABC, abstractmethod
 from typing import Self
 
 
-class AttackResult(ABC):
-    """Abstract class handling the computation, storing, and export of attack
+class ExtractionTechniqueResults(ABC):
+    """Abstract class handling the computation, storing, and export of extraction technique
     results and performance metrics.
 
     Attributes
@@ -19,7 +19,7 @@ class AttackResult(ABC):
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
     results : dict
-        Raw attack results.
+        Raw extraction technique results.
     """
 
     def __init__(self: Self):
@@ -76,7 +76,7 @@ class AttackResult(ABC):
         Returns
         -------
         json_preprocessed_results : dict
-            Raw attack results represented using JSON-serializable types.
+            Raw extraction technique results represented using JSON-serializable types.
         """
         pass
 

@@ -25,7 +25,7 @@ DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
 DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))
 
 
-class ONNXEstimator(
+class ONNXWrapper(
     LossEstimator[ONNXBatch, ONNXBatchLoss],
     LogitsEstimator[ONNXBatch, ONNXBatchLogits],
     LossGradientEstimator[ONNXBatch, ONNXBatchLossGradient],
