@@ -9,11 +9,11 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.attacks.mia.utils.abstract_shadow_model_pool import (
+from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     Signal,
 )
-from paname.signal_extractor.signal import SignalExtractor
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 LocalModelT = TypeVar("LocalModelT")
@@ -38,7 +38,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_loader : Callable[[Path], LocalModelT]
         A function that loads a model from a given path.
 
-    model_signal_extractor : Callable[[LocalModelT], WrappedModelT]
+    model_wrapper : Callable[[LocalModelT], WrappedModelT]
         A function that wraps the loaded model into a Paname-compatible estimator
         (e.g., LossEstimator, LogitsEstimator).
 
@@ -62,7 +62,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
 
     model_paths: list[Path]
     model_loader: Callable[[Path], LocalModelT]
-    model_signal_extractor: Callable[[LocalModelT], WrappedModelT]
+    model_wrapper: Callable[[LocalModelT], WrappedModelT]
 
     def __post_init__(self):
         """Validate consistency between model paths and resampling masks.
@@ -112,12 +112,12 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
 
         # Load model
         local_model = self.model_loader(self.model_paths[i])
-        wrapped_model = self.model_signal_extractor(local_model)
+        wrapped_model = self.model_wrapper(local_model)
 
-        # compute mia score for each batch separately
-        batch_scores = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
+        # compute signals for each batch separately
+        batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
-        signals = np.concatenate(batch_scores)
+        signals = np.concatenate(batch_signals)
 
         return signals

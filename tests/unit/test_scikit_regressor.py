@@ -12,7 +12,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
-from tests.functional_tests.scikit_helpers import ScikitRegressorSignalExtractor, build_scikit_dataloader
+from tests.functional.scikit_helpers import ScikitRegressorWrapper, build_scikit_dataloader
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -51,13 +51,13 @@ def fixture_rf_model(synthetic_data_member):
 @pytest.fixture(name="regressor")
 def fixture_regressor(rf_model):
     """Returns the Paname wrapper instance."""
-    return ScikitRegressorSignalExtractor(rf_model)
+    return ScikitRegressorWrapper(rf_model)
 
 
 # --- TESTS ---
 
 
-def test_get_loss(regressor: ScikitRegressorSignalExtractor, synthetic_data_member: tuple[np.ndarray, np.ndarray]):
+def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tuple[np.ndarray, np.ndarray]):
     """Test get_loss with a full batch of real data."""
 
     X, y = synthetic_data_member

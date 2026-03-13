@@ -14,14 +14,14 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 from torch.utils.data import DataLoader
 
-from paname.attacks.mia.shadow_model_mia import ShadowAttackModelMIA
-from paname.attacks.mia.utils.abstract_shadow_model_pool import ResamplingDetails
-from paname.attacks.mia.utils.local_model_shadow_model_pool import LocalModelShadowModelPool
 from paname.config import _ROOT_PATH
+from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LossEstimator
-from paname.signal_extractor.signal import LossExtractor
-from paname.utils import indices_to_mask, resampling_indices_strict_half
+from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.extractors import LossExtractor
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -154,20 +154,20 @@ resampling_details = ResamplingDetails(membership_masks=membership_masks)
 shadow_model_pool = LocalModelShadowModelPool(
     resampling_details=resampling_details,
     model_paths=model_paths,
-    model_signal_extractor=ScikitSignalExtractor,
+    model_wrapper=ScikitSignalExtractor,
     model_loader=scikit_serializer.load,
 )
 
-########## Run an Attack
+########## Run a MIA
 
 # Instantiate the MIA
-attack_model_mia = ShadowAttackModelMIA(
+mia = ShadowAttackModelMIA(
     estimator=ScikitSignalExtractor(target_model), shadow_model_pool=shadow_model_pool, signal_extractor=LossExtractor()
 )
 
 # Fit MIA
-attack_model_mia.fit_mia(mia_population_dataset, dataloader_factory)
+mia.fit_mia(mia_population_dataset, dataloader_factory)
 
 # Run MIA
-mia_scores = attack_model_mia.compute_mia_score(mia_train_dataset, dataloader_factory)
-print("Attack Model Probabilities (first 10):", mia_scores[:10])
+mia_scores = mia.compute_mia_score(mia_train_dataset, dataloader_factory)
+print("Binary classifier Probabilities (first 10):", mia_scores[:10])

@@ -17,7 +17,12 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import (
+    LogitsEstimator,
+    LossEstimator,
+    LossGradientEstimator,
+    PerplexityEstimator,
+)
 
 
 HuggingfaceBatch = Dataset | dict
@@ -27,9 +32,10 @@ HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 
 
-class HuggingfaceLanguageModelingSignalExtractor(
+class HuggingfaceLanguageModelingWrapper(
     LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
+    PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchPerplexity],
     LossGradientEstimator[HuggingfaceBatch, HuggingfaceBatchLossGradient],
 ):
     """Signal extractor for HuggingFace language models.
@@ -205,10 +211,11 @@ class HuggingfaceLanguageModelingSignalExtractor(
         perplexities : HuggingfaceBatchPerplexity
             Perplexity for each individual sequence in the input batch.
         """
+        # TODO this is the reason there should be a subclass, MLM is not PerplexityEstimator while CLM is.
         if self.mlm:
             raise ValueError(
-                "Perplexity applies specifically to causal language models\
-                and is not well defined for masked language models like BERT."
+                "Perplexity applies specifically to causal language models "
+                "and is not well defined for masked language models like BERT."
             )
 
         preprocessed_batch = self._preprocess(batch)
