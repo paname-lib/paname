@@ -2,17 +2,23 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Base classes for signal extraction."""
+"""Mixins for signal extraction capabilities from wrapped models."""
 
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
 
+# Data
 BatchT = TypeVar("BatchT")
-BatchLabelT = TypeVar("BatchLabelT")
+
+# Both Data & Model Signal
+BatchLabelT = TypeVar("BatchLabelT")  # predicted or true
+
+# Model Signal
 BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
+BatchPerplexityT = TypeVar("BatchPerplexityT")
 
 
 class AbstractEstimator(ABC):
@@ -23,11 +29,32 @@ class AbstractEstimator(ABC):
 ## Single method Estimator Mixins
 ## ---------------------------------------------------------
 
+# TODO regroup TrueLabel and PredictedLabel estimator ? Since it corresponds to a single case in practice.
 
-class LabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+
+class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
-    def get_label(self, batch: BatchT) -> BatchLabelT:
-        """Extract prediction per sample of the batch. Data-only, no need for model inference
+    def get_true_labels(self, batch: BatchT) -> BatchLabelT:
+        """Extract true label per sample of the batch. Data-only, no need for model inference. Classifier only.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_label : BatchLabelT
+            Label for each input sample.
+        """
+
+        raise NotImplementedError
+
+
+class PredictedLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+    @abstractmethod
+    def get_predicted_label(self, batch: BatchT) -> BatchLabelT:
+        """Extract predicted label per sample of the batch. Data-only. Classifier only.
 
         Parameters
         ----------
@@ -106,9 +133,34 @@ class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGra
 
 
 ## ---------------------------------------------------------
+## Single method Estimator Mixins - Modality Specific
+## ---------------------------------------------------------
+
+
+class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexityT]):
+    """Base class for perplexity estimators."""
+
+    @abstractmethod
+    def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
+        """Computes perplexity for each tokens of each sentence in the batch.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+        batch_perplexity : BatchPerplexityT
+            Perplexity for each input sample.
+        """
+        raise NotImplementedError
+
+
+## ---------------------------------------------------------
 ## Combined method Estimator Mixins
 ## ---------------------------------------------------------
 
 
-class LogitsAndLabelEstimator(LogitsEstimator, LabelEstimator):
+class LogitsAndTrueLabelEstimator(LogitsEstimator, TrueLabelEstimator, Generic[BatchT, BatchLabelT]):
     pass

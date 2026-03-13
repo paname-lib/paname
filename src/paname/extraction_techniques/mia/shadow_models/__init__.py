@@ -2,4 +2,4 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Privacy attack implementations."""
+"""Shadow Model handlers."""

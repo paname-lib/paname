@@ -10,7 +10,7 @@ import pytest
 import torch
 import torchvision
 
-from paname.signal_extractor.torch_classifier_signal_extractor import TorchClassifierSignalExtractor
+from paname.signal_extraction.estimators.torch_classifier import TorchClassifierWrapper
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -57,7 +57,7 @@ def fixture_torch_signal_estimator():
     original_torch_model = torchvision.models.resnet18()  # Initialized with random weights
     original_torch_model.to(DEVICE)
     loss_fn = torch.nn.CrossEntropyLoss(reduction="none")
-    paname_loss_estimator_resnet18 = TorchClassifierSignalExtractor(model=original_torch_model, criterion=loss_fn)
+    paname_loss_estimator_resnet18 = TorchClassifierWrapper(model=original_torch_model, criterion=loss_fn)
     return paname_loss_estimator_resnet18
 
 
@@ -78,7 +78,7 @@ def fixture_torch_non_wrapped_model():
     return original_torch_model
 
 
-def test_get_loss(torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch):
+def test_get_loss(torch_signal_estimator: TorchClassifierWrapper, torch_batch: TorchBatch):
     """
     Check constant behavior of get_loss function with the first batch of the tiny-imagenet-200 dataset
     """
@@ -87,7 +87,7 @@ def test_get_loss(torch_signal_estimator: TorchClassifierSignalExtractor, torch_
     assert len(batch_loss) == 8
 
 
-def test_get_logits(torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch):
+def test_get_logits(torch_signal_estimator: TorchClassifierWrapper, torch_batch: TorchBatch):
     """
     Check constant behavior of get_logits function with the first batch of the tiny-imagenet-200 dataset
     """
@@ -97,7 +97,7 @@ def test_get_logits(torch_signal_estimator: TorchClassifierSignalExtractor, torc
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    torch_signal_estimator: TorchClassifierSignalExtractor, torch_batch: TorchBatch
+    torch_signal_estimator: TorchClassifierWrapper, torch_batch: TorchBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -112,7 +112,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 
 
 def test_get_loss_gradient_wrt_last_layer_values(
-    torch_signal_estimator: TorchClassifierSignalExtractor,
+    torch_signal_estimator: TorchClassifierWrapper,
     torch_non_wrapped_model: torch.nn.Module,
     torch_batch: TorchBatch,
 ):

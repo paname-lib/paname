@@ -13,14 +13,14 @@ import pytest
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
-from paname.attacks.mia.utils.abstract_shadow_model_pool import (
+from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
     Signal,
 )
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.signal import LossExtractor, SignalExtractor
-from paname.utils import indices_to_mask, resampling_indices_strict_half
+from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 ########################################################################

@@ -5,7 +5,7 @@
 [project]
 name = "paname"
 version = "0.1"
-description = "Run inference attacks on ML models"
+description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
   { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
 ]

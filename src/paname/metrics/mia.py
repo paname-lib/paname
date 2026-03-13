@@ -8,7 +8,7 @@ import csv
 from collections.abc import Iterable
 from typing import Self
 
-from paname.metrics.base import AttackResult
+from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import roc_auc, tpr_at_fpr
 
 
@@ -19,9 +19,9 @@ DEFAULT_METRICS = {
 }
 
 
-class MIAAttackResult(AttackResult):
-    """Handles the computation, storing, and export of attack results and
-    performance metrics for membership inference attacks.
+class MIAResult(ExtractionTechniqueResults):
+    """Handles the computation, storing, and export of MIA results and
+    performance metrics for MIAs.
 
     Parameters
     ----------
@@ -45,7 +45,7 @@ class MIAAttackResult(AttackResult):
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
     results : dict
-        Raw attack results.
+        Raw MIA results.
     """
 
     def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
@@ -60,7 +60,7 @@ class MIAAttackResult(AttackResult):
         Returns
         -------
         json_preprocessed_results : dict
-            Raw attack results represented using JSON-serializable types.
+            Raw MIA results represented using JSON-serializable types.
         """
 
         # Nothing to do since self.results is already JSON-serializable
