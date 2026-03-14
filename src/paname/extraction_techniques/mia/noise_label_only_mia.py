@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+"""Label-only membership inference attacks based on resistance of label to random noise."""
+
+from typing import TypeVar
+
+import numpy as np
+
+from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.estimators.base import LabelEstimator
+from paname.signal_extraction.perturbation_estimator.base import PerturbationEstimator
+
+
+BatchT = TypeVar("BatchT")
+MIAScore = np.ndarray
+
+
+class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
+    """Membership Inference Attack based on on resistance of label to random noise.
+
+    This attack assumes that labels of members of the training set have
+    lower resistance to random noise than non-members.
+
+    Parameters
+    ----------
+
+    estimator : LabelsEstimator
+        The estimator capable of computing the labels on a batch of data.
+    """
+
+    requires_fitting: bool = False
+    _estimator: LabelEstimator
+
+    def __init__(self, estimator: LabelEstimator, perturbation_estimator: PerturbationEstimator, n_queries: int = 25):
+        super().__init__(estimator)
+        self.perturbation_estimator = perturbation_estimator
+        self.n_queries = n_queries
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        """Fit the MIA.
+
+        Parameters
+        ----------
+
+        mia_dataset : MIADataset
+            The dataset used for fitting.
+
+        dataloader_builder : DataloaderBuilder[BatchT]
+            The function to create dataloaders.
+
+        """
+        pass
+
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Compute the MIA score for a batch of data.
+
+        The MIA score is defined as the empirical probability of changing the predicted label
+        under centered gaussian noise.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to evaluate.
+
+        n_queries : int, default=25
+            The number of times each input is perturbated.
+
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of mia scores containing the concatenated robustness score results per input in the batch.
+            Shape: `batch_size,)`.
+        """
+
+        # Get true labels once
+        true_labels = self._estimator.get_true_label(batch)
+
+        correct_counts = np.zeros_like(true_labels)
+        for _ in range(self.n_queries):
+
+            # Create Gaussian noise
+            perturbated_batch = self.perturbation_estimator.perturbate(batch)
+
+            # Predict labels on perturbed batch
+            predicted_labels = self._estimator.get_predicted_label(perturbated_batch)
+
+            # Increment correct_counts to estimate accuracy
+            correct_counts += predicted_labels == true_labels
+
+        return correct_counts / self.n_queries
