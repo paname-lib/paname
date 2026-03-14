@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossEstimator
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
