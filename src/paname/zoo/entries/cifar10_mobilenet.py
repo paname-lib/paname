@@ -5,6 +5,7 @@
 """CIFAR-10 + MobileNetV3-Small zoo entry — image classification."""
 
 from functools import partial
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -66,12 +67,17 @@ def _torchvision_to_arrow(tv_dataset, indices) -> ArrowDataset:
     )
 
 
-def _train_model(tv_train, member_indices):
-    """Fine-tune MobileNetV3-Small on the member subset."""
+def _build_model() -> nn.Module:
+    """Create a fresh MobileNetV3-Small with a 10-class head."""
     model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
     in_features = model.classifier[0].in_features
     model.classifier = nn.Sequential(nn.Linear(in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
+    return model
 
+
+def _train_model(tv_train, member_indices):
+    """Fine-tune MobileNetV3-Small on the member subset (from torchvision indices)."""
+    model = _build_model()
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=LR)
 
@@ -127,6 +133,40 @@ def _load_target_model_dataset() -> MIADataset:
 _dataloader_builder = partial(build_torch_image_dataloader, transform=IMAGE_TRANSFORM)
 
 
+# --- Shadow model helpers ---
+
+
+def _train_shadow(mia_dataset: MIADataset) -> nn.Module:
+    """Train a shadow MobileNetV3-Small from an Arrow MIADataset."""
+    model = _build_model()
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.Adam(model.parameters(), lr=LR)
+
+    loader = _dataloader_builder(mia_dataset, batch_size=BATCH_SIZE, shuffle=True)
+
+    model.train()
+    for _ in range(N_EPOCHS):
+        for images, labels in loader:
+            optimizer.zero_grad()
+            loss = criterion(model(images), labels)
+            loss.backward()
+            optimizer.step()
+
+    model.eval()
+    return model
+
+
+def _save_shadow(model: nn.Module, path: Path) -> None:
+    torch.save(model.state_dict(), path)
+
+
+def _load_shadow(path: Path) -> nn.Module:
+    model = _build_model()
+    model.load_state_dict(torch.load(path, weights_only=True))
+    model.eval()
+    return model
+
+
 # --- Entry ---
 
 cifar10_mobilenet = ZooEntry(
@@ -142,5 +182,8 @@ cifar10_mobilenet = ZooEntry(
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
     _dataloader_builder=_dataloader_builder,
-    _load_train_shadow=None,
+    _load_train_shadow=_train_shadow,
+    _save_shadow=_save_shadow,
+    _load_shadow=_load_shadow,
+    _shadow_model_ext=".pth",
 )
