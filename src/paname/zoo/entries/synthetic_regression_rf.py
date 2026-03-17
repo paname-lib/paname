@@ -11,7 +11,7 @@ from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import (
     build_scikit_dataloader,
     get_mia_dataset_from_x_y_membership,
-    get_x_y_membership_from_mia_dataset,
+    get_x_y_membership_from_sklearn_mia_dataset,
 )
 
 
@@ -64,7 +64,7 @@ def _load_target_model_dataset():
 
 
 def _train_shadow(mia_dataset: MIADataset):
-    X, y, _ = get_x_y_membership_from_mia_dataset(mia_dataset)
+    X, y, _ = get_x_y_membership_from_sklearn_mia_dataset(mia_dataset)
     return _train_model(X, y)
 
 
@@ -82,6 +82,6 @@ synthetic_regression_randomforest = ZooEntry(
     _load_model_wrapper=_load_model_wrapper,
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
-    _load_dataloader_builder=build_scikit_dataloader,
+    _dataloader_builder=build_scikit_dataloader,
     _load_train_shadow=_train_shadow,
 )

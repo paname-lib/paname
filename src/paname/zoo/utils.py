@@ -8,10 +8,8 @@ zoo entry, producing a ready-to-use ``LocalModelShadowModelPool``.
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from pathlib import Path as _Path
 from typing import Any, Optional, Sequence
 
-import joblib
 import numpy as np
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
@@ -25,7 +23,8 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 # --- MIADataset <-> numpy conversion utilities
 
 
-def get_x_y_membership_from_mia_dataset(mia_dataset: MIADataset):
+def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset):
+    """Works only in the specific case of sklearn MIA datasets with "x", "y", "membership" columns."""
     ds = mia_dataset.huggingface_dataset.with_format("numpy")
     X = np.stack(ds["x"])
     y = np.stack(ds["y"])
@@ -160,6 +159,8 @@ def build_shadow_pool(
         A shadow model pool ready for use with ``ShadowAttackModelMIA``.
     """
 
+    import joblib
+
     logger = logging.getLogger(__name__)
 
     # Resolve cache directory
@@ -167,7 +168,8 @@ def build_shadow_pool(
         from paname.config import _ROOT_PATH
 
         cache_dir = _ROOT_PATH / ".cache" / "shadow_pool"
-    cache_dir = _Path(cache_dir)
+
+    cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     n_pop = len(population_dataset)

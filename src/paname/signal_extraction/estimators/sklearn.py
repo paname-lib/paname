@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import Protocol, Sequence, TypeVar, runtime_checkable
 
 import numpy as np
 
@@ -25,9 +25,15 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 #### Classification
 
 
+@runtime_checkable
+class SklearnClassifier(Protocol):
+    def fit(self, X, y): ...
+    def predict_proba(self, X): ...
+
+
 class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 
-    def __init__(self, model):
+    def __init__(self, model: SklearnClassifier):
         self.model = model
 
     def get_loss(self, batch: ScikitBatch) -> BatchLoss:

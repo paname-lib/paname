@@ -13,9 +13,7 @@ from datasets import concatenate_datasets, load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.huggingface_lm import (
-    HuggingfaceLanguageModelingEstimator,
-)
+from paname.signal_extraction.estimators.huggingface_lm import HuggingfaceLanguageModelingWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import build_huggingface_dataloader
 
@@ -60,7 +58,7 @@ def _load_target_model():
 
 def _load_model_wrapper(model_and_tokenizer):
     model, tokenizer = model_and_tokenizer
-    return HuggingfaceLanguageModelingEstimator(model, tokenizer, mlm=False)
+    return HuggingfaceLanguageModelingWrapper(model, tokenizer, mlm=False)
 
 
 def _load_target_model_dataset() -> MIADataset:
@@ -94,6 +92,6 @@ pythia_wikitext = ZooEntry(
     _load_model_wrapper=_load_model_wrapper,
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
-    _load_dataloader_builder=build_huggingface_dataloader,
+    _dataloader_builder=build_huggingface_dataloader,
     _load_train_shadow=None,
 )

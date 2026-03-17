@@ -136,6 +136,6 @@ cifar10_mobilenet = ZooEntry(
     _load_model_wrapper=_load_model_wrapper,
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
-    _load_dataloader_builder=_dataloader_builder,
+    _dataloader_builder=_dataloader_builder,
     _load_train_shadow=None,
 )

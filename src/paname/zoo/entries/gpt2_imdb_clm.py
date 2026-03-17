@@ -146,6 +146,6 @@ gpt2_imdb_clm = ZooEntry(
     _load_model_wrapper=_load_model_wrapper,
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
-    _load_dataloader_builder=build_huggingface_dataloader,
+    _dataloader_builder=build_huggingface_dataloader,
     _load_train_shadow=None,
 )

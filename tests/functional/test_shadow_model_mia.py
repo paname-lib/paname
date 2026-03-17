@@ -15,7 +15,7 @@ from paname.metrics.metrics import roc_auc, tpr_at_fpr
 from paname.metrics.mia import MIAResult
 from paname.signal_extraction.extractors import LossExtractor
 from paname.zoo.entries import synthetic_classification_randomforest
-from paname.zoo.utils import get_x_y_membership_from_mia_dataset
+from paname.zoo.utils import get_x_y_membership_from_sklearn_mia_dataset
 
 
 FPR = 0.05

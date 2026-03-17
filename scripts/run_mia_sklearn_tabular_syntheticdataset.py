@@ -31,7 +31,7 @@ if __name__ == "__main__":
     dataloader_builder = use_case.dataloader_builder
     shadow_model_pool = use_case.shadow_model_pool
 
-    # Mmebership
+    # Membership
     membership = target_model_dataset.membership
 
     # --- Run MIAs ---
@@ -41,7 +41,7 @@ if __name__ == "__main__":
     loss_mia.fit_mia(target_model_dataset, dataloader_builder)
     loss_scores = loss_mia.compute_mia_score(target_model_dataset, dataloader_builder)
     loss_results = MIAResult(membership, loss_scores)
-    print(f"LossMIA       — AUC: {loss_results.metrics['AUC']:.3f}  TPR@1%: {loss_results.metrics['TPR@1%']:.3f}")
+    logger.info(f"LossMIA       — AUC: {loss_results.metrics['AUC']:.3f}  TPR@1%: {loss_results.metrics['TPR@1%']:.3f}")
     mia_results_dict["LossMIA"] = loss_results
     
     # Shadow Model MIA on Loss 

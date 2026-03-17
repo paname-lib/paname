@@ -192,6 +192,6 @@ cifar10_mobilenet_onnx = ZooEntry(
     _load_model_wrapper=_load_model_wrapper,
     _load_target_model_dataset=_load_target_model_dataset,
     _load_population_dataset=None,
-    _load_dataloader_builder=_build_onnx_image_dataloader,
+    _dataloader_builder=_build_onnx_image_dataloader,
     _load_train_shadow=None,
 )
