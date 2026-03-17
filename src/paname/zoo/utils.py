@@ -200,18 +200,22 @@ def build_local_shadow_pool(
     membership_masks = []
 
     for i, indices in enumerate(indices_list):
-        # Build subset MIADataset for this shadow model
-        subset_ds = population_dataset.huggingface_dataset.select(indices)
-        subset_mia = MIADataset(subset_ds)
-
-        # Train and save
-        model = train_shadow(subset_mia)
         path = cache_dir / f"shadow_{i}{model_ext}"
-        save_fn(model, path)
+        membership_masks.append(indices_to_mask(list(indices), n_pop))
         model_paths.append(path)
 
-        # Track membership
-        membership_masks.append(indices_to_mask(list(indices), n_pop))
+        if path.exists():
+            #TODO be watchful of possible silent mismatches between cached models and provided dataset 
+            # (e.g. if the population dataset changed since the models were trained). 
+            # Could add some hash/checksum mechanism in the future if this becomes an issue.
+            logger.info("Loaded cached shadow model %d/%d ← %s", i + 1, n_shadow, path)
+            continue
+
+        # Train and save
+        subset_ds = population_dataset.huggingface_dataset.select(indices)
+        subset_mia = MIADataset(subset_ds)
+        model = train_shadow(subset_mia)
+        save_fn(model, path)
         logger.info("Trained shadow model %d/%d → %s", i + 1, n_shadow, path)
 
     resampling_details = ResamplingDetails(membership_masks=membership_masks)
