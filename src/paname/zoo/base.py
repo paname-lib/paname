@@ -4,13 +4,14 @@
 
 from dataclasses import dataclass, field
 from functools import cached_property
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 from paname.config import _ROOT_PATH
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import AbstractEstimator
-from paname.zoo.utils import build_local_shadow_pool
+from paname.zoo.utils import build_local_shadow_pool, joblib_load, joblib_save
 
 
 @dataclass
@@ -56,6 +57,9 @@ class ZooEntry:
     # Shadow model pool configuration
     n_shadow: int = 12
     shadow_cache_dir: Optional[str] = None
+    _save_shadow: Callable[[Any, Path], None] = joblib_save
+    _load_shadow: Callable[[Path], Any] = joblib_load
+    _shadow_model_ext: str = ".joblib"
 
     def __post_init__(self):
         if self.shadow_cache_dir is None:
@@ -110,6 +114,9 @@ class ZooEntry:
             train_shadow=self._load_train_shadow,
             wrap_shadow=self._load_model_wrapper,
             population_dataset=population,
+            save_fn=self._save_shadow,
+            load_fn=self._load_shadow,
+            model_ext=self._shadow_model_ext,
             n_shadow=self.n_shadow,
             cache_dir=self.shadow_cache_dir,
         )

@@ -131,20 +131,26 @@ def build_torch_image_dataloader(
 # TODO leverage for future TrainableShadowModelPool
 
 
-def _default_save(model: Any, path: Path) -> None:
+def joblib_save(model: Any, path: Path) -> None:
+    """Save a model with joblib. Suitable for sklearn models."""
     joblib.dump(model, path, compress=3)
+
+
+def joblib_load(path: Path) -> Any:
+    """Load a model with joblib. Suitable for sklearn models."""
+    return joblib.load(path)
 
 
 def build_local_shadow_pool(
     train_shadow: Callable,
     wrap_shadow: Callable,
     population_dataset: "MIADataset",
+    save_fn: Callable[[Any, Path], None],
+    load_fn: Callable[[Path], Any],
+    model_ext: str,
     n_shadow: int = 12,
     cache_dir: Optional[str | Path] = None,
     seed: int = 0,
-    save_fn: Callable[[Any, Path], None] = _default_save,
-    load_fn: Callable[[Path], Any] = joblib.load,
-    model_ext: str = ".joblib",
 ) -> "LocalModelShadowModelPool":
     """Train shadow models on resampled subsets and return a ready-to-use pool.
 
@@ -158,6 +164,12 @@ def build_local_shadow_pool(
         Typically ``zoo_entry._load_wrapper``.
     population_dataset
         The full population dataset to resample from.
+    save_fn
+        Callable ``(model, path) -> None`` to persist a trained model.
+    load_fn
+        Callable ``(path) -> model`` to reload a persisted model.
+    model_ext
+        File extension for saved models (e.g. ``".joblib"``, ``".pth"``).
     n_shadow
         Number of shadow models to train.
     cache_dir
@@ -165,14 +177,6 @@ def build_local_shadow_pool(
         ``<project_root>/.cache/shadow_pool``.
     seed
         Random seed for resampling.
-    save_fn
-        Callable ``(model, path) -> None`` to persist a trained model.
-        Defaults to ``joblib.dump`` (suitable for sklearn).
-    load_fn
-        Callable ``(path) -> model`` to reload a persisted model.
-        Defaults to ``joblib.load``.
-    model_ext
-        File extension for saved models (default ``".joblib"``).
 
     Returns
     -------
