@@ -40,7 +40,7 @@ def generate_mia_report(
         Base name for generated files.
     title : str, default ``"MIA Report"``
         Heading used in the Markdown file.
-    
+
     Returns
     -------
     Path
@@ -139,11 +139,8 @@ class _MIAReport:
             membership = next(iter(self.results.values())).results["membership"]
             n_members = sum(membership)
             n_non_members = len(membership) - n_members
-            context["Audit set"] = (
-                f"{len(membership)} samples ({n_members} members / "
-                f"{n_non_members} non-members)"
-            )
-        #NOTE: include information on ShadowModelPool ?
+            context["Audit set"] = f"{len(membership)} samples ({n_members} members / " f"{n_non_members} non-members)"
+        # NOTE: include information on ShadowModelPool ?
         # if self.n_shadow_models is not None and self.shadow_population_size is not None:
         #     context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
         if context:

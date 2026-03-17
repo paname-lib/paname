@@ -4,4 +4,5 @@
 
 from paname.reporting.report import generate_mia_report
 
+
 __all__ = ["generate_mia_report"]
