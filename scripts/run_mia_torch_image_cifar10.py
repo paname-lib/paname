@@ -11,6 +11,14 @@ from paname.extraction_techniques.mia.loss import LossMIA
 from paname.metrics.mia import MIAResult
 from paname.reporting.report import generate_mia_report
 
+import json
+import logging
+import logging.config
+from paname.config import env_config
+
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
+
 
 OUTPUT_DIR = "scripts/reports/"
 
@@ -19,7 +27,7 @@ if __name__ == "__main__":
     # --- Use-case : Everything comes from the zoo entry ---
     use_case = cifar10_mobilenet
 
-    logger.info(f"Running use-case {use_case}"
+    logger.info(f"Running use-case {use_case}")
 
     model_wrapper: LossEstimator = use_case.model_wrapper  # type: ignore
     mia_dataset = use_case.target_model_dataset

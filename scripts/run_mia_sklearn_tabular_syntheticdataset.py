@@ -4,8 +4,11 @@
 
 """Loss MIA and Shadow Model MIA on sklearn zoo entries."""
 
+import json
 import logging
+import logging.config
 
+from paname.config import env_config
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
@@ -14,8 +17,8 @@ from paname.signal_extraction.estimators.base import LossEstimator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.zoo.entries import synthetic_classification_randomforest, synthetic_regression_randomforest
 
-
-logger = logging.getLogger(__name__)
+logging.config.dictConfig(json.loads(env_config.logging_conf_str))
+logger = logging.getLogger(name="scripts")
 
 OUTPUT_DIR = "scripts/reports/"
 
@@ -24,6 +27,8 @@ use_cases = [synthetic_regression_randomforest, synthetic_classification_randomf
 if __name__ == "__main__":
 
     use_case = use_cases[1]
+
+    logger.info(f"Running use-case {use_case}")
 
     # Load required components from the zoo entry
     model_wrapper: LossEstimator = use_case.model_wrapper  # type: ignore
@@ -53,7 +58,7 @@ if __name__ == "__main__":
     shadow_mia.fit_mia(target_model_dataset, dataloader_builder)
     shadow_scores = shadow_mia.compute_mia_score(target_model_dataset, dataloader_builder)
     shadow_results = MIAResult(membership, shadow_scores)
-    print(f"ShadowModelMIA — AUC: {shadow_results.metrics['AUC']:.3f}  TPR@1%: {shadow_results.metrics['TPR@1%']:.3f}")
+    logger.info(f"ShadowModelMIA — AUC: {shadow_results.metrics['AUC']:.3f}  TPR@1%: {shadow_results.metrics['TPR@1%']:.3f}")
     mia_results_dict["ShadowModelMIA"] = shadow_results
 
     # --- Report Generation---
@@ -63,3 +68,5 @@ if __name__ == "__main__":
         title=f"MIA Report — {use_case.card.name}",
         target_model_name=type(model_wrapper.model).__name__, #type: ignore
     )
+
+    logger.info(f"Report generated in {OUTPUT_DIR}")

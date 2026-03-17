@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+import joblib
 import numpy as np
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
@@ -158,8 +159,6 @@ def build_shadow_pool(
     LocalModelShadowModelPool
         A shadow model pool ready for use with ``ShadowAttackModelMIA``.
     """
-
-    import joblib
 
     logger = logging.getLogger(__name__)
 
