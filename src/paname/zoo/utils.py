@@ -63,6 +63,27 @@ def build_scikit_dataloader(
     )
 
 
+# --- Huggingface default dataloader
+
+
+def build_huggingface_dataloader(
+    dataset: MIADataset,
+    batch_size: int = 8,
+    shuffle: bool = False,
+    drop_last: bool = False,
+) -> DataLoader:
+    """DataLoader for HuggingFace language models.
+
+    Tokenization is handled a-priori by the Huggingface Model Wrapper.
+    """
+    return DataLoader(
+        dataset.huggingface_dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=drop_last,
+    )
+
+
 # --- Default PyTorch image dataloader
 
 
