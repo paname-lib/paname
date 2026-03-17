@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """CIFAR-10 + MobileNetV3-Small (ONNX) zoo entry — image classification via ONNX runtime.
 
 Same training scenario as cifar10_mobilenet (PyTorch), but the model is
@@ -20,10 +24,11 @@ from torchvision import transforms
 from torchvision.datasets import CIFAR10
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
-from paname.config import _ROOT_PATH
+
 
 SEED = 42
 N_MEMBERS = 200
@@ -68,48 +73,54 @@ def _torchvision_to_arrow(tv_dataset, indices) -> ArrowDataset:
 
 def _train_and_export_onnx(tv_train, member_indices) -> Path:
     """Fine-tune MobileNetV3-Small and export to ONNX."""
-    model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
-    in_features = model.classifier[0].in_features
-    model.classifier = nn.Sequential(nn.Linear(in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
 
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=LR)
+    if ONNX_PATH.exists():
+        return ONNX_PATH
 
-    def collate(items):
-        x = torch.stack([IMAGE_TRANSFORM(tv_train[i][0]) for i in items])
-        y = torch.tensor([tv_train[i][1] for i in items], dtype=torch.long)
-        return x, y
+    else:
 
-    loader = DataLoader(member_indices, batch_size=BATCH_SIZE, shuffle=True, collate_fn=collate)
+        model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
+        in_features = model.classifier[0].in_features
+        model.classifier = nn.Sequential(nn.Linear(in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
 
-    model.train()
-    for _ in range(N_EPOCHS):
-        for images, labels in loader:
-            optimizer.zero_grad()
-            loss = criterion(model(images), labels)
-            loss.backward()
-            optimizer.step()
+        criterion = nn.CrossEntropyLoss()
+        optimizer = optim.Adam(model.parameters(), lr=LR)
 
-    model.eval()
+        def collate(items):
+            x = torch.stack([IMAGE_TRANSFORM(tv_train[i][0]) for i in items])
+            y = torch.tensor([tv_train[i][1] for i in items], dtype=torch.long)
+            return x, y
 
-    # Export to ONNX
-    ONNX_PATH.parent.mkdir(parents=True, exist_ok=True)
-    dummy_input = torch.randn(1, 3, 224, 224)
-    torch.onnx.export(
-        model,
-        dummy_input,
-        ONNX_PATH,
-        export_params=True,
-        opset_version=12,
-        do_constant_folding=True,
-        input_names=["input"],
-        output_names=["output"],
-        dynamic_axes={
-            "input": {0: "batch_size"},
-            "output": {0: "batch_size"},
-        },
-    )
-    return ONNX_PATH
+        loader = DataLoader(member_indices, batch_size=BATCH_SIZE, shuffle=True, collate_fn=collate)
+
+        model.train()
+        for _ in range(N_EPOCHS):
+            for images, labels in loader:
+                optimizer.zero_grad()
+                loss = criterion(model(images), labels)
+                loss.backward()
+                optimizer.step()
+
+        model.eval()
+
+        # Export to ONNX
+        ONNX_PATH.parent.mkdir(parents=True, exist_ok=True)
+        dummy_input = torch.randn(1, 3, 224, 224)
+        torch.onnx.export(
+            model,
+            dummy_input,
+            ONNX_PATH,
+            export_params=True,
+            opset_version=12,
+            do_constant_folding=True,
+            input_names=["input"],
+            output_names=["output"],
+            dynamic_axes={
+                "input": {0: "batch_size"},
+                "output": {0: "batch_size"},
+            },
+        )
+        return ONNX_PATH
 
 
 # --- ONNX dataloader ---

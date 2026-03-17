@@ -1,13 +1,16 @@
-from __future__ import annotations
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Optional
+from functools import cached_property
+from typing import Any, Callable, Optional
 
-from paname.config import ROOT_PATH
+from paname.config import _ROOT_PATH
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import AbstractEstimator
-from paname.zoo.utils import build_shadow_pool
+from paname.zoo.utils import build_local_shadow_pool
 
 
 @dataclass
@@ -29,9 +32,9 @@ class ZooEntry:
     """
     A complete auditing scenario: target model + wrapper + data + ground truth.
 
-    Provides everything requires by Paname to run inference extraction techniques.
+    Provides everything required by Paname to run inference extraction techniques.
 
-    Access the components via the properties, which will load and cache them on first access.
+    Access the components via the cached properties, which load on first access.
     """
 
     card: ZooEntryCard
@@ -55,38 +58,28 @@ class ZooEntry:
     shadow_cache_dir: Optional[str] = None
 
     def __post_init__(self):
-        self._cached_model_wrapper = None
-        self._cached_target_model_dataset = None
-        self._cached_population_dataset = None
-        self._cached_shadow_model_pool = None
-
         if self.shadow_cache_dir is None:
-            self.shadow_cache_dir = ROOT_PATH / "cache" / "shadow_models" / self.card.name
+            self.shadow_cache_dir = _ROOT_PATH / "cache" / "shadow_models" / self.card.name
 
     def __str__(self):
         return f"ZooEntry(name={self.card.name}, modality={self.card.modality}, task={self.card.task}, framework={self.card.framework})"
 
-    @property
+    @cached_property
     def model_wrapper(self) -> AbstractEstimator:
-        """Load target model, wrap it, cache and return."""
-        if self._cached_model_wrapper is None:
-            model = self._load_target_model()
-            self._cached_model_wrapper = self._load_model_wrapper(model)
-        return self._cached_model_wrapper
+        """Load target model, wrap it and return."""
+        return self._load_model_wrapper(self._load_target_model())
 
-    @property
+    @cached_property
     def target_model_dataset(self) -> MIADataset:
-        """Load target model dataset, cache and return."""
-        if self._cached_target_model_dataset is None:
-            self._cached_target_model_dataset = self._load_target_model_dataset()
-        return self._cached_target_model_dataset
+        """Load target model dataset and return."""
+        return self._load_target_model_dataset()
 
-    @property
+    @cached_property
     def population_dataset(self) -> Optional[MIADataset]:
-        """Load population dataset, cache and return."""
-        if self._cached_population_dataset is None and self._load_population_dataset is not None:
-            self._cached_population_dataset = self._load_population_dataset()
-        return self._cached_population_dataset
+        """Load population dataset and return, or None if not defined."""
+        if self._load_population_dataset is None:
+            return None
+        return self._load_population_dataset()
 
     @property
     def dataloader_builder(self) -> DataloaderBuilder:
@@ -98,27 +91,25 @@ class ZooEntry:
         """Return the shadow model training callable, if defined."""
         return self._load_train_shadow
 
-    @property
+    @cached_property
     def shadow_model_pool(self) -> LocalModelShadowModelPool:
-        """Train shadow models on resampled subsets, cache and return the pool.
+        """Train shadow models on resampled subsets and return the pool.
 
         Uses ``_load_train_shadow`` to train each model and
         ``_load_model_wrapper`` to wrap them for signal extraction.
         The population dataset defaults to ``target_model_dataset``.
         """
-        if self._cached_shadow_model_pool is None:
-            if self._load_train_shadow is None:
-                raise ValueError(
-                    f"Zoo entry '{self.card.name}' has no _load_train_shadow defined. "
-                    "Cannot build a shadow model pool."
-                )
-
-            population = self.population_dataset if self.population_dataset is not None else self.target_model_dataset
-            self._cached_shadow_model_pool = build_shadow_pool(
-                train_shadow=self._load_train_shadow,
-                wrap_shadow=self._load_model_wrapper,
-                population_dataset=population,
-                n_shadow=self.n_shadow,
-                cache_dir=self.shadow_cache_dir,
+        if self._load_train_shadow is None:
+            raise ValueError(
+                f"Zoo entry '{self.card.name}' has no _load_train_shadow defined. " "Cannot build a shadow model pool."
             )
-        return self._cached_shadow_model_pool
+
+        # TODO not great, how to redirect the datasets ? Need more thinking through
+        population = self.population_dataset if self.population_dataset is not None else self.target_model_dataset
+        return build_local_shadow_pool(
+            train_shadow=self._load_train_shadow,
+            wrap_shadow=self._load_model_wrapper,
+            population_dataset=population,
+            n_shadow=self.n_shadow,
+            cache_dir=self.shadow_cache_dir,
+        )

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """CIFAR-10 + MobileNetV3-Small zoo entry — image classification."""
 
 from functools import partial
@@ -13,11 +17,12 @@ from torchvision import transforms
 from torchvision.datasets import CIFAR10
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.torch_classifier import TorchClassifierWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import build_torch_image_dataloader
-from paname.config import _ROOT_PATH
+
 
 SEED = 42
 N_MEMBERS = 200

@@ -1,7 +1,11 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """
 Utilities for building auditing scenarios from datasets.
 
-Also provides ``build_shadow_pool`` to train and serialise shadow models from a
+Also provides ``build_local_shadow_pool`` to train and serialise shadow models from a
 zoo entry, producing a ready-to-use ``LocalModelShadowModelPool``.
 """
 
@@ -127,13 +131,20 @@ def build_torch_image_dataloader(
 # TODO leverage for future TrainableShadowModelPool
 
 
-def build_shadow_pool(
+def _default_save(model: Any, path: Path) -> None:
+    joblib.dump(model, path, compress=3)
+
+
+def build_local_shadow_pool(
     train_shadow: Callable,
     wrap_shadow: Callable,
     population_dataset: "MIADataset",
     n_shadow: int = 12,
     cache_dir: Optional[str | Path] = None,
     seed: int = 0,
+    save_fn: Callable[[Any, Path], None] = _default_save,
+    load_fn: Callable[[Path], Any] = joblib.load,
+    model_ext: str = ".joblib",
 ) -> "LocalModelShadowModelPool":
     """Train shadow models on resampled subsets and return a ready-to-use pool.
 
@@ -154,6 +165,14 @@ def build_shadow_pool(
         ``<project_root>/.cache/shadow_pool``.
     seed
         Random seed for resampling.
+    save_fn
+        Callable ``(model, path) -> None`` to persist a trained model.
+        Defaults to ``joblib.dump`` (suitable for sklearn).
+    load_fn
+        Callable ``(path) -> model`` to reload a persisted model.
+        Defaults to ``joblib.load``.
+    model_ext
+        File extension for saved models (default ``".joblib"``).
 
     Returns
     -------
@@ -183,8 +202,8 @@ def build_shadow_pool(
 
         # Train and save
         model = train_shadow(subset_mia)
-        path = cache_dir / f"shadow_{i}.joblib"
-        joblib.dump(model, path, compress=3)
+        path = cache_dir / f"shadow_{i}{model_ext}"
+        save_fn(model, path)
         model_paths.append(path)
 
         # Track membership
@@ -196,6 +215,6 @@ def build_shadow_pool(
     return LocalModelShadowModelPool(
         resampling_details=resampling_details,
         model_paths=model_paths,
-        model_loader=joblib.load,
+        model_loader=load_fn,
         model_wrapper=wrap_shadow,
     )

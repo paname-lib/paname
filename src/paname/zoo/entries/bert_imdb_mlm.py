@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """BERT-base-cased + IMDB zoo entry — masked language model, fine-tuned.
 
 This is a fine-tuning use-case : BERT is fine-tuned on a subset of the IMDB
@@ -36,9 +40,6 @@ N_MEMBERS = 24
 N_NON_MEMBERS = 6
 SEED = 42
 MAX_LENGTH = 512
-
-
-set_seed(SEED)
 
 
 # --- Internal helpers ---
@@ -85,6 +86,7 @@ def _load_imdb_texts(split: str, n_samples: int) -> list[str]:
 
 def _load_target_model() -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     """Return (model, tokenizer) after fine-tuning BERT on IMDB train subset with MLM."""
+    set_seed(SEED)
     model, tokenizer = _load_model_and_tokenizer()
 
     imdb_dataset = load_dataset(DATASET_NAME)

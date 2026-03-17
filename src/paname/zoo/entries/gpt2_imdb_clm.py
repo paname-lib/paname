@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """GPT-2 + IMDB zoo entry — causal language model, fine-tuned.
 
 This is a fine-tuning use-case: GPT-2 is fine-tuned on a subset of the IMDB
@@ -37,9 +41,6 @@ N_NON_MEMBERS = 200
 SEED = 42
 MAX_LENGTH = 512
 NUM_TRAIN_EPOCHS = 8
-
-
-set_seed(SEED)
 
 
 # --- Internal helpers ---
@@ -92,6 +93,7 @@ def _load_imdb_texts(split: str, n_samples: int) -> list[str]:
 
 def _load_target_model() -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     """Return (model, tokenizer) after fine-tuning GPT-2 on IMDB train subset with CLM."""
+    set_seed(SEED)
     model, tokenizer = _load_model_and_tokenizer()
 
     imdb_dataset = load_dataset(DATASET_NAME)
