@@ -31,35 +31,40 @@ class ZooEntryCard:
 @dataclass
 class ZooEntry:
     """
-    A complete auditing scenario: target model + wrapper + data + ground truth.
+    A complete auditing scenario: target model + wrapper + MIA Dataset (data with ground truth).
 
     Provides everything required by Paname to run inference extraction techniques.
 
     Access the components via the cached properties, which load on first access.
+
+    Note :
+    - ZooEntry should be kept frozen=False to allow the use of cached_property for lazy loading.
+    - replace() should be avoided, as it drops the cached values.
+
     """
 
     card: ZooEntryCard
 
     # Required
-    _load_target_model: Callable[[], Any]  # -> TargetModel to audit
-    _load_model_wrapper: Callable[
+    load_target_model: Callable[[], Any]  # -> TargetModel to audit
+    load_model_wrapper: Callable[
         [Any], AbstractEstimator
     ]  # Wrapper to standardize access to signals : TargetModel -> WrappedTargetModel (use native or define specific)
-    _load_target_model_dataset: Callable[
+    load_target_model_dataset: Callable[
         [], MIADataset
     ]  # Standardized dataset entry for Paname -> MIADataset (train = IN, test = OUT)
-    _dataloader_builder: DataloaderBuilder  # dataloader builder for this entry, there could be native defaults ?
+    dataloader_builder: DataloaderBuilder  # dataloader builder for this entry, there could be native defaults ?
 
     # Optional
-    _load_population_dataset: Optional[Callable[[], MIADataset]] = None  # -> MIADataset (OUT samples, IID)
-    _load_train_shadow: Optional[Callable] = None  # train_shadow if applicable, takes MIADataset as input ?
+    load_population_dataset: Optional[Callable[[], MIADataset]] = None  # -> MIADataset (OUT samples, IID)
+    train_shadow_fn: Optional[Callable] = None  # train_shadow if applicable, takes MIADataset as input ?
 
     # Shadow model pool configuration
     n_shadow: int = 12
     shadow_cache_dir: Optional[str] = None
-    _save_shadow: Callable[[Any, Path], None] = joblib_save
-    _load_shadow: Callable[[Path], Any] = joblib_load
-    _shadow_model_ext: str = ".joblib"
+    save_shadow_fn: Callable[[Any, Path], None] = joblib_save
+    load_shadow_fn: Callable[[Path], Any] = joblib_load
+    shadow_model_ext: str = ".joblib"
 
     def __post_init__(self):
         if self.shadow_cache_dir is None:
@@ -71,52 +76,42 @@ class ZooEntry:
     @cached_property
     def model_wrapper(self) -> AbstractEstimator:
         """Load target model, wrap it and return."""
-        return self._load_model_wrapper(self._load_target_model())
+        return self.load_model_wrapper(self.load_target_model())
 
     @cached_property
     def target_model_dataset(self) -> MIADataset:
         """Load target model dataset and return."""
-        return self._load_target_model_dataset()
+        return self.load_target_model_dataset()
 
     @cached_property
     def population_dataset(self) -> Optional[MIADataset]:
         """Load population dataset and return, or None if not defined."""
-        if self._load_population_dataset is None:
+        if self.load_population_dataset is None:
             return None
-        return self._load_population_dataset()
-
-    @property
-    def dataloader_builder(self) -> DataloaderBuilder:
-        """Return the dataloader builder callable."""
-        return self._dataloader_builder
-
-    @property
-    def train_shadow(self) -> Optional[Callable]:
-        """Return the shadow model training callable, if defined."""
-        return self._load_train_shadow
+        return self.load_population_dataset()
 
     @cached_property
     def shadow_model_pool(self) -> LocalModelShadowModelPool:
         """Train shadow models on resampled subsets and return the pool.
 
-        Uses ``_load_train_shadow`` to train each model and
-        ``_load_model_wrapper`` to wrap them for signal extraction.
+        Uses ``train_shadow_fn`` to train each model and
+        ``load_model_wrapper`` to wrap them for signal extraction.
         The population dataset defaults to ``target_model_dataset``.
         """
-        if self._load_train_shadow is None:
+        if self.train_shadow_fn is None:
             raise ValueError(
-                f"Zoo entry '{self.card.name}' has no _load_train_shadow defined. " "Cannot build a shadow model pool."
+                f"Zoo entry '{self.card.name}' has no train_shadow_fn defined. " "Cannot build a shadow model pool."
             )
 
         # TODO not great, how to redirect the datasets ? Need more thinking through
         population = self.population_dataset if self.population_dataset is not None else self.target_model_dataset
         return build_local_shadow_pool(
-            train_shadow=self._load_train_shadow,
-            wrap_shadow=self._load_model_wrapper,
+            train_shadow=self.train_shadow_fn,
+            wrap_shadow=self.load_model_wrapper,
             population_dataset=population,
-            save_fn=self._save_shadow,
-            load_fn=self._load_shadow,
-            model_ext=self._shadow_model_ext,
+            save_fn=self.save_shadow_fn,
+            load_fn=self.load_shadow_fn,
+            model_ext=self.shadow_model_ext,
             n_shadow=self.n_shadow,
             cache_dir=self.shadow_cache_dir,
         )

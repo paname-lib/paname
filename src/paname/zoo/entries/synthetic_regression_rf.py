@@ -29,14 +29,16 @@ REGRESSOR_MODEL_BLUEPRINT = RandomForestRegressor(max_depth=5, random_state=SEED
 # --- Internal helpers ---
 
 
-def _make_data():
+def _make_data_with_membership():
     X, y = make_regression(
         n_samples=N_SAMPLES,
         n_features=N_FEATURES,
         noise=0,
         random_state=SEED,
     )
-    return X, y
+    rng = np.random.RandomState(SEED)
+    membership = rng.binomial(1, MEMBER_RATIO, size=len(X)).astype(bool)
+    return X, y, membership
 
 
 def _train_model(X, y) -> BaseEstimator:
@@ -49,11 +51,8 @@ def _train_model(X, y) -> BaseEstimator:
 
 
 def _load_target_model():
-    X, y = _make_data()
-    rng = np.random.RandomState(SEED)
-    membership = rng.binomial(1, MEMBER_RATIO, size=len(X)).astype(bool)
-    X_train, y_train = X[membership], y[membership]
-    return _train_model(X_train, y_train)
+    X, y, membership = _make_data_with_membership()
+    return _train_model(X[membership], y[membership])
 
 
 def _load_model_wrapper(model):
@@ -61,10 +60,8 @@ def _load_model_wrapper(model):
 
 
 def _load_target_model_dataset():
-    X, y = _make_data()
-    rng = np.random.RandomState(SEED)
-    membership = list(rng.binomial(1, MEMBER_RATIO, size=len(X)).astype(bool))
-    return get_mia_dataset_from_x_y_membership(X, y, membership)
+    X, y, membership = _make_data_with_membership()
+    return get_mia_dataset_from_x_y_membership(X, y, list(membership))
 
 
 def _train_shadow(mia_dataset: MIADataset):
@@ -82,10 +79,10 @@ synthetic_regression_randomforest = ZooEntry(
         framework="sklearn",
         description="Synthetic regression (make_regression) with RandomForestRegressor",
     ),
-    _load_target_model=_load_target_model,
-    _load_model_wrapper=_load_model_wrapper,
-    _load_target_model_dataset=_load_target_model_dataset,
-    _load_population_dataset=None,
-    _dataloader_builder=build_scikit_dataloader,
-    _load_train_shadow=_train_shadow,
+    load_target_model=_load_target_model,
+    load_model_wrapper=_load_model_wrapper,
+    load_target_model_dataset=_load_target_model_dataset,
+    load_population_dataset=None,
+    dataloader_builder=build_scikit_dataloader,
+    train_shadow_fn=_train_shadow,
 )

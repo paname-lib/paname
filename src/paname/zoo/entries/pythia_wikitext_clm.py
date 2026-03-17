@@ -92,10 +92,10 @@ pythia_wikitext = ZooEntry(
             "No fine-tuning: Pile includes Wikipedia, so WikiText train samples are likely members."
         ),
     ),
-    _load_target_model=_load_target_model,
-    _load_model_wrapper=_load_model_wrapper,
-    _load_target_model_dataset=_load_target_model_dataset,
-    _load_population_dataset=None,
-    _dataloader_builder=build_huggingface_dataloader,
-    _load_train_shadow=None,
+    load_target_model=_load_target_model,
+    load_model_wrapper=_load_model_wrapper,
+    load_target_model_dataset=_load_target_model_dataset,
+    load_population_dataset=None,
+    dataloader_builder=build_huggingface_dataloader,
+    train_shadow_fn=None,
 )

@@ -205,8 +205,8 @@ def build_local_shadow_pool(
         model_paths.append(path)
 
         if path.exists():
-            #TODO be watchful of possible silent mismatches between cached models and provided dataset 
-            # (e.g. if the population dataset changed since the models were trained). 
+            # TODO be watchful of possible silent mismatches between cached models and provided dataset
+            # (e.g. if the population dataset changed since the models were trained).
             # Could add some hash/checksum mechanism in the future if this becomes an issue.
             logger.info("Loaded cached shadow model %d/%d ← %s", i + 1, n_shadow, path)
             continue

@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Loss & Perplexity MIA on WikiText-2 + GPT-2 using the zoo entry."""
+"""Loss & Perplexity MIA on WikiText-2 & IMDB + GPT-2 using the zoo entry."""
 
 import json
 import logging
