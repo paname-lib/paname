@@ -1,5 +1,4 @@
-from pyexpat import model
-from typing import Protocol, Sequence, TypeVar, runtime_checkable
+from typing import Protocol, Sequence, runtime_checkable
 
 import numpy as np
 
@@ -37,9 +36,9 @@ class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
     def __init__(self, model: SklearnClassifier):
         self.model = model
 
-    # TODO do we need this dynamic check ?
-    if not hasattr(model, "predict_proba"):
-        raise ValueError(f"Model {type(model)} must support predict_proba for LossMIA.")
+        # TODO do we need this dynamic check ?
+        if not hasattr(model, "predict_proba"):
+            raise ValueError(f"Model {type(model)} must support predict_proba for LossMIA.")
 
     def get_loss(self, batch: ScikitBatch) -> BatchLoss:
         """Per-sample negative log-likelihood of true labels"""

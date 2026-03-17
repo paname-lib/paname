@@ -5,16 +5,17 @@
 """Loss MIA on CIFAR-10 + MobileNetV3-Small using the zoo entry."""
 
 
-from paname.signal_extraction.estimators.base import LossEstimator
-from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.metrics.mia import MIAResult
-from paname.reporting.report import generate_mia_report
-
 import json
 import logging
 import logging.config
+
 from paname.config import env_config
+from paname.extraction_techniques.mia.loss import LossMIA
+from paname.metrics.mia import MIAResult
+from paname.reporting.report import generate_mia_report
+from paname.signal_extraction.estimators.base import LossEstimator
+from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet
+
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
@@ -50,10 +51,10 @@ if __name__ == "__main__":
 
     # --- Report Generation---
     generate_mia_report(
-        results={mia_name: mia_results_dict[mia_name] for mia_name in mia_results_dict},
+        results=mia_results_dict,
         output_dir=OUTPUT_DIR,
         title=f"MIA Report — {use_case.card.name}",
-        target_model_name=type(model_wrapper.model).__name__, #type: ignore
+        target_model_name=type(model_wrapper.model).__name__,  # type: ignore
     )
 
     logger.info(f"Report generated in {OUTPUT_DIR}")

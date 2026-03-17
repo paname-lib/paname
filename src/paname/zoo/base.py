@@ -52,13 +52,16 @@ class ZooEntry:
 
     # Shadow model pool configuration
     n_shadow: int = 12
-    shadow_cache_dir: Optional[str] = ROOT_PATH / ".cache" / "shadow_pool" / f"{card.name}"  # type: ignore
+    shadow_cache_dir: Optional[str] = None
 
     def __post_init__(self):
         self._cached_model_wrapper = None
         self._cached_target_model_dataset = None
         self._cached_population_dataset = None
         self._cached_shadow_model_pool = None
+
+        if self.shadow_cache_dir is None:
+            self.shadow_cache_dir = ROOT_PATH / "cache" / "shadow_models" / self.card.name
 
     def __str__(self):
         return f"ZooEntry(name={self.card.name}, modality={self.card.modality}, task={self.card.task}, framework={self.card.framework})"

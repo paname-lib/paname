@@ -4,16 +4,17 @@
 
 """Loss MIA on IMDB + BERT-base-cased (MLM) using the zoo entry."""
 
+import json
+import logging
+import logging.config
+
+from paname.config import env_config
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.metrics.mia import MIAResult
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.estimators.base import LossEstimator
 from paname.zoo.entries.bert_imdb_mlm import bert_imdb_mlm
 
-import json
-import logging
-import logging.config
-from paname.config import env_config
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
@@ -47,7 +48,7 @@ if __name__ == "__main__":
 
     # --- Report Generation---
     generate_mia_report(
-        results={mia_name: mia_results_dict[mia_name] for mia_name in mia_results_dict},
+        results=mia_results_dict,
         output_dir=OUTPUT_DIR,
         title=f"MIA Report — {use_case.card.name}",
         target_model_name=type(model_wrapper.model).__name__,  # type: ignore

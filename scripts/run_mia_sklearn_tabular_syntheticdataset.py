@@ -17,6 +17,7 @@ from paname.signal_extraction.estimators.base import LossEstimator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.zoo.entries import synthetic_classification_randomforest, synthetic_regression_randomforest
 
+
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
@@ -41,15 +42,15 @@ if __name__ == "__main__":
 
     # --- Run MIAs ---
     mia_results_dict = {}
-    # Loss MIA 
+    # Loss MIA
     loss_mia = LossMIA(model_wrapper)
     loss_mia.fit_mia(target_model_dataset, dataloader_builder)
     loss_scores = loss_mia.compute_mia_score(target_model_dataset, dataloader_builder)
     loss_results = MIAResult(membership, loss_scores)
     logger.info(f"LossMIA       — AUC: {loss_results.metrics['AUC']:.3f}  TPR@1%: {loss_results.metrics['TPR@1%']:.3f}")
     mia_results_dict["LossMIA"] = loss_results
-    
-    # Shadow Model MIA on Loss 
+
+    # Shadow Model MIA on Loss
     shadow_mia = ShadowAttackModelMIA(
         estimator=model_wrapper,
         shadow_model_pool=shadow_model_pool,
@@ -58,15 +59,17 @@ if __name__ == "__main__":
     shadow_mia.fit_mia(target_model_dataset, dataloader_builder)
     shadow_scores = shadow_mia.compute_mia_score(target_model_dataset, dataloader_builder)
     shadow_results = MIAResult(membership, shadow_scores)
-    logger.info(f"ShadowModelMIA — AUC: {shadow_results.metrics['AUC']:.3f}  TPR@1%: {shadow_results.metrics['TPR@1%']:.3f}")
+    logger.info(
+        f"ShadowModelMIA — AUC: {shadow_results.metrics['AUC']:.3f}  TPR@1%: {shadow_results.metrics['TPR@1%']:.3f}"
+    )
     mia_results_dict["ShadowModelMIA"] = shadow_results
 
     # --- Report Generation---
     generate_mia_report(
-        results={mia_name: mia_results_dict[mia_name] for mia_name in mia_results_dict},
+        results=mia_results_dict,
         output_dir=OUTPUT_DIR,
         title=f"MIA Report — {use_case.card.name}",
-        target_model_name=type(model_wrapper.model).__name__, #type: ignore
+        target_model_name=type(model_wrapper.model).__name__,  # type: ignore
     )
 
     logger.info(f"Report generated in {OUTPUT_DIR}")

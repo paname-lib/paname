@@ -22,7 +22,7 @@ def test_run_loss_mia():
 
     mia_dataset = synthetic_classification_randomforest.target_model_dataset
     estimator: LossEstimator = synthetic_classification_randomforest.model_wrapper  # type: ignore
-    membership = mia_dataset["membership"]
+    membership = mia_dataset.membership
 
     ## --- Run the MIA
     loss_mia = LossMIA(estimator)

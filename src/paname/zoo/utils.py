@@ -15,6 +15,7 @@ import numpy as np
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
+from paname.config import _ROOT_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
@@ -164,8 +165,6 @@ def build_shadow_pool(
 
     # Resolve cache directory
     if cache_dir is None:
-        from paname.config import _ROOT_PATH
-
         cache_dir = _ROOT_PATH / ".cache" / "shadow_pool"
 
     cache_dir = Path(cache_dir)

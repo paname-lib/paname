@@ -17,7 +17,7 @@ from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.torch_classifier import TorchClassifierWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import build_torch_image_dataloader
-
+from paname.config import _ROOT_PATH
 
 SEED = 42
 N_MEMBERS = 200
@@ -25,7 +25,7 @@ N_NON_MEMBERS = 200
 N_EPOCHS = 1
 BATCH_SIZE = 32
 LR = 1e-3
-DATA_ROOT = "/tmp/paname_cifar10"
+DATA_ROOT = _ROOT_PATH / ".cache" / "paname_cifar10"
 
 IMAGE_TRANSFORM = transforms.Compose(
     [

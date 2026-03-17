@@ -23,7 +23,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
-
+from paname.config import _ROOT_PATH
 
 SEED = 42
 N_MEMBERS = 200
@@ -31,8 +31,8 @@ N_NON_MEMBERS = 200
 N_EPOCHS = 1
 BATCH_SIZE = 32
 LR = 1e-3
-DATA_ROOT = "/tmp/paname_cifar10"
-ONNX_PATH = Path("/tmp/paname_cifar10/mobilenet_v3_small.onnx")
+DATA_ROOT = _ROOT_PATH / ".cache" / "paname_cifar10"
+ONNX_PATH = DATA_ROOT / "mobilenet_v3_small.onnx"
 
 IMAGE_TRANSFORM = transforms.Compose(
     [

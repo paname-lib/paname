@@ -25,7 +25,7 @@ N_SHADOW_MODELS = 6
 
 @pytest.fixture
 def zoo_entry(tmp_path):
-    """For speedup with only 6 shadow + tmp_path automacilly cleaned up after test by pytest."""
+    """For speedup with only 6 shadow + tmp_path automatically cleaned up after test by pytest."""
     return dataclasses.replace(
         synthetic_classification_randomforest,
         n_shadow=N_SHADOW_MODELS,
@@ -57,7 +57,7 @@ def test_shadow_attack_model_mia(zoo_entry):
     target_estimator = zoo_entry.model_wrapper
     dataloader_builder = zoo_entry.dataloader_builder
     shadow_model_pool = zoo_entry.shadow_model_pool
-    membership = mia_dataset["membership"]
+    membership = mia_dataset.membership
 
     loss_extractor = LossExtractor()
     mia = ShadowAttackModelMIA(
