@@ -18,33 +18,55 @@ from paname.metrics.mia import MIAResult
 sns.set_theme(style="whitegrid")
 
 
+def generate_mia_report(
+    results: dict[str, MIAResult],
+    output_dir: str | Path = ".",
+    filename: str = "mia_report",
+    title: str = "MIA Report",
+    target_model_name: str | None = None,
+) -> Path:
+    """Generate a MIA report from a dictionary of named results.
+
+    Writes ``{filename}.md``, ``{filename}_roc.png``, and ``{filename}_scores.png``
+    into *output_dir*.
+
+    Parameters
+    ----------
+    results : dict[str, MIAResult]
+        Mapping from attack name to its :class:`MIAResult`.
+    output_dir : str or Path, default ``"."``
+        Directory where the report files are written (created if needed).
+    filename : str, default ``"mia_report"``
+        Base name for generated files.
+    title : str, default ``"MIA Report"``
+        Heading used in the Markdown file.
+    
+    Returns
+    -------
+    Path
+        Path to the generated ``.md`` file.
+    """
+    report = _MIAReport(
+        title=title,
+        target_model_name=target_model_name,
+        results=results,
+    )
+    return report._generate(output_dir=output_dir, filename=filename)
+
+
 @dataclass
-class MIAReport:
+class _MIAReport:
     title: str = "MIA Report"
-    model_name: str | None = None
-    n_members: int | None = None
-    n_non_members: int | None = None
-    n_audit_members: int | None = None
-    n_audit_non_members: int | None = None
-    n_shadow_models: int | None = None
-    shadow_population_size: int | None = None
-    _results: dict[str, MIAResult] = field(default_factory=dict, init=False)
+    target_model_name: str | None = None
+    results: dict[str, MIAResult] = field(default_factory=dict)
 
-    def add(self, name: str, result: MIAResult) -> None:
-        """Accumulate MIA results one by one."""
-        self._results[name] = result
-
-    def generate(self, output_dir: str | Path = ".", stem: str = "mia_report") -> Path:
-        """Write {stem}.md + {stem}_roc.png + {stem}_scores.png to output_dir.
-
-        Returns path to the .md file.
-        """
+    def _generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        roc_filename = f"{stem}_roc.png"
-        scores_filename = f"{stem}_scores.png"
-        md_filename = f"{stem}.md"
+        roc_filename = f"{filename}_roc.png"
+        scores_filename = f"{filename}_scores.png"
+        md_filename = f"{filename}.md"
 
         self._write_roc_figure(output_dir / roc_filename)
         self._write_scores_figure(output_dir / scores_filename)
@@ -56,7 +78,7 @@ class MIAReport:
 
         fig, (ax_linear, ax_log) = plt.subplots(1, 2, figsize=(12, 5))
 
-        for name, result in self._results.items():
+        for name, result in self.results.items():
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
             fpr, tpr, _ = roc_curve(labels, scores)
@@ -89,10 +111,10 @@ class MIAReport:
 
     def _write_scores_figure(self, path: Path) -> None:
 
-        n = len(self._results)
+        n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 4), squeeze=False)
 
-        for ax, (name, result) in zip(axes[0], self._results.items()):
+        for ax, (name, result) in zip(axes[0], self.results.items()):
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
             sns.histplot(scores[labels == 1], bins=30, alpha=0.6, label="Members", ax=ax)
@@ -109,22 +131,21 @@ class MIAReport:
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
         lines = [f"# {self.title}", ""]
 
-        # Context table (built from structured fields)
+        # Context table (built from structured fields + results)
         context: dict[str, str] = {}
-        if self.model_name is not None:
-            context["Target model"] = self.model_name
-        if self.n_members is not None and self.n_non_members is not None:
-            context["Dataset"] = (
-                f"{self.n_members + self.n_non_members} samples ({self.n_members} members / "
-                f"{self.n_non_members} non-members)"
-            )
-        if self.n_audit_members is not None and self.n_audit_non_members is not None:
+        if self.target_model_name is not None:
+            context["Target model"] = self.target_model_name
+        if self.results:
+            membership = next(iter(self.results.values())).results["membership"]
+            n_members = sum(membership)
+            n_non_members = len(membership) - n_members
             context["Audit set"] = (
-                f"{self.n_audit_members + self.n_audit_non_members} samples ({self.n_audit_members} members "
-                f"/ {self.n_audit_non_members} non-members)"
+                f"{len(membership)} samples ({n_members} members / "
+                f"{n_non_members} non-members)"
             )
-        if self.n_shadow_models is not None and self.shadow_population_size is not None:
-            context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
+        #NOTE: include information on ShadowModelPool ?
+        # if self.n_shadow_models is not None and self.shadow_population_size is not None:
+        #     context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
         if context:
             lines += ["## Context", ""]
             lines += ["| | |", "|---|---|"]
@@ -134,11 +155,11 @@ class MIAReport:
 
         # Metrics table
         lines += ["## Metrics", ""]
-        metric_names = list(next(iter(self._results.values())).metrics.keys()) if self._results else []
+        metric_names = list(next(iter(self.results.values())).metrics.keys()) if self.results else []
         header = "| MIA | " + " | ".join(metric_names) + " |"
         separator = "|" + "|".join("--------" for _ in range(1 + len(metric_names))) + "|"
         lines += [header, separator]
-        for name, result in self._results.items():
+        for name, result in self.results.items():
             values = " | ".join(f"{result.metrics[m]:.4f}" for m in metric_names)
             lines.append(f"| {name} | {values} |")
         lines.append("")
