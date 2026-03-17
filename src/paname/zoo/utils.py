@@ -22,11 +22,7 @@ from paname.io.dataset import MIADataset
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
-# —————————————————————————
-
-# MIADataset <-> numpy conversion utilities
-
-# —————————————————————————
+# --- MIADataset <-> numpy conversion utilities
 
 
 def get_x_y_membership_from_mia_dataset(mia_dataset: MIADataset):
@@ -42,11 +38,7 @@ def get_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership
     return MIADataset(dataset)
 
 
-# —————————————————————————
-
-# Scikit-learn dataloader
-
-# —————————————————————————
+# --- Scikit-learn default dataloader
 
 
 def build_scikit_dataloader(
@@ -71,37 +63,7 @@ def build_scikit_dataloader(
     )
 
 
-# —————————————————————————
-
-# HuggingFace dataloader
-
-# —————————————————————————
-
-
-def build_huggingface_dataloader(
-    dataset: MIADataset,
-    batch_size: int = 8,
-    shuffle: bool = False,
-    drop_last: bool = False,
-) -> DataLoader:
-    """DataLoader for HuggingFace language models.
-
-    Yields dict batches with "text" key (and other columns).
-    Tokenization is handled by the HuggingfaceLanguageModelingEstimator.
-    """
-    return DataLoader(
-        dataset.huggingface_dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        drop_last=drop_last,
-    )
-
-
-# —————————————————————————
-
-# PyTorch image dataloader
-
-# —————————————————————————
+# --- Default PyTorch image dataloader
 
 
 def build_torch_image_dataloader(
@@ -139,11 +101,8 @@ def build_torch_image_dataloader(
     )
 
 
-# —————————————————————————
-
-# Shadow model pool builder
-
-# —————————————————————————
+# --- Shadow model pool builder
+# TODO leverage for future TrainableShadowModelPool
 
 
 def build_shadow_pool(
