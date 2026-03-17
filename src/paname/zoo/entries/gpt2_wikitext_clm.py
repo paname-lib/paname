@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 """GPT-2 + WikiText-2 zoo entry — causal language model, no fine-tuning needed.
 
 GPT-2 was trained on WebText. WikiText-2 is derived from Wikipedia — its

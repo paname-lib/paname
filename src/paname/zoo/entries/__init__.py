@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
 from paname.zoo.entries.bert_imdb_mlm import bert_imdb_mlm
 from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet
 from paname.zoo.entries.cifar10_mobilenet_onnx import cifar10_mobilenet_onnx
