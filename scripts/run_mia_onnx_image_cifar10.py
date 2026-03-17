@@ -13,7 +13,7 @@ from paname.extraction_techniques.mia.loss import LossMIA
 from paname.metrics.mia import MIAResult
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.estimators.base import LossEstimator
-from paname.zoo.entries.cifar10_mobilenet_onnx import cifar10_mobilenet_onnx
+from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet_onnx
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

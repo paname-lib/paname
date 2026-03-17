@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""CIFAR-10 + MobileNetV3-Small zoo entry — image classification."""
+"""CIFAR-10 + MobileNetV3-Small zoo entries — image classification (PyTorch & ONNX)."""
 
 from functools import partial
 from pathlib import Path
@@ -20,6 +20,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ROOT_PATH
 from paname.io.dataset import MIADataset
+from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.estimators.torch_classifier import TorchClassifierWrapper
 from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import build_torch_image_dataloader
@@ -32,6 +33,7 @@ N_EPOCHS = 1
 BATCH_SIZE = 32
 LR = 1e-3
 DATA_ROOT = _ROOT_PATH / ".cache" / "paname_cifar10"
+ONNX_PATH = DATA_ROOT / "mobilenet_v3_small.onnx"
 
 IMAGE_TRANSFORM = transforms.Compose(
     [
@@ -167,7 +169,81 @@ def _load_shadow(path: Path) -> nn.Module:
     return model
 
 
-# --- Entry ---
+# --- ONNX-specific helpers ---
+
+
+def _train_and_export_onnx(tv_train, member_indices) -> Path:
+    """Fine-tune MobileNetV3-Small and export to ONNX."""
+    if ONNX_PATH.exists():
+        return ONNX_PATH
+
+    model = _train_model(tv_train, member_indices)
+
+    ONNX_PATH.parent.mkdir(parents=True, exist_ok=True)
+    dummy_input = torch.randn(1, 3, 224, 224)
+    torch.onnx.export(
+        model,
+        dummy_input,
+        ONNX_PATH,
+        export_params=True,
+        opset_version=12,
+        do_constant_folding=True,
+        input_names=["input"],
+        output_names=["output"],
+        dynamic_axes={
+            "input": {0: "batch_size"},
+            "output": {0: "batch_size"},
+        },
+    )
+    return ONNX_PATH
+
+
+def _build_onnx_image_dataloader(
+    dataset: MIADataset,
+    transform=IMAGE_TRANSFORM,
+    image_column: str = "img",
+    label_column: str = "label",
+    batch_size: int = 32,
+    shuffle: bool = False,
+    drop_last: bool = False,
+) -> DataLoader:
+    """DataLoader that produces ``{"input": np.ndarray, "output": np.ndarray}`` dicts."""
+
+    def apply_transform(examples):
+        examples["pixel_values"] = [transform(img) for img in examples[image_column]]
+        return examples
+
+    def collate(items):
+        x = torch.stack([item["pixel_values"] for item in items]).numpy()
+        y = np.array([item[label_column] for item in items], dtype=np.int64)
+        return {"input": x, "output": y}
+
+    ds = dataset.huggingface_dataset.with_transform(apply_transform)
+    return DataLoader(
+        ds,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=drop_last,
+        collate_fn=collate,
+    )
+
+
+def _load_target_model_onnx() -> Path:
+    tv_train, _ = _get_cifar10()
+    member_indices = _subset_indices(len(tv_train), N_MEMBERS, SEED)
+    return _train_and_export_onnx(tv_train, member_indices)
+
+
+def _load_model_wrapper_onnx(model_path: Path):
+    return ONNXWrapper(
+        model_path,
+        target_key="output",
+        criterion=torch.nn.CrossEntropyLoss(reduction="none"),
+        output_process_fn=lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat)),
+    )
+
+
+# --- Entries ---
 
 cifar10_mobilenet = ZooEntry(
     card=ZooEntryCard(
@@ -186,4 +262,20 @@ cifar10_mobilenet = ZooEntry(
     save_shadow_fn=_save_shadow,
     load_shadow_fn=_load_shadow,
     shadow_model_ext=".pth",
+)
+
+cifar10_mobilenet_onnx = ZooEntry(
+    card=ZooEntryCard(
+        name="cifar10-mobilenet-v3-onnx",
+        modality="image",
+        task="classification",
+        framework="onnx",
+        description="CIFAR-10 + MobileNetV3-Small exported to ONNX (fine-tuned 1 epoch on 200 samples).",
+    ),
+    load_target_model=_load_target_model_onnx,
+    load_model_wrapper=_load_model_wrapper_onnx,
+    load_target_model_dataset=_load_target_model_dataset,
+    load_population_dataset=None,
+    dataloader_builder=_build_onnx_image_dataloader,
+    train_shadow_fn=None,
 )

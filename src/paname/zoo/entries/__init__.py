@@ -3,13 +3,11 @@
 # SPDX-License-Identifier: MIT
 
 from paname.zoo.entries.bert_imdb_mlm import bert_imdb_mlm
-from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet
-from paname.zoo.entries.cifar10_mobilenet_onnx import cifar10_mobilenet_onnx
+from paname.zoo.entries.cifar10_mobilenet import cifar10_mobilenet, cifar10_mobilenet_onnx
 from paname.zoo.entries.gpt2_imdb_clm import gpt2_imdb_clm
-from paname.zoo.entries.gpt2_wikitext_clm import gpt2_wikitext
-from paname.zoo.entries.pythia_wikitext_clm import pythia_wikitext
 from paname.zoo.entries.synthetic_classification_rf import synthetic_classification_randomforest
 from paname.zoo.entries.synthetic_regression_rf import synthetic_regression_randomforest
+from paname.zoo.entries.wikitext_clm import gpt2_wikitext, pythia_wikitext
 
 
 ZOO_ENTRIES = {

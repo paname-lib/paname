@@ -15,7 +15,7 @@ from paname.metrics.mia import MIAResult
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.estimators.base import LossEstimator
 from paname.zoo.entries.gpt2_imdb_clm import gpt2_imdb_clm
-from paname.zoo.entries.gpt2_wikitext_clm import gpt2_wikitext
+from paname.zoo.entries.wikitext_clm import gpt2_wikitext
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
