@@ -61,7 +61,7 @@ class ZooEntry:
 
     # Shadow model pool configuration
     n_shadow: int = 12
-    shadow_cache_dir: Optional[str] = None
+    shadow_cache_dir: Optional[Path] = None
     save_shadow_fn: Callable[[Any, Path], None] = joblib_save
     load_shadow_fn: Callable[[Path], Any] = joblib_load
     shadow_model_ext: str = ".joblib"
@@ -100,7 +100,7 @@ class ZooEntry:
         """
         if self.train_shadow_fn is None:
             raise ValueError(
-                f"Zoo entry '{self.card.name}' has no train_shadow_fn defined. " "Cannot build a shadow model pool."
+                f"Zoo entry '{self.card.name}' has no train_shadow_fn defined. Cannot build a shadow model pool."
             )
 
         # TODO not great, how to redirect the datasets ? Need more thinking through

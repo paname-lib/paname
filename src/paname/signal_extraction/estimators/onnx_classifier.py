@@ -63,6 +63,8 @@ class ONNXWrapper(
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
+        # NOTE: no self.model
+
     def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
         if providers is None:
             providers = ort.get_available_providers()

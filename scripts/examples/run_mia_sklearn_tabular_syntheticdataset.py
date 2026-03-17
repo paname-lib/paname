@@ -71,7 +71,7 @@ if __name__ == "__main__":
             results=mia_results_dict,
             output_dir=OUTPUT_DIR,
             title=f"MIA Report — {use_case.card.name}",
-            target_model_name=type(model_wrapper.model).__name__,  # type: ignore
+            target_model_name=use_case.card.name,
         )
 
         logger.info(f"Report generated in {OUTPUT_DIR}")

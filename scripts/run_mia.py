@@ -114,7 +114,6 @@ def main() -> None:
     use_case = ZOO_ENTRIES[args.entry]
     logger.info(f"Running use-case {use_case}")
 
-    model_wrapper: LossEstimator = use_case.model_wrapper  # type: ignore
     mia_results_dict: dict[str, MIAResult] = {}
 
     for mia in args.mias:
@@ -127,7 +126,7 @@ def main() -> None:
         results=mia_results_dict,
         output_dir=args.output_dir,
         title=f"MIA Report — {use_case.card.name}",
-        target_model_name=type(model_wrapper.model).__name__,  # type: ignore
+        target_model_name=use_case.card.name, #TODO not really the name, but ONNX does not have .model attribute
     )
     logger.info(f"Report generated in {args.output_dir}")
 
