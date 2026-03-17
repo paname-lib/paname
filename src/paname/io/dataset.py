@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
 import datasets
+import numpy as np
 
 
 logger = logging.getLogger(name="paname")
@@ -100,6 +101,11 @@ class MIADataset:
             The data sample(s).
         """
         return self.ds[item]
+
+    @property
+    def membership(self) -> np.ndarray:
+        """Return the membership column as a boolean numpy array."""
+        return np.array(self.ds[self.REQUIRED_COLUMN], dtype=bool)
 
 
 BatchT = TypeVar("BatchT", covariant=True)
