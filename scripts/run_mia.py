@@ -5,16 +5,20 @@
 """Run MIA attacks on a zoo entry.
 
 Usage examples:
-    python scripts/run_mia.py synthetic-classification-rf --attacks loss shadow
-    python scripts/run_mia.py gpt2-wikitext --attacks loss perplexity
+    uv run python scripts/run_mia.py synthetic-classification-rf --mias loss shadow
+    python scripts/run_mia.py gpt2-wikitext --mias loss perplexity
     python scripts/run_mia.py --list
 """
 
-import argparse
+
 import json
 import logging
 import logging.config
 import sys
+from enum import Enum
+from pathlib import Path
+
+import tyro
 
 from paname.config import env_config
 from paname.extraction_techniques.mia.loss import LossMIA
@@ -32,8 +36,6 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 OUTPUT_DIR = "scripts/reports/"
-
-AVAILABLE_MIAS = ("loss", "perplexity", "shadow")  # TODO: automatic via MIA registry
 
 
 def run_loss_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResult:
@@ -70,63 +72,76 @@ def run_shadow_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResul
     return MIAResult(mia_dataset.membership, scores)
 
 
+# Possible attacks #TODO registry
+class MiaAttack(Enum):
+    LOSS = "loss"
+    PERPLEXITY = "perplexity"
+    SHADOW = "shadow"
+
+
+# MIA runners # TODO factorize this elsewhere ?
 MIA_RUNNERS = {
-    "loss": ("LossMIA", run_loss_mia),
-    "perplexity": ("PerplexityMIA", run_perplexity_mia),
-    "shadow": ("ShadowModelMIA", run_shadow_mia),
+    MiaAttack.LOSS: ("LossMIA", run_loss_mia),
+    MiaAttack.PERPLEXITY: ("PerplexityMIA", run_perplexity_mia),
+    MiaAttack.SHADOW: ("ShadowModelMIA", run_shadow_mia),
 }
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Run MIA attacks on a zoo entry.")
-    parser.add_argument("entry", nargs="?", help="Zoo entry name.")
-    parser.add_argument(
-        "--mias",
-        nargs="+",
-        choices=AVAILABLE_MIAS,
-        default=["loss"],
-        help="MIA attacks to run (default: loss).",
-    )
-    parser.add_argument("--list", action="store_true", help="List available zoo entries.")
-    parser.add_argument("--output-dir", default=OUTPUT_DIR, help=f"Output directory (default: {OUTPUT_DIR}).")
-    args = parser.parse_args()
+# --list subcommand : list all the zoo entries with associated threat models
+def list_entries() -> None:
+    """List all available zoo entries with threat model and exit."""
+    for name, entry in ZOO_ENTRIES.items():
+        shadow = "yes" if entry.train_shadow_fn is not None else "no"
+        print(f"  {name:<35s} {entry.card.modality:<10s} {entry.card.framework:<15s} shadow={shadow}")
 
-    if args.list:
-        for name, entry in ZOO_ENTRIES.items():
-            shadow = "yes" if entry.train_shadow_fn is not None else "no"
-            print(f"  {name:<35s} {entry.card.modality:<10s} {entry.card.framework:<15s} shadow={shadow}")
-        return
 
-    if not args.entry:
-        parser.print_help()
+# Run
+def run_mia(
+    entry: str,
+    *,
+    mias: list[MiaAttack] = [MiaAttack.LOSS],
+    output_dir: Path = Path("scripts/reports/"),
+) -> None:
+    """Run MIA attacks on a specific zoo entry.
+
+    Args:
+        entry: Zoo entry name to run (e.g. 'gpt2-wikitext').
+        mias: List of MIA attacks to run.
+        output_dir: Output directory for the generated reports.
+    """
+
+    # Checks
+    if entry not in ZOO_ENTRIES:
+        logger.error(f"Unknown entry '{entry}'. Run 'python scripts/run_mia.py list' to see available entries.")
         sys.exit(1)
 
-    if args.entry not in ZOO_ENTRIES:
-        logger.error(f"Unknown entry '{args.entry}'. Use --list to see available entries.")
-        sys.exit(1)
-
-    use_case = ZOO_ENTRIES[args.entry]
-
+    # Load the associated use-case from zoo
+    use_case = ZOO_ENTRIES[entry]
     model_wrapper = use_case.load_model_wrapper(use_case.load_target_model())
 
+    # Run MIAs on use-case
     logger.info(f"Running use-case {use_case}")
-
-    mia_results_dict: dict[str, MIAResult] = {}
-
-    for mia in args.mias:
-        label, runner = MIA_RUNNERS[mia]
+    mia_results_dict = {}
+    for attack_enum in mias:
+        label, runner = MIA_RUNNERS[attack_enum]
         result = runner(use_case, model_wrapper)
         logger.info(f"{label:<15s} — AUC: {result.metrics['AUC']:.3f}  TPR@1%: {result.metrics['TPR@1%']:.3f}")
         mia_results_dict[label] = result
 
+    # Generate report
     generate_mia_report(
         results=mia_results_dict,
-        output_dir=args.output_dir,
+        output_dir=output_dir,
         title=f"MIA Report — {use_case.card.name}",
-        target_model_name=use_case.card.name,  # TODO not really the name, but ONNX does not have .model attribute
+        target_model_name=use_case.card.name,
     )
-    logger.info(f"Report generated in {args.output_dir}")
+    logger.info(f"Report generated in {output_dir}")
 
 
 if __name__ == "__main__":
-    main()
+    tyro.extras.subcommand_cli_from_dict(
+        {
+            "list": list_entries,
+            "run": run_mia,
+        }
+    )

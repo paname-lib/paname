@@ -138,7 +138,7 @@ def _load_target_model_dataset() -> MIADataset:
 _dataloader_builder = partial(build_torch_image_dataloader, transform=IMAGE_TRANSFORM)
 
 
-# --- Shadow model helpers ---
+# Shadow model helpers
 
 
 def _train_shadow(mia_dataset: MIADataset) -> nn.Module:
@@ -172,7 +172,7 @@ def _load_shadow(path: Path) -> nn.Module:
     return model
 
 
-# --- ONNX-specific helpers ---
+# ONNX-specific helpers
 
 
 def _train_and_export_onnx(tv_train, member_indices) -> Path:
@@ -246,7 +246,7 @@ def _load_model_wrapper_onnx(model_path: Path):
     )
 
 
-# --- Entries ---
+# Full Zoo Entries
 
 cifar10_mobilenet = ZooEntry(
     card=ZooEntryCard(

@@ -61,7 +61,7 @@ def _load_target_model_dataset() -> MIADataset:
     return MIADataset(concatenate_datasets([members, non_members]))
 
 
-# --- Factory ---
+# Factory
 
 
 def _make_wikitext_clm_entry(model_name: str, card: ZooEntryCard) -> ZooEntry:
@@ -83,7 +83,7 @@ def _make_wikitext_clm_entry(model_name: str, card: ZooEntryCard) -> ZooEntry:
     )
 
 
-# --- Entries ---
+# Full Zoo Entries
 
 gpt2_wikitext = _make_wikitext_clm_entry(
     model_name="gpt2",
