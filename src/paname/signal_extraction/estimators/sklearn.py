@@ -35,8 +35,19 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
         self.model = model
 
     def get_loss(self, batch: ScikitBatch) -> BatchLoss:
-        """Assumes a batch is consistent with an iteration yield of the associated dataloader.
-        User choose what is loss."""
+        """Computes the loss for each sample in the batch, returned as a 1D array.
+
+        Parameters
+        ----------
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+        batch_loss : ndarray of shape (n_samples,)
+            Loss for each input sample.
+        """
 
         x, y = batch
         y_hat = self.model.predict(x)

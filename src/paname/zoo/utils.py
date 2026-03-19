@@ -30,7 +30,28 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 
 
 def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset):
-    """Works only in the specific case of sklearn MIA datasets with "x", "y", "membership" columns."""
+    """
+    Extract features, labels, and membership status from a scikit-learn compatible MIADataset.
+
+    This utility unpacks the underlying arrays from an MIADataset formatted for tabular data.
+    It specifically assumes the dataset contains the columns `"x"`, `"y"`, and `"membership"`.
+
+    Parameters
+    ----------
+    mia_dataset : MIADataset
+        The dataset containing the tabular data and membership information.
+
+    Returns
+    -------
+    X : np.ndarray
+        The feature matrix of the dataset.
+    y : np.ndarray
+        The target labels or continuous target values.
+    membership : np.ndarray
+        A boolean array indicating membership status for each sample
+        (True for members, False for non-members).
+    """
+
     ds = mia_dataset.huggingface_dataset.with_format("numpy")
     X = np.stack(ds["x"])
     y = np.stack(ds["y"])
@@ -39,6 +60,28 @@ def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset):
 
 
 def get_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: Sequence[bool]):
+    """
+    Construct an MIADataset from scikit-learn style arrays and a membership sequence.
+
+    This function creates an underlying Hugging Face Arrow dataset mapping the provided
+    inputs to `"x"`, `"y"`, and `"membership"` columns, and wraps it in a Paname `MIADataset`.
+
+    Parameters
+    ----------
+    X : np.ndarray
+        The feature matrix.
+    y : np.ndarray
+        The target labels or continuous target values.
+    membership : Sequence[bool]
+        A sequence (e.g., list or 1D array) of boolean values indicating whether
+        each corresponding sample was part of the target model's training set
+        (True for members, False for non-members).
+
+    Returns
+    -------
+    MIADataset
+        The constructed dataset ready for use in Paname evaluation pipelines.
+    """
     dataset = ArrowDataset.from_dict({"x": X, "y": y, "membership": membership})
     return MIADataset(dataset)
 
@@ -52,7 +95,25 @@ def build_scikit_dataloader(
     shuffle: bool = False,
     drop_last: bool = False,
 ) -> DataLoader:
-    """DataLoader with numpy collate for scikit-learn models."""
+    """
+    DataLoader with numpy collate for scikit-learn models.
+
+    Parameters
+    ----------
+    dataset : MIADataset
+        The dataset to load.
+    batch_size : int, default=32
+        Number of samples per batch.
+    shuffle : bool, default=False
+        Whether to shuffle the dataset.
+    drop_last : bool, default=False
+        Whether to drop the last incomplete batch.
+
+    Returns
+    -------
+    DataLoader
+        A PyTorch DataLoader yielding (X, y) NumPy arrays.
+    """
 
     def collate(batch):
         x_batch = np.array([item["x"] for item in batch])
@@ -80,7 +141,24 @@ def build_huggingface_dataloader(
     """DataLoader for HuggingFace language models.
 
     Tokenization is handled a-priori by the Huggingface Model Wrapper.
+
+    Parameters
+    ----------
+    dataset : MIADataset
+        The dataset to load.
+    batch_size : int, default=32
+        Number of samples per batch.
+    shuffle : bool, default=False
+        Whether to shuffle the dataset.
+    drop_last : bool, default=False
+        Whether to drop the last incomplete batch.
+
+    Returns
+    -------
+    DataLoader
+        A PyTorch DataLoader yielding huggingface BatchEncodings dicts.
     """
+
     return DataLoader(
         dataset.huggingface_dataset,  # type: ignore
         batch_size=batch_size,
@@ -105,7 +183,24 @@ def build_torch_image_dataloader(
 
     Applies ``transform`` to PIL images at batch time and collates into
     ``(Tensor[B,C,H,W], LongTensor[B])`` tuples.
+
+        Parameters
+    ----------
+    dataset : MIADataset
+        The dataset to load.
+    batch_size : int, default=32
+        Number of samples per batch.
+    shuffle : bool, default=False
+        Whether to shuffle the dataset.
+    drop_last : bool, default=False
+        Whether to drop the last incomplete batch.
+
+    Returns
+    -------
+    DataLoader
+        A PyTorch DataLoader yielding torch batches on the format (X,y).
     """
+
     import torch
 
     def apply_transform(examples):

@@ -104,7 +104,15 @@ class MIADataset:
 
     @property
     def membership(self) -> np.ndarray:
-        """Return the membership column as a boolean numpy array."""
+        """Return the membership column as a boolean numpy array.
+
+        Returns
+        -------
+
+        membership : np.ndarray of boolean
+            The membership of each sample.
+
+        """
         self._ensure_column()
         return np.array(self.ds[self.REQUIRED_COLUMN], dtype=bool)
 
