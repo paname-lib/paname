@@ -27,7 +27,7 @@ SEED = 42
 MAX_LENGTH = 512
 
 
-# --- Internal helpers ---
+# Use-case internal helpers
 
 
 def _load_model_and_tokenizer(model_name: str):

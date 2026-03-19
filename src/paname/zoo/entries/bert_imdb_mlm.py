@@ -43,7 +43,7 @@ SEED = 42
 MAX_LENGTH = 512
 
 
-# --- Internal helpers ---
+# Use-case internal helpers
 
 
 def _load_model_and_tokenizer() -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -82,7 +82,7 @@ def _load_imdb_texts(split: str, n_samples: int) -> list[str]:
     return ds["text"]
 
 
-# --- Zoo entry callables ---
+#  Zoo entry callables
 
 
 def _load_target_model() -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -126,7 +126,7 @@ def _load_target_model_dataset() -> MIADataset:
     return MIADataset(concatenate_datasets([members, non_members]))
 
 
-# --- Entry ---
+# Full Zoo Entry
 
 bert_imdb_mlm = ZooEntry(
     card=ZooEntryCard(

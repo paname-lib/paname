@@ -47,7 +47,7 @@ IMAGE_TRANSFORM = transforms.Compose(
 )
 
 
-# --- Internal helpers ---
+# Use-case internal helpers
 
 
 def _get_cifar10():
@@ -105,7 +105,7 @@ def _train_model(tv_train, member_indices):
     return model
 
 
-# --- Zoo entry callables ---
+#  Zoo entry callables
 
 
 def _load_target_model():

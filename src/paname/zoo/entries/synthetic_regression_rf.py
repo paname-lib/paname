@@ -26,7 +26,7 @@ MEMBER_RATIO = 0.7
 REGRESSOR_MODEL_BLUEPRINT = RandomForestRegressor(max_depth=5, random_state=SEED)
 
 
-# --- Internal helpers ---
+# Use-case internal helpers
 
 
 def _make_data_with_membership():
@@ -42,12 +42,12 @@ def _make_data_with_membership():
 
 
 def _train_model(X, y) -> BaseEstimator:
-    reg = clone(REGRESSOR_MODEL_BLUEPRINT)
+    reg: BaseEstimator = clone(REGRESSOR_MODEL_BLUEPRINT)
     reg.fit(X, y)  # type: ignore
     return reg
 
 
-# --- Zoo entry callables ---
+#  Zoo entry callables
 
 
 def _load_target_model():
@@ -61,6 +61,8 @@ def _load_model_wrapper(model):
 
 def _load_target_model_dataset():
     X, y, membership = _make_data_with_membership()
+    X = np.array(X)
+    y = np.array(y)
     return get_mia_dataset_from_x_y_membership(X, y, list(membership))
 
 
@@ -69,7 +71,7 @@ def _train_shadow(mia_dataset: MIADataset):
     return _train_model(X, y)
 
 
-# --- Entry ---
+# Full Zoo Entry
 
 synthetic_regression_randomforest = ZooEntry(
     card=ZooEntryCard(
