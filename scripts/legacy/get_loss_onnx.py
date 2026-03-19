@@ -20,7 +20,7 @@ from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import _ONNX_CACHE_DIR, env_config
+from paname.config import MODELS_CACHE_DIR, env_config
 from paname.signal_extraction.estimators.base import LossEstimator
 
 
@@ -29,6 +29,8 @@ logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 BatchLoss = Sequence[float]
+
+_ONNX_CACHE_DIR = MODELS_CACHE_DIR / "onnx"
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:

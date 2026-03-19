@@ -19,7 +19,7 @@ import numpy as np
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
-from paname.config import _ROOT_PATH
+from paname.config import SHADOW_POOL_CACHE_DIR
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
@@ -188,8 +188,7 @@ def build_local_shadow_pool(
 
     # Resolve cache directory
     if cache_dir is None:
-        cache_dir = _ROOT_PATH / ".cache" / "shadow_pool"
-
+        cache_dir = SHADOW_POOL_CACHE_DIR
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
@@ -207,7 +206,8 @@ def build_local_shadow_pool(
         if path.exists():
             # TODO be watchful of possible silent mismatches between cached models and provided dataset
             # (e.g. if the population dataset changed since the models were trained).
-            # Could add some hash/checksum mechanism in the future if this becomes an issue.
+            # Could add some hash/checksum mechanism (of the Zooentry card ?)in the future if this becomes
+            # an issue.
             logger.info("Loaded cached shadow model %d/%d ← %s", i + 1, n_shadow, path)
             continue
 

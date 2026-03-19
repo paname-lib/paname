@@ -22,6 +22,11 @@ N_SHADOW_MODELS = 6
 
 
 @pytest.fixture
+def loss_extractor():
+    return LossExtractor()
+
+
+@pytest.fixture
 def zoo_entry(tmp_path):
     """For speedup with only 6 shadow + tmp_path automatically cleaned up after test by pytest."""
     return dataclasses.replace(
@@ -31,18 +36,17 @@ def zoo_entry(tmp_path):
     )
 
 
-def test_compute_mia_score_without_fit_raises(zoo_entry):
+def test_compute_mia_score_without_fit_raises(zoo_entry, loss_extractor):
     mia_dataset = zoo_entry.target_model_dataset
     target_estimator = zoo_entry.model_wrapper
     dataloader_builder = zoo_entry.dataloader_builder
     shadow_model_pool = zoo_entry.shadow_model_pool
 
     # Instantiate MIA
-    loss_signal = LossExtractor()
     mia = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_model_pool,
-        signal_extractor=loss_signal,
+        signal_extractor=loss_extractor,
     )
 
     # Attempting to compute MIA scores without fitting should raise NotFittedError
@@ -50,14 +54,13 @@ def test_compute_mia_score_without_fit_raises(zoo_entry):
         mia.compute_mia_score(mia_dataset, dataloader_builder)
 
 
-def test_shadow_attack_model_mia(zoo_entry):
+def test_shadow_attack_model_mia(zoo_entry, loss_extractor):
     mia_dataset = zoo_entry.target_model_dataset
     target_estimator = zoo_entry.model_wrapper
     dataloader_builder = zoo_entry.dataloader_builder
     shadow_model_pool = zoo_entry.shadow_model_pool
     membership = mia_dataset.membership
 
-    loss_extractor = LossExtractor()
     mia = ShadowAttackModelMIA(
         estimator=target_estimator,
         shadow_model_pool=shadow_model_pool,

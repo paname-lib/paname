@@ -29,8 +29,13 @@ SRC_PATH = PACKAGE_PATH.parent
 
 _ROOT_PATH = PACKAGE_PATH.parent.parent  # Accessible from clone of the project, not from package
 _LOGS_PATH = _ROOT_PATH / "logs"
-_HF_CACHE_DIR = _ROOT_PATH / ".hf_cache"
-_ONNX_CACHE_DIR = _ROOT_PATH / ".onnx_cache"
+
+# Default Cache dir
+CACHE_DIR = _ROOT_PATH / ".cache"
+# Cached artifacts
+DATASETS_CACHE_DIR = CACHE_DIR / "datasets"
+MODELS_CACHE_DIR = CACHE_DIR / "models"
+SHADOW_POOL_CACHE_DIR = CACHE_DIR / "shadow_pools"
 
 DEFAULT_LOGGING_CONF = (
     """

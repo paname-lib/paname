@@ -15,8 +15,23 @@ BatchLoss = np.ndarray
 EPSILON = 1e-15
 
 
+@runtime_checkable
+class SklearnRegressor(Protocol):
+    def fit(self, X, y): ...
+    def predict(self, X) -> np.ndarray: ...
+
+
+@runtime_checkable
+class SklearnClassifier(Protocol):
+    def fit(self, X, y): ...
+    def predict_proba(self, X) -> np.ndarray: ...
+
+
+#### Regression
+
+
 class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
-    def __init__(self, model):
+    def __init__(self, model: SklearnRegressor):
         self.model = model
 
     def get_loss(self, batch: ScikitBatch) -> BatchLoss:
@@ -29,12 +44,6 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 
 
 #### Classification
-
-
-@runtime_checkable  # TODO do we need runtime check ?
-class SklearnClassifier(Protocol):
-    def fit(self, X, y): ...
-    def predict_proba(self, X) -> np.ndarray: ...
 
 
 class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):

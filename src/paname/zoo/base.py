@@ -7,7 +7,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from paname.config import _ROOT_PATH
+from paname.config import SHADOW_POOL_CACHE_DIR
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import AbstractEstimator
@@ -68,7 +68,7 @@ class ZooEntry:
 
     def __post_init__(self):
         if self.shadow_cache_dir is None:
-            self.shadow_cache_dir = _ROOT_PATH / "cache" / "shadow_models" / self.card.name
+            self.shadow_cache_dir = SHADOW_POOL_CACHE_DIR / self.card.name
 
     def __str__(self):
         out_str = f"ZooEntry(name={self.card.name}, "

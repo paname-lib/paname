@@ -20,7 +20,7 @@ from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import _HF_CACHE_DIR, env_config
+from paname.config import CACHE_DIR, env_config
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.base import LossEstimator, LossGradientEstimator
 
@@ -32,6 +32,9 @@ logger = logging.getLogger(name="scripts")
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 BatchLoss = Sequence[float]
 BatchLossGradient = Sequence[Sequence[float]]
+
+
+_HF_CACHE_DIR = CACHE_DIR / "huggingface"
 
 
 def train_custom_wrapped_model(dataloader: torch.utils.data.DataLoader) -> nn.Module:

@@ -18,7 +18,7 @@ from torchvision import transforms
 from torchvision.datasets import CIFAR10
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import _ROOT_PATH
+from paname.config import DATASETS_CACHE_DIR, MODELS_CACHE_DIR
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.estimators.torch_classifier import TorchClassifierWrapper
@@ -32,8 +32,11 @@ N_NON_MEMBERS = 200
 N_EPOCHS = 1
 BATCH_SIZE = 32
 LR = 1e-3
-DATA_ROOT = _ROOT_PATH / ".cache" / "paname_cifar10"
-ONNX_PATH = DATA_ROOT / "mobilenet_v3_small.onnx"
+
+
+DATA_ROOT = DATASETS_CACHE_DIR / "cifar10"
+ONNX_PATH = MODELS_CACHE_DIR / "target" / "mobilenet_v3_small.onnx"
+
 
 IMAGE_TRANSFORM = transforms.Compose(
     [
@@ -186,7 +189,7 @@ def _train_and_export_onnx(tv_train, member_indices) -> Path:
         dummy_input,  # type: ignore
         ONNX_PATH,
         export_params=True,
-        opset_version=12,
+        opset_version=12,  # NOTE: what impact ?
         do_constant_folding=True,
         input_names=["input"],
         output_names=["output"],
