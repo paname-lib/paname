@@ -29,7 +29,7 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 # --- MIADataset <-> numpy conversion utilities
 
 
-def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset):
+def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Extract features, labels, and membership status from a scikit-learn compatible MIADataset.
 
@@ -59,7 +59,7 @@ def get_x_y_membership_from_sklearn_mia_dataset(mia_dataset: MIADataset):
     return X, y, membership
 
 
-def get_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: Sequence[bool]):
+def get_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: Sequence[bool]) -> MIADataset:
     """
     Construct an MIADataset from scikit-learn style arrays and a membership sequence.
 

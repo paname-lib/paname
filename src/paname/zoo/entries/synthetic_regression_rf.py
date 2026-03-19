@@ -43,7 +43,7 @@ def _make_data_with_membership():
 
 def _train_model(X, y) -> BaseEstimator:
     reg = clone(REGRESSOR_MODEL_BLUEPRINT)
-    reg.fit(X, y)
+    reg.fit(X, y)  # type: ignore
     return reg
 
 
