@@ -36,7 +36,7 @@ def _make_data_with_membership():
         noise=0,
         random_state=SEED,
     )
-    rng = np.random.RandomState(SEED)
+    rng = np.random.default_rng(SEED)
     membership = rng.binomial(1, MEMBER_RATIO, size=len(X)).astype(bool)
     return X, y, membership
 

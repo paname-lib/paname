@@ -94,8 +94,8 @@ class FakeShadowModelPool(AbstractShadowModelPool):
         for batch in dataloader:
             n_samples += len(batch["x"])
 
-        rng = np.random.RandomState(i)
-        return rng.randn(n_samples)
+        rng = np.random.default_rng(i)
+        return rng.standard_normal(n_samples)
 
 
 @pytest.fixture

@@ -40,7 +40,7 @@ def _make_data_with_membership():
         n_clusters_per_class=2,
         random_state=SEED,
     )
-    rng = np.random.RandomState(SEED)
+    rng = np.random.default_rng(SEED)
     membership = rng.binomial(1, MEMBER_RATIO, size=len(X)).astype(bool)
     return X, y, membership
 

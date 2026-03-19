@@ -55,7 +55,7 @@ def _get_cifar10():
 
 
 def _subset_indices(n_total: int, n_select: int, seed: int) -> list[int]:
-    rng = np.random.RandomState(seed)
+    rng = np.random.default_rng(seed)
     return rng.permutation(n_total)[:n_select].tolist()
 
 
