@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Protocol, TypeVar, runtime_checkable
+from typing import TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -101,7 +101,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         if self._state is None:
             return False
         else:
-            check_is_fitted(self._state.binary_classifier)
+            check_is_fitted(self._state.binary_classifier)  # type: ignore[arg-type]
             return True
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:

@@ -33,7 +33,7 @@ logger = logging.getLogger(name="scripts")
 
 OUTPUT_DIR = "scripts/reports/"
 
-AVAILABLE_ATTACKS = ("loss", "perplexity", "shadow")
+AVAILABLE_MIAS = ("loss", "perplexity", "shadow")  # TODO: automatic via MIA registry
 
 
 def run_loss_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResult:
@@ -45,13 +45,7 @@ def run_loss_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResult:
     return MIAResult(mia_dataset.membership, scores)
 
 
-def run_perplexity_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResult:
-    if not isinstance(model_wrapper, PerplexityEstimator):
-        logger.error(
-            f"Entry '{use_case.card.name}' does not support perplexity "
-            f"(wrapper {type(model_wrapper).__name__} is not a PerplexityEstimator)."
-        )
-        sys.exit(1)
+def run_perplexity_mia(use_case: ZooEntry, model_wrapper: PerplexityEstimator) -> MIAResult:
     mia_dataset = use_case.target_model_dataset
     dataloader_builder = use_case.dataloader_builder
     mia = PerplexityMIA(model_wrapper)
@@ -61,9 +55,9 @@ def run_perplexity_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAR
 
 
 def run_shadow_mia(use_case: ZooEntry, model_wrapper: LossEstimator) -> MIAResult:
-    if use_case.train_shadow_fn is None:
-        logger.error(f"Entry '{use_case.card.name}' has no train_shadow_fn defined. Cannot run shadow MIA.")
-        sys.exit(1)
+
+    assert use_case.train_shadow_fn is not None
+
     mia_dataset = use_case.target_model_dataset
     dataloader_builder = use_case.dataloader_builder
     shadow_mia = ShadowAttackModelMIA(
@@ -89,7 +83,7 @@ def main() -> None:
     parser.add_argument(
         "--mias",
         nargs="+",
-        choices=AVAILABLE_ATTACKS,
+        choices=AVAILABLE_MIAS,
         default=["loss"],
         help="MIA attacks to run (default: loss).",
     )
@@ -112,6 +106,9 @@ def main() -> None:
         sys.exit(1)
 
     use_case = ZOO_ENTRIES[args.entry]
+
+    model_wrapper = use_case.load_model_wrapper(use_case.load_target_model())
+
     logger.info(f"Running use-case {use_case}")
 
     mia_results_dict: dict[str, MIAResult] = {}
@@ -126,7 +123,7 @@ def main() -> None:
         results=mia_results_dict,
         output_dir=args.output_dir,
         title=f"MIA Report — {use_case.card.name}",
-        target_model_name=use_case.card.name, #TODO not really the name, but ONNX does not have .model attribute
+        target_model_name=use_case.card.name,  # TODO not really the name, but ONNX does not have .model attribute
     )
     logger.info(f"Report generated in {args.output_dir}")
 

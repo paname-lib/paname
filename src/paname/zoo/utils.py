@@ -60,7 +60,7 @@ def build_scikit_dataloader(
         return x_batch, y_batch
 
     return DataLoader(
-        dataset.huggingface_dataset,
+        dataset.huggingface_dataset,  # type: ignore
         batch_size=batch_size,
         shuffle=shuffle,
         drop_last=drop_last,
@@ -82,7 +82,7 @@ def build_huggingface_dataloader(
     Tokenization is handled a-priori by the Huggingface Model Wrapper.
     """
     return DataLoader(
-        dataset.huggingface_dataset,
+        dataset.huggingface_dataset,  # type: ignore
         batch_size=batch_size,
         shuffle=shuffle,
         drop_last=drop_last,
@@ -119,7 +119,7 @@ def build_torch_image_dataloader(
 
     ds = dataset.huggingface_dataset.with_transform(apply_transform)
     return DataLoader(
-        ds,
+        ds,  # type: ignore
         batch_size=batch_size,
         shuffle=shuffle,
         drop_last=drop_last,

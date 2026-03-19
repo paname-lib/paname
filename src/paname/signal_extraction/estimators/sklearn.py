@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-from typing import Protocol, Sequence, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 
@@ -10,7 +10,7 @@ from paname.signal_extraction.estimators.base import LossEstimator
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
-BatchLoss = Sequence[float]
+BatchLoss = np.ndarray
 
 EPSILON = 1e-15
 
@@ -34,7 +34,7 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 @runtime_checkable  # TODO do we need runtime check ?
 class SklearnClassifier(Protocol):
     def fit(self, X, y): ...
-    def predict_proba(self, X): ...
+    def predict_proba(self, X) -> np.ndarray: ...
 
 
 class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
@@ -47,4 +47,7 @@ class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
         x, y = batch
         proba = self.model.predict_proba(x)
         true_class_proba = proba[np.arange(len(y)), y.astype(int)]
-        return -np.log(np.clip(true_class_proba, EPSILON, None))
+
+        batch_loss = -np.log(np.clip(true_class_proba, EPSILON, None))
+
+        return batch_loss

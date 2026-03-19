@@ -30,7 +30,7 @@ REGRESSOR_MODEL_BLUEPRINT = RandomForestRegressor(max_depth=5, random_state=SEED
 
 
 def _make_data_with_membership():
-    X, y = make_regression(
+    X, y = make_regression(  # type: ignore
         n_samples=N_SAMPLES,
         n_features=N_FEATURES,
         noise=0,

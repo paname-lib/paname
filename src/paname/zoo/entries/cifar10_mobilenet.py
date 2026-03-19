@@ -72,7 +72,7 @@ def _torchvision_to_arrow(tv_dataset, indices) -> ArrowDataset:
 def _build_model() -> nn.Module:
     """Create a fresh MobileNetV3-Small with a 10-class head."""
     model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
-    in_features = model.classifier[0].in_features
+    in_features = int(model.classifier[0].in_features)  # type: ignore
     model.classifier = nn.Sequential(nn.Linear(in_features, 128), nn.ReLU(), nn.Dropout(0.2), nn.Linear(128, 10))
     return model
 
@@ -183,7 +183,7 @@ def _train_and_export_onnx(tv_train, member_indices) -> Path:
     dummy_input = torch.randn(1, 3, 224, 224)
     torch.onnx.export(
         model,
-        dummy_input,
+        dummy_input,  # type: ignore
         ONNX_PATH,
         export_params=True,
         opset_version=12,
@@ -220,7 +220,7 @@ def _build_onnx_image_dataloader(
 
     ds = dataset.huggingface_dataset.with_transform(apply_transform)
     return DataLoader(
-        ds,
+        ds,  # type: ignore
         batch_size=batch_size,
         shuffle=shuffle,
         drop_last=drop_last,

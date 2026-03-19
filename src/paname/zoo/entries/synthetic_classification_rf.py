@@ -5,12 +5,12 @@
 """Synthetic binary classification + RandomForestClassifier zoo entry."""
 
 import numpy as np
-from sklearn.base import BaseEstimator, clone
+from sklearn.base import clone
 from sklearn.datasets import make_classification
 from sklearn.ensemble import RandomForestClassifier
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.estimators.sklearn import ScikitClassifierWrapper, SklearnClassifier
 from paname.zoo.base import ZooEntry, ZooEntryCard
 from paname.zoo.utils import (
     build_scikit_dataloader,
@@ -45,7 +45,7 @@ def _make_data_with_membership():
     return X, y, membership
 
 
-def _train_model(X, y) -> BaseEstimator:
+def _train_model(X, y) -> SklearnClassifier:
     clf = clone(CLASSIFIER_MODEL_BLUEPRINT)
     clf.fit(X, y)
     return clf

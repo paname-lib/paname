@@ -18,6 +18,7 @@ from datasets import DatasetDict, concatenate_datasets, load_dataset
 from transformers import (
     AutoModelForMaskedLM,
     AutoTokenizer,
+    BatchEncoding,
     DataCollatorForLanguageModeling,
     PreTrainedModel,
     PreTrainedTokenizer,
@@ -51,7 +52,7 @@ def _load_model_and_tokenizer() -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     return model, tokenizer
 
 
-def _tokenize(examples: dict, tokenizer: PreTrainedTokenizer) -> dict:
+def _tokenize(examples: dict, tokenizer: PreTrainedTokenizer) -> BatchEncoding:
     return tokenizer(examples["text"], truncation=True, padding="max_length", max_length=MAX_LENGTH)
 
 
