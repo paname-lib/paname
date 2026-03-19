@@ -46,7 +46,7 @@ def _make_data_with_membership():
 
 
 def _train_model(X, y) -> BaseEstimator:
-    clf: BaseEstimator = clone(CLASSIFIER_MODEL_BLUEPRINT)
+    clf: BaseEstimator = clone(CLASSIFIER_MODEL_BLUEPRINT)  # type: ignore
     clf.fit(X, y)  # type: ignore
     return clf
 
