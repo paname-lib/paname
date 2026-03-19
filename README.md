@@ -48,6 +48,9 @@ uv sync
 
 # Check installation by running test
 uv run pytest tests/
+
+# Run examples
+uv run python scripts/run_mia.py synthetic-classification-rf --mias loss shadow
 ```
 
 ## Use
