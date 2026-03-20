@@ -11,8 +11,8 @@ from sklearn.ensemble import GradientBoostingRegressor
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.metrics import calibrate_decision_threshold
+from paname.signal_extraction.estimators.sklearn import ScikitRegressorWrapper
 from tests.functional.scikit_helpers import (
-    ScikitRegressorWrapper,
     build_regression_mia_dataset,
     build_scikit_dataloader,
     get_x_y_from_mia_dataset,
@@ -58,7 +58,7 @@ def test_run_loss_mia():
 
     # Train regressor
     regressor = train_target_model(X, y)
-    regressor_signal_extractor = ScikitRegressorWrapper(regressor)
+    regressor_signal_extractor = ScikitRegressorWrapper(regressor)  # type: ignore
 
     ## Run the MIA
     loss_mia = LossMIA(regressor_signal_extractor)

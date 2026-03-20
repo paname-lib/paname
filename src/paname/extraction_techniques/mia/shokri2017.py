@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Protocol, TypeVar, runtime_checkable
+from typing import TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -19,14 +19,9 @@ from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.estimators.sklearn import SklearnClassifier
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
-
-
-@runtime_checkable
-class SklearnClassifier(Protocol):
-    def fit(self, X, y): ...
-    def predict_proba(self, X): ...
 
 
 logger = logging.getLogger(name="paname")
@@ -106,7 +101,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         if self._state is None:
             return False
         else:
-            check_is_fitted(self._state.binary_classifier)
+            check_is_fitted(self._state.binary_classifier)  # type: ignore[arg-type]
             return True
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
