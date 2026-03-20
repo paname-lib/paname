@@ -14,32 +14,32 @@ from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.signal_extraction.estimators.base import (
-    LogitsAndTrueLabelEstimator,
-    LogitsEstimator,
-    LossEstimator,
-    LossGradientEstimator,
-    TrueLabelEstimator,
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsAndTrueLabelModelWrapper,
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    TrueLabelModelWrapper,
 )
 
 
 BatchT = TypeVar("BatchT")
-EstimatorT = TypeVar("EstimatorT")
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 
-class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
+class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
     """Encapsulates how to extract and format signals from a pair model+batch.
     Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
     """
 
     @abstractmethod
-    def extract(self, estimator: EstimatorT, batch: BatchT) -> np.ndarray:
+    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> np.ndarray:
         """
         Extracts the signal for a single batch.
 
         Parameters
         ----------
-        estimator : EstimatorT
+        model_wrapper:ModelWrapperT
             Wrapped model.
         batch : BatchT
             Data batch.
@@ -58,9 +58,9 @@ class SignalExtractor(ABC, Generic[BatchT, EstimatorT]):
 ## ---------------------------------------------------------
 
 
-class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelEstimator]):
-    def extract(self, estimator: TrueLabelEstimator, batch: BatchT) -> np.ndarray:
-        return estimator.get_true_labels(batch)
+class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
+    def extract(self, model_wrapper: TrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
+        return model_wrapper.get_true_labels(batch)
 
 
 ## ---------------------------------------------------------
@@ -68,20 +68,20 @@ class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelEstimator]):
 ## ---------------------------------------------------------
 
 
-class LossExtractor(SignalExtractor[BatchT, LossEstimator]):
-    def extract(self, estimator: LossEstimator, batch: BatchT) -> np.ndarray:
-        return estimator.get_loss(batch)
+class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
+    def extract(self, model_wrapper: LossModelWrapper, batch: BatchT) -> np.ndarray:
+        return model_wrapper.get_loss(batch)
 
 
-class LogitsExtractor(SignalExtractor[BatchT, LogitsEstimator]):
-    def extract(self, estimator: LogitsEstimator, batch: BatchT) -> np.ndarray:
-        return estimator.get_logits(batch)
+class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper]):
+    def extract(self, model_wrapper: LogitsModelWrapper, batch: BatchT) -> np.ndarray:
+        return model_wrapper.get_logits(batch)
 
 
-class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator]):
-    def extract(self, estimator: LossGradientEstimator, batch: BatchT) -> np.ndarray:
+class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):
+    def extract(self, model_wrapper: LossGradientModelWrapper, batch: BatchT) -> np.ndarray:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
-        return estimator.get_loss_gradient_wrt_last_layer(batch)
+        return model_wrapper.get_loss_gradient_wrt_last_layer(batch)
 
 
 ## ---------------------------------------------------------
@@ -89,14 +89,14 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientEstimator])
 ## ---------------------------------------------------------
 
 
-class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelEstimator]):
+class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelModelWrapper]):
     """Extracts the logits corresponding to the true labels.
     Used for both RMIA & LiRA."""
 
-    def extract(self, estimator: LogitsAndTrueLabelEstimator, batch: BatchT) -> np.ndarray:
+    def extract(self, model_wrapper: LogitsAndTrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
 
-        logits = estimator.get_logits(batch)  # (batch_size, n_classes)
-        labels = estimator.get_true_labels(batch)  # (batch_size,)
+        logits = model_wrapper.get_logits(batch)  # (batch_size, n_classes)
+        labels = model_wrapper.get_true_labels(batch)  # (batch_size,)
 
         batch_indices = np.arange(len(logits))
         true_class_logits = logits[batch_indices, labels]

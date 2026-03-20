@@ -17,11 +17,11 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.estimators.base import (
-    LogitsEstimator,
-    LossEstimator,
-    LossGradientEstimator,
-    PerplexityEstimator,
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    PerplexityModelWrapper,
 )
 
 
@@ -33,10 +33,10 @@ HuggingfaceBatchPerplexity = np.ndarray
 
 
 class HuggingfaceLanguageModelingWrapper(
-    LossEstimator[HuggingfaceBatch, HuggingfaceBatchLoss],
-    LogitsEstimator[HuggingfaceBatch, HuggingfaceBatchLogits],
-    PerplexityEstimator[HuggingfaceBatch, HuggingfaceBatchPerplexity],
-    LossGradientEstimator[HuggingfaceBatch, HuggingfaceBatchLossGradient],
+    LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
+    LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
+    PerplexityModelWrapper[HuggingfaceBatch, HuggingfaceBatchPerplexity],
+    LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
 ):
     """Signal extractor for HuggingFace language models.
 
@@ -211,7 +211,7 @@ class HuggingfaceLanguageModelingWrapper(
         perplexities : HuggingfaceBatchPerplexity
             Perplexity for each individual sequence in the input batch.
         """
-        # TODO this is the reason there should be a subclass, MLM is not PerplexityEstimator while CLM is.
+        # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
         if self.mlm:
             raise ValueError(
                 "Perplexity applies specifically to causal language models "

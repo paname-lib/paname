@@ -29,7 +29,7 @@ from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
-from paname.signal_extraction.estimators.huggingface_lm import (
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceLanguageModelingWrapper,
 )
 

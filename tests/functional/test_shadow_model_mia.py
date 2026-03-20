@@ -16,8 +16,8 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.sklearn import ScikitClassifierWrapper
 from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional.scikit_helpers import (
     build_classification_mia_dataset,
@@ -116,9 +116,9 @@ def build_mia_context(tmp_path):
     )
 
     # Build the wrapper
-    target_estimator = ScikitClassifierWrapper(target_model)  # type: ignore
+    model_wrapper = ScikitClassifierWrapper(target_model)  # type: ignore
 
-    return mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool
+    return mia_dataset, dataset_pop, dataset_members, model_wrapper, shadow_pool
 
 
 def dataloader_builder(dataset):
@@ -129,12 +129,12 @@ def dataloader_builder(dataset):
 
 
 def test_compute_mia_score_without_fit_raises(build_mia_context):
-    mia_dataset, _, _, target_estimator, shadow_pool = build_mia_context
+    mia_dataset, _, _, model_wrapper, shadow_pool = build_mia_context
 
     loss_signal = LossExtractor()
 
     mia = ShadowAttackModelMIA(
-        estimator=target_estimator,
+        model_wrapper=model_wrapper,
         shadow_model_pool=shadow_pool,
         signal_extractor=loss_signal,
     )
@@ -145,11 +145,11 @@ def test_compute_mia_score_without_fit_raises(build_mia_context):
 
 
 def test_shadow_attack_model_mia(build_mia_context):
-    mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool = build_mia_context
+    mia_dataset, dataset_pop, dataset_members, model_wrapper, shadow_pool = build_mia_context
 
     loss_extractor = LossExtractor()
     mia = ShadowAttackModelMIA(
-        estimator=target_estimator,
+        model_wrapper=model_wrapper,
         shadow_model_pool=shadow_pool,
         signal_extractor=loss_extractor,
     )
@@ -157,9 +157,9 @@ def test_shadow_attack_model_mia(build_mia_context):
     ## Check acc
 
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
-    train_acc = target_estimator.model.score(X_member, y_member)
+    train_acc = model_wrapper.model.score(X_member, y_member)
     X_pop, y_pop = get_x_y_from_mia_dataset(dataset_pop)
-    test_acc = target_estimator.model.score(X_pop, y_pop)
+    test_acc = model_wrapper.model.score(X_pop, y_pop)
     print(f"Target Model - Train Acc: {train_acc:.3f}, Test Acc: {test_acc:.3f}")
     # If Train Acc is not significantly higher than Test Acc, the test should fail/skip
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"

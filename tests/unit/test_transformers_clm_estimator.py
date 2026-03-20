@@ -15,7 +15,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.estimators.huggingface_lm import (
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceBatch,
     HuggingfaceLanguageModelingWrapper,
 )
@@ -74,12 +74,12 @@ def compute_last_layer_grads_using_model_backward(
     return last_layer.weight.grad.float().detach().clone().numpy()  # type: ignore
 
 
-@pytest.fixture(name="transformers_signal_estimator")
-def fixture_transformers_signal_estimator() -> HuggingfaceLanguageModelingWrapper:
+@pytest.fixture(name="transformers_model_wrapper")
+def fixture_transformers_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    transformers_signal_estimator = HuggingfaceLanguageModelingWrapper(model, tokenizer, device=DEVICE)
-    return transformers_signal_estimator
+    transformers_model_wrapper = HuggingfaceLanguageModelingWrapper(model, tokenizer, device=DEVICE)
+    return transformers_model_wrapper
 
 
 @pytest.fixture(name="transformers_dataset")
@@ -90,54 +90,54 @@ def fixture_transformers_dataset():
     return Dataset.from_dict({"text": user_text})
 
 
-def test_get_loss(transformers_signal_estimator, transformers_dataset):
+def test_get_loss(transformers_model_wrapper, transformers_dataset):
     """
     Check constant behavior of get_loss function of HuggingfaceLanguageModelingWrapper
     """
-    batch_loss = transformers_signal_estimator.get_loss(transformers_dataset)
+    batch_loss = transformers_model_wrapper.get_loss(transformers_dataset)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
     assert len(batch_loss) == 1
 
 
-def test_get_logits(transformers_signal_estimator, transformers_dataset):
+def test_get_logits(transformers_model_wrapper, transformers_dataset):
     """
     Check constant behavior of get_logits function of HuggingfaceLanguageModelingWrapper
     """
-    batch_logits = transformers_signal_estimator.get_logits(transformers_dataset)
+    batch_logits = transformers_model_wrapper.get_logits(transformers_dataset)
     assert pytest.approx(-8.796639e-05, abs=0.001) == batch_logits.mean()
     assert len(batch_logits) == 1
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_signal_estimator: HuggingfaceLanguageModelingWrapper, transformers_dataset: HuggingfaceBatch
+    transformers_model_wrapper: HuggingfaceLanguageModelingWrapper, transformers_dataset: HuggingfaceBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
     """
-    batch_loss_gradient = transformers_signal_estimator.get_loss_gradient_wrt_last_layer(transformers_dataset)
+    batch_loss_gradient = transformers_model_wrapper.get_loss_gradient_wrt_last_layer(transformers_dataset)
 
     assert batch_loss_gradient.shape[0] == 1, "Gradients first dimension should match the batch size"
     assert batch_loss_gradient.shape[-1] == 8, "Gradient dimensions do not match the last layer's dimensions"
 
 
 def test_get_loss_gradient_wrt_last_layer_values(
-    transformers_signal_estimator: HuggingfaceLanguageModelingWrapper,
+    transformers_model_wrapper: HuggingfaceLanguageModelingWrapper,
     transformers_dataset: HuggingfaceBatch,
 ):
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
     """
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    batch_loss_gradient = transformers_signal_estimator.get_loss_gradient_wrt_last_layer(transformers_dataset)
+    batch_loss_gradient = transformers_model_wrapper.get_loss_gradient_wrt_last_layer(transformers_dataset)
     # Adapt dataset to raw model input for backward pass
     texts = transformers_dataset["text"]
     if not isinstance(texts, list):
         texts = list(texts)  # useful when a Dataset is used as batch
 
-    result = transformers_signal_estimator.tokenizer(
-        texts, truncation=True, padding=True, max_length=transformers_signal_estimator.tokenizer.model_max_length
+    result = transformers_model_wrapper.tokenizer(
+        texts, truncation=True, padding=True, max_length=transformers_model_wrapper.tokenizer.model_max_length
     )
-    result_collated = transformers_signal_estimator.data_collator(result["input_ids"])
+    result_collated = transformers_model_wrapper.data_collator(result["input_ids"])
     for key in result_collated:
         result[key] = result_collated[key]
     result["attention_mask"] = torch.tensor(result["attention_mask"])
@@ -146,14 +146,14 @@ def test_get_loss_gradient_wrt_last_layer_values(
     assert np.allclose(batch_loss_gradient, ref_backward_values, atol=1e-6), "Gradients values do not match"
 
 
-# TODO do we have to test the types of torch_signal_estimator.get_loss(batch) ??
+# TODO do we have to test the types of torch_model_wrapper.get_loss(batch) ??
 
 
-def test_get_perplexity(transformers_signal_estimator, transformers_dataset):
+def test_get_perplexity(transformers_model_wrapper, transformers_dataset):
     """
     Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingWrapper.
     """
-    perplexity = transformers_signal_estimator.get_perplexity(transformers_dataset)
+    perplexity = transformers_model_wrapper.get_perplexity(transformers_dataset)
 
     assert pytest.approx(151605, abs=5) == perplexity.mean()
     assert perplexity.size == 1
