@@ -116,7 +116,7 @@ def build_mia_context(tmp_path):
     )
 
     # Build the wrapper
-    target_estimator = ScikitClassifierWrapper(target_model)
+    target_estimator = ScikitClassifierWrapper(target_model)  # type: ignore
 
     return mia_dataset, dataset_pop, dataset_members, target_estimator, shadow_pool
 

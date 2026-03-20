@@ -8,7 +8,6 @@ import numpy as np
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.base import LossEstimator
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]

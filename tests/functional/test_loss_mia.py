@@ -58,7 +58,7 @@ def test_run_loss_mia():
 
     # Train regressor
     regressor = train_target_model(X, y)
-    regressor_signal_extractor = ScikitRegressorWrapper(regressor)
+    regressor_signal_extractor = ScikitRegressorWrapper(regressor)  # type: ignore
 
     ## Run the MIA
     loss_mia = LossMIA(regressor_signal_extractor)
