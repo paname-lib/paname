@@ -48,8 +48,6 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     This MIA uses a pool of shadow models to generate training data (signals and
     membership labels) for a binary classifier (the "binary classifier" cf Shokri et al 2017).
 
-    !!!!TODO usefull only for multi-dimensional signals (logits), not for 1D (loss)
-
     Parameters
     ----------
 
@@ -62,8 +60,8 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     signal_extractor : SignalExtractor
         The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
 
-    binary_classifier : sklearn.base.BaseEstimator, optional
-        The binary classifier used as the binary classifier. If None, a default
+    attack_model_blueprint : ScikitBaseEstimator or None, optional
+        The sklearn classifier used as the attack model. If None, a default
         RandomForestClassifier is used.
     """
 
@@ -225,7 +223,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         -------
 
         batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated results of all batches.
+            A 1D array of MIA scores for the batch.
             Shape: `(n_samples,)`.
         """
 

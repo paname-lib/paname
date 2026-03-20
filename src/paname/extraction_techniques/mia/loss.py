@@ -18,10 +18,6 @@ MIAScore = np.ndarray
 
 
 class LossMIA(AbstractMIA[BatchT]):
-
-    requires_fitting: bool = False
-    _estimator: LossEstimator  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
-
     """Membership Inference Attack (MIA) based on the loss of the target model.
 
     This MIA assumes that members of the training set have lower loss values
@@ -33,6 +29,9 @@ class LossMIA(AbstractMIA[BatchT]):
     estimator : LossEstimator
         The estimator capable of computing the loss on a batch of data.
     """
+
+    requires_fitting: bool = False
+    _estimator: LossEstimator  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
 
     def __init__(self, estimator: LossEstimator):
         super().__init__(estimator)
@@ -56,7 +55,7 @@ class LossMIA(AbstractMIA[BatchT]):
         -------
 
         batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated results of all batches.
+            A 1D array of MIA scores for the batch.
             Shape: `(n_samples,)`.
         """
 
