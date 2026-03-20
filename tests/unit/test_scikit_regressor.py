@@ -12,7 +12,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from tests.functional.scikit_helpers import build_scikit_dataloader
 
 

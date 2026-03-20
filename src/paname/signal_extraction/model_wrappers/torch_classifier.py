@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 
-from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -17,9 +17,9 @@ TorchBatchLossGradient = np.ndarray
 
 
 class TorchClassifierWrapper(
-    LossEstimator[TorchBatch, TorchBatchLoss],
-    LossGradientEstimator[TorchBatch, TorchBatchLossGradient],
-    LogitsEstimator[TorchBatch, TorchBatchLogits],
+    LossModelWrapper[TorchBatch, TorchBatchLoss],
+    LossGradientModelWrapper[TorchBatch, TorchBatchLossGradient],
+    LogitsModelWrapper[TorchBatch, TorchBatchLogits],
 ):
     """Paname allowed methods on target models for PyTorch classifiers.
 
