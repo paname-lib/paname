@@ -25,6 +25,7 @@ class TorchClassifierWrapper(
 
     Parameters
     ----------
+
     model : torch.nn.Module
         Target classifier.
     criterion : torch.nn.Module
@@ -38,16 +39,18 @@ class TorchClassifierWrapper(
         # TODO no device for now
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
-        """Computes the loss for each sample in the batch, returned as a 1D array.
+        """Compute the loss for each sample in the batch, returned as a 1D array.
 
         Parameters
         ----------
+
         batch : tuple[Tensor, Tensor]
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
 
         Returns
         -------
+
         batch_loss : ndarray of shape (n_samples,)
             Loss for each input sample.
         """
@@ -58,10 +61,11 @@ class TorchClassifierWrapper(
         return losses.cpu().detach().numpy()
 
     def get_logits(self, batch: TorchBatch) -> TorchBatchLogits:
-        """Computes logits for each sample in the batch.
+        """Compute logits for each sample in the batch.
 
         Parameters
         ----------
+
         batch : tuple[Tensor, Tensor]
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
@@ -69,6 +73,7 @@ class TorchClassifierWrapper(
 
         Returns
         -------
+
         batch_logits : ndarray of shape (n_samples, n_classes)
             Logits for each input sample.
         """
@@ -78,18 +83,20 @@ class TorchClassifierWrapper(
         return out.cpu().detach().numpy()
 
     def get_loss_gradient_wrt_last_layer(self, batch: TorchBatch) -> TorchBatchLossGradient:
-        """
-        Computes the gradient of the loss w.r.t. the last layer of the model for each sample in the batch.
+        """Compute the gradient of the loss w.r.t. the last layer for each sample in the batch.
+
         The last layer should be an instance of ``torch.nn.Linear``.
 
         Parameters
         ----------
+
         batch : tuple[Tensor, Tensor]
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
 
         Returns
         -------
+
         batch_loss_gradient : ndarray of shape (n_samples, n_hidden + 1, n_classes)
             [Bias, weights]-concatenated loss gradients for each input sample.
         """

@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Protocol, TypeVar, runtime_checkable
+from typing import TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -19,14 +19,9 @@ from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.estimators.sklearn import SklearnClassifier
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
-
-
-@runtime_checkable
-class SklearnClassifier(Protocol):
-    def fit(self, X, y): ...
-    def predict_proba(self, X): ...
 
 
 logger = logging.getLogger(name="paname")
@@ -53,8 +48,6 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     This MIA uses a pool of shadow models to generate training data (signals and
     membership labels) for a binary classifier (the "binary classifier" cf Shokri et al 2017).
 
-    !!!!TODO usefull only for multi-dimensional signals (logits), not for 1D (loss)
-
     Parameters
     ----------
 
@@ -67,8 +60,8 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     signal_extractor : SignalExtractor
         The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
 
-    binary_classifier : sklearn.base.BaseEstimator, optional
-        The binary classifier used as the binary classifier. If None, a default
+    attack_model_blueprint : ScikitBaseEstimator or None, optional
+        The sklearn classifier used as the attack model. If None, a default
         RandomForestClassifier is used.
     """
 
@@ -106,7 +99,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         if self._state is None:
             return False
         else:
-            check_is_fitted(self._state.binary_classifier)
+            check_is_fitted(self._state.binary_classifier)  # type: ignore[arg-type]
             return True
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -230,7 +223,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         -------
 
         batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated results of all batches.
+            A 1D array of MIA scores for the batch.
             Shape: `(n_samples,)`.
         """
 

@@ -35,15 +35,19 @@ class AbstractEstimator(ABC):
 class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
     def get_true_labels(self, batch: BatchT) -> BatchLabelT:
-        """Extract true label per sample of the batch. Data-only, no need for model inference. Classifier only.
+        """Extract true labels per sample of the batch.
+
+        Data-only, no need for model inference. Classifier only.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_label : BatchLabelT
             Label for each input sample.
         """
@@ -53,16 +57,20 @@ class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
 
 class PredictedLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
-    def get_predicted_label(self, batch: BatchT) -> BatchLabelT:
-        """Extract predicted label per sample of the batch. Data-only. Classifier only.
+    def get_predicted_labels(self, batch: BatchT) -> BatchLabelT:
+        """Extract predicted labels per sample of the batch.
+
+        Data-only. Classifier only.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_label : BatchLabelT
             Label for each input sample.
         """
@@ -75,17 +83,20 @@ class LossEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossT]):
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
-        """Computes the loss for each sample in the batch.
+        """Compute the loss for each sample in the batch.
+
         The result is a 1D array (e.g. ensure reduction=None for torch).
         Note that BatchT are required to incorporate both features & labels to compute the loss.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_loss : BatchLossT
             Loss for each input sample.
         """
@@ -97,15 +108,17 @@ class LogitsEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
-        """Computes logits for each sample in the batch.
+        """Compute logits for each sample in the batch.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_logits : BatchLogitsT
             Logits for each input sample.
         """
@@ -117,15 +130,17 @@ class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGra
 
     @abstractmethod
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
-        """Computes the gradient of the loss w.r.t. the last layer of the model for each sample in the batch.
+        """Compute the gradient of the loss w.r.t. the last layer for each sample in the batch.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_loss_gradient : BatchLossGradientT
             Loss gradient for each input sample.
         """
@@ -142,15 +157,17 @@ class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexit
 
     @abstractmethod
     def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
-        """Computes perplexity for each tokens of each sentence in the batch.
+        """Compute perplexity for each token of each sentence in the batch.
 
         Parameters
         ----------
+
         batch : BatchT
             Input samples.
 
         Returns
         -------
+
         batch_perplexity : BatchPerplexityT
             Perplexity for each input sample.
         """

@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+from typing import Protocol, runtime_checkable
+
+import numpy as np
+
+from paname.signal_extraction.estimators.base import LossEstimator
+
+
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = np.ndarray
+
+EPSILON = 1e-15
+
+
+@runtime_checkable
+class SklearnRegressor(Protocol):
+    def fit(self, X, y): ...
+    def predict(self, X) -> np.ndarray: ...
+
+
+@runtime_checkable
+class SklearnClassifier(Protocol):
+    def fit(self, X, y): ...
+    def predict_proba(self, X) -> np.ndarray: ...
+
+
+#### Regression
+
+
+class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
+    def __init__(self, model: SklearnRegressor):
+        self.model = model
+
+    def get_loss(self, batch: ScikitBatch) -> BatchLoss:
+        """Computes the loss for each sample in the batch, returned as a 1D array.
+
+        Parameters
+        ----------
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+        batch_loss : ndarray of shape (n_samples,)
+            Loss for each input sample.
+        """
+
+        x, y = batch
+        y_hat = self.model.predict(x)
+        return (y - y_hat) ** 2
+
+
+#### Classification
+
+
+class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
+
+    def __init__(self, model: SklearnClassifier):
+        self.model = model
+
+    def get_loss(self, batch: ScikitBatch) -> BatchLoss:
+        """Per-sample negative log-likelihood of true labels"""
+        x, y = batch
+        proba = self.model.predict_proba(x)
+        true_class_proba = proba[np.arange(len(y)), y.astype(int)]
+
+        batch_loss = -np.log(np.clip(true_class_proba, EPSILON, None))
+
+        return batch_loss

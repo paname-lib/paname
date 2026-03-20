@@ -44,19 +44,19 @@ class HuggingfaceLanguageModelingWrapper(
     and statistical signals—such as logits, cross-entropy loss, and perplexity—from
     HuggingFace `PreTrainedModel` instances.
 
-        Parameters
-        ----------
+    Parameters
+    ----------
 
-        model : PreTrainedModel
-            The HuggingFace pretrained model to use.
-        tokenizer : PreTrainedTokenizer
-            The HuggingFace tokenizer associated with the model.
-        mlm : bool, default=False
-            Whether the model is a masked language model.
-        custom_preprocess_batch : Callable, default=None
-            Optional custom preprocessing function sent by the user.
-        device : str, default="auto"
-            The device to map the model to (e.g., "auto", "cpu", "cuda").
+    model : PreTrainedModel
+        The HuggingFace pretrained model to use.
+    tokenizer : PreTrainedTokenizer
+        The HuggingFace tokenizer associated with the model.
+    mlm : bool, default=False
+        Whether the model is a masked language model.
+    custom_preprocess_batch : Callable or None, default=None
+        Optional custom preprocessing function sent by the user.
+    device : str, default="auto"
+        The device to map the model to (e.g., "auto", "cpu", "cuda").
     """
 
     def __init__(
@@ -193,7 +193,7 @@ class HuggingfaceLanguageModelingWrapper(
         return output["logits"].float().cpu().detach().numpy()
 
     def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
-        """Standardized access to the perplexity for one sequence.
+        """Compute perplexity for each sequence in the batch.
 
         See: https://huggingface.co/docs/transformers/perplexity
 
@@ -273,13 +273,19 @@ class HuggingfaceLanguageModelingWrapper(
         return perplexities
 
     def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
-        """
-        Standardized access to the model's last layer's gradient.
+        """Compute the gradient of the loss w.r.t. the model's last layer.
 
-        :param batch: input batch made of features and labels
-        :type batch: HuggingfaceBatchLoss
-        :return: [b,w] concatenated gradients of the model's last layer for each feature in the input batch
-        :rtype: HuggingfaceBatchLossGradient
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            Input batch made of features and labels.
+
+        Returns
+        -------
+
+        loss_gradients : HuggingfaceBatchLossGradient
+            [b,w] concatenated gradients of the model's last layer for each sample in the input batch.
         """
 
         # Get the params with grad

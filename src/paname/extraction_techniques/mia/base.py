@@ -19,8 +19,6 @@ BatchT = TypeVar("BatchT")
 
 
 class AbstractMIA(ABC, Generic[BatchT]):
-    requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
-
     """MIAs score the likelihood that a data sample was member of a model's training set.
 
     Parameters
@@ -29,6 +27,8 @@ class AbstractMIA(ABC, Generic[BatchT]):
     estimator : AbstractEstimator
         The target model or estimator which conformity we want to assess.
     """
+
+    requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
 
     def __init__(self, estimator: AbstractEstimator):
         self._estimator = estimator
@@ -49,7 +49,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         ----------
 
         mia_dataset : MIADataset
-            The dataset used to fit the binary classifier.
+            The dataset used to fit the MIA.
 
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
@@ -58,8 +58,9 @@ class AbstractMIA(ABC, Generic[BatchT]):
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Computes mia scores for a single batch. Must return a 1D array of mia scores.
-        Higher score = more likely member.
+        """Compute MIA scores for a single batch.
+
+        Must return a 1D array of MIA scores. Higher score = more likely member.
 
         Parameters
         ----------
@@ -71,12 +72,12 @@ class AbstractMIA(ABC, Generic[BatchT]):
         -------
 
         batch_scores : MIAScore
-            A 1D array of mia scores.
+            A 1D array of MIA scores.
         """
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Computes the continuous mia score on dataset.
+        """Compute the continuous MIA score on dataset.
 
         The higher the score the higher the chance to be a member.
         By default this method computes per-batch (per-sample) scores, but this behavior
@@ -102,7 +103,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         -------
 
         batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated results of all batches.
+            A 1D array of MIA scores containing the concatenated results of all batches.
             Shape: `(n_samples,)`.
 
         Notes

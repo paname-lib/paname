@@ -29,19 +29,26 @@ class ONNXWrapper(
     LossEstimator[ONNXBatch, ONNXBatchLoss],
     LogitsEstimator[ONNXBatch, ONNXBatchLogits],
 ):
-    """
-    Standardized access to signal extractors for ONNX models.
+    """Standardized access to signal extractors for ONNX models.
 
-    :param model : either onnxruntime.InferenceSession or path to ONNX model
-    :param providers : used device for the ONNX session
-    :param target key: targeted output on which criterion will be computed (default is output for ONNX models)
-    :param criterion: loss function used to compute loss
-    :param input_process_fn: an input processing function eg., normalization in inputs for classification,
-     should take as input a dictionnary of numpy arrays and return a dictionary of numpy arrays
-     (default is identity function)
-    :param output_process_fn: an output processing function (eg., shifts in outputs for casual language
-     generation tasks), should take as input the target y and the output y_hat and return the processed
-     target and output (default is identity function)
+    Parameters
+    ----------
+
+    model : ONNXModelLike
+        Either an onnxruntime.InferenceSession or a path to an ONNX model.
+    providers : list of str or None, optional
+        Execution providers for the ONNX session (e.g., "CUDAExecutionProvider").
+    target_key : str, default="output"
+        Targeted output on which criterion will be computed.
+    criterion : Callable
+        Loss function used to compute the loss.
+    input_process_fn : Callable
+        Input processing function (e.g., normalization). Should take a dictionary
+        of numpy arrays and return a dictionary of numpy arrays.
+    output_process_fn : Callable
+        Output processing function (e.g., shifts in outputs for causal language
+        generation tasks). Should take the target y and the output y_hat and return
+        the processed target and output.
     """
 
     def __init__(
@@ -97,14 +104,19 @@ class ONNXWrapper(
             raise TypeError("Expected an onnxruntime.InferenceSession, an onnx.ModelProto, or a path to an ONNX file")
 
     def get_logits(self, batch: ONNXBatch) -> ONNXBatchLogits:
-        """
-        Standardized access to the logits
+        """Compute logits for each sample in the batch.
 
-        :param batch: input batch (Generic batch that depends on the model's expected input)
-        :type batch: ONNXBatch, dict keys must correspond to the session's input/output names
-         (dict can be obtained from the model using get_inputs and get_outputs methods)
-        :return: logits of the model for each feature in the input batch
-        :rtype: ONNXBatchLogits
+        Parameters
+        ----------
+
+        batch : ONNXBatch
+            Input batch. Dict keys must correspond to the session's input/output names.
+
+        Returns
+        -------
+
+        logits : ONNXBatchLogits
+            Logits of the model for each sample in the input batch.
         """
 
         input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
@@ -119,13 +131,19 @@ class ONNXWrapper(
         return np.array(outputs_dict[self.target_key])
 
     def get_loss(self, batch: ONNXBatch) -> ONNXBatchLoss:
-        """
-        Standardized access to the loss
+        """Compute the loss for each sample in the batch.
 
-        :param batch: input batch (Generic batch that depends on the model's expected input)
-        :type batch: ONNXBatch (dict keys must correspond to the session's input/output names)
-        :return: loss (self.criterion) for each individual item (features) in the input batch
-        :rtype: ONNXBatchLoss
+        Parameters
+        ----------
+
+        batch : ONNXBatch
+            Input batch. Dict keys must correspond to the session's input/output names.
+
+        Returns
+        -------
+
+        loss : ONNXBatchLoss
+            Loss for each sample in the input batch.
         """
 
         input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
