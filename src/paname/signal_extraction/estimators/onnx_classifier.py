@@ -12,7 +12,7 @@ import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator, LossGradientEstimator
+from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
 
 
 ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
@@ -28,7 +28,6 @@ DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy
 class ONNXWrapper(
     LossEstimator[ONNXBatch, ONNXBatchLoss],
     LogitsEstimator[ONNXBatch, ONNXBatchLogits],
-    LossGradientEstimator[ONNXBatch, ONNXBatchLossGradient],
 ):
     """
     Standardized access to signal extractors for ONNX models.
@@ -63,6 +62,8 @@ class ONNXWrapper(
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
+        # NOTE: no self.model
+
     def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
         if providers is None:
             providers = ort.get_available_providers()
@@ -94,18 +95,6 @@ class ONNXWrapper(
 
         else:
             raise TypeError("Expected an onnxruntime.InferenceSession, an onnx.ModelProto, or a path to an ONNX file")
-
-    def get_loss_gradient_wrt_last_layer(self, batch: ONNXBatch) -> ONNXBatchLossGradient:
-        """
-        Standardized access to the loss gradient
-
-        :param batch: input batch (Generic batch that depends on the model's expected input)
-        :type batch: ONNXBatch (dict keys must correspond to the session's input/output names)
-        :return: loss gradient for each individual item (features) in the input batch
-        :rtype: ONNXBatchLossGradient
-        """
-
-        raise NotImplementedError("ONNX models exported for inference might not support gradient computation")
 
     def get_logits(self, batch: ONNXBatch) -> ONNXBatchLogits:
         """
