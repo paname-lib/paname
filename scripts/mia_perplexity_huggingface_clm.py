@@ -28,7 +28,7 @@ from paname.config import env_config
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.mia import MIAResult
-from paname.reporting.report import MIAReport
+from paname.reporting import generate_mia_report
 from paname.signal_extraction.estimators.huggingface_lm import (
     HuggingfaceLanguageModelingWrapper,
 )
@@ -132,13 +132,10 @@ if __name__ == "__main__":
 
     mia_results = MIAResult(membership_audit, mia_scores)
 
-    report = MIAReport(
+    md_path = generate_mia_report(
+        results={"PerplexityMIA": mia_results},
+        output_dir=OUTPUT_DIR,
         title="MIA Report — Synthetic Classification",
-        model_name=MODEL_NAME,
-        n_members=int(membership_audit.sum()),
-        n_non_members=int((1 - membership_audit).sum()),
+        target_model_name=MODEL_NAME,
     )
-    report.add("PerplexityMIA", mia_results)
-
-    md_path = report.generate(OUTPUT_DIR)
     print(f"Report written to: {md_path}")
