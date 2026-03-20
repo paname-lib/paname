@@ -19,8 +19,8 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -162,7 +162,9 @@ shadow_model_pool = LocalModelShadowModelPool(
 
 # Instantiate the MIA
 mia = ShadowAttackModelMIA(
-    model_wrapper=ScikitSignalExtractor(target_model), shadow_model_pool=shadow_model_pool, signal_extractor=LossExtractor()
+    model_wrapper=ScikitSignalExtractor(target_model),
+    shadow_model_pool=shadow_model_pool,
+    signal_extractor=LossExtractor(),
 )
 
 # Fit MIA

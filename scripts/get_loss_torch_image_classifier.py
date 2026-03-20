@@ -22,7 +22,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _HF_CACHE_DIR, env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper, LossGradientModelWrapper
+from paname.signal_extraction.model_wrappers.base import LossGradientModelWrapper, LossModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

@@ -16,8 +16,8 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional.scikit_helpers import (
     build_classification_mia_dataset,
@@ -116,7 +116,7 @@ def build_mia_context(tmp_path):
     )
 
     # Build the wrapper
-    target_model_wrapper = ScikitClassifierWrapper(target_model)  # type: ignore
+    model_wrapper = ScikitClassifierWrapper(target_model)  # type: ignore
 
     return mia_dataset, dataset_pop, dataset_members, model_wrapper, shadow_pool
 

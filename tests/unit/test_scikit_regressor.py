@@ -20,7 +20,7 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
 
 
-def train_target_model(X: np.ndarray, y: np.ndarray) -> Basemodel_wrapper:
+def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:
     target_model = RandomForestRegressor(max_depth=2, random_state=0)
     target_model.fit(X, y)
     return target_model
