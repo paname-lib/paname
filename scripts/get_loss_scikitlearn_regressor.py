@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.base import LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -85,8 +85,8 @@ if __name__ == "__main__":
     ########################### MODEL ACCESS  #############################
 
     # Loss computation only runs on LossModelWrapper
-    def compute_loss(loss_estimator: LossModelWrapper, batch: Any):
-        return loss_estimator.get_loss(batch)
+    def compute_loss(loss_model_wrapper: LossModelWrapper, batch: Any):
+        return loss_model_wrapper.get_loss(batch)
 
     # Compute the get_loss
     full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))

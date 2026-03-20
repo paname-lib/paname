@@ -12,7 +12,7 @@ import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extraction.estimators.base import LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossModelWrapper
 
 
 ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]

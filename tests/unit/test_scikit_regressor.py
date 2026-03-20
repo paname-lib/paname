@@ -12,7 +12,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from tests.functional.scikit_helpers import build_scikit_dataloader
 
 
@@ -20,7 +20,7 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
 
 
-def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:
+def train_target_model(X: np.ndarray, y: np.ndarray) -> Basemodel_wrapper:
     target_model = RandomForestRegressor(max_depth=2, random_state=0)
     target_model.fit(X, y)
     return target_model

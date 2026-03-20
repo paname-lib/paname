@@ -10,7 +10,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.estimators.base import LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 BatchT = TypeVar("BatchT")
@@ -26,15 +26,17 @@ class LossMIA(AbstractMIA[BatchT]):
     Parameters
     ----------
 
-    estimator : LossModelWrapper
-        The estimator capable of computing the loss on a batch of data.
+    model_wrapper LossModelWrapper
+        The model wrapper capable of computing the loss on a batch of data.
     """
 
     requires_fitting: bool = False
-    _estimator: LossModelWrapper  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
+    _model_wrapper: (
+        LossModelWrapper  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over ModelWrapperT.
+    )
 
-    def __init__(self, estimator: LossModelWrapper):
-        super().__init__(estimator)
+    def __init__(self, model_wrapper: LossModelWrapper):
+        super().__init__(model_wrapper)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         pass
@@ -59,4 +61,4 @@ class LossMIA(AbstractMIA[BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        return -self._estimator.get_loss(batch)
+        return -self._model_wrapper.get_loss(batch)

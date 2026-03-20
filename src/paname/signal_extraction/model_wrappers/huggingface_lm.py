@@ -17,7 +17,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.estimators.base import (
+from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,

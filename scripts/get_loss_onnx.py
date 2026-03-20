@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ONNX_CACHE_DIR, env_config
-from paname.signal_extraction.estimators.base import LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -132,7 +132,7 @@ if __name__ == "__main__":
     ## TODO Add script on membership inference
 
     ## Instanciate Target Model Wrapper (natively provided by Paname in this sample/common case)
-    from paname.signal_extraction.estimators.onnx_classifier import ONNXWrapper
+    from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 
     custom_wrapped_model = ONNXWrapper(
         model_path,
@@ -144,8 +144,8 @@ if __name__ == "__main__":
     ########################### MODEL ACCESS  #############################
 
     # Loss computation only runs on LossModelWrapper
-    def compute_loss(loss_estimator: LossModelWrapper, batch: Any):
-        return loss_estimator.get_loss(batch)
+    def compute_loss(loss_model_wrapper: LossModelWrapper, batch: Any):
+        return loss_model_wrapper.get_loss(batch)
 
     ## Model Access : example of Loss
     batch = next(iter(dataloader))

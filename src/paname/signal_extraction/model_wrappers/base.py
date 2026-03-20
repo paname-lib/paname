@@ -26,10 +26,10 @@ class AbstractModelWrapper(ABC):
 
 
 ## ---------------------------------------------------------
-## Single method Estimator Mixins
+## Single method Model Wrapper Mixins
 ## ---------------------------------------------------------
 
-# TODO regroup TrueLabel and PredictedLabel estimator ? Since it corresponds to a single case in practice.
+# TODO regroup TrueLabel and PredictedLabel model wrapper ? Since it corresponds to a single case in practice.
 
 
 class TrueLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabelT]):
@@ -148,7 +148,7 @@ class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchL
 
 
 ## ---------------------------------------------------------
-## Single method Estimator Mixins - Modality Specific
+## Single method Model Wrapper Mixins - Modality Specific
 ## ---------------------------------------------------------
 
 
@@ -175,7 +175,7 @@ class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPer
 
 
 ## ---------------------------------------------------------
-## Combined method Estimator Mixins
+## Combined method Model Wrapper Mixins
 ## ---------------------------------------------------------
 
 

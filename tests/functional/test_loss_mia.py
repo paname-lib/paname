@@ -11,7 +11,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.io.dataset import MIADataset
 from paname.metrics.metrics import calibrate_decision_threshold
-from paname.signal_extraction.estimators.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from tests.functional.scikit_helpers import (
     build_regression_mia_dataset,
     build_scikit_dataloader,

@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 
-from paname.signal_extraction.estimators.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]

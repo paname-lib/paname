@@ -39,7 +39,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         A function that loads a model from a given path.
 
     model_wrapper : Callable[[LocalModelT], WrappedModelT]
-        A function that wraps the loaded model into a Paname-compatible estimator
+        A function that wraps the loaded model into a Paname-compatible model wrapper
         (e.g., LossModelWrapper, LogitsModelWrapper).
 
     resampling_details : ResamplingDetails

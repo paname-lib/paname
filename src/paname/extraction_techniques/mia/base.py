@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.estimators.base import AbstractModelWrapper
+from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
 MIAScore = np.ndarray
@@ -24,14 +24,14 @@ class AbstractMIA(ABC, Generic[BatchT]):
     Parameters
     ----------
 
-    estimator : AbstractModelWrapper
+    model_wrapper AbstractModelWrapper
         The target model wrapper which conformity we want to assess.
     """
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
 
-    def __init__(self, estimator: AbstractModelWrapper):
-        self._estimator = estimator
+    def __init__(self, model_wrapper: AbstractModelWrapper):
+        self._model_wrapper = model_wrapper
 
     @property
     def is_fitted(self) -> bool:

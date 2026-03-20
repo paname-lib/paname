@@ -6,7 +6,7 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from paname.signal_extraction.estimators.base import LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
