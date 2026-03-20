@@ -19,7 +19,7 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossModelWrapper
 from paname.signal_extraction.extractors import LossExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -132,7 +132,7 @@ mia_train_dataset = dataset_factory(train_dataset, [1] * len(train_dataset[0]))
 ## Model Wrapper (SignalExtractor) for signal access
 
 
-class ScikitSignalExtractor(LossEstimator):
+class ScikitSignalExtractor(LossModelWrapper):
     """Adapts Scikit Regressor to EstimatorWrapper interface."""
 
     def __init__(self, model) -> None:

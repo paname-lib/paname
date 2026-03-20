@@ -8,7 +8,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.estimators.base import PerplexityEstimator
+from paname.signal_extraction.estimators.base import PerplexityModelWrapper
 
 
 BatchT = TypeVar("BatchT")
@@ -18,9 +18,9 @@ MIAScore = np.ndarray
 class PerplexityMIA(AbstractMIA[BatchT]):
 
     requires_fitting: bool = False
-    _estimator: PerplexityEstimator
+    _estimator: PerplexityModelWrapper
 
-    def __init__(self, estimator: PerplexityEstimator):
+    def __init__(self, estimator: PerplexityModelWrapper):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:

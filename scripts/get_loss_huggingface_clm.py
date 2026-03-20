@@ -24,7 +24,7 @@ from transformers import (
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.estimators.huggingface_lm import (
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceLanguageModelingWrapper,
 )
 

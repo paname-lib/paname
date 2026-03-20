@@ -40,7 +40,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
 
     model_wrapper : Callable[[LocalModelT], WrappedModelT]
         A function that wraps the loaded model into a Paname-compatible estimator
-        (e.g., LossEstimator, LogitsEstimator).
+        (e.g., LossModelWrapper, LogitsModelWrapper).
 
     resampling_details : ResamplingDetails
         Inherited from AbstractShadowModelPool. Contains the masks and

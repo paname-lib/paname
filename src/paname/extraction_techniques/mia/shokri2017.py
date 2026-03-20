@@ -18,7 +18,7 @@ from sklearn.utils.validation import check_is_fitted
 from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.estimators.base import LogitsModelWrapper, LossModelWrapper
 from paname.signal_extraction.estimators.sklearn import SklearnClassifier
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
@@ -51,7 +51,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
     Parameters
     ----------
 
-    estimator : LossEstimator or LogitsEstimator
+    estimator : LossModelWrapper or LogitsModelWrapper
         The target model wrapper. Must match the capability required by `signal_extractor`.
 
     shadow_model_pool : LocalModelShadowModelPool
@@ -67,7 +67,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
 
     def __init__(
         self,
-        estimator: LossEstimator | LogitsEstimator,
+        estimator: LossModelWrapper | LogitsModelWrapper,
         shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,

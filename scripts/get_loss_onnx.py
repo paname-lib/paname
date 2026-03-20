@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ONNX_CACHE_DIR, env_config
-from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -143,8 +143,8 @@ if __name__ == "__main__":
 
     ########################### MODEL ACCESS  #############################
 
-    # Loss computation only runs on LossEstimator
-    def compute_loss(loss_estimator: LossEstimator, batch: Any):
+    # Loss computation only runs on LossModelWrapper
+    def compute_loss(loss_estimator: LossModelWrapper, batch: Any):
         return loss_estimator.get_loss(batch)
 
     ## Model Access : example of Loss

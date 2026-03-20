@@ -6,7 +6,7 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.estimators.base import LossModelWrapper
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -30,7 +30,7 @@ class SklearnClassifier(Protocol):
 #### Regression
 
 
-class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
     def __init__(self, model: SklearnRegressor):
         self.model = model
 
@@ -57,7 +57,7 @@ class ScikitRegressorWrapper(LossEstimator[ScikitBatch, BatchLoss]):
 #### Classification
 
 
-class ScikitClassifierWrapper(LossEstimator[ScikitBatch, BatchLoss]):
+class ScikitClassifierWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
 
     def __init__(self, model: SklearnClassifier):
         self.model = model

@@ -21,7 +21,7 @@ BatchLossGradientT = TypeVar("BatchLossGradientT")
 BatchPerplexityT = TypeVar("BatchPerplexityT")
 
 
-class AbstractEstimator(ABC):
+class AbstractModelWrapper(ABC):
     pass
 
 
@@ -32,7 +32,7 @@ class AbstractEstimator(ABC):
 # TODO regroup TrueLabel and PredictedLabel estimator ? Since it corresponds to a single case in practice.
 
 
-class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+class TrueLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
     def get_true_labels(self, batch: BatchT) -> BatchLabelT:
         """Extract true labels per sample of the batch.
@@ -55,7 +55,7 @@ class TrueLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
         raise NotImplementedError
 
 
-class PredictedLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabelT]):
+class PredictedLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabelT]):
     @abstractmethod
     def get_predicted_labels(self, batch: BatchT) -> BatchLabelT:
         """Extract predicted labels per sample of the batch.
@@ -78,8 +78,8 @@ class PredictedLabelEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLabel
         raise NotImplementedError
 
 
-class LossEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossT]):
-    """Base class for loss estimators."""
+class LossModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLossT]):
+    """Base class for model wrappers that compute loss."""
 
     @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
@@ -103,8 +103,8 @@ class LossEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossT]):
         raise NotImplementedError
 
 
-class LogitsEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
-    """Base class for logits estimators."""
+class LogitsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLogitsT]):
+    """Base class for model wrappers that compute logits."""
 
     @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
@@ -125,8 +125,8 @@ class LogitsEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLogitsT]):
         raise NotImplementedError
 
 
-class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGradientT]):
-    """Base class for loss gradient estimators."""
+class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLossGradientT]):
+    """Base class for model wrappers that compute loss gradients."""
 
     @abstractmethod
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
@@ -152,8 +152,8 @@ class LossGradientEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchLossGra
 ## ---------------------------------------------------------
 
 
-class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexityT]):
-    """Base class for perplexity estimators."""
+class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPerplexityT]):
+    """Base class for model wrappers that compute perplexity."""
 
     @abstractmethod
     def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
@@ -179,5 +179,5 @@ class PerplexityEstimator(AbstractEstimator, ABC, Generic[BatchT, BatchPerplexit
 ## ---------------------------------------------------------
 
 
-class LogitsAndTrueLabelEstimator(LogitsEstimator, TrueLabelEstimator, Generic[BatchT, BatchLabelT]):
+class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
     pass

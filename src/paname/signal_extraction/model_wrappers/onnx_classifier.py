@@ -12,7 +12,7 @@ import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extraction.estimators.base import LogitsEstimator, LossEstimator
+from paname.signal_extraction.estimators.base import LogitsModelWrapper, LossModelWrapper
 
 
 ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
@@ -26,8 +26,8 @@ DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy
 
 
 class ONNXWrapper(
-    LossEstimator[ONNXBatch, ONNXBatchLoss],
-    LogitsEstimator[ONNXBatch, ONNXBatchLogits],
+    LossModelWrapper[ONNXBatch, ONNXBatchLoss],
+    LogitsModelWrapper[ONNXBatch, ONNXBatchLogits],
 ):
     """Standardized access to signal extractors for ONNX models.
 
