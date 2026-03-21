@@ -6,13 +6,12 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper
+from paname.config import EPSILON
+from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper, LossModelWrapper
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = np.ndarray
-
-EPSILON = 1e-15
 
 
 @runtime_checkable
@@ -57,7 +56,9 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
 #### Classification
 
 
-class ScikitClassifierWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
+class ScikitClassifierWrapper(
+    LossModelWrapper[ScikitBatch, BatchLoss], LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray]
+):
 
     def __init__(self, model: SklearnClassifier):
         self.model = model
@@ -71,3 +72,13 @@ class ScikitClassifierWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
         batch_loss = -np.log(np.clip(true_class_proba, EPSILON, None))
 
         return batch_loss
+
+    def get_logits(self, batch: ScikitBatch) -> np.ndarray:
+        x, _ = batch
+        proba = self.model.predict_proba(x)
+        logits = np.log(proba + EPSILON)
+        return logits
+
+    def get_true_labels(self, batch: ScikitBatch) -> np.ndarray:
+        _, y = batch
+        return y
