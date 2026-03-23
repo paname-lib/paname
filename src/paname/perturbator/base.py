@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+"""Base classes for data perturbation."""
+
+from abc import ABC, abstractmethod
+from typing import Generic, TypeVar
+
+
+BatchT = TypeVar("BatchT")
+
+
+class PerturbationEstimator(ABC, Generic[BatchT]):
+    """Base class for data perturbation."""
+
+    @abstractmethod
+    def perturbate(self, batch: BatchT) -> BatchT:
+        """Computes the perturbation for each sample in the batch.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input batch sample.
+
+        Returns
+        -------
+        perturbated_batch : BatchT
+            Perturbated batch.
+        """
+        raise NotImplementedError
