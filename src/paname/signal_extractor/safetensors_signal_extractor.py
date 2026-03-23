@@ -13,7 +13,7 @@ from vllm import LLM, SamplingParams
 from paname.signal_extractor.base import LogprobsEstimator, LossEstimator
 
 
-VLLMBatch = Dataset | dict
+VLLMBatch = Dataset | dict | list[str]
 VLLMBatchLogprobs = np.ndarray
 # VLLMBatchLogits = np.ndarray
 VLLMBatchLoss = np.ndarray
