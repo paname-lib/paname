@@ -61,7 +61,7 @@ class NeighborhoodMIA(AbstractMIA):
 
             tok_orig = self._search_estimator.tokenizer(
                 text, padding=True, truncation=True, max_length=512, return_tensors="pt"
-            ).input_ids.to("cuda:0")
+            ).input_ids.to(self._search_estimator.device)
             orig_dec = (
                 self._search_estimator.tokenizer.batch_decode(tok_orig, skip_special_tokens=False)[0]
                 .replace(" [SEP]", " ")
@@ -100,8 +100,8 @@ class NeighborhoodMIA(AbstractMIA):
 
             text_tokenized = self._search_estimator.tokenizer(
                 text, padding=True, truncation=True, max_length=512, return_tensors="pt"
-            ).input_ids.to("cuda:0")
-            tensor_embed = torch.tensor(embed, device="cuda:0").unsqueeze(dim=0)
+            ).input_ids.to(self._search_estimator.device)
+            tensor_embed = torch.tensor(embed, device=self._search_estimator.device).unsqueeze(dim=0)
 
             candidate_scores = dict()
             replacements = dict()
@@ -133,7 +133,7 @@ class NeighborhoodMIA(AbstractMIA):
                         alt = torch.cat(
                             (
                                 text_tokenized[:, :target_token_index],
-                                torch.LongTensor([cand]).unsqueeze(0).to("cuda:0"),
+                                torch.LongTensor([cand]).unsqueeze(0).to(self._search_estimator.device),
                                 text_tokenized[:, target_token_index + 1 :],
                             ),
                             dim=1,
