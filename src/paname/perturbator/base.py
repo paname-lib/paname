@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Base classes for data perturbation."""
 
@@ -15,7 +15,7 @@ class PerturbationEstimator(ABC, Generic[BatchT]):
     """Base class for data perturbation."""
 
     @abstractmethod
-    def perturb(self, batch: BatchT) -> BatchT:
+    def perturbate(self, batch: BatchT) -> BatchT:
         """Computes the perturbation for each sample in the batch.
 
         Parameters
@@ -25,7 +25,7 @@ class PerturbationEstimator(ABC, Generic[BatchT]):
 
         Returns
         -------
-        perturbed_batch : BatchT
+        perturbated_batch : BatchT
             Perturbated batch.
         """
         raise NotImplementedError
