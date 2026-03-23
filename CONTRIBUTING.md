@@ -69,7 +69,7 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 **issue work task labels**
 
-- <span class="label" style="background-color: black; color: white;">task::dev-scientific</span> : e.g. attack implementation, attack helpers/utils
+- <span class="label" style="background-color: black; color: white;">task::dev-scientific</span> : e.g. extraction technique implementation or helpers/utils
 - <span class="label" style="background-color: #3d3846; color: white;">task::ml-ops</span> : e.g. interface, adapters, coverage
 - <span class="label" style="background-color: #36454f; color: white;">task::dev</span> : non-ml related development
 - <span class="label" style="background-color: grey; color: white;">task::tests</span> 

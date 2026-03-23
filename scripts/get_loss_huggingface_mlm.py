@@ -23,8 +23,8 @@ from transformers import (
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceLanguageModelingSignalExtractor,
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceLanguageModelingWrapper,
 )
 
 
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    loss_estimator = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer, mlm=True)
+    model_wrapper = HuggingfaceLanguageModelingWrapper(user_model, user_tokenizer, mlm=True)
 
     # Add the membership information and build the MIADataset
     train_sampled_imdb_dataset = sampled_imdb_dataset["train"].map(lambda _: {"membership": 1})
@@ -106,9 +106,12 @@ if __name__ == "__main__":
     ########################### RUN get_loss #############################
 
     # compute loss
-    batch_loss = loss_estimator.get_loss(dataset.huggingface_dataset)
+    batch_loss = model_wrapper.get_loss(dataset.huggingface_dataset)
     logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
     # MLM Loss : [1.6818261 2.1912153 2.5329525 1.5968426 1.235304  4.446245 ]
+
+    batch_loss_grad = model_wrapper.get_loss_gradient_wrt_last_layer(dataset.huggingface_dataset)
+    logger.info("Loss gradients shape : %s", batch_loss_grad.shape)
 
     ###### Compute losses on neighbors of input data #######
 
@@ -121,6 +124,6 @@ if __name__ == "__main__":
     neighbor_dataset_text = MIADataset(dataset.huggingface_dataset.map(dummy_neighbor, batched=False))
 
     # Dataset from neighbor dataset
-    batch_loss = loss_estimator.get_loss(neighbor_dataset_text.huggingface_dataset)
+    batch_loss = model_wrapper.get_loss(neighbor_dataset_text.huggingface_dataset)
     logger.info("MLM Loss : %s", batch_loss)  # TODO find why results are a little bit random
     # MLM Loss : [1.939566  2.50331   2.3889062 3.4681756 1.6228381 2.8935497]

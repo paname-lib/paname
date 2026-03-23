@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.base import LossEstimator
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -35,7 +35,7 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
 
 
-class ScikitLearnRegressionLossEstimator(LossEstimator):
+class ScikitLearnRegressionLossModelWrapper(LossModelWrapper):
     def __init__(self, model):
         self.model = model
 
@@ -80,13 +80,13 @@ if __name__ == "__main__":
         return DataLoader(arrow_dataset, batch_size=batch_size, collate_fn=data_collate)  # type: ignore
 
     # Instanciate Target Model Wrapper
-    custom_wrapped_model = ScikitLearnRegressionLossEstimator(user_model)
+    custom_wrapped_model = ScikitLearnRegressionLossModelWrapper(user_model)
 
     ########################### MODEL ACCESS  #############################
 
-    # Loss computation only runs on LossEstimator
-    def compute_loss(loss_estimator: LossEstimator, batch: Any):
-        return loss_estimator.get_loss(batch)
+    # Loss computation only runs on LossModelWrapper
+    def compute_loss(model_wrapper: LossModelWrapper, batch: Any):
+        return model_wrapper.get_loss(batch)
 
     # Compute the get_loss
     full_batch: ScikitBatch = next(iter(get_dataloader(dataset)))

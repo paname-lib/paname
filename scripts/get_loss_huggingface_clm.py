@@ -24,8 +24,8 @@ from transformers import (
 
 from paname.config import env_config
 from paname.io.dataset import MIADataset
-from paname.signal_extractor.huggingface_language_modeling_signal_extractor import (
-    HuggingfaceLanguageModelingSignalExtractor,
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceLanguageModelingWrapper,
 )
 
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     ########################### USER DEFINED : Paname Adapters #############################
 
     # Instanciate Model Wrapper
-    custom_wrapped_model = HuggingfaceLanguageModelingSignalExtractor(user_model, user_tokenizer)
+    custom_wrapped_model = HuggingfaceLanguageModelingWrapper(user_model, user_tokenizer)
 
     # Dataset
     train_dataset = full_dataset["train"].map(lambda _: {"membership": 1})
@@ -114,6 +114,9 @@ if __name__ == "__main__":
     logger.info("CLM Loss : %s", batch_loss)
     # CLM Loss : [6.4908705 6.1169143 5.9797387 6.7290206 6.1448092 6.7175293]
 
+    batch_loss_grad = custom_wrapped_model.get_loss_gradient_wrt_last_layer(dataset.huggingface_dataset)
+    logger.info("Loss gradients shape : %s", batch_loss_grad.shape)
+
     ###### Compute losses on neighbors of input data #######
 
     # Build sample neighbor on samples (pre-dataloader & preprocessing)
@@ -127,5 +130,4 @@ if __name__ == "__main__":
     # Dataset from neighbor dataset
     batch_loss = custom_wrapped_model.get_loss(dataset_neighbor.huggingface_dataset)
     logger.info("CLM Loss : %s", batch_loss)
-
     # CLM Loss : [6.441917  6.3114395 6.1617446 6.902058  6.329633  6.901383 ]
