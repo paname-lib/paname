@@ -12,12 +12,9 @@ import torch.nn as nn
 from datasets import Dataset
 from transformers import (
     BatchEncoding,
-    BertForMaskedLM,
     DataCollatorForLanguageModeling,
-    DistilBertForMaskedLM,
     PreTrainedModel,
     PreTrainedTokenizer,
-    RobertaForMaskedLM,
 )
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -363,14 +360,12 @@ class HuggingfaceLanguageModelingWrapper(
         :rtype: HuggingfaceBatchEmbeddings
         """
 
-        # TODO faire mieux: ajouter des modeles ou trouver une généralisation ?
-        if isinstance(self.model, BertForMaskedLM):
-            model_embed = self.model.bert.embeddings
-        elif isinstance(self.model, DistilBertForMaskedLM):
-            model_embed = self.model.distilbert.embeddings
-        elif isinstance(self.model, RobertaForMaskedLM):
-            model_embed = self.model.roberta.embeddings
-        else:
+        embed_layer = None
+        for name, layer in self.model.named_modules():
+            if name.split(".")[-1] == "embeddings":
+                embed_layer = layer
+
+        if embed_layer is None:
             raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
 
         preprocessed_batch = self._preprocess(batch)
@@ -378,6 +373,6 @@ class HuggingfaceLanguageModelingWrapper(
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
 
         with torch.no_grad():
-            embeddings = model_embed(x)
+            embeddings = embed_layer(x)
 
         return embeddings.cpu().detach().numpy()
