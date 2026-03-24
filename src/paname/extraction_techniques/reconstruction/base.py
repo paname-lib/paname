@@ -1,16 +1,17 @@
--# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: MIT
 
-""""Base classes for reconstruction attacks."""
+""" "Base classes for reconstruction attacks."""
 
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
 import numpy as np
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
+
 
 ReconstructionScore = np.ndarray
 BatchT = TypeVar("BatchT")
@@ -82,9 +83,9 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
 
     @abstractmethod
     def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
-        """Score the candidate reconstructed samples according to their likelihood of being a member of the training set.
+        """Score the reconstructed samples according to their likelihood of being a member of the training set.
         Practically, this is often implemented as an MIA on the candidate samples.
-        
+
         Parameters
         ----------
         dataset : MIADataset

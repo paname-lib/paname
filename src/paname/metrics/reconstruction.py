@@ -5,15 +5,17 @@
 """Computation, storing, and export of performance metrics for MIAs."""
 
 import csv
-from collections.abc import Iterable, Callable
-from typing import Self, Generic, TypeVar
-import numpy as np
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from collections.abc import Callable, Iterable
+from typing import Generic, Self, TypeVar
 
+import numpy as np
+
+from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import roc_auc, tpr_at_fpr
 
-BatchT = TypeVar("BatchT", covariant=True)
+
+BatchT = TypeVar("BatchT")
 
 
 DEFAULT_METRICS = {
@@ -27,8 +29,10 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     """Handles the computation, storing, and export of MIA results and
     performance metrics for Reconstruction attacks.
 
-    # TODO: ground truth do no need to contain non members, it could not be a MIA DATASET. Simiarly, the reconstructed dataset does not need a membership column (assumed at 0) and could be a simple arrow dataset.
-    
+    # TODO: ground truth do no need to contain non members, it could not be a MIA DATASET.
+    Simiarly, the reconstructed dataset does not need a membership column (assumed at 0)
+    and could be a simple arrow dataset.
+
     Parameters
     ----------
     ground_truth_dataset : MIADataset, typically the training dataset
@@ -52,7 +56,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     Attributes
     ----------
     membership : list[bool]
-        Membership labels of the reconstructed samples (``True`` means that the sample is considered a member of the training set based on the distance threshold).
+        Membership labels of the reconstructed samples (``True`` means that the sample is considered
+        a member of the training set based on the distance threshold).
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
     results : dict
@@ -64,12 +69,20 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         ground_truth_dataset: MIADataset,
         reconstructed_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[BatchT],
-        distance_fn: Callable[[BatchT, BatchT], np.array],
-        threshold: float, scores: Iterable[float],
-        metrics: dict | None = None):
+        distance_fn: Callable[[BatchT, BatchT], np.ndarray],
+        threshold: float,
+        scores: Iterable[float],
+        metrics: dict | None = None,
+    ):
         if metrics is None:
             metrics = DEFAULT_METRICS
-        self.membership = self._is_sufficiently_close_to_members(reconstructed_dataset, ground_truth_dataset, dataloader_builder, distance_fn, threshold)
+
+        self.reconstructed_dataset = reconstructed_dataset
+        self.ground_truth_dataset = ground_truth_dataset
+        self.dataloader_builder = dataloader_builder
+        self.distance_fn = distance_fn
+        self.threshold = threshold
+        self.membership = self._is_sufficiently_close_to_members()
         self.results = {"scores": list(scores), "membership": list(self.membership)}
         self.metrics = {name: metric(self.membership, scores) for name, metric in metrics.items()}
 
@@ -100,29 +113,12 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
             for score, label in zip(self.results["mia_scores"], self.results["membership"]):
                 writer.writerow({"MIA score": score, "Membership": label})
 
-
-    def _is_sufficiently_close_to_members(
-        reconstructed_dataset: MIADataset,
-        ground_truth_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
-        dist_fn: Callable[[BatchT, BatchT], np.ndarray],
-        threshold: float,
-    ) -> list[bool]:
+    def _is_sufficiently_close_to_members(self) -> list[bool]:
         """Returns a list of booleans indicating whether each reconstructed sample
         is sufficiently close to any member of the training set.
 
-        Parameters
-        ----------
-        reconstructed_dataset : MIADataset
-            Dataset containing the reconstructed samples.
-        ground_truth_dataset : MIADataset
-            Dataset containing the full training samples.
-        dist_fn : Callable[[BatchT, BatchT], np.ndarray]
-            Function to compute the distance between a reconstructed sample and
-            all ground truth samples. Expected to return an array of shape (n_ground_truth,).
-        threshold : float
-            Distance threshold below which a reconstructed sample is considered
-            close enough to a ground truth member.
+        Uses ``self.reconstructed_dataset``, ``self.ground_truth_dataset``,
+        ``self.dataloader_builder``, ``self.distance_fn``, and ``self.threshold``.
 
         Returns
         -------
@@ -131,36 +127,36 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
             sufficiently close to any member of the ground truth dataset.
         """
 
-        # serves as membership labels 
+        # serves as membership labels
         sufficiently_close_to_members = []
 
-
         # User provided dataloader builder for arrow table dataset
-        reconstructed_dataloader = dataloader_builder(reconstructed_dataset)
-        ground_truth_dataloader = dataloader_builder(ground_truth_dataset)
+        reconstructed_dataloader = self.dataloader_builder(self.reconstructed_dataset)
+        ground_truth_dataloader = self.dataloader_builder(self.ground_truth_dataset)
 
         for reconstructed_batch in reconstructed_dataloader:
-            print("Reconstructed batch:", reconstructed_batch)
             # For each reconstructed batch, check against all ground truth batches
-            batch_size = len(reconstructed_batch["text"])
-            batch_is_close = np.zeros(batch_size, dtype=bool)
+            batch_is_close = None
             for ground_truth_batch in ground_truth_dataloader:
                 # dist_fn returns shape (n_reconstructed, n_ground_truth)
-                distances = dist_fn(reconstructed_batch, ground_truth_batch)
-                print (distances)
+                distances = self.distance_fn(reconstructed_batch, ground_truth_batch)
+                # Initialize on first iteration using the actual shape from dist_fn (cannot know batch size)
+                if batch_is_close is None:
+                    batch_is_close = np.zeros(distances.shape[0], dtype=bool)
                 # A reconstructed sample is close if it's within threshold of ANY ground truth sample
-                batch_is_close |= np.any(distances <= threshold, axis=1)
+                batch_is_close |= np.any(distances <= self.threshold, axis=1)
 
                 # Early exit: no need to check further if all samples are already close
                 if batch_is_close.all():
                     break
 
-            sufficiently_close_to_members.extend(batch_is_close.tolist())
+            sufficiently_close_to_members.extend(batch_is_close.tolist()) # type: ignore
         return sufficiently_close_to_members
 
-#ApproximateAttributionReconstructedDataset: MIADataset = ReconstructedDataset + sufficiently_close_to_members column
+
+# ApproximateAttributionReconstructedDataset: MIADataset = ReconstructedDataset + sufficiently_close_to_members column
 
 
-#ReconstructionMetrics(OriginDataset, (ReconstructedDataset, scores)):
+# ReconstructionMetrics(OriginDataset, (ReconstructedDataset, scores)):
 
-#ReconstructedDataset --> LabeledReconstructedDataset (with membership labels)
+# ReconstructedDataset --> LabeledReconstructedDataset (with membership labels)
