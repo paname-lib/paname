@@ -11,13 +11,16 @@ import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceBatchEmbeddings,
+    HuggingfaceLanguageModelingWrapper,
+)
 
 
 class NeighborhoodMIA(AbstractMIA[BatchT]):
     """Membership Inference Attack (MIA) based on the loss of the target model
     on neighboring texts. The neighboring texts are computed using a Masked
-    Language Model named 'search model'.
+    Language Model named search model.
 
     Parameters
     ----------
@@ -27,13 +30,20 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
     search_model_wrapper: HuggingfaceLanguageModelingWrapper
         The search model wrapper capable of computing the embeddings of a batch of data.
     token_dropout: float
-        The dropout to apply on tokens that are modified in order to compute the neighboring texts.
+        The dropout to apply on embeddings of tokens that are modified in order to compute the neighboring texts.
     num_neighbors: int
         Number of neighbors to compute per sample.
     neighbours_batch_size: int
         Size of batch sent to the search model to compute the neighbors. Large batches allow a faster
         execution but can overlead memory.
     path_logs: str
+        Path in which the logs will be saved. Logs are dict containing the original texts and all their neighbors
+        with their scores. If set to None, no logs are computed.
+
+    Notes
+    -----
+    - Authors: Mattern et al. (2023)
+    - Title: Membership Inference Attacks against Language Models via Neighbourhood Comparison
 
     """
 
@@ -65,6 +75,9 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        """Override to save logs if needed.
+        TODO: Save logs after each batch in case of overload during computing ?"""
+
         mia_sores = super().compute_mia_score(mia_dataset, dataloader_builder)
         if self._path_logs:
             with open(self._path_logs, "w") as file:
@@ -72,6 +85,27 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         return mia_sores
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Compute the MIA score for a batch of data.
+
+        1) Losses for original texts are calculated using the target model.
+        2) Embeddings are computed using the search model.
+        3) Nighbors are generated using original texts and their embeddings.
+        4) Losses for all neighbors are computed, logs for the batch are generated if needed.
+        5) MIA scores are calculated using losses of original texts and losses of their neighbors.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to evaluate.
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of MIA scores for the batch.
+            Shape: `(n_samples,)`.
+        """
 
         # compute loss for batches
         all_batch_difference_losses = []
@@ -93,7 +127,6 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 .replace("[CLS] ", " ")
             )
 
-            # score_neighbours =  - self._model_wrapper.get_loss({"text": i_neighbours})
             score_neighbours = np.zeros(len(i_neighbours))
             with torch.no_grad():
                 for batch_start in range(0, len(i_neighbours), self._neighbours_batch_size):
@@ -117,7 +150,29 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
 
         return np.array(all_batch_difference_losses)
 
-    def _generate_neighbours(self, batch, embeddings):
+    def _generate_neighbours(self, batch: BatchT, embeddings: HuggingfaceBatchEmbeddings) -> list[list[str]]:
+        """Generates neighbours for a batch of texts using their embeddings.
+
+        For each texts, each tokens is replaced ten times, giving a total of around 10*num_tokens neighbor candidates.
+        A score of similarity between the candidates and the original text is computed and the self._num_neighbors
+        closer candidates are chosen.
+
+        Parameters
+        ----------
+
+        batch: BatchT
+            The batch of texts to evaluate.
+
+        embeddings: HuggingfaceBatchEmbeddings
+            The embeddings of the text, computed with the search model.
+
+        Returns
+        -------
+
+        batch_scores : list[list[str]]
+            A 2D list of neighboring texts.
+            Shape: `(n_samples, self._num_neighbors)`.
+        """
 
         highest_scored_texts = []
 

@@ -8,6 +8,7 @@ import argparse
 import json
 import logging
 import logging.config
+import math
 from collections.abc import Callable
 
 import pandas as pd
@@ -15,6 +16,7 @@ from datasets import Dataset, DatasetDict
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
+    BatchEncoding,
     DataCollatorWithPadding,
     PreTrainedModel,
     PreTrainedTokenizer,
@@ -23,12 +25,25 @@ from transformers import (
 )
 
 from paname.config import env_config
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceBatch,
+)
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
 logger = logging.getLogger(name="scripts")
 
 MODEL_NAME = "gpt2"
+
+
+def custom_preprocess_batch(batch: HuggingfaceBatch) -> BatchEncoding:
+    texts = batch["text"]
+    if not isinstance(texts, list):
+        texts = list(texts)  # useful when a Dataset is used as batch
+    result = user_tokenizer(
+        texts, truncation=False, padding="longest", max_length=user_tokenizer.model_max_length, return_tensors="pt"
+    )
+    return result
 
 
 def get_tokenizer_and_model(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -67,7 +82,11 @@ def finetune_model(
         data_collator=collate_fn,
         processing_class=tokenizer,
     )
+    eval_results = trainer.evaluate()
+    print(f">>> Perplexity before training: {math.exp(eval_results['eval_loss']):.2f}")
     trainer.train()
+    eval_results = trainer.evaluate()
+    print(f">>> Perplexity after training: {math.exp(eval_results['eval_loss']):.2f}")
     model.push_to_hub(output_model_name)  # type: ignore
     return model
 
@@ -75,7 +94,7 @@ def finetune_model(
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--sample", help="Train the model on a small sample of data (300 texts)", action="store_true")
     args = parser.parse_args()
 
     ########################### USER USE-CASE #############################
@@ -108,12 +127,12 @@ if __name__ == "__main__":
 
     # TODO: type
     def tokenize(x, tokenizer: PreTrainedTokenizer):
-        result = tokenizer(x["text"], padding=True, truncation=True, max_length=512, return_tensors="pt")
+        result = tokenizer(x["text"], padding="max_length", truncation=True, max_length=512, return_tensors="pt")
         result["labels"] = result["input_ids"].detach().clone()  # type: ignore
         return result
 
     # Data Collator
-    user_collate_fn = DataCollatorWithPadding(tokenizer=user_tokenizer)
+    user_collate_fn = DataCollatorWithPadding(tokenizer=user_tokenizer, return_tensors="pt")
 
     # Model training / fine-tuning
     user_tokenized_datasets = dataset.map(tokenize, fn_kwargs={"tokenizer": user_tokenizer}, batched=True)

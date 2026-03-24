@@ -41,14 +41,14 @@ def get_all_tweets():
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prog-id", type=int)
-    parser.add_argument("--total-prog", type=int, default=5)
-    parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--node-id", help="ID of the node (for multi node execution)", type=int)
+    parser.add_argument("--total-nodes", help="Total number of nodes (for multi node execution)", type=int, default=5)
+    parser.add_argument("--sample", help="Execute the attack on a small sample of data (20 texts)", action="store_true")
 
     args = parser.parse_args()
 
     if args.sample:
-        args.prog_id = 0
+        args.node_id = 0
 
     attack_tokenizer = AutoTokenizer.from_pretrained("gpt2")
     attack_tokenizer.pad_token = attack_tokenizer.eos_token
@@ -68,14 +68,14 @@ if __name__ == "__main__":
         path_logs: str = ".cache/all_scores_sample.json"
         dataset_ids = dataset_ids[:10] + dataset_ids[-10:]
     else:
-        path_logs: str = f".cache/all_scores_{args.prog_id}.json"
+        path_logs: str = f".cache/all_scores_{args.node_id}.json"
         # multi program slicing
         dataset_ids = dataset_ids[
             len(dataset_ids)
-            // args.total_prog
-            * args.prog_id : len(dataset_ids)
-            // args.total_prog
-            * (args.prog_id + 1)
+            // args.total_nodes
+            * args.node_id : len(dataset_ids)
+            // args.total_nodes
+            * (args.node_id + 1)
         ]
 
     dataset = MIADataset(dataset.select(dataset_ids))
@@ -90,5 +90,5 @@ if __name__ == "__main__":
         with open(".cache/decision_scores_sample.json", "w") as file:
             json.dump(scores.tolist(), file, indent=4)
     else:
-        with open(f".cache/decision_scores_{args.prog_id}.json", "w") as file:
+        with open(f".cache/decision_scores_{args.node_id}.json", "w") as file:
             json.dump(scores.tolist(), file, indent=4)
