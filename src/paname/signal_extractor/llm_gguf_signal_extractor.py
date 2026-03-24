@@ -2,211 +2,192 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Signal Extraction for LLM exposed over API.
-Note : works for causal LLMs only
-# TODO : devoir préciser le <start> token ?
+"""
+Signal Extraction for LLM loaded through GGUF files.
 """
 
 import numpy as np
 from datasets import Dataset
-import requests
-from typing import List, Dict
-from paname.signal_extractor.base import LogprobsEstimator
+from typing import Dict
+from paname.signal_extractor.base import LogitsEstimator, LossEstimator, LossGradientEstimator
 from llama_cpp import Llama
+import torch.nn as nn
+import torch
+
+GGUFBatch = Dataset | Dict
+GGUFBatchLogits = (np.ndarray, np.ndarray)
+GGUFBatchPerplexity = np.ndarray
+GGUFBatchLoss = np.ndarray # to determine : relevant or not ? Token-level or prompt-level ?
 
 
-
-# TODO : replace with np.ndarrays and convert in the code
-LLMBatch = Dataset | Dict
-LLMBatchLogprobs = np.ndarray
-LLMBatchPerplexity = np.ndarray
-
-
-class Connector:
-    """Creates the API Client that will be used for extraction.
-
-    #TODO : description od the class
-
-        Parameters
-        ----------
-
-        url : str
-            The url of the exposed server API.
-            - for vLLM
-            - #TODO for llama.cpp
-        type_lib : str
-            The type of python SDK the user is going with
-            to request the API. (OpenAI-API, vLLM, python-requests, ...)
-            # TODO : evaluate if necessary
-        type_api : str
-            The server API type. We focus on vLLM et Llama.cpp.
-
-        model : str
-            The model instantiated on the API.
-            #TODO : evaluate if necessary
-        api_key : str
-            Optional.
-            The key used to connect to the API.
-    """
-    VLLM = "vllm"
-    LLAMACPP = "llama_cpp"
-    VALID_APIS = ["vllm", "llama_cpp"]
-
-    def __init__(self, url : str, api_type : str, api_key: str = "", ignore_proxy : bool = False):
-        if api_type not in self.VALID_APIS:
-            raise ValueError(f"api_type must be one of {self.VALID_APIS}")
-        self.api_type = api_type
-
-        self.url = url.rstrip('/')
-
-        llm = Llama(
-            model_path="model.gguf",
-            n_ctx=2048,
-            n_threads=8,   # tune for your CPU
-        )
-
-        self.session = requests.Session()
-        if api_key:
-            self.session.headers.update({"Authorization": f"Bearer {api_key}"})
-
-        if ignore_proxy:
-            self.session.trust_env = False 
-            self.session.proxies = {
-                "http": None,
-                "https": None,
-            }
-
-
-
-class APILanguageModelingSignalExtractor(LogprobsEstimator[LLMBatch, LLMBatchLogprobs]):
-    """Signal extractor from API endpoint for LLM.
-
-    Maybe the logits part is not necessary
-    # TODO : description
-
-        Parameters
-        ----------
-
-        connector : Connector
-            The client that will allow the user to connect to the API.
-        logprobs : bool, default=True
-            Wether the user wants to retrieve the logprobs.
-        logits : bool, default=False
-            Wether the user wants to retrieve the logits.
-            (Not possible most of the times).
-        perplexity : bool, default=False
-            Wether the user wants to retrieve the perplexity.
-        prompt: str --> Same thing than LLMBatch ???
-            The prompt to extract signal from.
-        nb_logprobs : int, default=20
-            Number of logprobs to retrieve for each token.
-            If negative value is provided, it is assusmed that full voacbulary is available
-        nb_logits : int, default=20
-            Number of logits to retrieve for each token.
-        'proche_en_proche' : bool, default=True
-            Must evaluate one token at a time.
-
-    """
+class GGUFSignalExtractor(
+    LogitsEstimator[GGUFBatch, GGUFBatchLogits],
+    LossEstimator[GGUFBatch, GGUFBatchLoss]) :
 
     def __init__(
         self,
-        connector : Connector,
-        nb_logprobs: int
+        model_path : str,
+        n_ctx : int,
+        n_batch : int,
+        n_threads : int,
+        n_gpu_layers=-1
     ):
-        self.connector = connector
-        self.nb_logprobs = nb_logprobs if nb_logprobs > 0 else 2**32 - 1
+        self.llm = Llama(
+            model_path=model_path,
+            n_ctx=n_ctx,
+            n_batch=n_batch,
+            n_threads=n_threads,
+            n_gpu_layers=n_gpu_layers,
+            logits_all=True
+        )
+        self.IGNORE_INDEX = self.llm.token_eos() #padding token
+        self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=self.IGNORE_INDEX)
+        
+    def _preprocess_batch(self, batch: GGUFBatch) -> (np.ndarray, np.ndarray) :
+        """Preprocessing function that transforms a batch of texts into tokenized and collated data.
 
-    def get_logprobs(self, batch : LLMBatch) -> LLMBatchLogprobs:
-        logprobs = []
-        for prompt in batch :
-            logprobs.append(self._get_single_logprobs(prompt))
-        return logprobs
+        Parameters
+        ----------
+
+        batch : GGUFBatch
+            A batch containing a `text` key.
+
+        Returns
+        -------
+
+        result : (np.ndarray, np.ndarray)
+            Tokenized and collated batch and its computed attention mask
+        """
+
+        texts = batch["text"]
+        if not isinstance(texts, list):
+            texts = list(texts)  # useful when a Dataset is used as batch
+
+        # tokenizing prompts
+        tokenized_prompts = []
+        for text in texts :
+            tmp_result = self.llm.tokenize(text.encode("utf-8"))
+            tokenized_prompts.append(tmp_result)
+        
+        max_length = np.max([len(tokenized_prompt) for tokenized_prompt in tokenized_prompts])
+        
+        # padding and attention mask
+        attention_mask = np.zeros(shape=(len(tokenized_prompts), max_length))
+        
+        
+        for (i,tokens) in enumerate(tokenized_prompts) :
+            attention_mask[i,: len(tokens)] = 1
+            tokenized_prompts[i] = tokens + [self.IGNORE_INDEX] * (max_length - len(tokens))
+
+        batched_tokenized_prompts = np.asarray(tokenized_prompts)
+        return (batched_tokenized_prompts, attention_mask)
+                
+
+    def get_logits(self, batch : GGUFBatch) -> GGUFBatchLogits:
+        """Standardized access to the logits.
+
+        Parameters
+        ----------
+
+        batch : HuggingfaceBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+
+        logits : GGUFBatchLogits
+            Logits of the model for each token in the input batch.
+        """
+        (batched_tokenized_prompts, attention_mask) = self._preprocess_batch(batch)
+        
+        output = []
+        for tokens in batched_tokenized_prompts :
+            self.llm.eval(tokens)
+            output.append(self.llm._scores[:len(tokens)])
+        return (np.asarray(output), attention_mask)
+
+    def _get_loss(self, batch : GGUFBatch, temperature : float = 1.0) -> GGUFBatchLoss :
+        """Standardized access to the loss with scalable logits with respect to a temperature hyperparameter. Mainly used to compute perplexity.
+
+        Parameters
+        ----------
+
+        batch : GGUFBatch
+            A batch containing a `text` column.
+        
+        temperature : 
+            An float corresponding to the temperature hyperparameter.
+
+        Returns
+        -------
+
+        losses : GGUFBatchLoss
+            Loss (self.criterion) for each individual sequence in the input batch.
+        """
+        (batched_tokenized_prompts, attention_mask) = self._preprocess_batch(batch)
+        losses = []
+        
+        for tokens in batched_tokenized_prompts :
+            tmp_losses = []         
+            self.llm.eval(tokens)
+            logits = torch.tensor(self.llm._scores[:len(tokens)])
+            
+            tokens_tensor = torch.tensor(tokens).unsqueeze(0)
+            y_hat = (logits[:-1, :]) / temperature
+            y = tokens_tensor[0, 1:]
+
+            for (i,token) in enumerate(tokens[:-1]): 
+                if token == self.IGNORE_INDEX : tmp_losses.append(-100)
+                else :
+                    loss_sample = self.criterion(y_hat[i], y[i]) 
+                    tmp_losses.append(loss_sample.float().detach().item())
+            
+            losses.append(tmp_losses)
     
-    def get_perplexity(self, batch : LLMBatch) -> LLMBatchPerplexity :
-        perplexity = []
-        for prompt in batch :
-            perplexity.append(self._get_single_perplexity(prompt))
-        return perplexity
+        return (np.array(losses, dtype=np.float32), attention_mask)
 
-    def _get_single_logprobs(self, prompt: str) -> List[float]:
-        tokens = self._tokenize(prompt)
-        print(tokens)
-        if len(tokens) <= 1 :
-            return []
-        
-        logprobs_list = []
-        
-        if self.connector.api_type == Connector.LLAMACPP :
-            for i in range(1, len(tokens)) :
-                tmp_tokens = tokens[:i]
-                target_token = tokens[i]
+    def get_loss(self, batch : GGUFBatch) -> GGUFBatchLoss :
+        """Standardized access to the loss.
 
-                payload = {
-                    "tokens" : tmp_tokens
-                }
+        Parameters
+        ----------
 
-                response = self.connector.session.post(
-                    f"{self.connector.url}/detokenize", 
-                    json=payload
-                ).json()
-                tmp_prompt = response["content"]
+        batch : GGUFBatch
+            A batch containing a `text` column.
 
-                payload = {
-                    "prompt": tmp_prompt,
-                    "n_predict": 1,
-                    "n_probs": self.nb_logprobs,
-                    "temperature": 0, # TODO : configurable ?
-                    "stream": False
-                }
+        Returns
+        -------
 
-                response = self.connector.session.post(
-                    f"{self.connector.url}/completions", 
-                    json=payload
-                ).json()
+        losses : GGUFBatchLoss
+            Loss (self.criterion) for each individual sequence in the input batch.
+        """
+        return self._get_loss(batch, temperature=1)
 
-                completion_probabilities = response["completion_probabilities"][0]
-
-                if completion_probabilities["id"] == target_token:
-                        logprobs_list.append(completion_probabilities["logprob"])
-                else:
-                    found = False
-                    for token in completion_probabilities["top_logprobs"]:
-                        if token["id"] == target_token:
-                            logprobs_list.append(token["logprob"])
-                            found = True
-                            break
-                    
-                    if not found: #case where nb_logprbs < vocab size
-                        logprobs_list.append(-20.0)
-
-            return logprobs_list
-        
-        else :
-            return []
     
-    def _get_single_perplexity(self, prompt: str) -> float :
-        logprobs_list = self._get_single_logprobs(prompt)
-        print(logprobs_list)
-        if not logprobs_list:
-            return float('inf')
-        
-        avg_neg_loglikelihood = -(np.sum(logprobs_list) / len(logprobs_list))
-        return np.exp(avg_neg_loglikelihood)
+    def get_perplexity(self, batch : GGUFBatch, temperature : float = 1.0) -> GGUFBatchPerplexity :
+        """Standardized access to the perplexity for one sequence.
 
-    def _tokenize(self, text: str) -> List[float] :
-        if self.connector.api_type == Connector.LLAMACPP :
-            endpoint = f"{self.connector.url}/tokenize"
-            response = self.connector.session.post(endpoint, json={"content": text})
-            response.raise_for_status()
-            return response.json().get("tokens", [])
-        else :
-            return []
+        See: https://huggingface.co/docs/transformers/perplexity
 
+        Parameters
+        ----------
 
+        batch : GGUFBatch
+            Input batch made of input_ids, labels and attention_mask.
+        stride : int, default=512
+            Size of the context window, must be less than self.model's context length.
 
+        Returns
+        -------
 
+        perplexities : GGUFBatchPerplexity
+            Perplexity for each individual sequence in the input batch.
+        """
+        losses, attention_mask = self._get_loss(batch, temperature)
+        prompt_length = attention_mask.sum(axis=1)
+        avg_loss_per_prompt = (losses * attention_mask[:,1:]).sum(axis=1) / prompt_length
 
-# IDEES
-# RECUPERER LE VOCABULAIrE AVEC UNE PREmIERE REQUEte -> pour calculer la perplexity de proche en proche
-# REFAIRE LA TOKENISATION A LA MAIN DE CHAQUE REQUETE
-# OBTENIR LOGPROBS
+        # perplexity = exp(average loss)
+        perplexities = np.exp(avg_loss_per_prompt)
+
+        return perplexities
