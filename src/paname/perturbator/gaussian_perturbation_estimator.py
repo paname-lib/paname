@@ -52,7 +52,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
 
 
 class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
-    """Additive Gaussian noise pertubator for Scikit Datasets.
+    """Additive Gaussian noise perturbator for Scikit Datasets.
 
     Parameters
     ----------
@@ -64,27 +64,32 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
         self.std = std
 
     def perturbate(self, batch: ScikitBatch) -> ScikitBatch:
-        """Computes pertubation for each sample in the batch.
+        """Computes perturbation for each sample in the batch.
 
         Parameters
         ----------
         batch : tuple[np.ndarray, np.ndarray]
             Input samples.
-            The first tensor contains the features; the second tensor contains the labels.
+            The first array contains the features; the second array contains the labels.
             Note that the labels are not used here.
 
         Returns
         -------
-        perturbated_batch : tuple[np.ndarray, np.ndarray]
-            Perturbated samples.
-            The first tensor contains the features; the second tensor contains the labels.
-            Note
+        perturbed_batch : tuple[np.ndarray, np.ndarray]
+            Perturbed samples.
+            The first array contains the perturbed features; the second array contains the labels.
         """
 
         x, y = batch
-        x = torch.Tensor(x)
-        y = torch.Tensor(y)
-        x, y = TorchGaussianNoisePerturbator().perturbate((x, y))
-        x = x.numpy()
-        y = y.numpy()
-        return (x, y)
+        
+        # Generate Gaussian noise matching the shape of x
+        noise = np.random.normal(loc=0.0, scale=self.std, size=x.shape)
+        
+        # Add noise to the features
+        perturbed_x = x + noise
+        
+        # Preserve original data type (e.g., if x was float32, keep it float32)
+        perturbed_x = perturbed_x.astype(x.dtype)
+        
+        # Return the perturbed features and the untouched labels
+        return (perturbed_x, y)
