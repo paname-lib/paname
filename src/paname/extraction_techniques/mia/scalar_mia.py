@@ -10,7 +10,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.estimators.base import LossEstimator
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 BatchT = TypeVar("BatchT")
@@ -20,7 +20,7 @@ MIAScore = np.ndarray
 class LossMIA(AbstractMIA[BatchT]):
 
     requires_fitting: bool = False
-    _estimator: LossEstimator  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
+    _estimator: LossModelWrapper  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over EstimatorT.
 
     """Membership Inference Attack (MIA) based on the loss of the target model.
 
@@ -30,11 +30,11 @@ class LossMIA(AbstractMIA[BatchT]):
     Parameters
     ----------
 
-    estimator : LossEstimator
+    estimator : LossModelWrapper
         The estimator capable of computing the loss on a batch of data.
     """
 
-    def __init__(self, estimator: LossEstimator):
+    def __init__(self, estimator: LossModelWrapper):
         super().__init__(estimator)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:

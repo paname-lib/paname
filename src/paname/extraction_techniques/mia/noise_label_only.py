@@ -32,6 +32,8 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
+    _model_wrapper: TrueAndPredictedLabelModelWrapper
+
 
     def __init__(
         self,

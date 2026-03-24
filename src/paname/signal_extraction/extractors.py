@@ -64,7 +64,7 @@ class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
         return model_wrapper.get_true_labels(batch)
 
 
-class PredictedLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
+class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper]):
     def extract(self, model_wrapper: PredictedLabelModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_predicted_labels(batch)
 
