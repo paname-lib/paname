@@ -51,6 +51,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     Attributes
     ----------
+    membership : list[bool]
+        Membership labels of the reconstructed samples (``True`` means that the sample is considered a member of the training set based on the distance threshold).
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
     results : dict
@@ -67,9 +69,9 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         metrics: dict | None = None):
         if metrics is None:
             metrics = DEFAULT_METRICS
-        membership = self._is_sufficiently_close_to_members(reconstructed_dataset, ground_truth_dataset, dataloader_builder, distance_fn, threshold)
-        self.results = {"scores": list(scores), "membership": list(membership)}
-        self.metrics = {name: metric(membership, scores) for name, metric in metrics.items()}
+        self.membership = self._is_sufficiently_close_to_members(reconstructed_dataset, ground_truth_dataset, dataloader_builder, distance_fn, threshold)
+        self.results = {"scores": list(scores), "membership": list(self.membership)}
+        self.metrics = {name: metric(self.membership, scores) for name, metric in metrics.items()}
 
     def _json_preprocessed_results(self: Self) -> dict:
         """Returns the raw results as a JSON-serializable dictionary.
