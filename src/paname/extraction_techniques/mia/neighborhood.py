@@ -116,16 +116,12 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
 
         for i, text in enumerate(batch["text"]):  # type: ignore
 
-            i_neighbours = [n.replace(" [SEP]", " ").replace("[CLS] ", " ") for n in neighbours[i]]
+            i_neighbours = [f" {n} " for n in neighbours[i]]
 
             tok_orig = self._search_model_wrapper.tokenizer(
                 text, padding=True, truncation=True, max_length=512, return_tensors="pt"
             ).input_ids.to(self._search_model_wrapper.device)
-            orig_dec = (
-                self._search_model_wrapper.tokenizer.batch_decode(tok_orig, skip_special_tokens=False)[0]
-                .replace(" [SEP]", " ")
-                .replace("[CLS] ", " ")
-            )
+            orig_dec = f" {self._search_model_wrapper.tokenizer.batch_decode(tok_orig, skip_special_tokens=True)[0]} "
 
             score_neighbours = np.zeros(len(i_neighbours))
             with torch.no_grad():
@@ -218,7 +214,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                             ),
                             dim=1,
                         )
-                        alt_text = self._search_model_wrapper.tokenizer.batch_decode(alt)[0]
+                        alt_text = self._search_model_wrapper.tokenizer.batch_decode(alt, skip_special_tokens=True)[0]
                         candidate_scores[alt_text] = prob / (1 - original_prob)
                         replacements[(target_token_index, cand)] = prob / (1 - original_prob)
 
