@@ -5,6 +5,7 @@
 from typing import Protocol, runtime_checkable
 
 import numpy as np
+
 from paname.config import EPSILON
 from paname.signal_extraction.model_wrappers.base import (
     LogitsAndTrueLabelModelWrapper,

@@ -70,7 +70,7 @@ def test_noise_label_only_mia(tmp_path):
     target_model = train_target_model(X_member, y_member)
 
     # Build the mia
-    target_estimator = ScikitClassifierWrapper(target_model) # type: ignore
+    target_estimator = ScikitClassifierWrapper(target_model)  # type: ignore
 
     from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
     from paname.perturbator.gaussian_perturbation_estimator import (
