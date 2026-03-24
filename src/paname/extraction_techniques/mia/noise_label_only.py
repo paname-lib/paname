@@ -8,9 +8,9 @@ from typing import TypeVar
 
 import numpy as np
 
-from paname.extraction_techniques.abstract_mia import AbstractMIA
-from paname.perturbator.base import PerturbationEstimator
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.perturbator.base import PerturbationEstimator
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
 
 
@@ -31,6 +31,8 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         The model wrapper capable of computing the true and predicted labels on a batch of data.
     """
 
+    requires_fitting: bool = False
+
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
@@ -39,34 +41,19 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
     ):
         super().__init__(model_wrapper)
         self.perturbation_estimator = perturbation_estimator
+        # self.model_wrapper = model_wrapper
         self.n_queries = n_queries
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Fit the MIA.
-
-        Parameters
-        ----------
-
-        mia_dataset : MIADataset
-            The dataset used for fitting.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            The function to create dataloaders.
-
-        Raises
-        ------
-
-        NotImplementedError
-            Always raises this error as fitting is not yet supported.
-        """
-        # TODO does running fit_mia in LossMIA implictely indicate the use of shadow models ?
-        raise NotImplementedError
+        pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
 
-        The MIA score is defined as the empirical probability of changing the predicted label
+        The MIA score is defined as the empirical robustness of the predicted label
         under centered gaussian noise.
+        The intuition is that training points are more robust than non-members.
+        Reference : https://arxiv.org/pdf/2007.14321
 
         Parameters
         ----------
@@ -87,7 +74,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         """
 
         # Get true labels once
-        true_labels = self.model_wrapper.get_true_labels(batch)
+        true_labels = self._model_wrapper.get_true_labels(batch)
 
         correct_counts = np.zeros_like(true_labels, dtype=int)
         for _ in range(self.n_queries):
@@ -96,9 +83,9 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
             perturbated_batch = self.perturbation_estimator.perturbate(batch)
 
             # Predict labels on perturbed batch
-            predicted_labels = self.model_wrapper.get_predicted_labels(perturbated_batch)
+            predicted_labels = self._model_wrapper.get_predicted_labels(perturbated_batch)
 
-            # Increment correct_counts to estimate accuracy
+            # Increment correct_counts to estimate robustness
             correct_counts += predicted_labels == true_labels
 
-        return 1.0 - (correct_counts / self.n_queries)
+        return correct_counts / self.n_queries

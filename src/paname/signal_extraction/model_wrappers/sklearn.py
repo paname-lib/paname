@@ -61,7 +61,9 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
 
 
 class ScikitClassifierWrapper(
-    LossModelWrapper[ScikitBatch, BatchLoss], LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray], TrueAndPredictedLabelModelWrapper[ScikitBatch, np.array]
+    LossModelWrapper[ScikitBatch, BatchLoss],
+    LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray],
+    TrueAndPredictedLabelModelWrapper[ScikitBatch, np.array],
 ):
 
     def __init__(self, model: SklearnClassifier):

@@ -81,15 +81,15 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
         """
 
         x, y = batch
-        
+
         # Generate Gaussian noise matching the shape of x
         noise = np.random.normal(loc=0.0, scale=self.std, size=x.shape)
-        
+
         # Add noise to the features
         perturbed_x = x + noise
-        
+
         # Preserve original data type (e.g., if x was float32, keep it float32)
         perturbed_x = perturbed_x.astype(x.dtype)
-        
+
         # Return the perturbed features and the untouched labels
         return (perturbed_x, y)

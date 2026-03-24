@@ -19,10 +19,11 @@ from tests.functional.scikit_helpers import (
 
 
 RANDOM_STATE = 0
-N_TRAINING = 100
+N_TRAINING = 300
 N_POPULATION = 200  # So shadow model train on 400/2=200=N_TRAINING same as target model for maximal fidelity
 N_SAMPLES = N_TRAINING + N_POPULATION
-N_FEATURES = 5
+N_FEATURES = 20
+N_INFORMATIVE = 15
 
 
 def _load_model(path: Path):
@@ -43,7 +44,7 @@ def train_target_model(X, y):
     return target_model
 
 
-## Test Attack
+## Test mia
 
 
 def test_noise_label_only_mia(tmp_path):
@@ -52,7 +53,11 @@ def test_noise_label_only_mia(tmp_path):
 
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
-        n_samples=N_SAMPLES, n_members=N_TRAINING, n_features=N_FEATURES, random_state=RANDOM_STATE
+        n_samples=N_SAMPLES,
+        n_informative=N_INFORMATIVE,
+        n_members=N_TRAINING,
+        n_features=N_FEATURES,
+        random_state=RANDOM_STATE,
     )
 
     dataset_pop = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
@@ -64,7 +69,7 @@ def test_noise_label_only_mia(tmp_path):
     # Train Target Dataset
     target_model = train_target_model(X_member, y_member)
 
-    # Build the attack
+    # Build the mia
     target_estimator = ScikitClassifierWrapper(target_model)
 
     from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
@@ -76,8 +81,8 @@ def test_noise_label_only_mia(tmp_path):
     perturbation_std = np.mean(np.array(mia_dataset["x"]).std(axis=0)) / 10
     perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
 
-    attack = NoiseLabelOnlyMIA(
-        estimator=target_estimator,
+    mia = NoiseLabelOnlyMIA(
+        model_wrapper=target_estimator,
         perturbation_estimator=perturbation_estimator,
     )
 
@@ -90,14 +95,14 @@ def test_noise_label_only_mia(tmp_path):
     # If Train Acc is not significantly higher than Test Acc, the test should fail/skip
     assert train_acc > test_acc + 0.05, "Model is not overfitting enough for MIA!"
 
-    ## Run Attack
+    ## Run mia
 
-    # Fit (trains the attack classifier on shadow signals)
+    # Fit (trains the mia classifier on shadow signals)
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
-    # attack.fit_mia(dataset_pop, dataloader_builder)
+    mia.fit_mia(dataset_pop, dataloader_builder)
 
     # Score
-    mia_scores = attack.compute_mia_score(mia_dataset, dataloader_builder)
+    mia_scores = mia.compute_mia_score(mia_dataset, dataloader_builder)
 
     # --- Assertions ---
 
@@ -115,13 +120,13 @@ def test_noise_label_only_mia(tmp_path):
     member_scores = mia_scores[membership == 1]
     nonmember_scores = mia_scores[membership == 0]
     assert np.mean(member_scores) > np.mean(nonmember_scores), (
-        f"Attack has no discriminative power: mean member score ({np.mean(member_scores):.3f}) "
+        f"mia has no discriminative power: mean member score ({np.mean(member_scores):.3f}) "
         f"<= mean non-member score ({np.mean(nonmember_scores):.3f})"
     )
 
     # AUC should be meaningfully above 0.5 (random)
     from sklearn.metrics import roc_auc_score
 
-    # TODO improve attack AUC ?
+    # TODO improve mia AUC ?
     auc = roc_auc_score(membership, mia_scores)
-    assert auc > 0.58, f"AUC too low ({auc:.3f}), attack is not learning."
+    assert auc > 0.58, f"AUC too low ({auc:.3f}), mia is not learning."
