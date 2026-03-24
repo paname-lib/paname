@@ -181,3 +181,9 @@ class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPer
 
 class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
     pass
+
+
+class TrueAndPredictedLabelModelWrapper(
+    TrueLabelModelWrapper, PredictedLabelModelWrapper, Generic[BatchT, BatchLabelT]
+):
+    pass
