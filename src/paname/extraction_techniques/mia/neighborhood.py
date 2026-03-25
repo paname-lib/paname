@@ -119,7 +119,11 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
             i_neighbours = [f" {n} " for n in neighbours[i]]
 
             tok_orig = self._search_model_wrapper.tokenizer(
-                text, padding=True, truncation=True, max_length=512, return_tensors="pt"
+                text,
+                padding=True,
+                truncation=True,
+                max_length=self._search_model_wrapper.tokenizer.model_max_length,
+                return_tensors="pt",
             ).input_ids.to(self._search_model_wrapper.device)
             orig_dec = f" {self._search_model_wrapper.tokenizer.batch_decode(tok_orig, skip_special_tokens=True)[0]} "
 
@@ -175,14 +179,18 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         for text, embed in zip(batch["text"], embeddings):  # type: ignore
 
             text_tokenized = self._search_model_wrapper.tokenizer(
-                text, padding=True, truncation=True, max_length=512, return_tensors="pt"
+                text,
+                padding=True,
+                truncation=True,
+                max_length=self._search_model_wrapper.tokenizer.model_max_length,
+                return_tensors="pt",
             ).input_ids.to(self._search_model_wrapper.device)
             tensor_embed = torch.tensor(embed, device=self._search_model_wrapper.device).unsqueeze(dim=0)
 
             candidate_scores = dict()
             replacements = dict()
 
-            for target_token_index in list(range(len(text_tokenized[0, :])))[1:]:
+            for target_token_index in range(1, len(text_tokenized[0])):
 
                 target_token = text_tokenized[0, target_token_index]
                 tensor_embeddings = torch.cat(
