@@ -21,7 +21,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
     Parameters
     ----------
     std : float
-        Std of added gaussian noise
+        Std of added gaussian noise.
     """
 
     def __init__(self, std: float = 0.25):
@@ -34,16 +34,18 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
         Parameters
         ----------
         batch : tuple[Tensor, Tensor]
-            Input samples.
+            Input samples on the (X, y) format.
             The first tensor contains the features; the second tensor contains the labels.
-            Note that the labels are not used here.
 
         Returns
         -------
         perturbated_batch : tuple[Tensor, Tensor]
-            Perturbated samples.
+            Perturbated samples on the (X, y) format.
             The first tensor contains the features; the second tensor contains the labels.
-            Note that the labels are not used here.
+
+        Notes
+        -----
+        - The labels are not perturbed.
         """
         x, y = batch
         noise = torch.randn_like(x, device=x.device) * self.std

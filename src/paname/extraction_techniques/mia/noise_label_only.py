@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Label-only membership inference attacks based on resistance of label to random noise."""
+"""Label-only MIAs based on resistance of label to random noise."""
 
 from typing import TypeVar
 
@@ -19,9 +19,9 @@ MIAScore = np.ndarray
 
 
 class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
-    """Membership Inference Attack based on on resistance of label to random noise.
+    """MIA based on resistance of label to random noise.
 
-    This attack assumes that labels of members of the training set have
+    This extraction technique assumes that labels of members of the training set have
     lower resistance to random noise than non-members.
 
     Parameters
@@ -29,6 +29,10 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
 
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper capable of computing the true and predicted labels on a batch of data.
+    perturbation_estimator : PerturbationEstimator
+        Encodes the perturbation applied on batch to get a perturbed batch.
+    n_queries : int
+        Number of perturbations applied per batch.
     """
 
     requires_fitting: bool = False
@@ -42,7 +46,6 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
     ):
         super().__init__(model_wrapper)
         self.perturbation_estimator = perturbation_estimator
-        # self.model_wrapper = model_wrapper
         self.n_queries = n_queries
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -61,10 +64,6 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
 
         batch : BatchT
             The batch of data to evaluate.
-
-        n_queries : int, default=25
-            The number of times each input is perturbated.
-
 
         Returns
         -------
