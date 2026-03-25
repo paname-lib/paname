@@ -27,9 +27,15 @@ In practice, extraction techniques are segmented in 3 types :
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.
 Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
+.. toctree::
+   :maxdepth: 1
+   :caption: Getting started
+
+   installation
+   quickstart
 
 .. toctree::
-   :maxdepth: 5
-   :caption: Contents:
+   :maxdepth: 3
+   :caption: API reference
 
    api
