@@ -150,7 +150,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
                 if batch_is_close.all():
                     break
 
-            sufficiently_close_to_members.extend(batch_is_close.tolist()) # type: ignore
+            sufficiently_close_to_members.extend(batch_is_close.tolist())  # type: ignore
         return sufficiently_close_to_members
 
 
