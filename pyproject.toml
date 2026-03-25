@@ -36,6 +36,11 @@ dependencies = [
     "seaborn>=0.13.2",
 ]
 
+[project.optional-dependencies]
+gguf-llm = [
+    "llama-cpp-python>=0.3.18",
+]
+
 [dependency-groups]
 dev = [
     "flake8 ~=7.3",
