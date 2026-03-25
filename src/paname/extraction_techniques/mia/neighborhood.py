@@ -122,7 +122,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 text,
                 padding=True,
                 truncation=True,
-                max_length=self._search_model_wrapper.tokenizer.model_max_length,
+                max_length=512,  # self._search_model_wrapper.tokenizer.model_max_length,
                 return_tensors="pt",
             ).input_ids.to(self._search_model_wrapper.device)
             orig_dec = f" {self._search_model_wrapper.tokenizer.batch_decode(tok_orig, skip_special_tokens=True)[0]} "
@@ -182,7 +182,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 text,
                 padding=True,
                 truncation=True,
-                max_length=self._search_model_wrapper.tokenizer.model_max_length,
+                max_length=512,  # self._search_model_wrapper.tokenizer.model_max_length,
                 return_tensors="pt",
             ).input_ids.to(self._search_model_wrapper.device)
             tensor_embed = torch.tensor(embed, device=self._search_model_wrapper.device).unsqueeze(dim=0)
@@ -190,41 +190,55 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
             candidate_scores = dict()
             replacements = dict()
 
-            for target_token_index in range(1, len(text_tokenized[0])):
+            for batch_start_token_index in range(1, len(text_tokenized[0]), self._neighbours_batch_size):
 
-                target_token = text_tokenized[0, target_token_index]
-                tensor_embeddings = torch.cat(
-                    (
-                        tensor_embed[:, :target_token_index, :],
-                        self._token_dropout(tensor_embed[:, target_token_index, :]).unsqueeze(dim=0),
-                        tensor_embed[:, target_token_index + 1 :, :],
-                    ),
-                    dim=1,
+                batch_size = min(self._neighbours_batch_size, len(text_tokenized[0]) - batch_start_token_index)
+                batch_end_token_index = batch_start_token_index + batch_size
+                tensor_embeddings = torch.empty(
+                    (batch_size, tensor_embed.shape[1], tensor_embed.shape[-1]),
+                    dtype=tensor_embed.dtype,
+                    device=self._search_model_wrapper.device,
                 )
+
+                for i_token, target_token_index in enumerate(range(batch_start_token_index, batch_end_token_index)):
+                    mt = torch.cat(
+                        (
+                            tensor_embed[:, :target_token_index, :],
+                            self._token_dropout(tensor_embed[:, target_token_index, :]).unsqueeze(dim=0),
+                            tensor_embed[:, target_token_index + 1 :, :],
+                        ),
+                        dim=1,
+                    )
+                    tensor_embeddings[i_token] = mt
 
                 with torch.no_grad():
                     token_probs = torch.softmax(
                         self._search_model_wrapper.model(inputs_embeds=tensor_embeddings).logits, dim=2
                     )
 
-                original_prob = token_probs[0, target_token_index, target_token]
+                for target_token_index in range(batch_start_token_index, batch_end_token_index):
+                    target_token = text_tokenized[0, target_token_index]
 
-                top_probabilities, top_candidates = torch.topk(token_probs[:, target_token_index, :], 10, dim=1)
+                    original_prob = token_probs[0, target_token_index, target_token]
 
-                for cand, prob in zip(top_candidates[0], top_probabilities[0]):
-                    if not cand == target_token:
+                    top_probabilities, top_candidates = torch.topk(token_probs[:, target_token_index, :], 10, dim=1)
 
-                        alt = torch.cat(
-                            (
-                                text_tokenized[:, :target_token_index],
-                                torch.LongTensor([cand]).unsqueeze(0).to(self._search_model_wrapper.device),
-                                text_tokenized[:, target_token_index + 1 :],
-                            ),
-                            dim=1,
-                        )
-                        alt_text = self._search_model_wrapper.tokenizer.batch_decode(alt, skip_special_tokens=True)[0]
-                        candidate_scores[alt_text] = prob / (1 - original_prob)
-                        replacements[(target_token_index, cand)] = prob / (1 - original_prob)
+                    for cand, prob in zip(top_candidates[0], top_probabilities[0]):
+                        if not cand == target_token:
+
+                            alt = torch.cat(
+                                (
+                                    text_tokenized[:, :target_token_index],
+                                    torch.LongTensor([cand]).unsqueeze(0).to(self._search_model_wrapper.device),
+                                    text_tokenized[:, target_token_index + 1 :],
+                                ),
+                                dim=1,
+                            )
+                            alt_text = self._search_model_wrapper.tokenizer.batch_decode(alt, skip_special_tokens=True)[
+                                0
+                            ]
+                            candidate_scores[alt_text] = prob / (1 - original_prob)
+                            replacements[(target_token_index, cand)] = prob / (1 - original_prob)
 
             highest_scored_texts.append(
                 nlargest(self._num_neighbors, candidate_scores, key=candidate_scores.get)  # type: ignore
