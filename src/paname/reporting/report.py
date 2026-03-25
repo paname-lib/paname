@@ -9,6 +9,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
@@ -117,12 +118,14 @@ class _MIAReport:
         for ax, (name, result) in zip(axes[0], self.results.items()):
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
-            sns.histplot(scores[labels == 1], bins=30, alpha=0.6, label="Members", ax=ax)
-            sns.histplot(scores[labels == 0], bins=30, alpha=0.6, label="Non-members", ax=ax)
+            label_names = np.where(labels == 1, "Member", "Non-Member")
+
+            resuts_df = pd.DataFrame({"Membership": label_names, "mia_scores": scores})
+            sns.histplot(resuts_df, x="mia_scores", bins=60, alpha=0.6, ax=ax, hue="Membership")
+
             ax.set_title(name)
             ax.set_xlabel("MIA Score")
             ax.set_ylabel("Count")
-            ax.legend()
 
         fig.tight_layout()
         fig.savefig(path, dpi=150)

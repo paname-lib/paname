@@ -7,7 +7,7 @@
 from collections.abc import Iterable
 
 import numpy as np
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
 
 
 def calibrate_decision_threshold(scores_negatives: np.ndarray, fpr: float = 0.01) -> float:
@@ -109,9 +109,8 @@ def tpr_at_fpr(labels: Iterable[bool], predictions: Iterable[float], fpr: float 
     if fpr < 0 or fpr > 1:
         raise ValueError(f"FPR should be between 0 and 1; got {fpr}")
 
-    threshold = calibrate_decision_threshold(predictions[labels == 0], fpr=fpr)
-    n_true_positives = labels[predictions >= threshold].sum()
-    return n_true_positives / labels.sum()
+    fprs, tprs, thresholds = roc_curve(labels, predictions, pos_label=1)
+    return float(tprs[fprs <= fpr][-1])
 
 
 def _check_binary_classification_inputs(
