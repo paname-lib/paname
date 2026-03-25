@@ -3,22 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Callable, Generic, TypeVar
 
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
 TargetModelT = TypeVar("TargetModelT")
-
-
-@dataclass(frozen=True)
-class LocalModelShadowModelPoolConfig(Generic[TargetModelT]):
-    n_shadow: int
-    shadow_cache_dir: Path
-    save_shadow_fn: Callable[[TargetModelT, Path], None]
-    load_shadow_fn: Callable[[Path], TargetModelT]
 
 
 @dataclass(frozen=True)
@@ -32,4 +24,4 @@ class PanameUseCase(Generic[TargetModelT]):
 
     # Optional : calibration dataset
     calibration_model_dataset_factory: Callable[[], MIADataset] | None = None
-    shadow_model_pool_config: LocalModelShadowModelPoolConfig | None = None
+    shadow_model_pool_config: LocalModelShadowModelPool | None = None
