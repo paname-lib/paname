@@ -19,6 +19,7 @@ BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 BatchPerplexityT = TypeVar("BatchPerplexityT")
+BatchCausalProbsT = TypeVar("BatchCausalProbsT")
 
 
 class AbstractModelWrapper(ABC):
@@ -152,13 +153,13 @@ class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchL
 ## ---------------------------------------------------------
 
 
-class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPerplexityT]):
-    """Base class for perplexity model wrappers."""
+class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCausalProbsT]):
+    """Base class for causal probabilities model wrappers."""
 
     @abstractmethod
-    def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
-        """Compute perplexity for each token of each sentence in the batch.
-        #TODO should we have more precise types ?
+    def get_causal_probs(self, batch: BatchT) -> BatchCausalProbsT:
+        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+        batch.
 
         Parameters
         ----------
@@ -169,8 +170,8 @@ class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPer
         Returns
         -------
 
-        batch_perplexity : BatchPerplexityT
-            Perplexity for each input sample.
+        batch_causal_probs : Batch
+            Causal probabilities for each input sample.
         """
         raise NotImplementedError
 
