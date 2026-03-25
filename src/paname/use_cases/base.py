@@ -25,4 +25,4 @@ class PanameUseCase(Generic[TargetModelT]):
 
     # Optional : calibration dataset
     calibration_model_dataset_factory: Callable[[], MIADataset] | None = None
-    shadow_model_pool_config: LocalModelShadowModelPool | None = None
+    shadow_model_pool: LocalModelShadowModelPool | None = None
