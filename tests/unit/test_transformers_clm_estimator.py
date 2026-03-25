@@ -149,11 +149,12 @@ def test_get_loss_gradient_wrt_last_layer_values(
 # TODO do we have to test the types of torch_model_wrapper.get_loss(batch) ??
 
 
-def test_get_perplexity(transformers_model_wrapper, transformers_dataset):
+def test_get_causal_probs(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingWrapper.
+    Check constant behavior of get_causale_probs function of HuggingfaceLanguageModelingWrapper.
     """
-    perplexity = transformers_model_wrapper.get_perplexity(transformers_dataset)
+    causal_probs = transformers_model_wrapper.get_causal_probs(transformers_dataset)
+    perplexity = np.exp(-np.array(causal_probs).mean(axis=-1))
 
     assert pytest.approx(151605, abs=5) == perplexity.mean()
     assert perplexity.size == 1

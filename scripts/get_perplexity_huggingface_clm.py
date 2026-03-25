@@ -8,6 +8,7 @@ import json
 import logging
 import logging.config
 
+import numpy as np
 from datasets import load_dataset
 from transformers import (
     AutoModelForCausalLM,
@@ -61,6 +62,7 @@ if __name__ == "__main__":
     )
 
     logger.info("Computing perplexity, this might take some times...")
-    batch_perplexity = custom_wrapped_model.get_perplexity(dataset)
+    causal_probs = np.array([probs.mean() for probs in custom_wrapped_model.get_causal_probs(dataset)])
+    batch_perplexity = np.exp(-causal_probs.mean().item())
 
     logger.info("Perplexity : %s", batch_perplexity)  # Perplexity : 25.170399

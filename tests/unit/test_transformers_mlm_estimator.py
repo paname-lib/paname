@@ -118,14 +118,14 @@ def test_get_logits(transformers_model_wrapper, transformers_dataset):
     assert len(batch_logits) == 1
 
 
-def test_get_perplexity(transformers_model_wrapper, transformers_dataset):
+def test_get_causal_probss(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_perplexity function of HuggingfaceLanguageModelingWrapper.
+    Check constant behavior of get_causal_probs function of HuggingfaceLanguageModelingWrapper.
     """
     set_seed(1337)
     try:
-        transformers_model_wrapper.get_perplexity(transformers_dataset)
-        assert False, "Error: Perplexity should return an AssertionError when used on a masked language model."
+        transformers_model_wrapper.get_causal_probs(transformers_dataset)
+        assert False, "Error: Causal probas should return an AssertionError when used on a masked language model."
     except ValueError:
         assert True
 
