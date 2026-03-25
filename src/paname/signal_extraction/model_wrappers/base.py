@@ -158,6 +158,7 @@ class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPer
     @abstractmethod
     def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
         """Compute perplexity for each token of each sentence in the batch.
+        #TODO should we have more precise types ?
 
         Parameters
         ----------
