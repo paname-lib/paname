@@ -4,18 +4,17 @@
 
 """Signal extraction for PyTorch classifiers."""
 
+from typing import Callable, Optional
 
 import numpy as np
 import torch
 
-from paname.perturbator.utils.lp import lp_distance
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
-    LossGradientModelWrapper,
-    LossModelWrapper,
-    TrueAndPredictedLabelModelWrapper,
+    LossGradientModelWrapper, 
+    LossModelWrapper, 
+    TrueAndPredictedLabelModelWrapper
 )
-
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 TorchBatchLabels = np.ndarray
@@ -134,6 +133,7 @@ class TorchClassifierWrapper(
         """
         x, _ = batch
         x = x.to(self.device)
+        
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
@@ -195,3 +195,4 @@ class TorchClassifierWrapper(
             last_layer_gradients = weights_grad
 
         return last_layer_gradients.cpu().detach().numpy()
+
