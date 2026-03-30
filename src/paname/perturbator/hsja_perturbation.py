@@ -88,6 +88,8 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         self.clip_min = clip_min
         self.clip_max = clip_max
         self.verbose = verbose
+        # TODO: add an initialization method to find a valid starting point for
+        # the attack in case x_seed is not provided
 
     def _clip(
         self, x: Union[np.ndarray, torch.Tensor], clip_min: Optional[float] = None, clip_max: Optional[float] = None
