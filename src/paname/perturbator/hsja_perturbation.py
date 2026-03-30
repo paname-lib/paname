@@ -1,0 +1,345 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+
+"""Signal extraction for PyTorch classifiers.
+Reference: Chen et al., "HopSkipJumpAttack: A Query-Efficient Decision-Based Attack", IEEE S&P 2020.  arXiv:1904.02144v5
+"""
+
+import math
+from typing import Callable, Optional, Union
+
+import numpy as np
+import torch
+from tqdm import tqdm
+
+from paname.perturbator.base import PerturbationEstimator
+from paname.perturbator.utils.lp import lp_distance
+from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
+
+
+Batch = Union[
+    tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, None], tuple[np.ndarray, np.ndarray], tuple[np.ndarray, None]
+]
+
+
+class HopSkipJumpAttack(PerturbationEstimator[Batch]):
+    """Core HopSkipJump adversarial attack pertubator.
+    Refenrece: Chen et al. https://arxiv.org/pdf/1904.02144.
+
+    Parameters
+    ----------
+    model : PredictedLabelmodelWrapper
+        Wrapped classifier model that implements method `get_predicted_labels`
+    norm : int | float | str
+        Used constraint, takes values from: [2, `l2`, np.inf, `linf`]
+    targeted: bool
+    n_iter: int
+        number of outer iterations T
+    initial_num_evals : int
+        Initial number of evaluations for gradient estimation
+    max_num_evals : int
+        Maximum number of evaluations for gradient estimation.
+    n_binary_search_steps : int
+        Number of steps in the boundary search (Algorithm 1).
+    clip_min, clip_max : float or None
+        Input domain bounds. Perturbed points are clipped to [clip_min, clip_max].
+        Use 0.0 / 1.0 for normalised images if the preprocessing function is included in the model wrapper.
+        Else provide the actual min and max pixel values after the image is preprocessed.
+    verbose : bool
+        Print per-iteration progress.
+
+    Returns
+        -------
+
+    perturbated_batch : tuple[Tensor, Tensor] | tuple[ndarray, ndarray]
+        The first element contains the perturbated features; the second
+        contains a boolean vector indicating whether the attack was successful or not for each sample in the batch.
+        Note that the labels are not used here.
+
+    """
+
+    def __init__(
+        self,
+        model: PredictedLabelModelWrapper,  # TODO: change typing to include condition on implement grad method
+        norm: Union[int, float, str] = 2,
+        targeted: bool = True,
+        n_iter: int = 64,
+        initial_num_evals: int = 100,
+        max_num_evals: int = 10000,
+        n_binary_search_steps: int = 20,
+        clip_min: Optional[float] = None,
+        clip_max: Optional[float] = None,
+        verbose: bool = False,
+    ):
+        self.model = model
+        if norm in ["l2", "L2", 2]:
+            self._norm_str = "l2"
+        elif norm in ["linf", "Linf", np.inf]:
+            self._norm_str = "linf"
+        else:
+            raise ValueError(f"{norm} norm is not supported currently.")
+        self.targeted = targeted
+        self.n_iter = n_iter
+        self.initial_num_evals = initial_num_evals
+        self.max_num_evals = max_num_evals
+        self.n_binary_search_steps = n_binary_search_steps
+        self.clip_min = clip_min
+        self.clip_max = clip_max
+        self.verbose = verbose
+
+    def _clip(
+        self, x: Union[np.ndarray, torch.Tensor], clip_min: Optional[float] = None, clip_max: Optional[float] = None
+    ) -> Union[np.ndarray, torch.Tensor]:
+        # Maybe should be transfered to a superclass perturbator ? else it might be more logical to
+        # receive x as an argument instead of the whole batch
+        if clip_min is None and clip_max is None:
+            return x
+        if isinstance(x, np.ndarray):
+            return np.clip(x, clip_min, clip_max)
+        if isinstance(x, torch.Tensor):
+            return torch.clamp(x, clip_min, clip_max)
+
+    def _project(
+        self,
+        alpha: Union[np.ndarray, torch.Tensor],
+        x_adv: Union[np.ndarray, torch.Tensor],
+        x_orig: Union[np.ndarray, torch.Tensor],
+    ) -> Union[np.ndarray, torch.Tensor]:
+        if isinstance(alpha, torch.Tensor):  # ENables batch processing
+            alpha = alpha.view(len(x_orig), 1, 1, 1)
+        else:
+            alpha = alpha.reshape(len(x_orig), 1, 1, 1)
+
+        if self._norm_str == "l2":  # Equation 6
+            projected = alpha * x_adv + (1 - alpha) * x_orig
+        elif self._norm_str == "linf":  # Equation 7 (different from implementation in LeakPro ?)
+            diff = x_adv - x_orig
+            if isinstance(x_adv, np.ndarray):
+                # max per sample: (Batch, C, H, W) -> (Batch, 1, 1, 1)
+                c = alpha * np.max(np.abs(diff), axis=(1, 2, 3), keepdims=True)
+                projected = np.clip(x_adv, x_orig - c, x_orig + c)
+            elif isinstance(x_adv, torch.Tensor):
+                dims = list(range(1, x_adv.ndim))
+                c = alpha * torch.amax(torch.abs(diff), dim=dims, keepdim=True)  # type: ignore
+                projected = torch.clamp(x_adv, x_orig - c, x_orig + c)  # type: ignore
+        return self._clip(projected, self.clip_min, self.clip_max)  # type: ignore
+
+    def _geometric_progression(
+        self,
+        x_adv: Union[np.ndarray, torch.Tensor],
+        update: Union[np.ndarray, torch.Tensor],
+        epsilon: Union[np.ndarray, torch.Tensor],
+        phi: Callable,
+        max_iter: int = 64,
+    ):
+        """
+        Divides epsilon by 2 until x_adv + epsilon satisfies decision funct phi.
+        epsilon should be shape (Batch, 1, 1, 1) to support batching.
+        """
+        is_torch = isinstance(x_adv, torch.Tensor)
+        n_samples = x_adv.shape[0]
+        n_queries = 0
+
+        x_tield_best = x_adv.clone() if is_torch else x_adv.copy()
+        current_eps = epsilon.clone() if is_torch else epsilon.copy()  # type: ignore
+
+        # success_mask keeps track of samples that found a valid point
+        if is_torch:
+            success_mask = torch.zeros(n_samples, dtype=torch.bool, device=x_adv.device)
+        else:
+            success_mask = np.zeros(n_samples, dtype=bool)
+
+        for _ in range(max_iter):
+
+            x_tield = self._clip(x_adv + current_eps * update, self.clip_min, self.clip_max)
+            is_adv = phi(x_tield)
+            n_queries += n_samples
+            update_mask = is_adv & ~success_mask
+
+            if is_torch:
+                mask_expanded = update_mask.view(-1, 1, 1, 1)
+                x_tield_best = torch.where(mask_expanded, x_tield, x_tield_best)  # type: ignore
+            else:
+                x_tield_best[update_mask] = x_tield[update_mask]  # type: ignore
+
+            success_mask = success_mask | is_adv
+            if success_mask.all():
+                break
+
+            current_eps = current_eps * 0.5
+
+            # Safety break for vanishing epsilon
+            max_e = current_eps.max() if is_torch else np.max(current_eps)
+            if max_e < 1e-12:
+                break
+
+        return x_tield_best, success_mask, n_queries
+
+    def _phi_fn_builder(
+        self, orig_label: Union[torch.Tensor, np.ndarray], target_label: Optional[Union[int, torch.Tensor, np.ndarray]]
+    ) -> Callable:
+        """
+        Boolean valued function that verifies if the perturbation is successful (objective of the attack is satisfied).
+        """
+        if self.targeted:
+
+            def phi_fn(X_adv):
+                obj_function = self.model.get_predicted_labels((X_adv, None)) == target_label
+                if isinstance(X_adv, torch.Tensor):
+                    return torch.tensor(obj_function, dtype=torch.bool)
+                else:
+                    return obj_function
+
+        else:
+
+            def phi_fn(X_adv):
+                obj_function = self.model.get_predicted_labels((X_adv, None)) != orig_label
+                if isinstance(X_adv, torch.Tensor):
+                    return torch.tensor(obj_function, dtype=torch.bool)
+                else:
+                    return obj_function
+
+        return phi_fn
+
+    def _binary_search(
+        self,
+        x_adv: Union[np.ndarray, torch.Tensor],
+        x_orig: Union[np.ndarray, torch.Tensor],
+        phi: Callable,
+    ) -> tuple[Union[np.ndarray, torch.Tensor], int]:
+        """
+        Vectorized binary_search (algorithm 1) to find the boundary for a batch of images.
+        """
+        is_torch = isinstance(x_adv, torch.Tensor)
+        batch_size = x_adv.shape[0]
+
+        # Initialize bounds as column vectors (Batch, 1, 1, 1) for broadcasting
+        if is_torch:
+            lo = torch.zeros(batch_size, 1, 1, 1, device=x_adv.device)
+            hi = torch.ones(batch_size, 1, 1, 1, device=x_adv.device)
+        else:
+            lo = np.zeros((batch_size, 1, 1, 1))
+            hi = np.ones((batch_size, 1, 1, 1))
+
+        for _ in range(
+            self.n_binary_search_steps
+        ):  # TODO: replace by a threshold condition as in the paper to avoid unnecessary iterations
+            # for samples that are already close to the boundary
+            mid = (lo + hi) / 2.0
+
+            # Project the entire batch to their midpoints
+            x_mid = self._project(mid, x_adv, x_orig)
+
+            is_adv = phi(x_mid)
+            mask = is_adv.view(-1, 1, 1, 1) if is_torch else is_adv.reshape(-1, 1, 1, 1)
+
+            # Update bounds
+            if is_torch:
+                hi = torch.where(mask, mid, hi)  # type: ignore
+                lo = torch.where(~mask, mid, lo)  # type: ignore
+            else:
+                hi = np.where(mask, mid, hi)
+                lo = np.where(~mask, mid, lo)
+
+        x_boundary = self._project(hi, x_adv, x_orig)
+
+        return x_boundary, self.n_binary_search_steps * batch_size
+
+    def perturbate(  # type: ignore
+        self,
+        batch: Batch,
+        x_seed: Optional[Union[np.ndarray, torch.Tensor]] = None,
+        target_label: Optional[Union[int, torch.Tensor, np.ndarray]] = None,
+        t_start: int = 1,
+    ) -> tuple[Union[np.ndarray, torch.Tensor], Union[torch.Tensor, np.ndarray]]:
+        """Computes HopSkipJump adversarial version for each sample in the batch.
+
+        Parameters
+        ----------
+        batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+        x_seed: Union[np.ndarray, torch.Tensor], optional
+            Starting point for the attack, required if attack setting is targeted.
+            If None, it is initialized as the original image.
+
+        Returns
+        -------
+        perturbated_batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
+            Perturbated samples.
+            The first tensor contains the perturbated features; the second tensor contains the labels.
+            Note
+        """
+        x_orig, y = batch
+        orig_labels = self.model.get_predicted_labels(batch)
+        is_torch = isinstance(x_orig, torch.Tensor)
+        n_samples = x_orig.shape[0]
+        n_queries = n_samples
+
+        if self.targeted and target_label is None:
+            raise ValueError("target_label is required when using the targeted attack setting.")
+
+        phi = self._phi_fn_builder(orig_labels, target_label)
+
+        if x_seed is None:
+            x_seed = x_orig
+
+        if not phi(x_seed).all():
+            raise ValueError(
+                "x_seed does not satisfy the adversarial constraint:"
+                "For targeted attacks supply an x_seed classified as the target_label."
+            )
+        n_queries += n_samples  # x_seed inference
+
+        x_adv = x_seed.clone() if is_torch else x_seed.copy()  # type: ignore
+        dist_history = []
+
+        pbar = tqdm(range(t_start, t_start + self.n_iter), desc="HSJA")
+        for t in pbar:
+            x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
+            n_queries += bs_q
+            d = lp_distance(x_adv, x_orig, self._norm_str, batched=True)
+            dist_history.append(d)
+
+            if self.verbose:
+                mean_d = float(d.mean() if is_torch else np.mean(d))  # type: ignore
+                pbar.set_postfix(queries=n_queries, mean_dist=f"{mean_d:.6f}")
+
+            num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
+
+            grad_est, direction_l2, direction_linf = self.model.get_gradient_estimate_wrt_input(  # type: ignore
+                batch=batch,
+                x_boundary=x_adv,
+                phi=phi,
+                num_evals=num_evals,
+                norm=self._norm_str,
+                clip_min=self.clip_min,
+                clip_max=self.clip_max,
+            )
+
+            n_queries += num_evals * len(x_adv)
+
+            update = direction_l2 if self._norm_str == "l2" else direction_linf
+
+            if is_torch:
+                epsilon = (d / math.sqrt(t)).view(-1, 1, 1, 1)  # type: ignore
+            else:
+                epsilon = (d / math.sqrt(t)).reshape(-1, 1, 1, 1)  # type: ignore
+
+            x_tilde, success_mask, gp_q = self._geometric_progression(x_adv, update, epsilon, phi)
+            n_queries += gp_q
+
+            mask_exp = success_mask.view(-1, 1, 1, 1) if is_torch else success_mask.reshape(-1, 1, 1, 1)  # type: ignore
+
+            if is_torch:
+                x_adv = torch.where(mask_exp, x_tilde, x_adv)  # type: ignore
+            else:
+                x_adv = np.where(mask_exp, x_tilde, x_adv)
+
+        x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
+        n_queries += bs_q
+
+        return (x_adv, phi(x_adv))  # Current funct signature is not compatible with the one defined in the base class
