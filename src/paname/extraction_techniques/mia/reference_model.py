@@ -46,6 +46,7 @@ class ReferenceLossMIA(AbstractMIA[BatchT]):
         self.reference_model_wrapper = reference_model_wrapper
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        # NOTE: No fitting of the reference_model for now. Could be an extension (see SPV-MIA).
         pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
