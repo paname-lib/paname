@@ -19,7 +19,7 @@ MIAScore = np.ndarray
 
 
 class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
-    """MIA based on resistance of label to random noise.
+    """MIA based on resistance of predicted label to random noise.
 
     This extraction technique assumes that labels of members of the training set are
     more robust to random noise than non-members.
@@ -80,7 +80,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
         for _ in range(self.n_queries):
 
             # Create Gaussian noise
-            perturbated_batch = self.perturbation_estimator.perturbate(batch)
+            perturbated_batch = self.perturbation_estimator.perturb(batch)
 
             # Predict labels on perturbed batch
             predicted_labels = self._model_wrapper.get_predicted_labels(perturbated_batch)

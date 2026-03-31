@@ -28,7 +28,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
         self.std = std
         # TODO no device for now
 
-    def perturbate(self, batch: TorchBatch) -> TorchBatch:
+    def perturb(self, batch: TorchBatch) -> TorchBatch:
         """Computes pertubation for each sample in the batch.
 
         Parameters
@@ -65,7 +65,7 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
     def __init__(self, std: float = 0.25):
         self.std = std
 
-    def perturbate(self, batch: ScikitBatch) -> ScikitBatch:
+    def perturb(self, batch: ScikitBatch) -> ScikitBatch:
         """Computes perturbation for each sample in the batch.
 
         Parameters

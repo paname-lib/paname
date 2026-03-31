@@ -15,7 +15,7 @@ class PerturbationEstimator(ABC, Generic[BatchT]):
     """Base class for data perturbation."""
 
     @abstractmethod
-    def perturbate(self, batch: BatchT) -> BatchT:
+    def perturb(self, batch: BatchT) -> BatchT:
         """Computes the perturbation for each sample in the batch.
 
         Parameters
