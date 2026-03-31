@@ -7,6 +7,7 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+import torch
 from sklearn.metrics import roc_auc_score
 from sklearn.tree import DecisionTreeClassifier
 
@@ -57,7 +58,10 @@ def train_target_model(X, y):
 
 def test_noise_label_only_mia(tmp_path):
 
-    ## Build Inputs
+    ## Seed set globally for the perturbation based MIA.
+    # NOTE: Add seed at perturbation mia building ?
+    np.random.seed(RANDOM_STATE)
+    torch.manual_seed(RANDOM_STATE)
 
     # Build Dataset
     mia_dataset = build_classification_mia_dataset(
@@ -100,7 +104,7 @@ def test_noise_label_only_mia(tmp_path):
 
     ## Run mia
 
-    # Fit (trains the mia classifier on shadow signals)
+    # Fit (no-op here)
     dataloader_builder = lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
     mia.fit_mia(dataset_pop, dataloader_builder)
 

@@ -28,6 +28,7 @@ class SklearnRegressor(Protocol):
 class SklearnClassifier(Protocol):
     def fit(self, X, y): ...
     def predict_proba(self, X) -> np.ndarray: ...
+    def predict(self, X) -> np.ndarray: ...
 
 
 #### Regression
@@ -63,7 +64,7 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
 class ScikitClassifierWrapper(
     LossModelWrapper[ScikitBatch, BatchLoss],
     LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray],
-    TrueAndPredictedLabelModelWrapper[ScikitBatch, np.array],
+    TrueAndPredictedLabelModelWrapper[ScikitBatch, np.ndarray],
 ):
 
     def __init__(self, model: SklearnClassifier):
@@ -91,6 +92,4 @@ class ScikitClassifierWrapper(
 
     def get_predicted_labels(self, batch: ScikitBatch) -> np.ndarray:
         x, _ = batch
-        proba = self.model.predict_proba(x)
-        predicted_labels = np.argmax(proba, axis=-1)
-        return predicted_labels
+        return self.model.predict(x)

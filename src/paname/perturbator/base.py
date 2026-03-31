@@ -25,7 +25,7 @@ class PerturbationEstimator(ABC, Generic[BatchT]):
 
         Returns
         -------
-        perturbated_batch : BatchT
+        perturbed_batch : BatchT
             Perturbated batch.
         """
         raise NotImplementedError

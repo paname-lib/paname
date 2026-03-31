@@ -27,6 +27,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
     def __init__(self, std: float = 0.25):
         self.std = std
         # TODO no device for now
+        # TODO add seed ?
 
     def perturb(self, batch: TorchBatch) -> TorchBatch:
         """Computes pertubation for each sample in the batch.
@@ -39,7 +40,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
 
         Returns
         -------
-        perturbated_batch : tuple[Tensor, Tensor]
+        perturbed_batch : tuple[Tensor, Tensor]
             Perturbated samples on the (X, y) format.
             The first tensor contains the features; the second tensor contains the labels.
 
@@ -64,6 +65,7 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
 
     def __init__(self, std: float = 0.25):
         self.std = std
+        # TODO add seed ?
 
     def perturb(self, batch: ScikitBatch) -> ScikitBatch:
         """Computes perturbation for each sample in the batch.
