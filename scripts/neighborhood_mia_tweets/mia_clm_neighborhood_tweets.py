@@ -70,6 +70,10 @@ def generate_neighbors(batch: object) -> np.ndarray:
         Shape: `(n_samples, num_neighbors)`.
     """
 
+    num_neighbors: int = 100
+    neighbours_batch_size: int = 25
+    token_dropout = torch.nn.Dropout(p=0.7)
+
     embeddings = search_model_wrapper.get_embeddings(batch)  # type: ignore
 
     highest_scored_texts = []
@@ -164,10 +168,6 @@ if __name__ == "__main__":
     if args.sample:
         args.node_id = 0
 
-    num_neighbors: int = 100
-    neighbours_batch_size: int = 25
-    token_dropout = torch.nn.Dropout(p=0.7)
-
     attack_tokenizer = AutoTokenizer.from_pretrained("gpt2")
     attack_tokenizer.pad_token = attack_tokenizer.eos_token
     attack_model = AutoModelForCausalLM.from_pretrained("LucasMagnana/gpt2-tweets")
@@ -199,9 +199,7 @@ if __name__ == "__main__":
     dataset = dataset.map(preprocess_text, fn_kwargs={"search_model_wrapper": search_model_wrapper}, batched=True)
     dataset = MIADataset(dataset)
 
-    attack = NeighborhoodMIA(
-        attack_model_wrapper, generate_neighbors, neighbours_batch_size=neighbours_batch_size, path_logs=path_logs
-    )
+    attack = NeighborhoodMIA(attack_model_wrapper, generate_neighbors, neighbours_batch_size=25, path_logs=path_logs)
 
     scores = attack.compute_mia_score(dataset, get_dataloader)
 
