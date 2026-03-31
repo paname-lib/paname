@@ -12,7 +12,7 @@ from paname.perturbator.base import PerturbationEstimator
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 ScikitBatch = tuple[np.ndarray, np.ndarray]
-TorchBatchLabels = np.array
+TorchBatchLabels = np.ndarray
 
 
 class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):

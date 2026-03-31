@@ -21,8 +21,8 @@ MIAScore = np.ndarray
 class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
     """MIA based on resistance of label to random noise.
 
-    This extraction technique assumes that labels of members of the training set have
-    lower resistance to random noise than non-members.
+    This extraction technique assumes that labels of members of the training set are
+    more robust to random noise than non-members.
 
     Parameters
     ----------

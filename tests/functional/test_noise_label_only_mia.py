@@ -7,9 +7,14 @@ import pickle
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import roc_auc_score
 from sklearn.tree import DecisionTreeClassifier
 
+from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.io.dataset import MIADataset
+from paname.perturbator.gaussian_perturbation_estimator import (
+    ScikitGaussianNoisePerturbator,
+)
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from tests.functional.scikit_helpers import (
     build_classification_mia_dataset,
@@ -24,6 +29,9 @@ N_POPULATION = 200  # So shadow model train on 400/2=200=N_TRAINING same as targ
 N_SAMPLES = N_TRAINING + N_POPULATION
 N_FEATURES = 20
 N_INFORMATIVE = 15
+
+# Strengh of perturbations
+DEFAULT_STD_RATIO = 0.1
 
 
 def _load_model(path: Path):
@@ -72,13 +80,8 @@ def test_noise_label_only_mia(tmp_path):
     # Build the mia
     target_estimator = ScikitClassifierWrapper(target_model)  # type: ignore
 
-    from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-    from paname.perturbator.gaussian_perturbation_estimator import (
-        ScikitGaussianNoisePerturbator,
-    )
-
     # TODO set this parameter. First proposition : 10% of dataset std ?
-    perturbation_std = np.mean(np.array(mia_dataset["x"]).std(axis=0)) / 10
+    perturbation_std = np.mean(np.array(mia_dataset["x"]).std(axis=0)) * DEFAULT_STD_RATIO
     perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
 
     mia = NoiseLabelOnlyMIA(
@@ -125,8 +128,6 @@ def test_noise_label_only_mia(tmp_path):
     )
 
     # AUC should be meaningfully above 0.5 (random)
-    from sklearn.metrics import roc_auc_score
-
     # TODO improve mia AUC ?
     auc = roc_auc_score(membership, mia_scores)
     assert auc > 0.58, f"AUC too low ({auc:.3f}), mia is not learning."
