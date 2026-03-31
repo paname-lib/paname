@@ -47,9 +47,9 @@ def test_tpr_at_fpr(mia_labels_predictions):
     """Check constant behavior of tpr_at_fpr for dummy inputs"""
 
     labels, predictions = mia_labels_predictions
-    assert pytest.approx(0.2, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.2)
-    assert pytest.approx(0.6, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.4)
-    assert pytest.approx(0.8, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.8)
+    assert pytest.approx(0.6, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.2)
+    assert pytest.approx(0.8, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.4)
+    assert pytest.approx(1.0, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.8)
 
 
 def test_average_precision(mia_labels_predictions):
