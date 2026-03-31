@@ -12,7 +12,6 @@ import torch
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
-    HuggingfaceBatchEmbeddings,
     HuggingfaceLanguageModelingWrapper,
 )
 
@@ -84,6 +83,16 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 json.dump(self.all_logs, file, indent=4)
         return mia_sores
 
+    def _preprocess_text(self, text: str) -> str:
+        tokens = self._search_model_wrapper.tokenizer(
+            text,
+            padding=True,
+            truncation=True,
+            max_length=self._search_model_wrapper.tokenizer.model_max_length,
+            return_tensors="pt",
+        ).input_ids.to(self._search_model_wrapper.device)
+        return self._search_model_wrapper.tokenizer.batch_decode(tokens, skip_special_tokens=True)[0]
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
 
@@ -110,22 +119,14 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         # compute loss for batches
         all_batch_difference_losses = []
 
+        batch["text"] = [self._preprocess_text(text) for text in batch["text"]]  # type: ignore
+
         original_text_losses = self._model_wrapper.get_loss(batch)  # type: ignore
-        embeddings = self._search_model_wrapper.get_embeddings(batch)  # type: ignore
-        neighbours = self._generate_neighbours(batch, embeddings)
+        neighbours = self._generate_neighbours(batch)
 
         for i, text in enumerate(batch["text"]):  # type: ignore
 
-            i_neighbours = [f" {n} " for n in neighbours[i]]
-
-            tok_orig = self._search_model_wrapper.tokenizer(
-                text,
-                padding=True,
-                truncation=True,
-                max_length=512,  # self._search_model_wrapper.tokenizer.model_max_length,
-                return_tensors="pt",
-            ).input_ids.to(self._search_model_wrapper.device)
-            orig_dec = f" {self._search_model_wrapper.tokenizer.batch_decode(tok_orig, skip_special_tokens=True)[0]} "
+            i_neighbours = neighbours[i]
 
             score_neighbours = np.zeros(len(i_neighbours))
             with torch.no_grad():
@@ -140,7 +141,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
             original_text_score = -original_text_losses[i].item()
 
             if self._path_logs:
-                logs = {f"<original_text>: {orig_dec}": original_text_score}
+                logs = {f"<original_text>: {batch['text'][i]}": original_text_score}  # type: ignore
                 for i_n, n in enumerate(i_neighbours):
                     logs[n] = score_neighbours[i_n].item()
 
@@ -150,7 +151,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
 
         return np.array(all_batch_difference_losses)
 
-    def _generate_neighbours(self, batch: BatchT, embeddings: HuggingfaceBatchEmbeddings) -> list[list[str]]:
+    def _generate_neighbours(self, batch: BatchT) -> np.ndarray:
         """Generates neighbours for a batch of texts using their embeddings.
 
         For each texts, each tokens is replaced ten times, giving a total of around 10*num_tokens neighbor candidates.
@@ -169,10 +170,12 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         Returns
         -------
 
-        batch_scores : list[list[str]]
+        batch_scores : np.ndarray
             A 2D list of neighboring texts.
             Shape: `(n_samples, self._num_neighbors)`.
         """
+
+        embeddings = self._search_model_wrapper.get_embeddings(batch)  # type: ignore
 
         highest_scored_texts = []
 
@@ -182,7 +185,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 text,
                 padding=True,
                 truncation=True,
-                max_length=512,  # self._search_model_wrapper.tokenizer.model_max_length,
+                max_length=self._search_model_wrapper.tokenizer.model_max_length,
                 return_tensors="pt",
             ).input_ids.to(self._search_model_wrapper.device)
             tensor_embed = torch.tensor(embed, device=self._search_model_wrapper.device).unsqueeze(dim=0)
@@ -244,4 +247,4 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                 nlargest(self._num_neighbors, candidate_scores, key=candidate_scores.get)  # type: ignore
             )
 
-        return highest_scored_texts
+        return np.array(highest_scored_texts)

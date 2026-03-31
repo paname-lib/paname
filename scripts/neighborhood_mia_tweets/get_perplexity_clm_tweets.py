@@ -75,7 +75,7 @@ if __name__ == "__main__":
         user_model, user_tokenizer, custom_preprocess_batch=custom_preprocess_batch
     )
 
-    for data_type in full_dataset:
+    for data_type in ["test"]:  # full_dataset:
         batch_perplexity = np.array([0.0])
         for tweet in tqdm(full_dataset[data_type]["text"], total=len(full_dataset[data_type])):
             tokenized_tweet = user_tokenizer(tweet, padding=True, truncation=True, max_length=512, return_tensors="pt")

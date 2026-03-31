@@ -66,7 +66,7 @@ if __name__ == "__main__":
 
     if args.sample:
         path_logs: str = ".cache/all_scores_sample.json"
-        dataset_ids = dataset_ids[:10] + dataset_ids[-10:]
+        dataset_ids = dataset_ids[:150] + dataset_ids[-150:]
     else:
         path_logs: str = f".cache/all_scores_{args.node_id}.json"
         # multi program slicing
