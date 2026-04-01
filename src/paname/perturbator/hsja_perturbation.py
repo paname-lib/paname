@@ -15,6 +15,7 @@ import torch
 from tqdm import tqdm
 
 from paname.perturbator.base import PerturbationEstimator
+from paname.perturbator.utils.gradient_estimation import get_gradient_estimate_wrt_input
 from paname.perturbator.utils.lp import lp_distance
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 
@@ -71,9 +72,16 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         n_binary_search_steps: int = 20,
         clip_min: Optional[float] = None,
         clip_max: Optional[float] = None,
+        device: Optional[str] = "auto",
         verbose: bool = False,
     ):
         self.model = model
+
+        if device == "auto":
+            self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+        else:
+            self.device = torch.device(device)  # pyright: ignore[reportArgumentType]
+
         if norm in ["l2", "L2", 2]:
             self._norm_str = "l2"
         elif norm in ["linf", "Linf", np.inf]:
@@ -110,7 +118,7 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         x_orig: Union[np.ndarray, torch.Tensor],
     ) -> Union[np.ndarray, torch.Tensor]:
         if isinstance(alpha, torch.Tensor):  # ENables batch processing
-            alpha = alpha.view(len(x_orig), 1, 1, 1)
+            alpha = alpha.view(len(x_orig), 1, 1, 1).to(self.device)
         else:
             alpha = alpha.reshape(len(x_orig), 1, 1, 1)
 
@@ -190,7 +198,7 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             def phi_fn(X_adv):
                 obj_function = self.model.get_predicted_labels((X_adv, None)) == target_label
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.tensor(obj_function, dtype=torch.bool)
+                    return torch.tensor(obj_function, dtype=torch.bool, device=self.device)
                 else:
                     return obj_function
 
@@ -199,7 +207,7 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             def phi_fn(X_adv):
                 obj_function = self.model.get_predicted_labels((X_adv, None)) != orig_label
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.tensor(obj_function, dtype=torch.bool)
+                    return torch.tensor(obj_function, dtype=torch.bool, device=self.device)
                 else:
                     return obj_function
 
@@ -276,6 +284,11 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             Note
         """
         x_orig, y = batch
+        if isinstance(x_orig, torch.Tensor):
+            x_orig = x_orig.to(self.device)
+        if isinstance(target_label, torch.Tensor):
+            target_label = target_label.to(self.device)
+
         orig_labels = self.model.get_predicted_labels(batch)
         is_torch = isinstance(x_orig, torch.Tensor)
         n_samples = x_orig.shape[0]
@@ -287,7 +300,9 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         phi = self._phi_fn_builder(orig_labels, target_label)
 
         if x_seed is None:
-            x_seed = x_orig
+            x_seed = x_orig.to(self.device) if is_torch else x_orig.copy()  # type: ignore
+        elif is_torch:
+            x_seed = x_seed.to(self.device)  # pyright: ignore[reportAttributeAccessIssue]
 
         if not phi(x_seed).all():
             raise ValueError(
@@ -299,7 +314,11 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         x_adv = x_seed.clone() if is_torch else x_seed.copy()  # type: ignore
         dist_history = []
 
-        pbar = tqdm(range(t_start, t_start + self.n_iter), desc="HSJA")
+        pbar = (
+            tqdm(range(t_start, t_start + self.n_iter), desc="HSJA")
+            if self.verbose
+            else range(t_start, t_start + self.n_iter)
+        )
         for t in pbar:
             x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
             n_queries += bs_q
@@ -308,12 +327,15 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
 
             if self.verbose:
                 mean_d = float(d.mean() if is_torch else np.mean(d))  # type: ignore
-                pbar.set_postfix(queries=n_queries, mean_dist=f"{mean_d:.6f}")
+                pbar.set_postfix(  # pyright: ignore[reportAttributeAccessIssue]
+                    queries=n_queries, mean_dist=f"{mean_d:.6f}"
+                )  # pyright: ignore[reportAttributeAccessIssue]
 
             num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
 
-            grad_est, direction_l2, direction_linf = self.model.get_gradient_estimate_wrt_input(  # type: ignore
-                batch=batch,
+            grad_est, direction_l2, direction_linf = get_gradient_estimate_wrt_input(  # type: ignore
+                self.model,
+                x_orig=x_orig,  # pyright: ignore[reportCallIssue]
                 x_boundary=x_adv,
                 phi=phi,
                 num_evals=num_evals,

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import warnings
 from typing import List, Optional, TypeVar, Union
 
 import numpy as np
@@ -34,6 +35,7 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
         filter_keep_ratio: float = 0.5,
         neighbour_shifts: Optional[List] = None,
         norm: str = "l2",
+        device: Optional[str] = "auto",
         **hsja_kwargs,
     ):
 
@@ -45,6 +47,7 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
         self.filter_keep_ratio = filter_keep_ratio
         self.neighbour_shifts = neighbour_shifts
         self.norm = norm
+        self.device = device
         self.hsja_kwargs = hsja_kwargs
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -52,16 +55,16 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
 
     def compute_batch_mia_score(self, batch):
         # For now, we only support batch size 1 for simplicity
-        mia_scores = np.zeros(len(batch))  # type: ignore
+        mia_scores = np.zeros(len(batch[0]))  # type: ignore
 
         for i, b in enumerate(batch):  # type: ignore
-            mia_scores[i] = self.compute_batch_mia_score(b)
+            mia_scores[i] = self.compute_sample_mia_score(b)
 
         return mia_scores
 
     def compute_sample_mia_score(self, batch: BatchT) -> MIAScore:  # type: ignore
 
-        if batch.shape[0] != 1:  # type: ignore
+        if len(batch[0]) != 1:  # type: ignore
             raise ValueError("Batch size must be 1 for now")
 
         candidates = []
@@ -83,6 +86,7 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
             norm=self.norm,
             targeted=True,
             n_iter=1,
+            device=self.device,
             **self.hsja_kwargs,
         )
 
@@ -117,6 +121,7 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
                     norm=self.norm,
                     targeted=True,
                     n_iter=self.n_iter,
+                    device=self.device,
                     **self.hsja_kwargs,
                 )
                 nb_adv, nb_success = nb_perturbator.perturbate(
@@ -129,7 +134,10 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
                     target_label=best["class"],
                 )
                 if nb_success:
-                    neighbour_dists.append(lp_distance(x_nb, nb_adv, norm=self.norm, batched=False))
+                    dist = lp_distance(nb_adv, x_nb, norm=self.norm, batched=False)  # type: ignore
+                    if isinstance(dist, torch.Tensor):
+                        dist = dist.item()
+                    neighbour_dists.append(dist)
 
             if neighbour_dists:
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
@@ -137,8 +145,8 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
 
             if relative_dist is not None:
                 return relative_dist
-            else:
-                Warning("Relative distance score is None. Using absolute distance as MIA score instead.")
+        else:
+            warnings.warn("Relative distance score is None. Using absolute distance as MIA score instead.")
             return best["dist"]
 
     def _translate(
