@@ -5,6 +5,7 @@
 """Signal extraction for HuggingFace language models."""
 
 from collections.abc import Callable
+from typing import List
 
 import numpy as np
 import torch
@@ -18,11 +19,11 @@ from transformers import (
 )
 
 from paname.signal_extraction.model_wrappers.base import (
+    CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
-    PerplexityModelWrapper,
 )
 
 
@@ -32,12 +33,13 @@ HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
+HuggingfaceBatchCausalProbs = List[np.ndarray]
 
 
 class HuggingfaceLanguageModelingWrapper(
     LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
-    PerplexityModelWrapper[HuggingfaceBatch, HuggingfaceBatchPerplexity],
+    CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
     EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
 ):
@@ -195,10 +197,10 @@ class HuggingfaceLanguageModelingWrapper(
             output = self.model(input_ids=x, attention_mask=attention_mask)
         return output["logits"].float().cpu().detach().numpy()
 
-    def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
-        """Compute perplexity for each sequence in the batch.
+    def get_causal_probs(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchCausalProbs:
+        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+        batch.
 
-        See: https://huggingface.co/docs/transformers/perplexity
 
         Parameters
         ----------
@@ -211,8 +213,8 @@ class HuggingfaceLanguageModelingWrapper(
         Returns
         -------
 
-        perplexities : HuggingfaceBatchPerplexity
-            Perplexity for each individual sequence in the input batch.
+        causal_probs : HuggingfaceBatchCausalProbs
+            List of arrays of token log-likelihoods for each input sample.
         """
         # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
         if self.mlm:
@@ -224,19 +226,17 @@ class HuggingfaceLanguageModelingWrapper(
         preprocessed_batch = self._preprocess(batch)
 
         batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
-
-        perplexities = np.zeros(batch_size)
+        log_likelihoods = []
 
         for i in range(batch_size):
-
             seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
 
-            nll_sum = 0.0
-            n_tokens = 0
             prev_end_loc = 0
+            token_log_likelihoods = []
             for begin_loc in range(0, seq_len, stride):
                 end_loc = min(begin_loc + self.tokenizer.model_max_length, seq_len)
                 trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
+
                 input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
                 input_ids = input_ids[:, begin_loc:end_loc]
                 attention_mask = torch.tensor(
@@ -250,30 +250,33 @@ class HuggingfaceLanguageModelingWrapper(
                 target_ids[target_ids == self.tokenizer.pad_token_id] = -100
 
                 with torch.no_grad():
-                    outputs = self.model(input_ids, attention_mask=attention_mask, labels=target_ids)
+                    outputs = self.model(input_ids, attention_mask=attention_mask)
 
-                    # loss is calculated using CrossEntropyLoss which averages over valid labels
-                    # N.B. the model only calculates loss over trg_len - 1 labels, because it internally shifts the
-                    # labels to the left by 1.
-                    neg_log_likelihood = outputs.loss
+                shift_logits = outputs.logits[:, :-1, :].contiguous()
+                shift_labels = target_ids[:, 1:].contiguous()
 
-                # Accumulate the total negative log-likelihood and the total number of tokens
-                num_valid_tokens = (target_ids != -100).sum().item()  # number of valid tokens in target_ids
-                # subtract target_ids size due to internal label shift
-                num_loss_tokens = num_valid_tokens - target_ids.size(0)
-                nll_sum += neg_log_likelihood * num_loss_tokens
-                n_tokens += num_loss_tokens
+                valid_mask = shift_labels != -100
+
+                token_nll = torch.nn.functional.cross_entropy(
+                    shift_logits.float().view(-1, shift_logits.size(-1)),
+                    shift_labels.view(-1),
+                    ignore_index=-100,
+                    reduction="none",
+                )
+                token_lps = -token_nll.view(shift_labels.shape)
+                token_log_likelihoods.append(token_lps[valid_mask].cpu().float())
 
                 prev_end_loc = end_loc
                 if end_loc == seq_len:
                     break
 
-            avg_nll = nll_sum / n_tokens
-            # average negative log-likelihood per token
+            if not token_log_likelihoods:
+                log_likelihoods[i] = 0.0
+                continue
 
-            perplexities[i] = torch.exp(avg_nll).squeeze().cpu().detach().numpy()  # type: ignore
+            log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
 
-        return perplexities
+        return log_likelihoods
 
     def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
         """Compute the gradient of the loss w.r.t. the model's last layer.

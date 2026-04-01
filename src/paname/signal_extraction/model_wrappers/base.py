@@ -20,6 +20,7 @@ BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 BatchPerplexityT = TypeVar("BatchPerplexityT")
 BatchEmbeddingsT = TypeVar("BatchEmbeddingsT")
+BatchCausalProbsT = TypeVar("BatchCausalProbsT")
 
 
 class AbstractModelWrapper(ABC):
@@ -188,6 +189,34 @@ class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmb
 
         batch_perplexity : BatchPerplexityT
             Perplexity for each input sample.
+        """
+        raise NotImplementedError
+
+
+## ---------------------------------------------------------
+## Single method ModelWrapper Mixins - Modality Specific
+## ---------------------------------------------------------
+
+
+class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCausalProbsT]):
+    """Base class for causal probabilities model wrappers."""
+
+    @abstractmethod
+    def get_causal_probs(self, batch: BatchT) -> BatchCausalProbsT:
+        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+        batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        batch_causal_probs : Batch
+            Causal probabilities for each input sample.
         """
         raise NotImplementedError
 

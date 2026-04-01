@@ -6,7 +6,6 @@ import json
 from typing import Callable
 
 import numpy as np
-import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -70,11 +69,11 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         """Override to save logs if needed.
         TODO: Save logs after each batch in case of overload during computing ?"""
 
-        mia_sores = super().compute_mia_score(mia_dataset, dataloader_builder)
+        mia_scores = super().compute_mia_score(mia_dataset, dataloader_builder)
         if self._path_logs:
             with open(self._path_logs, "w") as file:
                 json.dump(self.all_logs, file, indent=4)
-        return mia_sores
+        return mia_scores
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -105,21 +104,22 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         original_text_losses = self._model_wrapper.get_loss(batch)  # type: ignore
         neighbours = self._generate_neighbours(batch)
 
-        for i, text in enumerate(batch["text"]):  # type: ignore
+        for i in batch["text"]:  # type: ignore
 
             i_neighbours = neighbours[i]
 
             score_neighbours = np.zeros(len(i_neighbours))
-            with torch.no_grad():
-                for batch_start in range(0, len(i_neighbours), self._neighbours_batch_size):
+            for batch_start in range(0, len(i_neighbours), self._neighbours_batch_size):
 
-                    score_neighbours[batch_start : batch_start + self._neighbours_batch_size] = (
-                        -self._model_wrapper.get_loss(
-                            {"text": i_neighbours[batch_start : batch_start + self._neighbours_batch_size]}
-                        )
+                score_neighbours[batch_start : batch_start + self._neighbours_batch_size] = (
+                    -self._model_wrapper.get_loss(
+                        {"text": i_neighbours[batch_start : batch_start + self._neighbours_batch_size]}
                     )
+                )
 
             original_text_score = -original_text_losses[i].item()
+
+            all_batch_difference_losses.append(original_text_score - score_neighbours.mean().item())
 
             if self._path_logs:
                 logs = {f"<original_text>: {batch['text'][i]}": original_text_score}  # type: ignore
@@ -127,7 +127,5 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
                     logs[n] = score_neighbours[i_n].item()
 
                 self.all_logs.append(logs)
-
-            all_batch_difference_losses.append(original_text_score - score_neighbours.mean().item())
 
         return np.array(all_batch_difference_losses)
