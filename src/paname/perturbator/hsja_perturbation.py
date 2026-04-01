@@ -359,9 +359,9 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
 
             num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
 
-            _, direction_l2, direction_linf = get_gradient_estimate_wrt_input(
-                x_orig=x_orig,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
-                x_boundary=x_adv,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
+            _, direction_l2, direction_linf = self.model.get_gradient_estimate_wrt_input(  # type: ignore
+                batch=batch,
+                x_boundary=x_adv,
                 phi=phi,
                 num_evals=num_evals,
                 norm=self._norm_str,
