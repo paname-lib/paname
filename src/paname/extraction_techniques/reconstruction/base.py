@@ -5,7 +5,7 @@
 """ "Base classes for reconstruction attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 import numpy as np
 
@@ -85,7 +85,9 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
     def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
         """Score the reconstructed samples according to their likelihood of being a member of the training set.
         Practically, this is often implemented as an MIA on the candidate samples.
-        By default, this method returns a dummy score of 1 for all samples, which corresponds to the most basic reconstruction attack that considers all reconstructed samples as equally likely to be members of the training set.
+        By default, this method returns a dummy score of 1 for all samples,
+        which corresponds to a reconstruction attack that considers all reconstructed
+        samples as equally likely to be members of the training set.
 
         Parameters
         ----------

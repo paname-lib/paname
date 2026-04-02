@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Computation, storing, and export of performance metrics for MIAs."""
+"""Computation, storing, and export of performance metrics for reconstruction attacks."""
 
 import csv
 from collections.abc import Callable, Iterable
@@ -26,7 +26,7 @@ DEFAULT_METRICS = {
 
 
 class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
-    """Handles the computation, storing, and export of MIA results and
+    """Handles the computation, storing, and export of reconstruction results and
     performance metrics for Reconstruction attacks.
 
     # TODO: ground truth do no need to contain non members, it could not be a MIA DATASET.
@@ -38,7 +38,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     ground_truth_dataset : MIADataset, typically the training dataset
         Required to compute decision member/non-member for candidate reconstructed samples.
     reconstructed_dataset : MIADataset of reconstructed samples
-    scores : array-like of shape (n_samples,), dtype=floating
+    scores : array-like of shape (n_samples,), a reconstructidtype=floating
         Scores of the reconstructed samples .
     distance_fn : Callable[[float, float], float]
         Function to compute the distance between reconstructed samples and training samples.
@@ -49,7 +49,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Keys are strings containing the names of the metrics; the corresponding
         values are callables implementing the metrics.
         Each callable must take two arguments: the membership labels
-        (``membership``) and the membership scores (``mia_scores``).
+        (``membership``) and the scores (``scores``).
         If set to ``None``, the default metrics stored in the global variable
         ``DEFAULT_METRICS`` are used.
 
@@ -78,7 +78,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
             metrics = DEFAULT_METRICS
 
         self.reconstructed_dataset = reconstructed_dataset
-        self.ground_truth_dataset = ground_truth_dataset
+        " Ensure only members in ground truth dataset "
+        self.ground_truth_dataset = MIADataset(ds=ground_truth_dataset.ds.filter(lambda x: x["membership"] == 1))
         self.dataloader_builder = dataloader_builder
         self.distance_fn = distance_fn
         self.threshold = threshold
@@ -92,7 +93,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Returns
         -------
         json_preprocessed_results : dict
-            Raw MIA results represented using JSON-serializable types.
+            Raw Reconstruction results represented using JSON-serializable types.
         """
 
         # Nothing to do since self.results is already JSON-serializable
@@ -108,10 +109,10 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         """
 
         with open(file_path, "w", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, fieldnames=["MIA score", "Membership"])
+            writer = csv.DictWriter(file, fieldnames=["Reconstruction score", "Membership"])
             writer.writeheader()
-            for score, label in zip(self.results["mia_scores"], self.results["membership"]):
-                writer.writerow({"MIA score": score, "Membership": label})
+            for score, label in zip(self.results["scores"], self.results["membership"]):
+                writer.writerow({"Reconstruction score": score, "Membership": label})
 
     def _is_sufficiently_close_to_members(self) -> list[bool]:
         """Returns a list of booleans indicating whether each reconstructed sample
@@ -150,13 +151,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
                 if batch_is_close.all():
                     break
 
+            assert batch_is_close is not None, "ground truth dataloader yielded an empty batch"
             sufficiently_close_to_members.extend(batch_is_close.tolist())
         return sufficiently_close_to_members
-
-
-# ApproximateAttributionReconstructedDataset: MIADataset = ReconstructedDataset + sufficiently_close_to_members column
-
-
-# ReconstructionMetrics(OriginDataset, (ReconstructedDataset, scores)):
-
-# ReconstructedDataset --> LabeledReconstructedDataset (with membership labels)
