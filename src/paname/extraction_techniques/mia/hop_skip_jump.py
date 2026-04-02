@@ -148,6 +148,9 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
             else:
                 warnings.warn("All neighbour attacks failed. Using absolute distance as MIA score instead.")
                 return best["dist"]
+        else:
+            warnings.warn("No neighbour have been provided. Using absolute distance as MIA score instead.")
+            return best["dist"]
 
     def _translate(
         self, x: Union[np.ndarray, torch.tensor], shift: tuple  # type: ignore
