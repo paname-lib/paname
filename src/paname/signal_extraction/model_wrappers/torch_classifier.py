@@ -41,7 +41,7 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module, device: str = "auto"):
         self.model = model
         self.model.eval()
         self.criterion = criterion

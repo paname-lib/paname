@@ -139,15 +139,15 @@ class MultiTargetHSJA(AbstractMIA[BatchT]):
                         dist = dist.item()
                     neighbour_dists.append(dist)
 
+            print(f"Successful neighbours: {len(neighbour_dists)}/{len(self.neighbour_shifts)}")
             if neighbour_dists:
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
                 relative_dist = best["dist"] - float(np.mean(neighbour_dists))
-
-            if relative_dist is not None:
                 return relative_dist
-        else:
-            warnings.warn("Relative distance score is None. Using absolute distance as MIA score instead.")
-            return best["dist"]
+
+            else:
+                warnings.warn("All neighbour attacks failed. Using absolute distance as MIA score instead.")
+                return best["dist"]
 
     def _translate(
         self, x: Union[np.ndarray, torch.tensor], shift: tuple  # type: ignore
