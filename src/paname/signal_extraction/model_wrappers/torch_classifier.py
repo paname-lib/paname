@@ -39,7 +39,7 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module, device: str = "auto"):
         self.model = model
         self.model.eval()
         self.criterion = criterion
@@ -132,7 +132,6 @@ class TorchClassifierWrapper(
         """
         x, _ = batch
         x = x.to(self.device)
-        
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
@@ -156,8 +155,7 @@ class TorchClassifierWrapper(
             [Bias, weights]-concatenated loss gradients for each input sample.
         """
         x, y = batch
-        x = x.to(self.device)
-        y = y.to(self.device)
+        x, y = x.to(self.device), y.to(self.device)
 
         last_layer_name = None
         last_layer = None

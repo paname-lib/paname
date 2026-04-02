@@ -151,8 +151,8 @@ class MultiTargetHSJA(AbstractMIA[Batch]):
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
                 relative_dist = best["dist"] - float(np.mean(neighbour_dists))
                 return relative_dist
-            else:
-                warnings.warn("Relative distance score is None. Using absolute distance as MIA score instead.")
+        else:
+            warnings.warn("Relative distance score is None. Using absolute distance as MIA score instead.")
             return best["dist"]
 
     def _translate(self, x: Union[np.ndarray, torch.Tensor], shift: tuple) -> Union[np.ndarray, torch.Tensor]:
