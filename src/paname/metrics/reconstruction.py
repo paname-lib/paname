@@ -38,6 +38,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     ground_truth_dataset : MIADataset, typically the training dataset
         Required to compute decision member/non-member for candidate reconstructed samples.
     reconstructed_dataset : MIADataset of reconstructed samples
+    dataloader_builder : DataloaderBuilder[BatchT]
+            A callable that returns an iterable dataloader over the ground truth and reconstructed datasets.
     scores : array-like of shape (n_samples,), a reconstructidtype=floating
         Scores of the reconstructed samples .
     distance_fn : Callable[[float, float], float]
