@@ -334,9 +334,8 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
 
             grad_est, direction_l2, direction_linf = get_gradient_estimate_wrt_input(  # type: ignore
-                self.model,
-                x_orig=x_orig,  # pyright: ignore[reportCallIssue]
-                x_boundary=x_adv,
+                x_orig=x_orig,  # type: ignore
+                x_boundary=x_adv,  # type: ignore
                 phi=phi,
                 num_evals=num_evals,
                 norm=self._norm_str,
