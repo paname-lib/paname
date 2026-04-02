@@ -65,10 +65,10 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         return candidates, scores
 
     @abstractmethod
-    def _generate_candidate(self, **kwargs) -> MIADataset:
+    def _generate_candidate(self, **kwargs : Any) -> MIADataset:
         """Generate candidate reconstructed samples.
 
-        Parameters
+        Parameters:
         ----------
         **kwargs
             Implementation-specific arguments.
