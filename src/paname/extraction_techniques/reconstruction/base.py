@@ -81,7 +81,7 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         """
         ...
 
-    @abstractmethod
+ 
     def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
         """Score the reconstructed samples according to their likelihood of being a member of the training set.
         Practically, this is often implemented as an MIA on the candidate samples.
