@@ -16,8 +16,8 @@ from transformers import (
     DataCollatorForLanguageModeling,
     PreTrainedModel,
     PreTrainedTokenizer,
-    LogitsWarper,  
-    LogitsProcessorList
+    LogitsWarper,
+    LogitsProcessorList,
 )
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -36,11 +36,13 @@ HuggingfaceBatchCausalProbs = List[np.ndarray]
 
 # Helper Class for decaying temperature decoding
 
+
 class DecayingTemperatureWarper(LogitsWarper):
     """
-    Custom LogitsWarper to apply a linearly decaying temperature 
+    Custom LogitsWarper to apply a linearly decaying temperature
     during Hugging Face text generation.
     """
+
     def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
         self.initial_temp = initial_temp
         self.final_temp = final_temp
@@ -50,11 +52,10 @@ class DecayingTemperatureWarper(LogitsWarper):
     def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
         current_temp = max(current_temp, 1e-5)  # Prevent division by zero
-        
+
         scores = scores / current_temp
         self.step += 1
         return scores
-
 
 
 class HuggingfaceLanguageModelingWrapper(
@@ -372,7 +373,7 @@ class HuggingfaceLanguageModelingWrapper(
                 loss_gradients.append(grads[0].float().cpu().detach().clone())
 
         return np.array(loss_gradients, dtype=np.float32)
-    
+
     def generate_text(
         self,
         batch: Optional[HuggingfaceBatch] = None,
@@ -380,7 +381,7 @@ class HuggingfaceLanguageModelingWrapper(
         max_new_tokens: int = 50,
         initial_temp: float = 1.0,
         final_temp: Optional[float] = None,
-        top_k: int = 40
+        top_k: int = 40,
     ) -> List[str]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
@@ -411,13 +412,13 @@ class HuggingfaceLanguageModelingWrapper(
         if final_temp is None:
             final_temp = initial_temp
 
-        use_decaying_temp = (initial_temp != final_temp)
+        use_decaying_temp = initial_temp != final_temp
 
         # Autoregressive batched generation requires LEFT padding.
         # We temporarily change the padding side and restore it afterwards.
         original_padding_side = self.tokenizer.padding_side
         self.tokenizer.padding_side = "left"
-        
+
         # Ensure pad_token_id is set to avoid HF warnings
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
@@ -428,22 +429,22 @@ class HuggingfaceLanguageModelingWrapper(
                 texts = batch["text"]
                 if not isinstance(texts, list):
                     texts = list(texts)
-                
+
                 inputs = self.tokenizer(
-                    texts, 
-                    return_tensors="pt", 
-                    padding=True, 
+                    texts,
+                    return_tensors="pt",
+                    padding=True,
                     truncation=True,
-                    max_length=self.tokenizer.model_max_length
+                    max_length=self.tokenizer.model_max_length,
                 )
             else:
                 # Generate unconditionally from BOS token
                 prompt = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
                 inputs = self.tokenizer(prompt, return_tensors="pt")
-            
+
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
-            
+
         finally:
             # Always restore the original padding configuration
             self.tokenizer.padding_side = original_padding_side
@@ -455,7 +456,7 @@ class HuggingfaceLanguageModelingWrapper(
             hf_temperature = 1.0  # Disable native HF temperature scaling since we apply our own
         else:
             hf_temperature = initial_temp
-            
+
         do_sample = hf_temperature > 0 or use_decaying_temp
 
         # Base generation kwargs
@@ -474,7 +475,7 @@ class HuggingfaceLanguageModelingWrapper(
         if do_sample:
             gen_kwargs["top_k"] = top_k
             gen_kwargs["temperature"] = hf_temperature
-            
+
         if len(processors) > 0:
             gen_kwargs["logits_processor"] = processors
 
@@ -486,9 +487,6 @@ class HuggingfaceLanguageModelingWrapper(
         prompt_length = input_ids.shape[1]
         generated_tokens = outputs[:, prompt_length:]
 
-        generated_texts = self.tokenizer.batch_decode(
-            generated_tokens,
-            skip_special_tokens=True
-        )
+        generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
         return generated_texts

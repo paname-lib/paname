@@ -26,7 +26,6 @@ BatchCausalProbsT = TypeVar("BatchCausalProbsT")
 TextBatchT = TypeVar("TextBatchT")
 
 
-
 class AbstractModelWrapper(ABC):
     pass
 
@@ -189,8 +188,9 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
 class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
     pass
 
+
 class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatchT]):
-    
+
     @abstractmethod
     def generate_text(
         self,
@@ -199,7 +199,7 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
         max_new_tokens: int,
         initial_temp: float,
         final_temp: Optional[float],
-        top_k: int
+        top_k: int,
     ) -> TextBatchT:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
@@ -226,5 +226,5 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
         -------
         generated_texts : List[str]
             The generated text continuations (excluding the provided prefixes).
-        """ 
+        """
         raise NotImplementedError

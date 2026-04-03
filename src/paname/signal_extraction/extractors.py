@@ -93,6 +93,7 @@ class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
                 initial_temp: float,
                 final_temp: Optional[float]=None,
                 top_k: int) -> List[str]:
+        
         return model_wrapper.generate_text(batch, 
                                            num_samples, 
                                            max_new_tokens, 
