@@ -101,5 +101,10 @@ class Config(BaseSettings):
 env_config = Config()
 """Config: The instantiated configuration object."""
 
+if _LOGS_PATH.exists() and not _LOGS_PATH.is_dir():
+    raise RuntimeError(
+        f"Log path exists and is not a directory: {_LOGS_PATH}. " "Please remove or rename the file at this path."
+    )
+
 _LOGS_PATH.mkdir(exist_ok=True)
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
