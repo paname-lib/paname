@@ -16,6 +16,8 @@ from transformers import (
     DataCollatorForLanguageModeling,
     PreTrainedModel,
     PreTrainedTokenizer,
+    LogitsWarper,  
+    LogitsProcessorList
 )
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -31,6 +33,28 @@ HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchCausalProbs = List[np.ndarray]
+
+# Helper Class for decaying temperature decoding
+
+class DecayingTemperatureWarper(LogitsWarper):
+    """
+    Custom LogitsWarper to apply a linearly decaying temperature 
+    during Hugging Face text generation.
+    """
+    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
+        self.initial_temp = initial_temp
+        self.final_temp = final_temp
+        self.max_steps = max_steps
+        self.step = 0
+
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
+        current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
+        current_temp = max(current_temp, 1e-5)  # Prevent division by zero
+        
+        scores = scores / current_temp
+        self.step += 1
+        return scores
+
 
 
 class HuggingfaceLanguageModelingWrapper(
@@ -348,3 +372,123 @@ class HuggingfaceLanguageModelingWrapper(
                 loss_gradients.append(grads[0].float().cpu().detach().clone())
 
         return np.array(loss_gradients, dtype=np.float32)
+    
+    def generate_text(
+        self,
+        batch: Optional[HuggingfaceBatch] = None,
+        num_samples: int = 1,
+        max_new_tokens: int = 50,
+        initial_temp: float = 1.0,
+        final_temp: Optional[float] = None,
+        top_k: int = 40
+    ) -> List[str]:
+        """
+        Generates text either unconditionally (from BOS) or continuing from provided prefixes.
+        Supports both fixed and decaying temperature sampling.
+
+        Parameters
+        ----------
+        batch : Optional[HuggingfaceBatch], default=None
+            If provided, must contain a "text" key with a list of prefixes (prompts).
+            If None, generates unconditionally using the model's BOS token.
+        num_samples : int, default=1
+            If batch is None, this is the total number of samples to generate.
+            If batch is provided, this is the number of continuations to generate *per prefix*.
+        max_new_tokens : int, default=50
+            Maximum number of newly generated tokens (excluding the prompt).
+        initial_temp : float, default=1.0
+            Starting temperature for sampling.
+        final_temp : Optional[float], default=None
+            Final temperature. If None or equal to initial_temp, constant temperature is used.
+        top_k : int, default=40
+            Top-K sampling parameter. Set to 0 to disable.
+
+        Returns
+        -------
+        generated_texts : List[str]
+            The generated text continuations (excluding the provided prefixes).
+        """
+        if final_temp is None:
+            final_temp = initial_temp
+
+        use_decaying_temp = (initial_temp != final_temp)
+
+        # Autoregressive batched generation requires LEFT padding.
+        # We temporarily change the padding side and restore it afterwards.
+        original_padding_side = self.tokenizer.padding_side
+        self.tokenizer.padding_side = "left"
+        
+        # Ensure pad_token_id is set to avoid HF warnings
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
+
+        try:
+            if batch is not None:
+                # Generate from prefixes
+                texts = batch["text"]
+                if not isinstance(texts, list):
+                    texts = list(texts)
+                
+                inputs = self.tokenizer(
+                    texts, 
+                    return_tensors="pt", 
+                    padding=True, 
+                    truncation=True,
+                    max_length=self.tokenizer.model_max_length
+                )
+            else:
+                # Generate unconditionally from BOS token
+                prompt = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
+                inputs = self.tokenizer(prompt, return_tensors="pt")
+            
+            input_ids = inputs["input_ids"].to(self.device)
+            attention_mask = inputs["attention_mask"].to(self.device)
+            
+        finally:
+            # Always restore the original padding configuration
+            self.tokenizer.padding_side = original_padding_side
+
+        # Setup logits processors
+        processors = LogitsProcessorList()
+        if use_decaying_temp:
+            processors.append(DecayingTemperatureWarper(initial_temp, final_temp, max_steps=max_new_tokens))
+            hf_temperature = 1.0  # Disable native HF temperature scaling since we apply our own
+        else:
+            hf_temperature = initial_temp
+            
+        do_sample = hf_temperature > 0 or use_decaying_temp
+
+        # Base generation kwargs
+        gen_kwargs = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "max_new_tokens": max_new_tokens,
+            "do_sample": do_sample,
+            "num_return_sequences": num_samples,
+            "pad_token_id": self.tokenizer.pad_token_id,
+            "eos_token_id": self.tokenizer.eos_token_id,
+            "use_cache": True,
+        }
+
+        # Add sampling specifics if needed (HF throws errors if passed when do_sample=False)
+        if do_sample:
+            gen_kwargs["top_k"] = top_k
+            gen_kwargs["temperature"] = hf_temperature
+            
+        if len(processors) > 0:
+            gen_kwargs["logits_processor"] = processors
+
+        # Execute generation
+        with torch.no_grad():
+            outputs = self.model.generate(**gen_kwargs)
+
+        # Slice out the generated portion (removing the prompt)
+        prompt_length = input_ids.shape[1]
+        generated_tokens = outputs[:, prompt_length:]
+
+        generated_texts = self.tokenizer.batch_decode(
+            generated_tokens,
+            skip_special_tokens=True
+        )
+
+        return generated_texts

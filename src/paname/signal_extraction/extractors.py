@@ -20,6 +20,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossGradientModelWrapper,
     LossModelWrapper,
     TrueLabelModelWrapper,
+    TextGenerationWrapper
 )
 
 
@@ -82,6 +83,22 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrappe
     def extract(self, model_wrapper: LossGradientModelWrapper, batch: BatchT) -> np.ndarray:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
         return model_wrapper.get_loss_gradient_wrt_last_layer(batch)
+    
+class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
+    def extract(self, 
+                model_wrapper: TextGenerationWrapper, 
+                batch: Optional[BatchT]=None,
+                num_samples: int,
+                max_new_tokens: int,
+                initial_temp: float,
+                final_temp: Optional[float]=None,
+                top_k: int) -> List[str]:
+        return model_wrapper.generate_text(batch, 
+                                           num_samples, 
+                                           max_new_tokens, 
+                                           initial_temp, 
+                                           final_temp, 
+                                           top_k)
 
 
 ## ---------------------------------------------------------
