@@ -109,6 +109,7 @@ def _load_audit_dataset() -> MIADataset:
 
 # Needed for the shadow model pool training
 POPULATION_DATASET = _load_calibration_dataset()
+AUDIT_DATASET = _load_audit_dataset()
 
 ### --- Model ---
 
@@ -180,6 +181,16 @@ def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
     )
 
 
+def _load_shadow_pool_audit(tmp_path: Path) -> LocalModelShadowModelPool:
+    model_paths, masks = _train_shadow_models(AUDIT_DATASET, tmp_path)
+    return LocalModelShadowModelPool(
+        resampling_details=ResamplingDetails(membership_masks=masks),
+        model_paths=model_paths,
+        model_loader=_load_model,
+        model_wrapper=_wrap_model,
+    )
+
+
 SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
@@ -188,4 +199,15 @@ SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(
     dataloader_builder=sklearn_dataloader_builder,
     target_model_name=_MODEL_NAME,
     shadow_model_pool_factory=_load_shadow_pool,
+)
+
+
+SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE = PanameUseCase(
+    name=f"{_DATASET_NAME}_{_MODEL_NAME}",
+    model_wrapper_factory=_load_model_wrapper,
+    calibration_dataset_factory=_load_audit_dataset,
+    audit_dataset_factory=_load_audit_dataset,
+    dataloader_builder=sklearn_dataloader_builder,
+    target_model_name=_MODEL_NAME,
+    shadow_model_pool_factory=_load_shadow_pool_audit,
 )

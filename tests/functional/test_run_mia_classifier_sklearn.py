@@ -15,9 +15,13 @@ from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.signal_extraction.extractors import LossExtractor
-from paname.use_cases.sklearn_lira_classifier import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_lira_classifier import (
+    SKLEARN_CLASSIFIER_SYNTHETIC,
+    SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
+)
 
 
 MIAName = Literal[
@@ -54,6 +58,11 @@ def classifier_use_case():
     return SKLEARN_CLASSIFIER_SYNTHETIC
 
 
+@pytest.fixture
+def transductive_classifier_use_case():
+    return SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE
+
+
 @pytest.mark.parametrize(
     "mia_name",
     [
@@ -63,7 +72,10 @@ def classifier_use_case():
         ("RMIA"),
     ],
 )
-def test_run_mia_classifier(mia_name, classifier_use_case, tmp_path):
+def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_path):
+
+    tmp_path = tmp_path / "fit_then_compute_mia_scores"
+    tmp_path.mkdir(parents=True, exist_ok=True)
 
     # Model
     wrapped_model = classifier_use_case.model_wrapper_factory()
@@ -101,5 +113,61 @@ def test_run_mia_classifier(mia_name, classifier_use_case, tmp_path):
     # tpr001 = mia_result.metrics["TPR@0.01%"]
 
     assert 0.6 < auc < 0.75
+    assert 0.01 <= tpr1
+    # assert 0.0001 <= tpr001
+
+
+@pytest.mark.parametrize(
+    "mia_name",
+    [
+        ("LiRA"),
+        ("RMIA"),
+    ],
+)
+def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_case, tmp_path):
+
+    # In order not to mixup the Shadow Model Pool
+    tmp_path = tmp_path / "transductive_case"
+    tmp_path.mkdir(parents=True, exist_ok=True)
+
+    # Model
+    wrapped_model = transductive_classifier_use_case.model_wrapper_factory()
+    shadow_model_pool = transductive_classifier_use_case.shadow_model_pool_factory(tmp_path)
+    audit_dataset = transductive_classifier_use_case.audit_dataset_factory()
+
+    # MIA
+    mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
+    run_mia_kwargs = mia_kwargs.copy()
+    # Append ShadowModelPool if mia needs it
+    if issubclass(mia_class, AbstractShadowMIA):
+        run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
+    run_mia_kwargs["online"] = True
+
+    mia = mia_class(wrapped_model, **run_mia_kwargs)
+    dataset_audit = transductive_classifier_use_case.audit_dataset_factory()
+    dataset_calibration = (
+        transductive_classifier_use_case.calibration_dataset_factory()
+        if transductive_classifier_use_case.calibration_dataset_factory
+        else None
+    )
+    dataloader_builder = transductive_classifier_use_case.dataloader_builder
+    membership_audit = np.array(dataset_audit["membership"])
+
+    mia_scores = mia.fit_compute_mia_score(mia_dataset=dataset_audit, dataloader_builder=dataloader_builder)
+
+    mia_result = MIAResult(membership_audit, mia_scores)
+
+    # MIA score shape
+    mia_scores = mia_result.results["mia_scores"]
+
+    assert len(mia_scores) == len(audit_dataset)
+    assert np.all(np.isfinite(mia_scores))
+
+    # Check metrics
+    auc = mia_result.metrics["AUC"]
+    tpr1 = mia_result.metrics["TPR@1%"]
+    # tpr001 = mia_result.metrics["TPR@0.01%"]
+
+    assert 0.65 < auc < 0.8
     assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001

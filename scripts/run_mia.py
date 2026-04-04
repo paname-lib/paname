@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 import tyro
 
+from paname.config import _CACHE_PATH
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
@@ -84,7 +85,7 @@ def run_mia_cli(
     # Load use-case from registered
     use_case = PANAME_USE_CASE_REGISTRY[use_case_name]
     model_wrapper = use_case.model_wrapper_factory()
-    shadow_model_pool = use_case.shadow_model_pool
+    shadow_model_pool = use_case.shadow_model_pool_factory(_CACHE_PATH)
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias
