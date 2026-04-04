@@ -15,7 +15,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
-from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname.extraction_techniques.mia.base import MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
@@ -42,7 +43,7 @@ class ShadowAttackModelMIAState:
     signal_extractor: SignalExtractor
 
 
-class ShadowAttackModelMIA(AbstractMIA[BatchT]):
+class ShadowAttackModelMIA(AbstractShadowMIA[BatchT]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     This MIA uses a pool of shadow models to generate training data (signals and
@@ -72,8 +73,7 @@ class ShadowAttackModelMIA(AbstractMIA[BatchT]):
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
-        super().__init__(model_wrapper)
-        self.shadow_model_pool = shadow_model_pool
+        super().__init__(model_wrapper, shadow_model_pool)
         self.signal_extractor = signal_extractor
 
         # Check it predicts probability
