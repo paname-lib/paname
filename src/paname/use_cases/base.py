@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+from pathlib import Path
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -16,10 +17,10 @@ class PanameUseCase:
 
     # Required
     model_wrapper_factory: Callable[[], AbstractModelWrapper]
-    target_model_dataset_factory: Callable[[], MIADataset]  # To split auto between calibration & audit
+    audit_dataset_factory: Callable[[], MIADataset]  # To split auto between calibration & audit
     dataloader_builder: DataloaderBuilder  # TODO Maybe should be in dataset ?
     target_model_name: str
 
     # Optional
-    calibration_model_dataset_factory: Callable[[], MIADataset] | None = None
-    shadow_model_pool: LocalModelShadowModelPool | None = None
+    calibration_dataset_factory: Callable[[], MIADataset] | None = None
+    shadow_model_pool_factory:Callable[[Path], LocalModelShadowModelPool] | None = None

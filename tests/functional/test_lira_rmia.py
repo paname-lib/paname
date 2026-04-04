@@ -22,7 +22,7 @@ from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrap
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional.scikit_helpers import (
     build_classification_mia_dataset,
-    build_scikit_dataloader,
+    sklearn_dataloader_builder,
     get_x_y_from_mia_dataset,
 )
 
@@ -133,7 +133,7 @@ def _assert_score_quality(mia_scores: np.ndarray, membership: np.ndarray, min_au
 
 @pytest.fixture
 def dataloader_builder():
-    return lambda dataset: build_scikit_dataloader(dataset, batch_size=32, shuffle=False, drop_last=False)
+    return lambda dataset: sklearn_dataloader_builder(dataset, batch_size=32, shuffle=False, drop_last=False)
 
 
 # --- Tests ---

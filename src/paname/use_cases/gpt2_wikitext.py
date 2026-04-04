@@ -50,7 +50,7 @@ def _load_wikitext_texts(split: str, n_samples: int) -> list[str]:
     return ds["text"]
 
 
-def _load_target_model_dataset() -> MIADataset:
+def _load_audit_dataset() -> MIADataset:
     """WikiText-2 train = members, validation = non-members."""
     member_texts = _load_wikitext_texts("train", _N_MEMBERS)
     non_member_texts = _load_wikitext_texts("validation", _N_NON_MEMBERS)
@@ -115,7 +115,7 @@ def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
 GPT2_WIKITEXT = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
-    target_model_dataset_factory=_load_target_model_dataset,  # To split auto between calibration & audit
+    audit_dataset_factory=_load_audit_dataset,  # To split auto between calibration & audit
     dataloader_builder=huggingface_dataloader_builder,
     target_model_name=_MODEL_NAME,
 )

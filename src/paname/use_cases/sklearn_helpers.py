@@ -1,0 +1,53 @@
+import numpy as np
+from typing import Any, Sequence
+
+import numpy as np
+from torch.utils.data import DataLoader
+
+from paname.io.dataset import MIADataset
+
+ScikitBatch = tuple[np.ndarray, np.ndarray]
+BatchLoss = Sequence[float]
+
+def sklearn_dataloader_builder(
+    dataset: MIADataset,
+    batch_size: int = -1,
+    shuffle: bool = False,
+    drop_last: bool = False,
+) -> DataLoader:
+    """DataLoader for Scikit Batch loading in tests."""
+    #TODO do not batch by default ?
+
+    if batch_size == -1:
+        batch_size = len(dataset)
+        
+    def collate(batch: Any) -> ScikitBatch:
+        x_batch = np.array([item["x"] for item in batch])
+        y_batch = np.array([item["y"] for item in batch])
+        return x_batch, y_batch
+
+    arrow_ds = dataset.huggingface_dataset
+    return DataLoader(
+        arrow_ds,  # type: ignore
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=drop_last,
+        collate_fn=collate,
+    )
+
+
+def build_mia_dataset_from_x_y(X: np.ndarray, y: np.ndarray, n_samples: int, n_members: int):
+    membership = [1] * n_members + [0] * (n_samples - n_members)
+    from datasets import Dataset as ArrowDataset
+
+    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    # Add the membership information and build the MIADataset
+    dataset = dataset.add_column("membership", membership)
+    dataset = MIADataset(dataset)
+    return dataset
+
+
+def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
+    X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
+    y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])
+    return X, y

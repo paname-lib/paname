@@ -14,7 +14,7 @@ from paname.metrics.metrics import calibrate_decision_threshold
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from tests.functional.scikit_helpers import (
     build_regression_mia_dataset,
-    build_scikit_dataloader,
+    sklearn_dataloader_builder,
     get_x_y_from_mia_dataset,
 )
 
@@ -62,8 +62,8 @@ def test_run_loss_mia():
 
     ## Run the MIA
     loss_mia = LossMIA(regressor_signal_extractor)
-    loss_mia.fit_mia(mia_dataset, build_scikit_dataloader)
-    mia_scores = loss_mia.compute_mia_score(mia_dataset, build_scikit_dataloader)
+    loss_mia.fit_mia(mia_dataset, sklearn_dataloader_builder)
+    mia_scores = loss_mia.compute_mia_score(mia_dataset, sklearn_dataloader_builder)
 
     ## Assertions on MIA results
     assert len(mia_scores) == len(mia_dataset)

@@ -13,7 +13,7 @@ from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from tests.functional.scikit_helpers import build_scikit_dataloader
+from tests.functional.scikit_helpers import sklearn_dataloader_builder
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -70,7 +70,7 @@ def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tupl
     dataset = MIADataset(dataset)
 
     # Build dataloader & get first batch
-    dataloader = build_scikit_dataloader(dataset)
+    dataloader = sklearn_dataloader_builder(dataset)
     batch = next(iter(dataloader))
 
     # Compute loss

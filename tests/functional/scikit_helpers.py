@@ -16,11 +16,9 @@ BatchLoss = Sequence[float]
 ### Data Helpers
 
 
-def build_scikit_dataloader(
+def sklearn_dataloader_builder(
     dataset: MIADataset,
     batch_size: int = 32,
-    shuffle: bool = False,
-    drop_last: bool = False,
 ) -> DataLoader:
     """DataLoader for Scikit Batch loading in tests."""
 
@@ -33,8 +31,8 @@ def build_scikit_dataloader(
     return DataLoader(
         arrow_ds,  # type: ignore
         batch_size=batch_size,
-        shuffle=shuffle,
-        drop_last=drop_last,
+        shuffle=False,
+        drop_last=False,
         collate_fn=collate,
     )
 
