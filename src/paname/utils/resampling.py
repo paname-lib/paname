@@ -16,7 +16,7 @@ def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> 
     Parameters
     ----------
     n_models : int
-        Number of shadow models to train.
+        Number of shadow models to train (must be even).
     n_pop : int
         Number of samples in the entire population.
     seed : int, default=0
@@ -30,6 +30,9 @@ def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> 
     """
 
     rng = np.random.default_rng(seed)
+
+    if n_models % 2 != 0:
+        raise ValueError("n_models must be even for balanced sample-wise shadow models attributions.")
 
     half_k = n_models // 2
 
