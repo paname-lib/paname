@@ -151,7 +151,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
 
 def test_get_causal_probs(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_causale_probs function of HuggingfaceLanguageModelingWrapper.
+    Check constant behavior of get_causal_probs function of HuggingfaceLanguageModelingWrapper.
     """
     causal_probs = transformers_model_wrapper.get_causal_probs(transformers_dataset)
     perplexity = np.exp(-np.array(causal_probs).mean(axis=-1))
