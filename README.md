@@ -58,6 +58,10 @@ See scripts/ for examples :
 - [scripts/get_loss_scikitlearn_regressor.py](scripts/get_loss_scikitlearn_regressor.py) : Scikit-learn Regression
 - [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
 
+```
+# Run CLI example
+uv run python scripts/run_mia.py run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+```
 
 ## Documentation
 

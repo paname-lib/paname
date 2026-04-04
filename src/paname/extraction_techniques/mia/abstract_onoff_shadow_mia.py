@@ -42,7 +42,8 @@ from typing import Callable, Generic, TypeVar
 
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname.extraction_techniques.mia.base import MIAScore
 from paname.extraction_techniques.mia.shadow_models.base import Signal
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
@@ -55,7 +56,7 @@ logger = logging.getLogger(name="paname")
 BatchT = TypeVar("BatchT")
 
 
-class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC, Generic[BatchT]):
+class AbstractONOFFShadowMIA(AbstractShadowMIA[BatchT], ABC, Generic[BatchT]):
     """Base class for shadow-model & likelihood-based MIAs (LiRA, RMIA, ...).
 
     This class factors common logic for MIA that use shadow models and likelihood-based scoring.
@@ -91,8 +92,7 @@ class AbstractONOFFShadowMIA(AbstractMIA[BatchT], ABC, Generic[BatchT]):
         shadow_model_pool: LocalModelShadowModelPool,  # NOTE: only local models handled for now
         online: bool = False,
     ):
-        super().__init__(model_wrapper)
-        self.shadow_model_pool = shadow_model_pool
+        super().__init__(model_wrapper, shadow_model_pool)
         self.online = online
         self._state = None
 
