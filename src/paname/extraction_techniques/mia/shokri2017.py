@@ -98,9 +98,11 @@ class ShadowAttackModelMIA(AbstractShadowMIA[BatchT]):
     def is_fitted(self) -> bool:
         if self._state is None:
             return False
-        else:
-            check_is_fitted(self._state.binary_classifier)  # type: ignore[arg-type]
+        try:
+            check_is_fitted(self._state.binary_classifier)
             return True
+        except NotFittedError:
+            return False
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Compute ShadowModelPool signals and train the binary classifier.
