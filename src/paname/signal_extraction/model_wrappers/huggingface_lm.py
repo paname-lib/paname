@@ -237,7 +237,7 @@ class HuggingfaceLanguageModelingWrapper(
                 attention_mask = torch.tensor(
                     preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
                 )
-                attention_mask = attention_mask[begin_loc:end_loc]
+                attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
 
                 target_ids = input_ids.clone()
                 target_ids[:, :-trg_len] = -100
