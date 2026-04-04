@@ -10,19 +10,13 @@ Fine-tuning : NO
 
 import pickle
 from pathlib import Path
+from typing import Any
 
 import numpy as np
-import pytest
-from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
 from sklearn.base import clone
-from sklearn.datasets import load_iris
-from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
-from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import train_test_split
+from sklearn.ensemble import GradientBoostingClassifier
 
-from paname.extraction_techniques.mia.lira import LiRA
-from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
@@ -114,19 +108,17 @@ AUDIT_DATASET = _load_audit_dataset()
 ### --- Model ---
 
 
-def _build_target_model(
-    mia_dataset: MIADataset, model_blueprint: GradientBoostingClassifier
-) -> GradientBoostingClassifier:
+def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
     dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
 
     target_model = clone(model_blueprint)
-    target_model.fit(X_member, y_member)
+    target_model.fit(X_member, y_member)  # type: ignore
 
     X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
     membership = np.array(mia_dataset["membership"])
-    train_acc = target_model.score(X_member, y_member)
-    test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
+    train_acc = target_model.score(X_member, y_member)  # type: ignore
+    test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])  # type: ignore
 
     # TODO log it instead
     print(f"Target model trained. Train acc: {train_acc:.3f}, Test acc: {test_acc:.3f}")

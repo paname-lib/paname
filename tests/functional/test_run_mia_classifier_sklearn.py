@@ -7,8 +7,8 @@ from typing import Any, Literal
 
 import numpy as np
 import pytest
-from sklearn.metrics import auc
 
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
@@ -137,6 +137,7 @@ def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_c
 
     # MIA
     mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
+    assert issubclass(mia_class, AbstractONOFFShadowMIA)
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
@@ -145,11 +146,6 @@ def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_c
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
     dataset_audit = transductive_classifier_use_case.audit_dataset_factory()
-    dataset_calibration = (
-        transductive_classifier_use_case.calibration_dataset_factory()
-        if transductive_classifier_use_case.calibration_dataset_factory
-        else None
-    )
     dataloader_builder = transductive_classifier_use_case.dataloader_builder
     membership_audit = np.array(dataset_audit["membership"])
 

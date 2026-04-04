@@ -85,7 +85,9 @@ def run_mia_cli(
     # Load use-case from registered
     use_case = PANAME_USE_CASE_REGISTRY[use_case_name]
     model_wrapper = use_case.model_wrapper_factory()
-    shadow_model_pool = use_case.shadow_model_pool_factory(_CACHE_PATH)
+    shadow_model_pool = (
+        use_case.shadow_model_pool_factory(_CACHE_PATH) if use_case.shadow_model_pool_factory is not None else None
+    )
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias
