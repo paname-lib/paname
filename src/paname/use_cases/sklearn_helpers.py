@@ -1,4 +1,3 @@
-import numpy as np
 from typing import Any, Sequence
 
 import numpy as np
@@ -6,8 +5,10 @@ from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
 
+
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
+
 
 def sklearn_dataloader_builder(
     dataset: MIADataset,
@@ -16,11 +17,11 @@ def sklearn_dataloader_builder(
     drop_last: bool = False,
 ) -> DataLoader:
     """DataLoader for Scikit Batch loading in tests."""
-    #TODO do not batch by default ?
+    # TODO do not batch by default ?
 
     if batch_size == -1:
         batch_size = len(dataset)
-        
+
     def collate(batch: Any) -> ScikitBatch:
         x_batch = np.array([item["x"] for item in batch])
         y_batch = np.array([item["y"] for item in batch])

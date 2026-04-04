@@ -11,12 +11,15 @@ Fine-tuning : NO
 import pickle
 from pathlib import Path
 
-from sklearn.base import clone
 import numpy as np
 import pytest
+from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
-from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.base import clone
+from sklearn.datasets import load_iris
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
 
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.rmia import RMIA
@@ -24,17 +27,13 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from sklearn.datasets import load_iris
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-from datasets import Dataset as ArrowDataset
-from datasets import concatenate_datasets
-
-from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.use_cases.base import PanameUseCase
-from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y, sklearn_dataloader_builder, get_x_y_from_mia_dataset
+from paname.use_cases.sklearn_helpers import (
+    build_mia_dataset_from_x_y,
+    get_x_y_from_mia_dataset,
+    sklearn_dataloader_builder,
+)
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 _DATASET_NAME = "synthetic-classification"
@@ -50,8 +49,8 @@ N_SAMPLES = 4 * N_TRAINING
 N_FEATURES = 5
 
 
-
 ### --- Dataset ---
+
 
 def build_classification_mia_dataset(
     n_samples: int, n_members: int, n_features: int, n_informative: int, random_state: int
@@ -81,7 +80,9 @@ def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
         random_state=random_state,
     )
 
+
 DATASET = _build_dataset()
+
 
 def _build_offline_population_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
     dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
@@ -100,9 +101,11 @@ def _load_calibration_dataset() -> MIADataset:
     dataset_population, dataset_audit = _build_offline_population_and_audit(DATASET)
     return dataset_population
 
+
 def _load_audit_dataset() -> MIADataset:
     dataset_population, dataset_audit = _build_offline_population_and_audit(DATASET)
     return dataset_audit
+
 
 # Needed for the shadow model pool training
 POPULATION_DATASET = _load_calibration_dataset()
@@ -110,7 +113,9 @@ POPULATION_DATASET = _load_calibration_dataset()
 ### --- Model ---
 
 
-def _build_target_model(mia_dataset: MIADataset, model_blueprint: GradientBoostingClassifier) -> GradientBoostingClassifier:
+def _build_target_model(
+    mia_dataset: MIADataset, model_blueprint: GradientBoostingClassifier
+) -> GradientBoostingClassifier:
     dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
 
@@ -122,16 +127,18 @@ def _build_target_model(mia_dataset: MIADataset, model_blueprint: GradientBoosti
     train_acc = target_model.score(X_member, y_member)
     test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])
 
-    #TODO log it instead
+    # TODO log it instead
     print(f"Target model trained. Train acc: {train_acc:.3f}, Test acc: {test_acc:.3f}")
 
     return target_model
 
+
 ### --- MIA Dataset & ModelWrapper ---
+
 
 def _load_model_wrapper() -> ScikitClassifierWrapper:
     target_model = _build_target_model(_build_dataset(), _MODEL_BLUEPRINT)
-    return ScikitClassifierWrapper(target_model) # type: ignore
+    return ScikitClassifierWrapper(target_model)  # type: ignore
 
 
 def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
@@ -153,6 +160,7 @@ def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
 
     return model_paths, masks
 
+
 def _load_model(path: Path):
     with open(path, "rb") as f:
         return pickle.load(f)
@@ -170,7 +178,6 @@ def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
         model_loader=_load_model,
         model_wrapper=_wrap_model,
     )
-
 
 
 SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(

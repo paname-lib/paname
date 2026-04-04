@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-from pathlib import Path
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -23,4 +23,4 @@ class PanameUseCase:
 
     # Optional
     calibration_dataset_factory: Callable[[], MIADataset] | None = None
-    shadow_model_pool_factory:Callable[[Path], LocalModelShadowModelPool] | None = None
+    shadow_model_pool_factory: Callable[[Path], LocalModelShadowModelPool] | None = None

@@ -22,8 +22,8 @@ from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrap
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from tests.functional.scikit_helpers import (
     build_classification_mia_dataset,
-    sklearn_dataloader_builder,
     get_x_y_from_mia_dataset,
+    sklearn_dataloader_builder,
 )
 
 

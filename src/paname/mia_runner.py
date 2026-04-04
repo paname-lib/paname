@@ -48,7 +48,7 @@ def run_mia_audit(
     mia_results_dict = {}
     for mia in mia_list:
         # no-op here
-        mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder) 
+        mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
         mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
