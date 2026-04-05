@@ -57,6 +57,13 @@ def build_mia_dataset_from_x_y(X: np.ndarray, y: np.ndarray, n_samples: int, n_m
     return dataset
 
 
+def build_uniform_membership_mia_dataset(X: np.ndarray, y: np.ndarray, membership_value: int):
+    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    membership = [membership_value] * len(X)
+    dataset = dataset.add_column("membership", membership)
+    return MIADataset(dataset)
+
+
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
     X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
     y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])

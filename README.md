@@ -53,7 +53,8 @@ uv run pytest tests/ -k "not huggingface" # without querying huggingface
 
 ## Use
 
-See scripts/ for examples : 
+See examples and scripts for usage patterns:
+- [examples/shadow_model_training_offline.py](examples/shadow_model_training_offline.py) : offline shadow-model integration pattern
 - [scripts/get_loss_huggingface_clm.py](scripts/get_loss_huggingface_clm.py) : Huggingface CLM model
 - [scripts/get_loss_huggingface_mlm.py](scripts/get_loss_huggingface_mlm.py) : Huggingface MLM model
 - [scripts/get_loss_scikitlearn_regressor.py](scripts/get_loss_scikitlearn_regressor.py) : Scikit-learn Regression
