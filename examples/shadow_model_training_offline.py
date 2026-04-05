@@ -30,7 +30,7 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressor
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from paname.use_cases.sklearn_helpers import (
     build_uniform_membership_mia_dataset,
     sklearn_dataloader_builder,
@@ -120,7 +120,7 @@ def main() -> None:
     shadow_model_pool = LocalModelShadowModelPool(
         resampling_details=resampling_details,
         model_paths=model_paths,
-        model_wrapper=SklearnRegressor,
+        model_wrapper=ScikitRegressorWrapper,
         model_loader=scikit_serializer.load,
     )
 
@@ -131,7 +131,7 @@ def main() -> None:
 
     # Step 5: once adapters are in place, the MIA can be instantiated normally.
     mia = ShadowAttackModelMIA(
-        model_wrapper=SklearnRegressor(target_model),  # type: ignore
+        model_wrapper=ScikitRegressorWrapper(target_model),  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
     )

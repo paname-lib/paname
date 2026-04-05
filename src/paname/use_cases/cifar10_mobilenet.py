@@ -96,7 +96,8 @@ def _train_mobilenet_model(dataloader: DataLoader) -> nn.Module:
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            logger.info("Epoch %s, Step %s, Loss %s", epoch, step, loss.item())
+            if step % 10 == 0:
+                logger.info("Epoch %s, Step %s, Loss %s", epoch, step, loss.item())
 
     logger.info("MobileNet fine-tuning complete.")
     return base_model

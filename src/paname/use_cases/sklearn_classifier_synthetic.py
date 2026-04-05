@@ -8,6 +8,7 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: MIT
 
+import functools
 import logging
 import pickle
 from pathlib import Path
@@ -76,22 +77,20 @@ def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
     )
 
 
-DATASET = _build_dataset()
+@functools.lru_cache(maxsize=1)
+def _get_dataset():
+    return _build_dataset()
 
 
 def _load_calibration_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(DATASET)
+    dataset_population, dataset_audit = _build_offline_population_and_audit(_build_dataset())
     return dataset_population
 
 
 def _load_audit_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(DATASET)
+    dataset_population, dataset_audit = _build_offline_population_and_audit(_build_dataset())
     return dataset_audit
 
-
-# Needed for the shadow model pool training
-POPULATION_DATASET = _load_calibration_dataset()
-AUDIT_DATASET = _load_audit_dataset()
 
 ### --- Model ---
 
@@ -151,7 +150,7 @@ def _wrap_model(model) -> ScikitClassifierWrapper:
 
 
 def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
-    model_paths, masks = _train_shadow_models(POPULATION_DATASET, tmp_path)
+    model_paths, masks = _train_shadow_models(_load_calibration_dataset(), tmp_path)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,
@@ -161,7 +160,7 @@ def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
 
 
 def _load_shadow_pool_transductive(tmp_path: Path) -> LocalModelShadowModelPool:
-    model_paths, masks = _train_shadow_models(AUDIT_DATASET, tmp_path)
+    model_paths, masks = _train_shadow_models(_load_audit_dataset(), tmp_path)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,

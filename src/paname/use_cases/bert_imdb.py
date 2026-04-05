@@ -12,6 +12,7 @@ from transformers import (
     set_seed,
 )
 
+from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
 from paname.use_cases.base import PanameUseCase
@@ -24,14 +25,14 @@ from paname.use_cases.huggingface_text_helpers import (
 )
 
 
-MODEL_NAME = "bert-base-cased"
+_MODEL_NAME = "bert-base-cased"
 _SEED = 42
 _N_TRAIN = 24
 _N_TEST = 6
 _MAX_LENGTH = 512
 _BATCH_SIZE = 8
 _MLM_PROBABILITY = 0.15
-
+_OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-mlm-imdb")
 
 set_seed(_SEED)
 
@@ -53,7 +54,7 @@ def _load_audit_dataset() -> MIADataset:
 
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
     imdb_dataset = _load_imdb_dataset()
-    model, tokenizer = _load_model_and_tokenizer(MODEL_NAME)
+    model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
     collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm_probability=_MLM_PROBABILITY)
     tokenized_dataset = imdb_dataset.map(
         tokenize_text_batch,
@@ -65,7 +66,7 @@ def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
         tokenizer,
         tokenized_dataset,
         collate_fn,
-        output_dir="output/test-trainer-huggingface-mlm-imdb",
+        output_dir=_OUTPUT_DIR,
     )
     return HuggingfaceLanguageModelingWrapper(finetuned_model, tokenizer, mlm=True)
 
@@ -77,5 +78,5 @@ BERT_IMDB = PanameUseCase(
     dataloader_builder=lambda dataset, batch_size=_BATCH_SIZE: huggingface_dataloader_builder(
         dataset, batch_size=batch_size
     ),
-    target_model_name=MODEL_NAME,
+    target_model_name=_MODEL_NAME,
 )
