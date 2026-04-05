@@ -5,6 +5,7 @@
 from typing import Any, Sequence
 
 import numpy as np
+from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
@@ -43,7 +44,6 @@ def sklearn_dataloader_builder(
 
 def build_mia_dataset_from_x_y(X: np.ndarray, y: np.ndarray, n_samples: int, n_members: int):
     membership = [1] * n_members + [0] * (n_samples - n_members)
-    from datasets import Dataset as ArrowDataset
 
     dataset = ArrowDataset.from_dict({"x": X, "y": y})
     # Add the membership information and build the MIADataset

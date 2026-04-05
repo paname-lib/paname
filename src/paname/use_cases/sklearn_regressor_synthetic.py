@@ -1,6 +1,6 @@
 """
-Dataset : Iris
-Target Model : Scikit-learn RandomForestClassifier
+Dataset : Sklearn-make-regression synthetic dataset with 5 features, 150 members and 450 non-members.
+Target Model : Scikit-learn GradientBoostingRegressor with 30 estimators and max depth of 3.
 Fine-tuning : NO
 """
 
@@ -11,16 +11,17 @@ Fine-tuning : NO
 import pickle
 from pathlib import Path
 from typing import Any
+import logging
 
 import numpy as np
 from datasets import concatenate_datasets
 from sklearn.base import clone
-from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingRegressor
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.sklearn_helpers import (
     build_mia_dataset_from_x_y,
@@ -29,12 +30,11 @@ from paname.use_cases.sklearn_helpers import (
 )
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
+logger = logging.getLogger(name="paname")
 
-_DATASET_NAME = "synthetic-classification"
-_MODEL_NAME = "GradientBoostingClassifier"
-_MODEL_BLUEPRINT = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0)
-
-TMP_PATH = Path("/tmp/paname_test_sklearn_lira")
+_DATASET_NAME = "synthetic-regression"
+_MODEL_NAME = "GradientBoostingRegressor"
+_MODEL_BLUEPRINT = GradientBoostingRegressor(n_estimators=30, max_depth=3, random_state=0)
 
 N_SHADOW_MODELS = 6
 RANDOM_STATE = 0
@@ -46,31 +46,26 @@ N_FEATURES = 5
 ### --- Dataset ---
 
 
-def build_classification_mia_dataset(
-    n_samples: int, n_members: int, n_features: int, n_informative: int, random_state: int
-):
+def build_regression_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
     """MIADataset with first half members then second half non-members."""
-    from sklearn.datasets import make_classification
+    from sklearn.datasets import make_regression
 
-    X, y = make_classification(
+    X, y = make_regression(
         n_samples=n_samples,
         n_features=n_features,
+        n_informative=n_features,
+        noise=10.0,
         random_state=random_state,
-        n_informative=n_informative,
-        n_redundant=0,
-        n_repeated=0,
-        flip_y=0.2,
     )
 
     return build_mia_dataset_from_x_y(X, y, n_samples, n_members)  # type: ignore
 
 
 def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
-    return build_classification_mia_dataset(
+    return build_regression_mia_dataset(
         n_samples=N_SAMPLES,
         n_members=N_TRAINING,
         n_features=N_FEATURES,
-        n_informative=N_FEATURES,
         random_state=random_state,
     )
 
@@ -101,9 +96,9 @@ def _load_audit_dataset() -> MIADataset:
     return dataset_audit
 
 
-# Needed for the shadow model pool training
 POPULATION_DATASET = _load_calibration_dataset()
 AUDIT_DATASET = _load_audit_dataset()
+
 
 ### --- Model ---
 
@@ -117,11 +112,11 @@ def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
 
     X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
     membership = np.array(mia_dataset["membership"])
-    train_acc = target_model.score(X_member, y_member)  # type: ignore
-    test_acc = target_model.score(X_all[membership == 0], y_all[membership == 0])  # type: ignore
+    train_r2 = target_model.score(X_member, y_member)  # type: ignore
+    test_r2 = target_model.score(X_all[membership == 0], y_all[membership == 0])  # type: ignore
 
-    # TODO log it instead
-    print(f"Target model trained. Train acc: {train_acc:.3f}, Test acc: {test_acc:.3f}")
+    logger.info(f"Target model trained. Train R2: {train_r2:.3f}, Test R2: {test_r2:.3f}")
+
 
     return target_model
 
@@ -129,9 +124,9 @@ def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
 ### --- MIA Dataset & ModelWrapper ---
 
 
-def _load_model_wrapper() -> ScikitClassifierWrapper:
+def _load_model_wrapper() -> ScikitRegressorWrapper:
     target_model = _build_target_model(_build_dataset(), _MODEL_BLUEPRINT)
-    return ScikitClassifierWrapper(target_model)  # type: ignore
+    return ScikitRegressorWrapper(target_model)  # type: ignore
 
 
 def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
@@ -143,7 +138,7 @@ def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
 
     model_paths: list[Path] = []
     for i, member_indices in enumerate(indices_list):
-        shadow = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i + 1)
+        shadow = GradientBoostingRegressor(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i + 1)
         shadow.fit(X[member_indices], y[member_indices])
 
         path = tmp_path / f"shadow_{i}.pkl"
@@ -159,8 +154,8 @@ def _load_model(path: Path):
         return pickle.load(f)
 
 
-def _wrap_model(model) -> ScikitClassifierWrapper:
-    return ScikitClassifierWrapper(model)
+def _wrap_model(model) -> ScikitRegressorWrapper:
+    return ScikitRegressorWrapper(model)
 
 
 def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
@@ -173,7 +168,7 @@ def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
     )
 
 
-def _load_shadow_pool_audit(tmp_path: Path) -> LocalModelShadowModelPool:
+def _load_shadow_pool_transductive(tmp_path: Path) -> LocalModelShadowModelPool:
     model_paths, masks = _train_shadow_models(AUDIT_DATASET, tmp_path)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
@@ -183,7 +178,7 @@ def _load_shadow_pool_audit(tmp_path: Path) -> LocalModelShadowModelPool:
     )
 
 
-SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(
+SKLEARN_REGRESSOR_SYNTHETIC = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
     calibration_dataset_factory=_load_calibration_dataset,
@@ -194,7 +189,7 @@ SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(
 )
 
 
-SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE = PanameUseCase(
+SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
     calibration_dataset_factory=_load_audit_dataset,

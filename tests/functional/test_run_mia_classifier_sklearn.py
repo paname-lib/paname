@@ -8,6 +8,7 @@ from typing import Any, Literal
 import numpy as np
 import pytest
 
+from sklearn.exceptions import NotFittedError
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
@@ -18,7 +19,7 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.signal_extraction.extractors import LossExtractor
-from paname.use_cases.sklearn_lira_classifier import (
+from paname.use_cases.sklearn_classifier_synthetic import (
     SKLEARN_CLASSIFIER_SYNTHETIC,
     SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
 )
@@ -167,3 +168,24 @@ def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_c
     assert 0.65 < auc < 0.8
     assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
+
+
+def test_compute_mia_score_without_fit_raises(use_case_classifier, tmp_path):
+
+    audit_dataset = use_case_classifier.audit_dataset_factory()
+    model_wrapper = use_case_classifier.model_wrapper_factory()
+    shadow_pool = use_case_classifier.shadow_model_pool_factory(tmp_path)
+    dataloader_builder = use_case_classifier.dataloader_builder
+
+    # Initialize MIA
+    loss_signal = LossExtractor()
+    mia = ShadowAttackModelMIA(
+        model_wrapper=model_wrapper,
+        shadow_model_pool=shadow_pool,
+        signal_extractor=loss_signal,
+    )
+
+    # Try to run MIA without fitting first, should raise NotFittedError
+    with pytest.raises(NotFittedError, match="must be fitted"):
+        # Score (without fit first, should fail)
+        mia.compute_mia_score(audit_dataset, dataloader_builder)

@@ -17,8 +17,8 @@ class PanameUseCase:
 
     # Required
     model_wrapper_factory: Callable[[], AbstractModelWrapper]
-    audit_dataset_factory: Callable[[], MIADataset]  # To split auto between calibration & audit
-    dataloader_builder: DataloaderBuilder  # TODO Maybe should be in dataset ?
+    audit_dataset_factory: Callable[[], MIADataset]
+    dataloader_builder: DataloaderBuilder  # NOTE: Maybe should be in dataset ?
     target_model_name: str
 
     # Optional

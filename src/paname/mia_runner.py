@@ -47,7 +47,6 @@ def run_mia_audit(
     # Run MIAs (no fit for now)
     mia_results_dict = {}
     for mia in mia_list:
-        # no-op here
         if dataset_calibration is not None:
             mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
         mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
