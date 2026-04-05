@@ -108,8 +108,8 @@ def main() -> None:
     # Here the population split contains non-members only, while the audit split
     # contains members only.
     X_train, y_train = train_dataset  # type: ignore
-    mia_population_dataset = build_uniform_membership_mia_dataset(X_pop, y_pop, membership_value=0)
-    mia_train_dataset = build_uniform_membership_mia_dataset(X_train, y_train, membership_value=1)
+    mia_population_dataset = build_uniform_membership_mia_dataset(X_pop, y_pop, membership_value=0)  # type: ignore
+    mia_train_dataset = build_uniform_membership_mia_dataset(X_train, y_train, membership_value=1)  # type: ignore
 
     # Step 4: PANAME needs to know where shadow models live and which samples
     # were used to train each one.

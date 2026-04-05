@@ -117,7 +117,9 @@ def _build_audit_dataset() -> MIADataset:
             membership = 1 if idx < _N_MEMBERS else 0
             yield {"x": x, "y": y, "membership": membership}
 
-    arrow_dataset = ArrowDataset.from_generator(audit_dataset_generator, cache_dir=_HF_CACHE_DIR)  # type: ignore[arg-type]
+    arrow_dataset = ArrowDataset.from_generator(
+        audit_dataset_generator, cache_dir=_HF_CACHE_DIR  # type: ignore[arg-type]
+    )
     return MIADataset(arrow_dataset)
 
 
@@ -133,7 +135,13 @@ def _torch_dataloader_builder(dataset: MIADataset, batch_size: int = _AUDIT_BATC
         )
 
     arrow_dataset = dataset.huggingface_dataset.with_transform(_transform_hf_batch_to_torch)
-    return DataLoader(arrow_dataset, batch_size=batch_size, shuffle=False, drop_last=False, collate_fn=data_collate)  # type: ignore[arg-type]
+    return DataLoader(
+        arrow_dataset,  # type: ignore[arg-type]
+        batch_size=batch_size,
+        shuffle=False,
+        drop_last=False,
+        collate_fn=data_collate,
+    )
 
 
 def _onnx_dataloader_builder(dataset: MIADataset, batch_size: int = _AUDIT_BATCH_SIZE) -> DataLoader:
@@ -148,7 +156,13 @@ def _onnx_dataloader_builder(dataset: MIADataset, batch_size: int = _AUDIT_BATCH
         return {"input": transformed, "output": sample["y"]}
 
     arrow_dataset = dataset.huggingface_dataset.with_transform(transform_for_onnx)
-    return DataLoader(arrow_dataset, batch_size=batch_size, shuffle=False, drop_last=False, collate_fn=data_collate)  # type: ignore[arg-type]
+    return DataLoader(
+        arrow_dataset,  # type: ignore[arg-type]
+        batch_size=batch_size,
+        shuffle=False,
+        drop_last=False,
+        collate_fn=data_collate,
+    )
 
 
 def _load_torch_model_wrapper() -> TorchClassifierWrapper:
@@ -162,7 +176,7 @@ def _export_onnx_model(model: nn.Module, batch_inputs: torch.Tensor):
     model_path = _ONNX_CACHE_DIR / "mobilenet_v3_small_cifar10.onnx"
     torch.onnx.export(
         model,
-        batch_inputs,
+        batch_inputs,  # type: ignore
         model_path,
         export_params=True,
         opset_version=12,
