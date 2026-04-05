@@ -19,10 +19,7 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.signal_extraction.extractors import LossExtractor
-from paname.use_cases.sklearn_classifier_synthetic import (
-    SKLEARN_CLASSIFIER_SYNTHETIC,
-    SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
-)
+from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 MIAName = Literal[
@@ -56,11 +53,6 @@ def classifier_use_case():
     return SKLEARN_CLASSIFIER_SYNTHETIC
 
 
-@pytest.fixture
-def transductive_classifier_use_case():
-    return SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE
-
-
 @pytest.mark.parametrize(
     "mia_name",
     [
@@ -77,12 +69,11 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
 
     # Model
     wrapped_model = classifier_use_case.model_wrapper_factory()
-    shadow_model_pool = (
-        classifier_use_case.shadow_model_pool_factory(tmp_path)
-        if classifier_use_case.shadow_model_pool_factory
-        else None
-    )
     audit_dataset = classifier_use_case.audit_dataset_factory()
+    shadow_model_pool = None
+    if classifier_use_case.shadow_model_pool_factory and classifier_use_case.calibration_dataset_factory:
+        calibration_dataset = classifier_use_case.calibration_dataset_factory()
+        shadow_model_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
 
     # MIA
     mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
@@ -122,33 +113,31 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
         ("RMIA"),
     ],
 )
-def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_case, tmp_path):
-    # NOTE: for now main runner run_mia_audit does not handle transductive case.
+def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path):
+    # Transductive: shadow models are trained on the audit dataset (online=True).
 
-    # In order not to mixup the Shadow Model Pool
     tmp_path = tmp_path / "transductive_case"
     tmp_path.mkdir(parents=True, exist_ok=True)
 
     # Model
-    wrapped_model = transductive_classifier_use_case.model_wrapper_factory()
-    shadow_model_pool = transductive_classifier_use_case.shadow_model_pool_factory(tmp_path)
-    audit_dataset = transductive_classifier_use_case.audit_dataset_factory()
+    wrapped_model = classifier_use_case.model_wrapper_factory()
+    audit_dataset = classifier_use_case.audit_dataset_factory()
+
+    # Transductive: train shadow models on audit data
+    shadow_model_pool = classifier_use_case.shadow_model_pool_factory(audit_dataset, tmp_path)
 
     # MIA
     mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
     assert issubclass(mia_class, AbstractONOFFShadowMIA)
     run_mia_kwargs = mia_kwargs.copy()
-    # Append ShadowModelPool if mia needs it
-    if issubclass(mia_class, AbstractShadowMIA):
-        run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
+    run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
     run_mia_kwargs["online"] = True
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
-    dataset_audit = transductive_classifier_use_case.audit_dataset_factory()
-    dataloader_builder = transductive_classifier_use_case.dataloader_builder
-    membership_audit = np.array(dataset_audit["membership"])
+    dataloader_builder = classifier_use_case.dataloader_builder
+    membership_audit = np.array(audit_dataset["membership"])
 
-    mia_scores = mia.fit_compute_mia_score(mia_dataset=dataset_audit, dataloader_builder=dataloader_builder)
+    mia_scores = mia.fit_compute_mia_score(mia_dataset=audit_dataset, dataloader_builder=dataloader_builder)
 
     mia_result = MIAResult(membership_audit, mia_scores)
 
@@ -172,7 +161,8 @@ def test_compute_mia_score_without_fit_raises(classifier_use_case, tmp_path):
 
     audit_dataset = classifier_use_case.audit_dataset_factory()
     model_wrapper = classifier_use_case.model_wrapper_factory()
-    shadow_pool = classifier_use_case.shadow_model_pool_factory(tmp_path)
+    calibration_dataset = classifier_use_case.calibration_dataset_factory()
+    shadow_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
     dataloader_builder = classifier_use_case.dataloader_builder
 
     # Initialize MIA

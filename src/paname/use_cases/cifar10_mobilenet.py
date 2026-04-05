@@ -15,7 +15,7 @@ from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import _HF_CACHE_DIR, _ONNX_CACHE_DIR
+from paname.config import _CACHE_PATH, _HF_CACHE_DIR, _ONNX_CACHE_DIR
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchBatch, TorchClassifierWrapper
@@ -60,7 +60,7 @@ class _TorchPreprocessedDataset(TorchDataset):
 
 
 def _load_cifar10_train_dataset():
-    return datasets.CIFAR10(root="./data", train=True, download=True, transform=None)
+    return datasets.CIFAR10(root=_CACHE_PATH / "data", train=True, download=True, transform=None)
 
 
 def _build_member_subset() -> Subset:

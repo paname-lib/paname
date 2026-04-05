@@ -11,17 +11,18 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
-ShadowModelPoolFactory = Callable[[Path], LocalModelShadowModelPool]
-"""Build a shadow model pool from a user-provided cache directory."""
+ShadowModelPoolFactory = Callable[[MIADataset, Path], LocalModelShadowModelPool]
+"""Build a shadow model pool from a dataset and a cache directory."""
 
 
 @dataclass(frozen=True)
 class PanameUseCase:
     """Definition of a PANAME use case.
 
-    `calibration_dataset_factory` is optional. Used for MIAs that requires fitting.
-    `shadow_model_pool_factory` is optional and receives the cache directory to
-    use for shadow model artifacts.
+    `calibration_dataset_factory` is optional. Used for MIAs that require fitting.
+    `shadow_model_pool_factory` is optional. It receives the shadow training
+    dataset and a cache directory. The caller decides which dataset to pass
+    (population for offline, audit for transductive/online).
     """
 
     name: str

@@ -149,18 +149,8 @@ def _wrap_model(model) -> ScikitClassifierWrapper:
     return ScikitClassifierWrapper(model)
 
 
-def _load_shadow_pool(tmp_path: Path) -> LocalModelShadowModelPool:
-    model_paths, masks = _train_shadow_models(_load_calibration_dataset(), tmp_path)
-    return LocalModelShadowModelPool(
-        resampling_details=ResamplingDetails(membership_masks=masks),
-        model_paths=model_paths,
-        model_loader=_load_model,
-        model_wrapper=_wrap_model,
-    )
-
-
-def _load_shadow_pool_transductive(tmp_path: Path) -> LocalModelShadowModelPool:
-    model_paths, masks = _train_shadow_models(_load_audit_dataset(), tmp_path)
+def _build_shadow_pool(dataset: MIADataset, tmp_path: Path) -> LocalModelShadowModelPool:
+    model_paths, masks = _train_shadow_models(dataset, tmp_path)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,
@@ -176,16 +166,5 @@ SKLEARN_CLASSIFIER_SYNTHETIC = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=sklearn_dataloader_builder,
     target_model_name=_MODEL_NAME,
-    shadow_model_pool_factory=_load_shadow_pool,
-)
-
-
-SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE = PanameUseCase(
-    name=f"{_DATASET_NAME}_{_MODEL_NAME}",
-    model_wrapper_factory=_load_model_wrapper,
-    calibration_dataset_factory=_load_audit_dataset,
-    audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=sklearn_dataloader_builder,
-    target_model_name=_MODEL_NAME,
-    shadow_model_pool_factory=_load_shadow_pool_transductive,
+    shadow_model_pool_factory=_build_shadow_pool,
 )

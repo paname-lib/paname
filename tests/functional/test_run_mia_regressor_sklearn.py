@@ -49,10 +49,11 @@ def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_pat
     tmp_path.mkdir(parents=True, exist_ok=True)
 
     wrapped_model = regressor_use_case.model_wrapper_factory()
-    shadow_model_pool = (
-        regressor_use_case.shadow_model_pool_factory(tmp_path) if regressor_use_case.shadow_model_pool_factory else None
-    )
     audit_dataset = regressor_use_case.audit_dataset_factory()
+    shadow_model_pool = None
+    if regressor_use_case.shadow_model_pool_factory and regressor_use_case.calibration_dataset_factory:
+        calibration_dataset = regressor_use_case.calibration_dataset_factory()
+        shadow_model_pool = regressor_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
 
     mia_class, mia_kwargs = REGRESSOR_MIA_REGISTRY[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
