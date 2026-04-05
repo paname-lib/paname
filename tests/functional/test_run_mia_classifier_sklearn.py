@@ -123,6 +123,7 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     ],
 )
 def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_case, tmp_path):
+    # NOTE: for now main runner run_mia_audit does not handle transductive case.
 
     # In order not to mixup the Shadow Model Pool
     tmp_path = tmp_path / "transductive_case"

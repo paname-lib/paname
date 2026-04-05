@@ -44,7 +44,7 @@ def run_mia_audit(
     dataloader_builder = use_case.dataloader_builder
     membership_audit = np.array(dataset_audit["membership"])
 
-    # Run MIAs (no fit for now)
+    # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
         if dataset_calibration is not None:

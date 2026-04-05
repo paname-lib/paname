@@ -83,12 +83,12 @@ def _get_dataset():
 
 
 def _load_calibration_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(_build_dataset())
+    dataset_population, dataset_audit = _build_offline_population_and_audit(_get_dataset())
     return dataset_population
 
 
 def _load_audit_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(_build_dataset())
+    dataset_population, dataset_audit = _build_offline_population_and_audit(_get_dataset())
     return dataset_audit
 
 
@@ -116,7 +116,7 @@ def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
 
 
 def _load_model_wrapper() -> ScikitClassifierWrapper:
-    target_model = _build_target_model(_build_dataset(), _MODEL_BLUEPRINT)
+    target_model = _build_target_model(_get_dataset(), _MODEL_BLUEPRINT)
     return ScikitClassifierWrapper(target_model)  # type: ignore
 
 
