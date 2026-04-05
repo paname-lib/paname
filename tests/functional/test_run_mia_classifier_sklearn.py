@@ -42,9 +42,6 @@ MIAName = Literal[
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
 CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
     "Loss": (LossMIA, {}),
-    # "Perplexity": (PerplexityMIA, {}),
-    # "Z-lib": (ZlibMIA, {}),
-    # "Min-k-prob": (MinKProbMIA, {"k": 10}),
     "shadow-attack-model": (
         ShadowAttackModelMIA,
         {"signal_extractor": LossExtractor()},
@@ -170,12 +167,12 @@ def test_run_mia_classifier_transductive(mia_name, transductive_classifier_use_c
     # assert 0.0001 <= tpr001
 
 
-def test_compute_mia_score_without_fit_raises(use_case_classifier, tmp_path):
+def test_compute_mia_score_without_fit_raises(classifier_use_case, tmp_path):
 
-    audit_dataset = use_case_classifier.audit_dataset_factory()
-    model_wrapper = use_case_classifier.model_wrapper_factory()
-    shadow_pool = use_case_classifier.shadow_model_pool_factory(tmp_path)
-    dataloader_builder = use_case_classifier.dataloader_builder
+    audit_dataset = classifier_use_case.audit_dataset_factory()
+    model_wrapper = classifier_use_case.model_wrapper_factory()
+    shadow_pool = classifier_use_case.shadow_model_pool_factory(tmp_path)
+    dataloader_builder = classifier_use_case.dataloader_builder
 
     # Initialize MIA
     loss_signal = LossExtractor()

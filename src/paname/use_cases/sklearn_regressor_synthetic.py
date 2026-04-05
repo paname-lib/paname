@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from datasets import concatenate_datasets
 from sklearn.base import clone
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
@@ -28,6 +27,7 @@ from paname.use_cases.sklearn_helpers import (
     build_mia_dataset_from_x_y,
     get_x_y_from_mia_dataset,
     sklearn_dataloader_builder,
+    _build_offline_population_and_audit
 )
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -73,18 +73,6 @@ def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
 
 DATASET = _build_dataset()
 
-
-def _build_offline_population_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
-    dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
-    dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
-    n_nonmembers = len(dataset_nonmembers)
-    n_pop = n_nonmembers // 2
-    dataset_population = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
-    dataset_audit_nonmembers = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop, n_nonmembers)))
-    dataset_audit = MIADataset(
-        concatenate_datasets([dataset_members.huggingface_dataset, dataset_audit_nonmembers.huggingface_dataset])
-    )
-    return dataset_population, dataset_audit
 
 
 def _load_calibration_dataset() -> MIADataset:

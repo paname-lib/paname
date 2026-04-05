@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 from typing import Any, Sequence
+from datasets import concatenate_datasets
 
 import numpy as np
 from datasets import Dataset as ArrowDataset
@@ -56,3 +57,16 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
     X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
     y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])
     return X, y
+
+
+def _build_offline_population_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+    dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    n_nonmembers = len(dataset_nonmembers)
+    n_pop = n_nonmembers // 2
+    dataset_population = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
+    dataset_audit_nonmembers = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop, n_nonmembers)))
+    dataset_audit = MIADataset(
+        concatenate_datasets([dataset_members.huggingface_dataset, dataset_audit_nonmembers.huggingface_dataset])
+    )
+    return dataset_population, dataset_audit
