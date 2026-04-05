@@ -1,5 +1,5 @@
 """
-Dataset : Sklearn-make-ckassification synthetic dataset with 5 features, 150 members and 450 non-members.
+Dataset : Sklearn-make-classification synthetic dataset with 5 features, 150 members and 450 non-members.
 Target Model : Scikit-learn GradientBoostingClassifier with 30 estimators and max depth of 3.
 Fine-tuning : NO
 """

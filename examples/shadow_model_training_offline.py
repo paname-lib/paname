@@ -20,7 +20,9 @@ managed by the user outside PANAME's standard benchmark-style use cases.
 
 from pathlib import Path
 from typing import Any, TypeVar
-
+import numpy as np
+from paname.io.dataset import MIADataset
+from datasets import Dataset as ArrowDataset
 import joblib
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
@@ -31,16 +33,19 @@ from paname.extraction_techniques.mia.shadow_models.local_model import LocalMode
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.use_cases.sklearn_helpers import (
-    build_uniform_membership_mia_dataset,
-    sklearn_dataloader_builder,
-)
+from paname.use_cases.sklearn_helpers import sklearn_dataloader_builder
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 BatchT = TypeVar("BatchT")
 BatchSignalT = TypeVar("BatchSignalT")
 Model = Any
+
+def build_uniform_membership_mia_dataset(X: np.ndarray, y: np.ndarray, membership_value: int):
+    dataset = ArrowDataset.from_dict({"x": X, "y": y})
+    membership = [membership_value] * len(X)
+    dataset = dataset.add_column("membership", membership)
+    return MIADataset(dataset)
 
 
 class ScikitLocalModelSerializer:
