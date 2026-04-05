@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 import joblib
-import numpy as np
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
@@ -31,10 +30,8 @@ from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetail
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressor
 from paname.use_cases.sklearn_helpers import (
-    ScikitBatch,
     build_uniform_membership_mia_dataset,
     sklearn_dataloader_builder,
 )
@@ -127,8 +124,8 @@ def main() -> None:
         model_loader=scikit_serializer.load,
     )
 
-    #TODO optional : register to Paname Use Case registry for better integration with Paname's evaluation and reporting tools.
-    
+    # TODO optional : register to Paname Use Case registry for better
+    # integration with Paname's evaluation and reporting tools.
 
     ########################### RUN Shadow Model MIA #############################
 
