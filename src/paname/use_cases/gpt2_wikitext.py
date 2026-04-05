@@ -8,15 +8,13 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: MIT
 
-
-from datasets import Dataset as ArrowDataset
-from datasets import concatenate_datasets, load_dataset
-from torch.utils.data import DataLoader
+from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
 from paname.use_cases.base import PanameUseCase
+from paname.use_cases.huggingface_text_helpers import build_text_membership_mia_dataset, huggingface_dataloader_builder
 
 
 _SEED = 42
@@ -54,43 +52,7 @@ def _load_audit_dataset() -> MIADataset:
     """WikiText-2 train = members, validation = non-members."""
     member_texts = _load_wikitext_texts("train", _N_MEMBERS)
     non_member_texts = _load_wikitext_texts("validation", _N_NON_MEMBERS)
-
-    members = ArrowDataset.from_dict({"text": member_texts})
-    members = members.map(lambda _: {"membership": 1})
-
-    non_members = ArrowDataset.from_dict({"text": non_member_texts})
-    non_members = non_members.map(lambda _: {"membership": 0})
-
-    return MIADataset(concatenate_datasets([members, non_members]))
-
-
-def huggingface_dataloader_builder(
-    dataset: MIADataset,
-    batch_size: int = 8,
-) -> DataLoader:
-    """DataLoader for HuggingFace language models.
-
-    Tokenization is handled a-priori by the Huggingface Model Wrapper.
-
-    Parameters
-    ----------
-    dataset : MIADataset
-        The dataset to load.
-    batch_size : int, default=32
-        Number of samples per batch.
-
-    Returns
-    -------
-    DataLoader
-        A PyTorch DataLoader yielding huggingface BatchEncodings dicts.
-    """
-
-    return DataLoader(
-        dataset.huggingface_dataset,  # type: ignore
-        batch_size=batch_size,
-        shuffle=False,
-        drop_last=False,
-    )
+    return build_text_membership_mia_dataset(member_texts, non_member_texts)
 
 
 ## Model
