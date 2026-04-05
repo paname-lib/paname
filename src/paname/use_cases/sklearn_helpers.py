@@ -3,10 +3,10 @@
 # SPDX-License-Identifier: MIT
 
 from typing import Any, Sequence
-from datasets import concatenate_datasets
 
 import numpy as np
 from datasets import Dataset as ArrowDataset
+from datasets import concatenate_datasets
 from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
@@ -14,18 +14,22 @@ from paname.io.dataset import MIADataset
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
 BatchLoss = Sequence[float]
+FULL_DATASET_BATCH_SIZE = -1
 
 
 def sklearn_dataloader_builder(
     dataset: MIADataset,
-    batch_size: int = -1,
+    batch_size: int = FULL_DATASET_BATCH_SIZE,
     shuffle: bool = False,
     drop_last: bool = False,
 ) -> DataLoader:
-    """DataLoader for Scikit Batch loading in tests."""
-    # TODO do not batch by default ?
+    """Build a scikit-compatible dataloader.
 
-    if batch_size == -1:
+    `FULL_DATASET_BATCH_SIZE`=-1 is default behavior of loading the whole
+    dataset in a single batch, which is more consistent with sklearn use-cases.
+    """
+
+    if batch_size == FULL_DATASET_BATCH_SIZE:
         batch_size = len(dataset)
 
     def collate(batch: Any) -> ScikitBatch:

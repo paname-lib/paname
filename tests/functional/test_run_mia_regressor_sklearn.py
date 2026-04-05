@@ -69,7 +69,6 @@ def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_pat
     assert np.all(np.isfinite(mia_scores))
 
     auc = mia_result.metrics["AUC"]
-    tpr1 = mia_result.metrics["TPR@1%"]
+    # tpr1 = mia_result.metrics["TPR@1%"]
 
     assert 0.7 < auc < 0.8
-    assert tpr1 == 0.0

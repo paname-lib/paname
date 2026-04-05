@@ -24,10 +24,10 @@ from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.sklearn_helpers import (
+    _build_offline_population_and_audit,
     build_mia_dataset_from_x_y,
     get_x_y_from_mia_dataset,
     sklearn_dataloader_builder,
-    _build_offline_population_and_audit
 )
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -72,7 +72,6 @@ def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
 
 
 DATASET = _build_dataset()
-
 
 
 def _load_calibration_dataset() -> MIADataset:

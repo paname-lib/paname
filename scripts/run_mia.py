@@ -19,7 +19,16 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.sklearn_classifier_synthetic import (
+    SKLEARN_CLASSIFIER_SYNTHETIC,
+    SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
+)
+from paname.use_cases.sklearn_regressor_synthetic import (
+    SKLEARN_REGRESSOR_SYNTHETIC,
+    SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE,
+)
 
 
 ## Registry
@@ -52,8 +61,22 @@ MIA_REGISTRY: MiaRegistry = {
     "RMIA": (RMIA, {}),
 }
 
-PanameUseCaseName = Literal["GPT2_WIKITEXT"]
-PANAME_USE_CASE_REGISTRY = {"GPT2_WIKITEXT": GPT2_WIKITEXT}
+PanameUseCaseName = Literal[
+    "GPT2_WIKITEXT",
+    "GPT2_IMDB",
+    "SKLEARN_CLASSIFIER_SYNTHETIC",
+    "SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE",
+    "SKLEARN_REGRESSOR_SYNTHETIC",
+    "SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE",
+]
+PANAME_USE_CASE_REGISTRY = {
+    "GPT2_WIKITEXT": GPT2_WIKITEXT,
+    "GPT2_IMDB": GPT2_IMDB,
+    "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
+    "SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE": SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
+    "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
+    "SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE": SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE,
+}
 
 
 ## CLI
