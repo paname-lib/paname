@@ -13,7 +13,7 @@ from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from tests.functional.scikit_helpers import sklearn_dataloader_builder
+from paname.use_cases.sklearn_helpers import sklearn_dataloader_builder
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]

@@ -8,14 +8,15 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: MIT
 
+import logging
 import pickle
 from pathlib import Path
 from typing import Any
-import logging
 
 import numpy as np
 from datasets import concatenate_datasets
 from sklearn.base import clone
+from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
@@ -29,6 +30,7 @@ from paname.use_cases.sklearn_helpers import (
     sklearn_dataloader_builder,
 )
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+
 
 logger = logging.getLogger(name="paname")
 
@@ -48,9 +50,8 @@ N_FEATURES = 5
 
 def build_regression_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
     """MIADataset with first half members then second half non-members."""
-    from sklearn.datasets import make_regression
 
-    X, y = make_regression(
+    X, y = make_regression(  # type: ignore
         n_samples=n_samples,
         n_features=n_features,
         n_informative=n_features,
@@ -116,7 +117,6 @@ def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
     test_r2 = target_model.score(X_all[membership == 0], y_all[membership == 0])  # type: ignore
 
     logger.info(f"Target model trained. Train R2: {train_r2:.3f}, Test R2: {test_r2:.3f}")
-
 
     return target_model
 
@@ -196,5 +196,5 @@ SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=sklearn_dataloader_builder,
     target_model_name=_MODEL_NAME,
-    shadow_model_pool_factory=_load_shadow_pool_audit,
+    shadow_model_pool_factory=_load_shadow_pool_transductive,
 )

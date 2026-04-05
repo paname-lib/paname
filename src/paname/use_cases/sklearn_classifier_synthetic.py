@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from datasets import concatenate_datasets
 from sklearn.base import clone
+from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
@@ -51,7 +52,6 @@ def build_classification_mia_dataset(
     n_samples: int, n_members: int, n_features: int, n_informative: int, random_state: int
 ):
     """MIADataset with first half members then second half non-members."""
-    from sklearn.datasets import make_classification
 
     X, y = make_classification(
         n_samples=n_samples,

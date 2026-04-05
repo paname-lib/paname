@@ -48,6 +48,7 @@ uv sync
 
 # Check installation by running test
 uv run pytest tests/
+uv run pytest tests/ -k "not huggingface" # without querying huggingface
 ```
 
 ## Use
