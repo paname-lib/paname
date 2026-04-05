@@ -19,6 +19,8 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
+from paname.use_cases.bert_imdb import BERT_IMDB
+from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import (
@@ -62,20 +64,26 @@ MIA_REGISTRY: MiaRegistry = {
 }
 
 PanameUseCaseName = Literal[
+    "BERT_IMDB",
     "GPT2_WIKITEXT",
     "GPT2_IMDB",
     "SKLEARN_CLASSIFIER_SYNTHETIC",
     "SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE",
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE",
+    "TORCH_IMAGE_CLASSIFIER_CIFAR10",
+    "ONNX_IMAGE_CLASSIFIER_CIFAR10",
 ]
 PANAME_USE_CASE_REGISTRY = {
+    "BERT_IMDB": BERT_IMDB,
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
     "GPT2_IMDB": GPT2_IMDB,
     "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
     "SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE": SKLEARN_CLASSIFIER_SYNTHETIC_TRANSDUCTIVE,
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE": SKLEARN_REGRESSOR_SYNTHETIC_TRANSDUCTIVE,
+    "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
+    "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
 }
 
 
