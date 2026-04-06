@@ -34,7 +34,6 @@ _BATCH_SIZE = 8
 _MLM_PROBABILITY = 0.15
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-mlm-imdb")
 
-set_seed(_SEED)
 
 
 def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -44,6 +43,7 @@ def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrai
 
 
 def _load_imdb_dataset() -> DatasetDict:
+    set_seed(_SEED)
     return load_imdb_dataset(seed=_SEED, n_train=_N_TRAIN, n_test=_N_TEST)
 
 

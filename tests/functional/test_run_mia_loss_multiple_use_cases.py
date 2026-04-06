@@ -51,6 +51,7 @@ CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
         # BERT_IMDB,
         TORCH_IMAGE_CLASSIFIER_CIFAR10,
     ],
+    ids=["sklearn_synthetic", "torch_cifar10"]
 )
 def test_run_mia_multiple_use_case(use_case, tmp_path):
 
