@@ -7,9 +7,28 @@ from collections.abc import Sequence
 from datasets import Dataset as ArrowDataset
 from datasets import DatasetDict, concatenate_datasets, load_dataset
 from torch.utils.data import DataLoader
-from transformers import PreTrainedModel, PreTrainedTokenizer, Trainer, TrainingArguments
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    PreTrainedModel,
+    PreTrainedTokenizer,
+    Trainer,
+    TrainingArguments,
+)
 
 from paname.io.dataset import MIADataset
+
+
+def load_causal_language_model_and_tokenizer(
+    model_name: str, model_max_length=None
+) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
+    model = AutoModelForCausalLM.from_pretrained(model_name)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
+
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+        model.config.pad_token_id = model.config.eos_token_id
+    return model, tokenizer
 
 
 def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:

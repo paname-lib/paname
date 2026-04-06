@@ -6,11 +6,7 @@ import functools
 
 from datasets import DatasetDict
 from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
     DataCollatorForLanguageModeling,
-    PreTrainedModel,
-    PreTrainedTokenizer,
     set_seed,
 )
 
@@ -22,6 +18,7 @@ from paname.use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
     finetune_language_model,
     huggingface_dataloader_builder,
+    load_causal_language_model_and_tokenizer,
     load_imdb_dataset,
     tokenize_text_batch,
 )
@@ -32,17 +29,7 @@ _SEED = 42
 _N_TRAIN = 800
 _N_TEST = 200
 _MAX_LENGTH = 512
-_BATCH_SIZE = 8
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-clm-imdb")
-
-
-def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
-    model = AutoModelForCausalLM.from_pretrained(model_name)
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-        model.config.pad_token_id = model.config.eos_token_id
-    return model, tokenizer
 
 
 @functools.lru_cache(maxsize=1)
@@ -58,7 +45,7 @@ def _load_audit_dataset() -> MIADataset:
 
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
     imdb_dataset = _load_imdb_dataset()
-    model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
+    model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME, fix_pad_token=True)
     collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
     tokenized_dataset = imdb_dataset.map(
         tokenize_text_batch,
@@ -81,8 +68,6 @@ GPT2_IMDB = PanameUseCase(
     name="imdb_gpt2",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=lambda dataset, batch_size=_BATCH_SIZE: huggingface_dataloader_builder(
-        dataset, batch_size=batch_size
-    ),
+    dataloader_builder=huggingface_dataloader_builder,
     target_model_name=_MODEL_NAME,
 )

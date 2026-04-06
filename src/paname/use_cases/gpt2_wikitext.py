@@ -14,7 +14,11 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
 from paname.use_cases.base import PanameUseCase
-from paname.use_cases.huggingface_text_helpers import build_text_membership_mia_dataset, huggingface_dataloader_builder
+from paname.use_cases.huggingface_text_helpers import (
+    build_text_membership_mia_dataset,
+    huggingface_dataloader_builder,
+    load_causal_language_model_and_tokenizer,
+)
 
 
 _SEED = 42
@@ -58,17 +62,10 @@ def _load_audit_dataset() -> MIADataset:
 ## Model
 
 
-def _load_model_and_tokenizer(model_name: str):
-    model = AutoModelForCausalLM.from_pretrained(model_name)
-    tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=_MAX_LENGTH)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-        model.config.pad_token_id = model.config.eos_token_id
-    return model, tokenizer
-
-
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
-    model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
+    model, tokenizer = load_causal_language_model_and_tokenizer(
+        _MODEL_NAME, fix_pad_token=True, model_max_length=_MAX_LENGTH
+    )
     return HuggingfaceLanguageModelingWrapper(model, tokenizer=tokenizer, mlm=False)
 
 
