@@ -65,12 +65,9 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
 def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
     """Build the offline calibration and audit datasets from the whole dataset.
 
-    For now, the calibration dataset is built by taking half of the non-members, and the audit dataset
-    is built by concatenating the members and the other half of the non-members.
-
-    NOTE: With a simple AttackModelMIA without shadow models, we could change the split, as
-    we need in (members) samples in the calibration set to train the attack model too. Then
-    it could be 50/50 split in each calibration and audit datasets.
+    For now, we take a balanced split of in/out samples for both the calibration and audit datasets.
+    We could consider other strategies for automatic split :
+    - Population is out only (corresponds to LiRA/RMIA use-case). But still works if there are in members.
     """
 
     dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))

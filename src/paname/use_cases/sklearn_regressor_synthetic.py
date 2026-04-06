@@ -83,12 +83,12 @@ def _get_split_datasets():
 
 
 def _load_calibration_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _get_split_datasets()
-    return dataset_population
+    dataset_calibration, dataset_audit = _get_split_datasets()
+    return dataset_calibration
 
 
 def _load_audit_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _get_split_datasets()
+    dataset_calibration, dataset_audit = _get_split_datasets()
     return dataset_audit
 
 
@@ -120,12 +120,12 @@ def _load_model_wrapper() -> ScikitRegressorWrapper:
     return ScikitRegressorWrapper(target_model)  # type: ignore
 
 
-def _train_shadow_models(population_dataset: MIADataset, root_dir_shadow: Path):
-    # Train shadow models with HALF resampling on population only.
-    X, y = get_x_y_from_mia_dataset(population_dataset)
+def _train_shadow_models(calibration_dataset: MIADataset, root_dir_shadow: Path):
+    # Train shadow models with HALF resampling on calibration only.
+    X, y = get_x_y_from_mia_dataset(calibration_dataset)
 
-    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(population_dataset))
-    masks = [indices_to_mask(idx, len(population_dataset)) for idx in indices_list]
+    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(calibration_dataset))
+    masks = [indices_to_mask(idx, len(calibration_dataset)) for idx in indices_list]
 
     model_paths: list[Path] = []
     for i, member_indices in enumerate(indices_list):
