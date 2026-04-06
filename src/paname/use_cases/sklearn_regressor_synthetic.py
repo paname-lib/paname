@@ -120,7 +120,7 @@ def _load_model_wrapper() -> ScikitRegressorWrapper:
     return ScikitRegressorWrapper(target_model)  # type: ignore
 
 
-def _train_shadow_models(population_dataset: MIADataset, root_dit_shadow: Path):
+def _train_shadow_models(population_dataset: MIADataset, root_dir_shadow: Path):
     # Train shadow models with HALF resampling on population only.
     X, y = get_x_y_from_mia_dataset(population_dataset)
 
@@ -133,7 +133,7 @@ def _train_shadow_models(population_dataset: MIADataset, root_dit_shadow: Path):
         shadow.fit(X[member_indices], y[member_indices])
 
         # TODO also hash of member_indices to ensure consistency ?
-        shadow_model_path = root_dit_shadow / f"{_MODEL_NAME}_shadow_{i}_n={len(indices_list)}.pkl"
+        shadow_model_path = root_dir_shadow / f"{_MODEL_NAME}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
             pickle.dump(shadow, f)
         model_paths.append(shadow_model_path)
@@ -150,9 +150,9 @@ def _wrap_model(model) -> ScikitRegressorWrapper:
     return ScikitRegressorWrapper(model)
 
 
-def _build_shadow_pool(dataset: MIADataset, root_dit_shadow: Path) -> LocalModelShadowModelPool:
-    root_dit_shadow.mkdir(parents=True, exist_ok=True)
-    model_paths, masks = _train_shadow_models(dataset, root_dit_shadow)
+def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+    root_dir_shadow.mkdir(parents=True, exist_ok=True)
+    model_paths, masks = _train_shadow_models(dataset, root_dir_shadow)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,

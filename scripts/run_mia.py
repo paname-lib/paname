@@ -109,7 +109,7 @@ def run_mia_cli(
     shadow_model_pool = None
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
         shadow_dataset = use_case.calibration_dataset_factory()
-        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH)
+        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias

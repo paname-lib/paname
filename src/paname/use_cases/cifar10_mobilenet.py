@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+import functools
 
 import numpy as np
 import torch
@@ -58,7 +59,7 @@ class _TorchPreprocessedDataset(TorchDataset):
     def __len__(self):
         return len(self.dataset)
 
-
+@functools.lru_cache(maxsize=1)
 def _load_cifar10_train_dataset():
     return datasets.CIFAR10(root=_CACHE_PATH / "data", train=True, download=True, transform=None)
 
