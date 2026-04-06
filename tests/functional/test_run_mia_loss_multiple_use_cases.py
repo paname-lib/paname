@@ -20,8 +20,11 @@ from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.signal_extraction.extractors import LossExtractor
 from paname.use_cases.bert_imdb import BERT_IMDB
-from paname.use_cases.cifar10_mobilenet import TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
+from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 MIAName = Literal[
@@ -47,11 +50,26 @@ CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
 @pytest.mark.parametrize(
     "use_case",
     [
+        BERT_IMDB,
+        GPT2_IMDB,
+        GPT2_WIKITEXT,
         SKLEARN_CLASSIFIER_SYNTHETIC,
-        # BERT_IMDB,
+        SKLEARN_REGRESSOR_SYNTHETIC,
         TORCH_IMAGE_CLASSIFIER_CIFAR10,
+        ONNX_IMAGE_CLASSIFIER_CIFAR10,
     ],
-    ids=["sklearn_synthetic", "torch_cifar10"]
+    ids=[
+        # LLMs
+        "huggingface_bert_imdb",
+        "huggingface_gpt2_imdb",
+        "huggingface_gpt2_wikitext",
+        # Sklearn
+        "sklearn_synthetic",
+        "sklearn_regressor_synthetic",
+        # Vision
+        "torch_cifar10",
+        "onnx_cifar10",
+    ],
 )
 def test_run_mia_multiple_use_case(use_case, tmp_path):
 
