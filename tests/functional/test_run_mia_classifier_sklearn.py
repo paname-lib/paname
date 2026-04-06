@@ -105,6 +105,10 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
 
+    # Scores from probability-based MIAs should be bounded
+    if mia_name in ("shadow-attack-model",):
+        assert np.all((mia_scores >= 0) & (mia_scores <= 1)), "Scores should be probabilities in [0, 1]"
+
 
 @pytest.mark.parametrize(
     "mia_name",
