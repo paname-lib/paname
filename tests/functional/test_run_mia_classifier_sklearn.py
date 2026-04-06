@@ -60,7 +60,7 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     mia_result = list(mia_results_dict.values())[0]
 
     # MIA score shape
-    mia_scores = mia_result.results["mia_scores"]
+    mia_scores = np.array(mia_result.results["mia_scores"])
 
     assert len(mia_scores) == len(audit_dataset)
     assert np.all(np.isfinite(mia_scores))
