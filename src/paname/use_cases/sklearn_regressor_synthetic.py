@@ -8,165 +8,28 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: MIT
 
-import functools
-import logging
-import pickle
-from pathlib import Path
-from typing import Any
-
-import numpy as np
-from sklearn.base import clone
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.use_cases.base import PanameUseCase
-from paname.use_cases.sklearn_helpers import (
-    _build_offline_calibration_and_audit,
-    build_mia_dataset_from_x_y,
-    get_x_y_from_mia_dataset,
-    sklearn_dataloader_builder,
-)
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y, build_sklearn_use_case
 
 
-logger = logging.getLogger(name="paname")
-
-_DATASET_NAME = "synthetic-regression"
-_MODEL_NAME = "GradientBoostingRegressor"
-_MODEL_BLUEPRINT = GradientBoostingRegressor(n_estimators=30, max_depth=3, random_state=0)
-
-N_SHADOW_MODELS = 6
-RANDOM_STATE = 0
-N_TRAINING = 150
-N_SAMPLES = 4 * N_TRAINING
-N_FEATURES = 5
-
-
-### --- Dataset ---
-
-
-def build_regression_mia_dataset(n_samples: int, n_members: int, n_features: int, random_state: int):
-    """MIADataset with first half members then second half non-members."""
-
-    X, y = make_regression(  # type: ignore
-        n_samples=n_samples,
-        n_features=n_features,
-        n_informative=n_features,
+def _build_dataset():
+    X, y = make_regression(
+        n_samples=600,
+        n_features=5,
+        n_informative=5,
         noise=10.0,
-        random_state=random_state,
+        random_state=0,
     )
-
-    return build_mia_dataset_from_x_y(X, y, n_samples, n_members)  # type: ignore
-
-
-def _build_dataset(random_state: int = RANDOM_STATE) -> MIADataset:
-    return build_regression_mia_dataset(
-        n_samples=N_SAMPLES,
-        n_members=N_TRAINING,
-        n_features=N_FEATURES,
-        random_state=random_state,
-    )
+    return build_mia_dataset_from_x_y(X, y, 600, 150)
 
 
-@functools.lru_cache(maxsize=1)
-def _get_dataset():
-    return _build_dataset()
-
-
-@functools.lru_cache(maxsize=1)
-def _get_split_datasets():
-    return _build_offline_calibration_and_audit(_get_dataset())
-
-
-def _load_calibration_dataset() -> MIADataset:
-    dataset_calibration, dataset_audit = _get_split_datasets()
-    return dataset_calibration
-
-
-def _load_audit_dataset() -> MIADataset:
-    dataset_calibration, dataset_audit = _get_split_datasets()
-    return dataset_audit
-
-
-### --- Model ---
-
-
-def _build_target_model(mia_dataset: MIADataset, model_blueprint: Any) -> Any:
-    dataset_members = MIADataset(mia_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
-    X_member, y_member = get_x_y_from_mia_dataset(dataset_members)
-
-    target_model = clone(model_blueprint)
-    target_model.fit(X_member, y_member)  # type: ignore
-
-    X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
-    membership = np.array(mia_dataset["membership"])
-    train_r2 = target_model.score(X_member, y_member)  # type: ignore
-    test_r2 = target_model.score(X_all[membership == 0], y_all[membership == 0])  # type: ignore
-
-    logger.info(f"Target model trained. Train R2: {train_r2:.3f}, Test R2: {test_r2:.3f}")
-
-    return target_model
-
-
-### --- MIA Dataset & ModelWrapper ---
-
-
-def _load_model_wrapper() -> ScikitRegressorWrapper:
-    target_model = _build_target_model(_get_dataset(), _MODEL_BLUEPRINT)
-    return ScikitRegressorWrapper(target_model)  # type: ignore
-
-
-def _train_shadow_models(calibration_dataset: MIADataset, root_dir_shadow: Path):
-    # Train shadow models with HALF resampling on calibration only.
-    X, y = get_x_y_from_mia_dataset(calibration_dataset)
-
-    indices_list = resampling_indices_strict_half(N_SHADOW_MODELS, len(calibration_dataset))
-    masks = [indices_to_mask(idx, len(calibration_dataset)) for idx in indices_list]
-
-    model_paths: list[Path] = []
-    for i, member_indices in enumerate(indices_list):
-        shadow = GradientBoostingRegressor(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i + 1)
-        shadow.fit(X[member_indices], y[member_indices])
-
-        # TODO also hash of member_indices to ensure consistency ?
-        shadow_model_path = root_dir_shadow / f"{_MODEL_NAME}_shadow_{i}_n={len(indices_list)}.pkl"
-        with open(shadow_model_path, "wb") as f:
-            pickle.dump(shadow, f)
-        model_paths.append(shadow_model_path)
-
-    return model_paths, masks
-
-
-def _load_model(path: Path):
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def _wrap_model(model) -> ScikitRegressorWrapper:
-    return ScikitRegressorWrapper(model)
-
-
-def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
-    root_dir_shadow.mkdir(parents=True, exist_ok=True)
-    model_paths, masks = _train_shadow_models(dataset, root_dir_shadow)
-    return LocalModelShadowModelPool(
-        resampling_details=ResamplingDetails(membership_masks=masks),
-        model_paths=model_paths,
-        model_loader=_load_model,
-        model_wrapper=_wrap_model,
-    )
-
-
-SKLEARN_REGRESSOR_SYNTHETIC = PanameUseCase(
-    name=f"{_DATASET_NAME}_{_MODEL_NAME}",
-    model_wrapper_factory=_load_model_wrapper,
-    calibration_dataset_factory=_load_calibration_dataset,
-    audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=sklearn_dataloader_builder,
-    target_model_name=_MODEL_NAME,
-    shadow_model_pool_factory=_build_shadow_pool,
+SKLEARN_REGRESSOR_SYNTHETIC = build_sklearn_use_case(
+    dataset_name="synthetic-regression",
+    model_name="GradientBoostingRegressor",
+    model_blueprint=GradientBoostingRegressor(n_estimators=30, max_depth=3, random_state=0),
+    wrapper_class=ScikitRegressorWrapper,
+    dataset_factory=_build_dataset,
 )
