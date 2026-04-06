@@ -9,7 +9,6 @@ Fine-tuning : NO
 # SPDX-License-Identifier: MIT
 
 from datasets import load_dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
@@ -63,9 +62,7 @@ def _load_audit_dataset() -> MIADataset:
 
 
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
-    model, tokenizer = load_causal_language_model_and_tokenizer(
-        _MODEL_NAME, fix_pad_token=True, model_max_length=_MAX_LENGTH
-    )
+    model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME, model_max_length=_MAX_LENGTH)
     return HuggingfaceLanguageModelingWrapper(model, tokenizer=tokenizer, mlm=False)
 
 
