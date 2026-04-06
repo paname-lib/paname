@@ -63,23 +63,39 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
 
 
 def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
-    """Build the offline calibration and audit datasets from the whole dataset. 
-    
+    """Build the offline calibration and audit datasets from the whole dataset.
+
     For now, the calibration dataset is built by taking half of the non-members, and the audit dataset
     is built by concatenating the members and the other half of the non-members.
 
-    NOTE: With a simple AttackModelMIA without shadow models, we could change the split, as 
+    NOTE: With a simple AttackModelMIA without shadow models, we could change the split, as
     we need in (members) samples in the calibration set to train the attack model too. Then
     it could be 50/50 split in each calibration and audit datasets.
     """
 
     dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    n_members = len(dataset_members)
     n_nonmembers = len(dataset_nonmembers)
-    n_pop = n_nonmembers // 2
-    dataset_calibration = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
-    dataset_audit_nonmembers = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop, n_nonmembers)))
-    dataset_audit = MIADataset(
-        concatenate_datasets([dataset_members.huggingface_dataset, dataset_audit_nonmembers.huggingface_dataset])
+
+    # First half of both members and non-members for calibration
+    dataset_calibration = MIADataset(
+        concatenate_datasets(
+            [
+                dataset_members.huggingface_dataset.select(range(n_members // 2)),
+                dataset_nonmembers.huggingface_dataset.select(range(n_nonmembers // 2)),
+            ]
+        )
     )
+
+    # Second half of both members and non-members for audit
+    dataset_audit = MIADataset(
+        concatenate_datasets(
+            [
+                dataset_members.huggingface_dataset.select(range(n_members // 2, n_members)),
+                dataset_nonmembers.huggingface_dataset.select(range(n_nonmembers // 2, n_nonmembers)),
+            ]
+        )
+    )
+
     return dataset_calibration, dataset_audit
