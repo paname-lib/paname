@@ -3,47 +3,23 @@
 # SPDX-License-Identifier: MIT
 
 
-from typing import Any, Literal
-
 import numpy as np
 import pytest
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.loss import LossMIA
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.bert_imdb import BERT_IMDB
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-
-
-MIAName = Literal[
-    # Simple score based attacks
-    "Loss",
-    # Simple score based attacks (LLM only)
-    "Perplexity",
-    "Z-lib",
-    "Min-k-prob",
-    # Attack Model (w Shadow Models)
-    "shadow-attack-model",
-    # Likelihood test (w Shadow Models)
-    "LiRA",
-    "RMIA",
-]
-
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
-CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
-    "Loss": (LossMIA, {}),
-}
+from tests.functional.conftest import MIA_REGISTRY
 
 
 @pytest.mark.parametrize(
     "use_case",
     [
         BERT_IMDB,
-        # GPT2_IMDB,
         GPT2_WIKITEXT,
         SKLEARN_CLASSIFIER_SYNTHETIC,
         SKLEARN_REGRESSOR_SYNTHETIC,
@@ -53,7 +29,6 @@ CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
     ids=[
         # LLMs
         "huggingface_bert_imdb",
-        # "huggingface_gpt2_imdb",
         "huggingface_gpt2_wikitext",
         # Sklearn
         "sklearn_synthetic",
@@ -75,11 +50,11 @@ def test_run_mia_multiple_use_case(use_case, tmp_path):
     shadow_model_pool = None
     if use_case.shadow_model_pool_factory and use_case.calibration_dataset_factory:
         calibration_dataset = use_case.calibration_dataset_factory()
-        shadow_model_pool = use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
+        shadow_model_pool = use_case.shadow_model_pool_factory(calibration_dataset, tmp_path / use_case.name)
     audit_dataset = use_case.audit_dataset_factory()
 
     # MIA
-    mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[MIA_NAME]
+    mia_class, mia_kwargs = MIA_REGISTRY[MIA_NAME]
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):

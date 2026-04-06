@@ -3,43 +3,11 @@
 # SPDX-License-Identifier: MIT
 
 
-from typing import Any, Literal
-
 import pytest
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-
-
-MIAName = Literal[
-    # Simple score based attacks
-    "Loss",
-    # Simple score based attacks (LLM only)
-    "Perplexity",
-    "Z-lib",
-    "Min-k-prob",
-    # Attack Model (w Shadow Models)
-    "shadow-attack-model",
-    # Likelihood test (w Shadow Models)
-    "LiRA",
-    "RMIA",
-]
-
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
-LLM_MIA_REGISTRY: MiaRegistry = {
-    "Loss": (LossMIA, {}),
-    "Perplexity": (PerplexityMIA, {}),
-    "Z-lib": (ZlibMIA, {}),
-    "Min-k-prob": (MinKProbMIA, {"k": 10}),
-    # "shadow-attack-model": (ShadowAttackModelMIA, {}),
-    # "LiRA": (LiRA, {}),
-    # "RMIA": (RMIA, {}),
-}
+from tests.functional.conftest import MIA_REGISTRY
 
 
 @pytest.fixture
@@ -62,7 +30,7 @@ def test_run_mia(mia_name, llm_use_case, tmp_path):
     wrapped_model = llm_use_case.model_wrapper_factory()
 
     # MIA
-    mia_class, mia_kwargs = LLM_MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 

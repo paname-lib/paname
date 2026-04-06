@@ -3,49 +3,18 @@
 # SPDX-License-Identifier: MIT
 
 
-from typing import Any, Literal
-
 import numpy as np
 import pytest
 from sklearn.exceptions import NotFittedError
 
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.lira import LiRA
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.signal_extraction.extractors import LossExtractor
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-
-
-MIAName = Literal[
-    # Simple score based attacks
-    "Loss",
-    # Simple score based attacks (LLM only)
-    "Perplexity",
-    "Z-lib",
-    "Min-k-prob",
-    # Attack Model (w Shadow Models)
-    "shadow-attack-model",
-    # Likelihood test (w Shadow Models)
-    "LiRA",
-    "RMIA",
-]
-
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
-CLASSIFIER_MIA_REGISTRY: MiaRegistry = {
-    "Loss": (LossMIA, {}),
-    "shadow-attack-model": (
-        ShadowAttackModelMIA,
-        {"signal_extractor": LossExtractor()},
-    ),  # TODO literal for signal extractor params instead ?
-    "LiRA": (LiRA, {}),
-    "RMIA": (RMIA, {}),
-}
+from tests.functional.conftest import MIA_REGISTRY
 
 
 @pytest.fixture
@@ -73,10 +42,10 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     shadow_model_pool = None
     if classifier_use_case.shadow_model_pool_factory and classifier_use_case.calibration_dataset_factory:
         calibration_dataset = classifier_use_case.calibration_dataset_factory()
-        shadow_model_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
+        shadow_model_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path / use_case.name)
 
     # MIA
-    mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
@@ -128,10 +97,10 @@ def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path
     audit_dataset = classifier_use_case.audit_dataset_factory()
 
     # Transductive: train shadow models on audit data
-    shadow_model_pool = classifier_use_case.shadow_model_pool_factory(audit_dataset, tmp_path)
+    shadow_model_pool = classifier_use_case.shadow_model_pool_factory(audit_dataset, tmp_path / classifier_use_case.name)
 
     # MIA
-    mia_class, mia_kwargs = CLASSIFIER_MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
     assert issubclass(mia_class, AbstractONOFFShadowMIA)
     run_mia_kwargs = mia_kwargs.copy()
     run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
@@ -166,7 +135,7 @@ def test_compute_mia_score_without_fit_raises(classifier_use_case, tmp_path):
     audit_dataset = classifier_use_case.audit_dataset_factory()
     model_wrapper = classifier_use_case.model_wrapper_factory()
     calibration_dataset = classifier_use_case.calibration_dataset_factory()
-    shadow_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path)
+    shadow_pool = classifier_use_case.shadow_model_pool_factory(calibration_dataset, tmp_path / classifier_use_case.name)
     dataloader_builder = classifier_use_case.dataloader_builder
 
     # Initialize MIA
