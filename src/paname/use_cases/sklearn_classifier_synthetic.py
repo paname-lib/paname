@@ -25,7 +25,7 @@ from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.sklearn_helpers import (
-    _build_offline_population_and_audit,
+    _build_offline_calibration_and_audit,
     build_mia_dataset_from_x_y,
     get_x_y_from_mia_dataset,
     sklearn_dataloader_builder,
@@ -82,13 +82,18 @@ def _get_dataset():
     return _build_dataset()
 
 
+@functools.lru_cache(maxsize=1)
+def _get_split_datasets():
+    return _build_offline_calibration_and_audit(_get_dataset())
+
+
 def _load_calibration_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(_get_dataset())
+    dataset_population, dataset_audit = _get_split_datasets()
     return dataset_population
 
 
 def _load_audit_dataset() -> MIADataset:
-    dataset_population, dataset_audit = _build_offline_population_and_audit(_get_dataset())
+    dataset_population, dataset_audit = _get_split_datasets()
     return dataset_audit
 
 
@@ -120,7 +125,7 @@ def _load_model_wrapper() -> ScikitClassifierWrapper:
     return ScikitClassifierWrapper(target_model)  # type: ignore
 
 
-def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
+def _train_shadow_models(population_dataset: MIADataset, root_dit_shadow: Path):
     # Train shadow models with HALF resampling on population only.
     X, y = get_x_y_from_mia_dataset(population_dataset)
 
@@ -131,11 +136,11 @@ def _train_shadow_models(population_dataset: MIADataset, tmp_path: Path):
     for i, member_indices in enumerate(indices_list):
         shadow = GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=RANDOM_STATE + i + 1)
         shadow.fit(X[member_indices], y[member_indices])
-
-        path = tmp_path / f"shadow_{i}.pkl"
-        with open(path, "wb") as f:
+        # TODO also hash of member_indices to ensure consistency ?
+        shadow_model_path = root_dit_shadow / f"{_MODEL_NAME}_shadow_{i}_n={len(indices_list)}.pkl"
+        with open(shadow_model_path, "wb") as f:
             pickle.dump(shadow, f)
-        model_paths.append(path)
+        model_paths.append(shadow_model_path)
 
     return model_paths, masks
 
@@ -149,8 +154,9 @@ def _wrap_model(model) -> ScikitClassifierWrapper:
     return ScikitClassifierWrapper(model)
 
 
-def _build_shadow_pool(dataset: MIADataset, tmp_path: Path) -> LocalModelShadowModelPool:
-    model_paths, masks = _train_shadow_models(dataset, tmp_path)
+def _build_shadow_pool(dataset: MIADataset, root_dit_shadow: Path) -> LocalModelShadowModelPool:
+    root_dit_shadow.mkdir(parents=True, exist_ok=True)
+    model_paths, masks = _train_shadow_models(dataset, root_dit_shadow)
     return LocalModelShadowModelPool(
         resampling_details=ResamplingDetails(membership_masks=masks),
         model_paths=model_paths,

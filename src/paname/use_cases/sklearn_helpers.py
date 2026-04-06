@@ -62,14 +62,18 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset):
     return X, y
 
 
-def _build_offline_population_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+    """Build the offline calibration and audit datasets from the whole dataset. By default,
+    the calibration dataset is built by taking half of the non-members, and the audit dataset
+    is built by concatenating the members and the other half of the non-members."""
+
     dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
     dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
     n_nonmembers = len(dataset_nonmembers)
     n_pop = n_nonmembers // 2
-    dataset_population = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
+    dataset_calibration = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop)))
     dataset_audit_nonmembers = MIADataset(dataset_nonmembers.huggingface_dataset.select(range(n_pop, n_nonmembers)))
     dataset_audit = MIADataset(
         concatenate_datasets([dataset_members.huggingface_dataset, dataset_audit_nonmembers.huggingface_dataset])
     )
-    return dataset_population, dataset_audit
+    return dataset_calibration, dataset_audit

@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+import functools
+
 from datasets import DatasetDict
 from transformers import (
     AutoModelForCausalLM,
@@ -34,7 +36,6 @@ _BATCH_SIZE = 8
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-clm-imdb")
 
 
-
 def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     model = AutoModelForCausalLM.from_pretrained(model_name)
     tokenizer = AutoTokenizer.from_pretrained(model_name)
@@ -44,6 +45,7 @@ def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrai
     return model, tokenizer
 
 
+@functools.lru_cache(maxsize=1)
 def _load_imdb_dataset() -> DatasetDict:
     set_seed(_SEED)
     return load_imdb_dataset(seed=_SEED, n_train=_N_TRAIN, n_test=_N_TEST)
