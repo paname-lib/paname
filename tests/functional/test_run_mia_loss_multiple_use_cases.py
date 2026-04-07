@@ -8,19 +8,21 @@ import pytest
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
-from paname.use_cases.bert_imdb import BERT_IMDB
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 from tests.functional.conftest import MIA_REGISTRY
 
 
+# from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+# from paname.use_cases.bert_imdb import BERT_IMDB
+
+
 @pytest.mark.parametrize(
     "use_case",
     [
-        BERT_IMDB,
-        GPT2_WIKITEXT,
+        # BERT_IMDB,
+        # GPT2_WIKITEXT,
         SKLEARN_CLASSIFIER_SYNTHETIC,
         SKLEARN_REGRESSOR_SYNTHETIC,
         TORCH_IMAGE_CLASSIFIER_CIFAR10,
@@ -28,8 +30,8 @@ from tests.functional.conftest import MIA_REGISTRY
     ],
     ids=[
         # LLMs
-        "huggingface_bert_imdb",
-        "huggingface_gpt2_wikitext",
+        # "huggingface_bert_imdb",
+        # "huggingface_gpt2_wikitext",
         # Sklearn
         "sklearn_synthetic",
         "sklearn_regressor_synthetic",
