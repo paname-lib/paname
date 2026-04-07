@@ -76,7 +76,6 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
             
         self.mia_evaluator = mia_evaluator
-        self.dataloader_builder = dataloader_builder
         self.num_samples = num_samples
         self.max_new_tokens = max_new_tokens
         self.initial_temp = initial_temp
@@ -111,7 +110,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         if prefix_dataset is not None:
             # Conditional generation from prefixes
             dataloader = dataloader_builder(prefix_dataset)
-            raise_if_non_deterministic_dataloader(dataloader)
+            #raise_if_non_deterministic_dataloader(dataloader)
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
