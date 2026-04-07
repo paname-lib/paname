@@ -12,3 +12,8 @@ def disable_logging():
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("fsspec").setLevel(logging.WARNING)
+
+
+@pytest.fixture(autouse=True)
+def suppress_pil_logs():
+    logging.getLogger("PIL").setLevel(logging.WARNING)
