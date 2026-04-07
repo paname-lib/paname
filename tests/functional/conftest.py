@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+from typing import Any, Literal
+
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
+from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.loss import LossMIA
+from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
+from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.rmia import RMIA
+from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.zlib import ZlibMIA
+from paname.signal_extraction.extractors import LossExtractor
+
+
+MIAName = Literal[
+    "Loss",
+    "Perplexity",
+    "Z-lib",
+    "Min-k-prob",
+    "shadow-attack-model",
+    "LiRA",
+    "RMIA",
+]
+
+MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
+
+MIA_REGISTRY: MiaRegistry = {
+    # Simple score based attacks
+    "Loss": (LossMIA, {}),
+    # LLM-only score based attacks
+    "Perplexity": (PerplexityMIA, {}),
+    "Z-lib": (ZlibMIA, {}),
+    "Min-k-prob": (MinKProbMIA, {"k": 10}),
+    # Attack Model (w Shadow Models)
+    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LossExtractor()}),
+    # Likelihood test (w Shadow Models)
+    "LiRA": (LiRA, {}),
+    "RMIA": (RMIA, {}),
+}

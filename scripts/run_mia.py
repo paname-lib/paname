@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 import tyro
 
+from paname.config import _CACHE_PATH
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
@@ -18,7 +19,12 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
+from paname.use_cases.bert_imdb import BERT_IMDB
+from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 ## Registry
@@ -51,8 +57,24 @@ MIA_REGISTRY: MiaRegistry = {
     "RMIA": (RMIA, {}),
 }
 
-PanameUseCaseName = Literal["GPT2_WIKITEXT"]
-PANAME_USE_CASE_REGISTRY = {"GPT2_WIKITEXT": GPT2_WIKITEXT}
+PanameUseCaseName = Literal[
+    "BERT_IMDB",
+    "GPT2_WIKITEXT",
+    "GPT2_IMDB",
+    "SKLEARN_CLASSIFIER_SYNTHETIC",
+    "SKLEARN_REGRESSOR_SYNTHETIC",
+    "TORCH_IMAGE_CLASSIFIER_CIFAR10",
+    "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+]
+PANAME_USE_CASE_REGISTRY = {
+    "BERT_IMDB": BERT_IMDB,
+    "GPT2_WIKITEXT": GPT2_WIKITEXT,
+    "GPT2_IMDB": GPT2_IMDB,
+    "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
+    "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
+    "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
+    "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+}
 
 
 ## CLI
@@ -84,7 +106,10 @@ def run_mia_cli(
     # Load use-case from registered
     use_case = PANAME_USE_CASE_REGISTRY[use_case_name]
     model_wrapper = use_case.model_wrapper_factory()
-    shadow_model_pool = use_case.shadow_model_pool
+    shadow_model_pool = None
+    if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
+        shadow_dataset = use_case.calibration_dataset_factory()
+        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias
