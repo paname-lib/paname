@@ -5,7 +5,7 @@
 """Signal extraction for vLLM instantiated language models."""
 
 import logging
-from typing import Literal
+from typing import Callable, Literal, Optional
 
 import numpy as np
 from datasets import Dataset
@@ -19,15 +19,14 @@ logger = logging.getLogger(name="paname")
 
 
 VLLMBatch = Dataset | dict
-VLLMBatchLogprobs = np.ndarray
-VLLMBatchInputLogprobs = np.ndarray
-VLLMBatchLosses = np.ndarray
-VLLMBatchCausalProbs = list[np.ndarray]
+VLLMBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
+VLLMBatchCausalProbs = list[np.ndarray]  # logprobs for each input sequence (not padded)
+VLLMProcessedBatch = list[str]  # processed and truncated input batches
 
 
 class VllmSignalExtractor(
     CausalProbsModelWrapper[VLLMBatch, VLLMBatchCausalProbs],
-    LossModelWrapper[VLLMBatch, VLLMBatchLosses],
+    LossModelWrapper[VLLMBatch, VLLMBatchLoss],
 ):
     """
     Signal extractor for vLLM instantiated language models with safetensors weights.
@@ -40,23 +39,43 @@ class VllmSignalExtractor(
         Path to the model folder where the safetensors are stored.
     model_max_length : int, optional
         Maximum number of tokens the model can process.
-        If None, no length check is performed, which may cause errors for long inputs.
+        If None, no length check is performed, which may cause errors for inputs exceeding
+        the context size of the model.
     """
 
     def __init__(
         self,
         model_path: str,
         model_max_length: int | None = None,
+        custom_preprocess_batch: Optional[Callable[[VLLMBatch], VLLMProcessedBatch]] = None,
     ):
+        self.custom_preprocess_batch = custom_preprocess_batch
         self.llm = LLM(model=model_path)
         self.model_max_length = model_max_length
         self.tokenizer = self.llm.get_tokenizer()
 
-    def _preprocess_batch(self, batch: VLLMBatch, handling_long_prompts: Literal["cut"] = "cut") -> list[str]:
+    def _preprocess_batch(self, batch: VLLMBatch, handling_long_prompts: Literal["cut"] = "cut") -> VLLMProcessedBatch:
         """
-        Extracts a list of strings from various batch formats and safely
-        truncates them to fit the model's context window.
+        Convert a batch of inputs into a list of strings compatible with the model,
+        with optional truncation to the maximum context length.
+
+        Parameters
+        ----------
+        batch : VLLMBatch
+            Input data.
+
+        handling_long_prompts : {"cut"}, optional
+            Strategy for inputs exceeding `model_max_length`:
+            - "cut": truncate at the token level.
+
+        Returns
+        -------
+        VLLMProcessedBatch
+            List of processed (and possibly truncated) strings.
         """
+
+        if self.custom_preprocess_batch:
+            return self.custom_preprocess_batch(batch)
 
         if isinstance(batch, Dataset):
             texts = batch["text"]
@@ -73,13 +92,12 @@ class VllmSignalExtractor(
         if handling_long_prompts == "cut":
 
             tokenizer = self.tokenizer
+            tokenized_prompts = []
             truncated_texts = []
 
             for text in texts:
                 token_ids = tokenizer.encode(text, add_special_tokens=False)
-
-                if len(token_ids) > self.model_max_length - 1:
-                    token_ids = token_ids[: self.model_max_length - 1]
+                tokenized_prompts.append(token_ids[: self.model_max_length])
 
                 truncated_texts.append(tokenizer.decode(token_ids))
 
@@ -90,16 +108,16 @@ class VllmSignalExtractor(
 
     def _query_logprobs_inputs(self, prompts: list[str], max_tokens=0, temperature=1.0) -> list[list[float]]:
         """
-        Get the logprobs of all the input tokens.
+        Get the logprobs of all the predicted token for each input token.
 
         Parameters
         ----------
 
         prompts : list[str]
             The list of prompts.
-        max_tokens : int
+        max_tokens : int, optional
             The number of tokens to generate after the prompt.
-        temperature : float
+        temperature : float, optional
             The temperature of the model.
 
         Returns
@@ -132,7 +150,7 @@ class VllmSignalExtractor(
         self, prompts: list[str], logprobs=1, max_tokens=0, temperature=1.0
     ) -> list[list[dict[int, float]]]:
         """
-        Get a certain number of logprobs of all the input tokens.
+        Get a the top logprobs for each token of the input sequence. Not implemented yet.
 
         Parameters
         ----------
@@ -154,9 +172,9 @@ class VllmSignalExtractor(
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
-    def get_loss(self, batch: VLLMBatch) -> VLLMBatchLosses:
+    def get_loss(self, batch: VLLMBatch) -> VLLMBatchLoss:
         """
-        Compute the loss
+        Compute the loss of a batch of input sequences.
 
         Parameters
         ----------
@@ -174,7 +192,7 @@ class VllmSignalExtractor(
 
     def get_causal_probs(self, batch: VLLMBatch) -> VLLMBatchCausalProbs:
         """
-        Compute the causal probs for each element in the batch
+        Compute the causal logprobs for each input sequence of the batch
 
         Parameters
         ----------
@@ -183,20 +201,15 @@ class VllmSignalExtractor(
 
         Returns
         -------
-        np.ndarray
+        VLLMBatchCausalProbs
             A list of 1D NumPy arrays of length equal to the token number in the givent str
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 
-        return [np.array(loprob, dtype=float) for loprob in logprobs_inputs]
+        return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
 
     def get_all_logprobs(self, prompts: list[str]) -> None:
         """
-        For now not implemented as we have no downstream tasks.
-        As API do not like to send all the logprobs (huge JSON with a lot of boilerplate),
-        we thought of different options to implement it :
-            - return the n top tokens logprobs for each input token (so the logprobs and list of ids)
-            - return an full matrix with many default values (either very negative or the min logprob in the top n)
-                and only the first n highest logprobs
+        Not implemented yet.
         """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+        raise NotImplementedError("Since no real downstream use for now, not implemented yet.")

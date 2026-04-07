@@ -44,10 +44,7 @@ cd paname
 
 # Dependency installation via uv==0.9.11
 python -m venv .venv
-uv sync
-
-### Optional dependencies for GGUF signal extraction
-uv sync --extra gguf-llm
+uv sync --all-extras --all-groups
 
 # Check installation by running test
 uv run pytest tests/
