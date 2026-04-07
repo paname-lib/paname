@@ -6,12 +6,12 @@ import functools
 import logging
 import pickle
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Protocol, cast
 
 import numpy as np
 from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
-from sklearn.base import clone, is_classifier
+from sklearn.base import BaseEstimator, clone, is_classifier
 from torch.utils.data import DataLoader
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
@@ -28,11 +28,14 @@ ScikitBatch = tuple[np.ndarray, np.ndarray]
 FULL_DATASET_BATCH_SIZE = -1
 
 
+class ScikitLearnModel(Protocol):
+    def fit(self, X: Any, y: Any) -> Any: ...
+    def score(self, X: Any, y: Any) -> float: ...
+
+
 def sklearn_dataloader_builder(
     dataset: MIADataset,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
-    shuffle: bool = False,
-    drop_last: bool = False,
 ) -> DataLoader:
     """Build a scikit-compatible dataloader.
 
@@ -68,8 +71,8 @@ def sklearn_dataloader_builder(
     return DataLoader(
         arrow_ds,  # type: ignore
         batch_size=batch_size,
-        shuffle=shuffle,
-        drop_last=drop_last,
+        shuffle=False,
+        drop_last=False,
         collate_fn=collate,
     )
 
@@ -137,7 +140,7 @@ def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIA
 
 
 def _build_target_model(
-    model_blueprint: Any,
+    model_blueprint: BaseEstimator,
     X_train: np.ndarray,
     y_train: np.ndarray,
     X_test: np.ndarray | None = None,
@@ -145,6 +148,8 @@ def _build_target_model(
     metric_name: str = "score",
 ) -> Any:
     target_model = clone(model_blueprint)
+
+    target_model = cast(ScikitLearnModel, clone(model_blueprint))
     target_model.fit(X_train, y_train)
 
     if X_test is not None and y_test is not None:
@@ -161,30 +166,31 @@ def _train_shadow_models(
     X: np.ndarray,
     y: np.ndarray,
     root_dir_shadow: Path,
-    model_blueprint: Any,
+    model_blueprint: BaseEstimator,
     n_shadow_models: int,
     random_state: int,
     model_name: str,
-) -> tuple[list[Path], list[np.ndarray]]:
+) -> tuple[list[Path], list[list[bool]]]:
     n_samples = len(X)
     indices_list = resampling_indices_strict_half(n_shadow_models, n_samples)
-    masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
+    membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
 
     model_paths: list[Path] = []
     for i, member_indices in enumerate(indices_list):
         shadow = clone(model_blueprint)
-        shadow.set_params(random_state=random_state + i + 1)
+
+        shadow = cast(ScikitLearnModel, clone(model_blueprint))
+        shadow.set_params(random_state=random_state + i + 1)  # type: ignore
         shadow.fit(X[member_indices], y[member_indices])
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
             pickle.dump(shadow, f)
         model_paths.append(shadow_model_path)
 
-    return model_paths, masks
+    return model_paths, membership_masks
 
 
 def build_sklearn_use_case(
-    *,
     dataset_name: str,
     model_name: str,
     model_blueprint: Any,
@@ -249,7 +255,7 @@ def build_sklearn_use_case(
     def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
         root_dir_shadow.mkdir(parents=True, exist_ok=True)
         X, y = get_x_y_from_mia_dataset(dataset)
-        model_paths, masks = _train_shadow_models(
+        model_paths, membership_masks = _train_shadow_models(
             X,
             y,
             root_dir_shadow,
@@ -259,7 +265,7 @@ def build_sklearn_use_case(
             model_name,
         )
         return LocalModelShadowModelPool(
-            resampling_details=ResamplingDetails(membership_masks=masks),
+            resampling_details=ResamplingDetails(membership_masks=membership_masks),
             model_paths=model_paths,
             model_loader=lambda path: pickle.load(open(path, "rb")),
             model_wrapper=lambda model: wrapper_class(model),  # type: ignore

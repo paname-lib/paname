@@ -11,19 +11,20 @@ Fine-tuning : NO
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 
+from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y, build_sklearn_use_case
 
 
-def _build_dataset():
-    X, y = make_regression(
+def _build_dataset() -> MIADataset:
+    X, y = make_regression(  # type: ignore
         n_samples=600,
         n_features=5,
         n_informative=5,
         noise=10.0,
         random_state=0,
     )
-    return build_mia_dataset_from_x_y(X, y, 600, 150)
+    return build_mia_dataset_from_x_y(X, y, 600, 150)  # type: ignore
 
 
 SKLEARN_REGRESSOR_SYNTHETIC = build_sklearn_use_case(
