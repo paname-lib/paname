@@ -4,8 +4,16 @@
 
 import logging
 
+import pytest
 
-# Suppress verbose logging from third-party libraries
-logging.getLogger("urllib3").setLevel(logging.WARNING)
-logging.getLogger("requests").setLevel(logging.WARNING)
-logging.getLogger("filelock").setLevel(logging.WARNING)
+
+@pytest.fixture(autouse=True)
+def disable_logging():
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("fsspec").setLevel(logging.WARNING)
+
+
+@pytest.fixture(autouse=True)
+def suppress_pil_logs():
+    logging.getLogger("PIL").setLevel(logging.WARNING)

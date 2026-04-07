@@ -48,15 +48,14 @@ uv sync
 
 # Check installation by running test
 uv run pytest tests/
+# To run only tests that do not query huggingface
+uv run pytest tests/ -k "not huggingface" 
 ```
 
 ## Use
 
-See scripts/ for examples : 
-- [scripts/get_loss_huggingface_clm.py](scripts/get_loss_huggingface_clm.py) : Huggingface CLM model
-- [scripts/get_loss_huggingface_mlm.py](scripts/get_loss_huggingface_mlm.py) : Huggingface MLM model
-- [scripts/get_loss_scikitlearn_regressor.py](scripts/get_loss_scikitlearn_regressor.py) : Scikit-learn Regression
-- [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
+See examples and scripts for usage patterns:
+- [examples/shadow_model_training_offline.py](examples/shadow_model_training_offline.py) : offline shadow-model integration pattern
 
 ```
 # Run CLI example

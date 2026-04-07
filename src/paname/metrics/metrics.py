@@ -10,33 +10,6 @@ import numpy as np
 from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
 
 
-def calibrate_decision_threshold(scores_negatives: np.ndarray, fpr: float = 0.01) -> float:
-    """Computes the decision threshold leading to a specific False Positive Rate (FPR).
-
-    Parameters
-    ----------
-    scores_negatives : ndarray of shape (n_samples,), dtype=floating
-        Scores of negative samples (a higher score means a higher likelihood
-        of belonging to the positive class).
-    fpr : float, default=0.01
-        Target false positive rate.
-
-    Returns
-    -------
-    threshold : float
-        Decision threshold leading to the target FPR.
-    """
-
-    # Ensure not empty
-    if not len(scores_negatives):
-        raise ValueError("scores for threshold calibration should not be empty.")
-
-    # Default quantile method uses interpolation, we set it to higher for strict fpr guarantee
-    threshold = float(np.quantile(scores_negatives, q=1 - fpr, method="higher"))
-
-    return threshold
-
-
 def average_precision(labels: Iterable[bool], predictions: Iterable[float]) -> float:
     """Computes the average precision for the given labels and scores.
     This function acts as a wrapper for the scikit-learn implementation.
