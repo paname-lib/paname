@@ -9,7 +9,7 @@ from typing import Any, Generic, TypeVar
 
 import numpy as np
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
@@ -35,7 +35,7 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
     def __init__(self, model_wrapper: AbstractModelWrapper):
         self._model_wrapper = model_wrapper
 
-    def reconstruct(self, **kwargs) -> tuple[MIADataset, ReconstructionScore]:
+    def reconstruct(self, **kwargs) -> tuple[MIADataset, DataloaderBuilder, ReconstructionScore]:
         """Reconstruct training samples and score them.
 
         This is the main entry point for reconstruction attacks. Subclasses
@@ -57,15 +57,17 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         -------
         dataset : MIADataset
             The reconstructed samples, membership set to 0 by convention.
+        loader : DataloaderBuilder
+            The data loader for the reconstructed samples.
         scores : ReconstructionScore
             The scores associated with each reconstructed sample.
         """
-        candidates = self._generate_candidate(**kwargs)
-        scores = self._score_candidates(candidates)
-        return candidates, scores
+        candidates, loader = self._generate_candidate(**kwargs)
+        scores = self._score_candidates(candidates, loader)
+        return candidates, loader, scores
 
     @abstractmethod
-    def _generate_candidate(self, **kwargs: Any) -> MIADataset:
+    def _generate_candidate(self, **kwargs: Any) -> tuple[MIADataset, DataloaderBuilder]:
         """Generate candidate reconstructed samples.
 
         Parameters:
@@ -78,11 +80,13 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         -------
         candidates : MIADataset
             The generated candidate samples, membership set to 0 by convention.
+        loader : DataloaderBuilder
+            The data loader for the candidate samples.
         """
         ...
 
     @abstractmethod
-    def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
+    def _score_candidates(self, dataset: MIADataset, loader: DataloaderBuilder) -> ReconstructionScore:
         """Score the reconstructed samples according to their likelihood of being a member of the training set.
         Practically, this is often implemented as an MIA on the candidate samples.
         By default, this method returns a dummy score of 1 for all samples,
@@ -93,7 +97,8 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         ----------
         dataset : MIADataset
             The candidate samples to score.
-
+        loader : DatasetLoader
+            The data loader for the candidate samples.
         Returns
         -------
         scores : ReconstructionScore
