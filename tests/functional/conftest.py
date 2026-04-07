@@ -10,9 +10,9 @@ from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
-from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.extractors import LogitsExtractor
 
 
 MIAName = Literal[
@@ -21,6 +21,7 @@ MIAName = Literal[
     "Z-lib",
     "Min-k-prob",
     "shadow-attack-model",
+    "direct-attack-model",
     "LiRA",
     "RMIA",
 ]
@@ -35,7 +36,8 @@ MIA_REGISTRY: MiaRegistry = {
     "Z-lib": (ZlibMIA, {}),
     "Min-k-prob": (MinKProbMIA, {"k": 10}),
     # Attack Model (w Shadow Models)
-    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LossExtractor()}),
+    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+    "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     # Likelihood test (w Shadow Models)
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
