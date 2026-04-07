@@ -33,3 +33,4 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
    :caption: Contents:
 
    api
+   examples
