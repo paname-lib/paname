@@ -2,14 +2,12 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Signal extraction for HuggingFace language models."""
+"""Signal extraction for HuggingFace language models (CLM and MLM)."""
 
 from collections.abc import Callable
 
 import numpy as np
 import torch
-import torch.nn as nn
-from datasets import Dataset
 from transformers import (
     BatchEncoding,
     DataCollatorForLanguageModeling,
@@ -17,99 +15,58 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
-    LogitsModelWrapper,
-    LossGradientModelWrapper,
-    LossModelWrapper,
+from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
+from paname.signal_extraction.model_wrappers.huggingface_base import (
+    AbstractHuggingfaceModelWrapper,
+    HuggingfaceBatch,
+    HuggingfaceBatchCausalProbs,
+    HuggingfaceBatchLogits,
+    HuggingfaceBatchLoss,
+    HuggingfaceBatchLossGradient,
 )
 
 
-HuggingfaceBatch = Dataset | dict
-HuggingfaceBatchLoss = np.ndarray
-HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchLossGradient = np.ndarray
-HuggingfaceBatchCausalProbs = list[np.ndarray]
+class _HuggingfaceLMBase(AbstractHuggingfaceModelWrapper):
+    """Shared base for causal and masked language model wrappers.
 
-
-class HuggingfaceLanguageModelingWrapper(
-    LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
-    LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
-    CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
-    LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
-):
-    """Signal extractor for HuggingFace language models.
-
-    This class provides a standardized interface to extract underlying probabilistic
-    and statistical signals—such as logits, cross-entropy loss, and perplexity—from
-    HuggingFace `PreTrainedModel` instances.
+    Adds a ``DataCollatorForLanguageModeling`` and the text-based preprocessing
+    shared by both CLM and MLM wrappers.
 
     Parameters
     ----------
 
     model : PreTrainedModel
-        The HuggingFace pretrained model to use.
+        The HuggingFace pretrained language model.
     tokenizer : PreTrainedTokenizer
-        The HuggingFace tokenizer associated with the model.
-    mlm : bool, default=False
+        The tokenizer associated with the model.
+    mlm : bool
         Whether the model is a masked language model.
     custom_preprocess_batch : Callable or None, default=None
-        Optional custom preprocessing function sent by the user.
+        Optional custom preprocessing function.
     device : str, default="auto"
-        The device to map the model to (e.g., "auto", "cpu", "cuda").
+        Device to map the model to.
     """
 
     def __init__(
         self,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
-        mlm: bool = False,
-        custom_preprocess_batch: Callable = None,  # type: ignore
+        mlm: bool,
+        custom_preprocess_batch: Callable | None = None,
         device: str = "auto",
     ):
-        self.model = model
-        if device == "auto":
-            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        else:
-            self.device = device
-        self.model.to(self.device)  # type: ignore
-        # TODO multi gpu
-        self.model.eval()
-        self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
+        super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.mlm = mlm
-        self.tokenizer = tokenizer
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
-        self.custom_preprocess_batch = custom_preprocess_batch
-
-    def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
-        """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
-
-        Parameters
-        ----------
-
-        batch : HuggingfaceBatch
-            A batch containing a `text` key.
-
-        Returns
-        -------
-
-        result : BatchEncoding
-            Tokenized and collated batch.
-        """
-        if self.custom_preprocess_batch:
-            return self.custom_preprocess_batch(batch)
-        else:
-            return self._preprocess_batch(batch)
-
     def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
-        """Preprocessing function that transforms a batch of texts into tokenized and collated data.
+        """Tokenize a batch of texts and apply the language-modeling data collator.
 
         Parameters
         ----------
 
         batch : HuggingfaceBatch
-            A batch containing a `text` key.
+            A batch containing a ``text`` key.
 
         Returns
         -------
@@ -117,10 +74,9 @@ class HuggingfaceLanguageModelingWrapper(
         result : BatchEncoding
             Tokenized and collated batch.
         """
-
         texts = batch["text"]
         if not isinstance(texts, list):
-            texts = list(texts)  # useful when a Dataset is used as batch
+            texts = list(texts)
 
         result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
 
@@ -130,72 +86,50 @@ class HuggingfaceLanguageModelingWrapper(
 
         return result
 
-    def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
-        """Standardized access to the loss.
+    def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
+        """Mask special tokens in labels before gradient computation."""
+        for id in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
+            y[y == id] = -100
+        return y
 
-        Parameters
-        ----------
 
-        batch : HuggingfaceBatch
-            A batch containing a `text` column.
+class HuggingfaceCausalLMWrapper(
+    _HuggingfaceLMBase,
+    CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
+):
+    """Signal extractor for HuggingFace causal language models.
 
-        Returns
-        -------
+    Applies the standard causal shift (logits and labels shifted by one position)
+    and provides ``get_causal_probs`` for token-level log-likelihood computation.
 
-        losses : HuggingfaceBatchLoss
-            Loss (self.criterion) for each individual sequence in the input batch.
-        """
-        preprocessed_batch = self._preprocess(batch)
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        y = preprocessed_batch["labels"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+    Parameters
+    ----------
 
-        # forward pass
-        with torch.no_grad():
-            output = self.model(input_ids=x, attention_mask=attention_mask)
-            y_hat = output["logits"]
+    model : PreTrainedModel
+        A causal language model (e.g. GPT-2).
+    tokenizer : PreTrainedTokenizer
+        The tokenizer associated with the model.
+    custom_preprocess_batch : Callable or None, default=None
+        Optional custom preprocessing function.
+    device : str, default="auto"
+        Device to map the model to.
+    """
 
-        if not self.mlm:
-            # Shift for causal prediction setup
-            y_hat = y_hat[..., :-1, :].contiguous()
-            y = y[..., 1:].contiguous()
+    def __init__(
+        self,
+        model: PreTrainedModel,
+        tokenizer: PreTrainedTokenizer,
+        custom_preprocess_batch: Callable | None = None,
+        device: str = "auto",
+    ):
+        super().__init__(model, tokenizer, mlm=False, custom_preprocess_batch=custom_preprocess_batch, device=device)
 
-        losses = []
-        for i in range(x.size(0)):
-            loss_sample = self.criterion(y_hat[i], y[i])
-            losses.append(loss_sample.float().detach().item())
-
-        return np.array(losses, dtype=np.float32)
-
-    def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
-        """Standardized access to the logits.
-
-        Parameters
-        ----------
-
-        batch : HuggingfaceBatch
-            A batch containing a `text` column.
-
-        Returns
-        -------
-
-        logits : HuggingfaceBatchLogits
-            Logits of the model for each token in the input batch.
-        """
-        preprocessed_batch = self._preprocess(batch)
-
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
-
-        # forward pass
-        with torch.no_grad():
-            output = self.model(input_ids=x, attention_mask=attention_mask)
-        return output["logits"].float().cpu().detach().numpy()
+    def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Shift logits and labels by one position for causal prediction."""
+        return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
 
     def get_causal_probs(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchCausalProbs:
-        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
-        batch.
-
+        """Compute the probability of each token given its previous context, for each sequence in the batch.
 
         Parameters
         ----------
@@ -211,13 +145,6 @@ class HuggingfaceLanguageModelingWrapper(
         causal_probs : HuggingfaceBatchCausalProbs
             List of arrays of token log-likelihoods for each input sample.
         """
-        # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
-        if self.mlm:
-            raise ValueError(
-                "Perplexity applies specifically to causal language models "
-                "and is not well defined for masked language models like BERT."
-            )
-
         preprocessed_batch = self._preprocess(batch)
 
         batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
@@ -234,9 +161,7 @@ class HuggingfaceLanguageModelingWrapper(
 
                 input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
                 input_ids = input_ids[:, begin_loc:end_loc]
-                attention_mask = torch.tensor(
-                    preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                )
+                attention_mask = self._to_device_tensor(preprocessed_batch["attention_mask"][i])  # type: ignore
                 attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
 
                 target_ids = input_ids.clone()
@@ -273,77 +198,54 @@ class HuggingfaceLanguageModelingWrapper(
 
         return log_likelihoods
 
-    def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
-        """Compute the gradient of the loss w.r.t. the model's last layer.
 
-        Parameters
-        ----------
+class HuggingfaceMaskedLMWrapper(_HuggingfaceLMBase):
+    """Signal extractor for HuggingFace masked language models.
 
-        batch : HuggingfaceBatch
-            Input batch made of features and labels.
+    No causal shift is applied. Causal probabilities are not available for MLM.
 
-        Returns
-        -------
+    Parameters
+    ----------
 
-        loss_gradients : HuggingfaceBatchLossGradient
-            [b,w] concatenated gradients of the model's last layer for each sample in the input batch.
-        """
+    model : PreTrainedModel
+        A masked language model (e.g. BERT).
+    tokenizer : PreTrainedTokenizer
+        The tokenizer associated with the model.
+    custom_preprocess_batch : Callable or None, default=None
+        Optional custom preprocessing function.
+    device : str, default="auto"
+        Device to map the model to.
+    """
 
-        # Get the params with grad
-        last_layer = None
-        for _, module in reversed(list(self.model.named_modules())):
-            params = list(module.parameters(recurse=False))
-            if any(p.requires_grad for p in params):  # Look for last trainable layer
-                last_layer = module
-                break
-        assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
+    def __init__(
+        self,
+        model: PreTrainedModel,
+        tokenizer: PreTrainedTokenizer,
+        custom_preprocess_batch: Callable | None = None,
+        device: str = "auto",
+    ):
+        super().__init__(model, tokenizer, mlm=True, custom_preprocess_batch=custom_preprocess_batch, device=device)
 
-        for p in self.model.parameters():
-            p.requires_grad = False
-        for p in last_layer.parameters():
-            p.requires_grad = True
 
-        # Preprocess Data
-        preprocessed_batch = self._preprocess(batch)
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        y = preprocessed_batch["labels"].to(self.device).clone()  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+# ---------------------------------------------------------------------------
+# Backward compatibility
+# ---------------------------------------------------------------------------
 
-        assert x is not None
-        assert y is not None
-        assert attention_mask is not None
-        for id in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
-            y[y == id] = -100
 
-        # Model inference
-        output = self.model(input_ids=x, attention_mask=attention_mask)
-        y_hat = output.logits if hasattr(output, "logits") else output[0]
+def HuggingfaceLanguageModelingWrapper(  # noqa: N802
+    model: PreTrainedModel,
+    tokenizer: PreTrainedTokenizer,
+    mlm: bool = False,
+    custom_preprocess_batch: Callable | None = None,
+    device: str = "auto",
+) -> HuggingfaceCausalLMWrapper | HuggingfaceMaskedLMWrapper:
+    """Factory that returns the appropriate CLM or MLM wrapper.
 
-        # Label transformation (TODO subclass MLM/CLM)
-        if not self.mlm:
-            y_hat = y_hat[..., :-1, :].contiguous()
-            y = y[..., 1:].contiguous()
-
-        # Vmap is not compatible with sdpa implementation of LLMs AM.
-        # Loop over each sample and use autograd to compute gradient (for the moment)
-        # TODO Optimize loop
-        loss_gradients = []
-        for i in range(x.size(0)):
-            last_layer.zero_grad()
-            loss_sample = self.criterion(y_hat[i], y[i])
-            if last_layer.bias is not None:
-                grads = torch.autograd.grad(
-                    loss_sample,
-                    [last_layer.weight, last_layer.bias],
-                    retain_graph=False,
-                )
-
-                loss_gradients.append(
-                    torch.cat((grads[1].unsqueeze(-1), grads[0]), dim=-1).float().cpu().detach().clone()
-                )  # Concatenate bias grad and weight grads in the form [b,w]
-
-            else:
-                grads = torch.autograd.grad(loss_sample, last_layer.weight)
-                loss_gradients.append(grads[0].float().cpu().detach().clone())
-
-        return np.array(loss_gradients, dtype=np.float32)
+    .. deprecated::
+        Use :class:`HuggingfaceCausalLMWrapper` or :class:`HuggingfaceMaskedLMWrapper` directly.
+    """
+    if mlm:
+        return HuggingfaceMaskedLMWrapper(
+            model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device
+        )
+    return HuggingfaceCausalLMWrapper(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)

@@ -15,10 +15,8 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_lm import (
-    HuggingfaceBatch,
-    HuggingfaceLanguageModelingWrapper,
-)
+from paname.signal_extraction.model_wrappers.huggingface_base import HuggingfaceBatch
+from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 
 
 DEVICE = "cpu"
@@ -75,10 +73,10 @@ def compute_last_layer_grads_using_model_backward(
 
 
 @pytest.fixture(name="transformers_model_wrapper")
-def fixture_transformers_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
+def fixture_transformers_model_wrapper() -> HuggingfaceCausalLMWrapper:
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    transformers_model_wrapper = HuggingfaceLanguageModelingWrapper(model, tokenizer, device=DEVICE)
+    transformers_model_wrapper = HuggingfaceCausalLMWrapper(model, tokenizer, device=DEVICE)
     return transformers_model_wrapper
 
 
@@ -92,7 +90,7 @@ def fixture_transformers_dataset():
 
 def test_get_loss(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_loss function of HuggingfaceLanguageModelingWrapper
+    Check constant behavior of get_loss function of HuggingfaceCausalLMWrapper
     """
     batch_loss = transformers_model_wrapper.get_loss(transformers_dataset)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
@@ -101,7 +99,7 @@ def test_get_loss(transformers_model_wrapper, transformers_dataset):
 
 def test_get_logits(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_logits function of HuggingfaceLanguageModelingWrapper
+    Check constant behavior of get_logits function of HuggingfaceCausalLMWrapper
     """
     batch_logits = transformers_model_wrapper.get_logits(transformers_dataset)
     assert pytest.approx(-8.796639e-05, abs=0.001) == batch_logits.mean()
@@ -109,7 +107,7 @@ def test_get_logits(transformers_model_wrapper, transformers_dataset):
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_model_wrapper: HuggingfaceLanguageModelingWrapper, transformers_dataset: HuggingfaceBatch
+    transformers_model_wrapper: HuggingfaceCausalLMWrapper, transformers_dataset: HuggingfaceBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -121,7 +119,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 
 
 def test_get_loss_gradient_wrt_last_layer_values(
-    transformers_model_wrapper: HuggingfaceLanguageModelingWrapper,
+    transformers_model_wrapper: HuggingfaceCausalLMWrapper,
     transformers_dataset: HuggingfaceBatch,
 ):
     """
@@ -151,7 +149,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
 
 def test_get_causal_probs(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_causal_probs function of HuggingfaceLanguageModelingWrapper.
+    Check constant behavior of get_causal_probs function of HuggingfaceCausalLMWrapper.
     """
     causal_probs = transformers_model_wrapper.get_causal_probs(transformers_dataset)
     perplexity = np.exp(-np.array(causal_probs).mean(axis=-1))
