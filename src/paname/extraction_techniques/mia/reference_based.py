@@ -18,20 +18,67 @@ MIAScore = np.ndarray
 
 
 class ReferenceBasedMIA(AbstractMIA[BatchT]):
-    """Reference-based Membership Inference Attack using Loss.
+    r"""
+    Reference-based Membership Inference Attack (Difficulty Calibration).
 
-    This attack calculates the loss gap between a reference model and the target model.
-    It calibrates the MIA score by accounting for the intrinsic difficulty of a sample.
+    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA` 
+    by calibrating the loss of the target model against a reference model. It is 
+    designed to distinguish between samples that have low loss because they were 
+    in the training set and samples that have low loss simply because they are 
+    "easy" for any model to predict.
 
-    In practice Reference based loss mia is used for LLMs, where training shadow models would be too
-    computationaly expensive.
+    **Overview**
+
+    The core idea is that some data points are naturally "easy" (low loss on all 
+    models) while others are "hard" (high loss on all models). By subtracting the 
+    loss of a reference model (trained on a similar but disjoint dataset) from 
+    the loss of the target model, we isolate the "membership signal."
+
+    .. note::
+        **Reference:**
+        Watson, L., Guo, C., Graham, C., & Sablayrolles, A. (2021). 
+        *On the Importance of Difficulty Calibration in Membership Inference*. 
+        `arXiv:2111.08440 <https://arxiv.org/pdf/2111.08440>`_
+
+    **Mathematical Principle**
+
+    Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`, 
+    and a sample :math:`(x, y)`, the membership score :math:`S` is:
+
+    .. math::
+       S(x, y) = \mathcal{L}(f_{ref}(x), y) - \mathcal{L}(f_{target}(x), y)
+
+    - A **high positive score** suggests the target model has "memorized" the 
+      point much better than a general model would.
+    - A **score near zero** suggests the point's loss is consistent with the 
+      model's general performance on that type of data.
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Loss)                                      |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Scalar Loss Gap                                       |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | Low (2 inference passes: Target and Reference)        |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | Requires a Reference Model trained on similar data    |
+    +-----------------------+-------------------------------------------------------+
 
     Parameters
     ----------
     model_wrapper : LossModelWrapper
-        The target model wrapper.
+        The wrapper for the target model being audited.
     reference_model_wrapper : LossModelWrapper
-        The reference model wrapper, trained on a disjoint distribution.
+        The wrapper for the reference model. This model should ideally be trained 
+        on the same distribution as the target model but on a disjoint set of samples.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
+        The uncalibrated version of this attack.
     """
 
     requires_fitting: bool = False
@@ -42,6 +89,9 @@ class ReferenceBasedMIA(AbstractMIA[BatchT]):
         self.reference_model_wrapper = reference_model_wrapper
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        """
+        No-op for ReferenceBasedMIA as it typically uses a pre-trained reference model.
+        """
         # NOTE: No fitting of the reference_model for now. Could be an extension (see SPV-MIA).
         pass
 
