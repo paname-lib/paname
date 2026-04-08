@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Use case: Pre-trained DistilBERT NER model on WNUT-17.
+"""Use case: Pre-trained BERT NER model (dslim/bert-base-NER) on CoNLL-2003.
 
-From https://huggingface.co/docs/transformers/tasks/token_classification
+From https://huggingface.co/dslim/bert-base-NER
 """
 
 import functools
@@ -27,7 +27,7 @@ from paname.signal_extraction.model_wrappers.huggingface_token_classification im
 from paname.use_cases.base import PanameUseCase
 
 
-_MODEL_NAME = "stevhliu/my_awesome_wnut_model"
+_MODEL_NAME = "dslim/bert-base-NER"
 _SEED = 42
 _N_TRAIN = 24
 _N_TEST = 6
@@ -41,14 +41,14 @@ def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrai
 
 
 @functools.lru_cache(maxsize=1)
-def _load_wnut_dataset() -> DatasetDict:
+def _load_conll_dataset() -> DatasetDict:
     set_seed(_SEED)
-    wnut = load_dataset("wnut_17")
-    wnut.set_format(columns=["tokens", "ner_tags"])  # type: ignore
+    conll = load_dataset("conll2003")
+    conll.set_format(columns=["tokens", "ner_tags"])  # type: ignore
     return DatasetDict(
         {
-            "train": wnut["train"].shuffle(seed=_SEED).select(range(_N_TRAIN)),  # type: ignore
-            "test": wnut["test"].shuffle(seed=_SEED - 1).select(range(_N_TEST)),  # type: ignore
+            "train": conll["train"].shuffle(seed=_SEED).select(range(_N_TRAIN)),  # type: ignore
+            "test": conll["test"].shuffle(seed=_SEED - 1).select(range(_N_TEST)),  # type: ignore
         }
     )
 
@@ -60,8 +60,8 @@ def _build_membership_mia_dataset(member_dataset: ArrowDataset, non_member_datas
 
 
 def _load_audit_dataset() -> MIADataset:
-    wnut_dataset = _load_wnut_dataset()
-    return _build_membership_mia_dataset(wnut_dataset["train"], wnut_dataset["test"])
+    conll_dataset = _load_conll_dataset()
+    return _build_membership_mia_dataset(conll_dataset["train"], conll_dataset["test"])
 
 
 def _load_model_wrapper() -> HuggingfaceTokenClassificationWrapper:
@@ -78,8 +78,8 @@ def _dataloader_builder(dataset: MIADataset, batch_size: int = _BATCH_SIZE) -> D
     )
 
 
-DISTILBERT_WNUT = PanameUseCase(
-    name="wnut_distilbert_ner",
+DISTILBERT_CONLL = PanameUseCase(
+    name="conll_bert_ner",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=_dataloader_builder,
