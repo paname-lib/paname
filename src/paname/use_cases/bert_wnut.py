@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Use case: Fine-tuned BERT NER model on CoNLL-2003.
+"""Use case: Fine-tuned BERT NER model on WNUT-17.
 
-Fine-tunes ``bert-base-cased`` on a small subset of CoNLL-2003 for token
-classification (NER), following the approach from the HuggingFace course:
-https://huggingface.co/learn/llm-course/chapter7/2
+Fine-tunes ``bert-base-cased`` on a small subset of WNUT-17 for token
+classification (NER), following the approach from the HuggingFace docs:
+https://huggingface.co/docs/transformers/tasks/token_classification
 
 The train split is used as *members* and the test split as *non-members*.
 """
@@ -35,24 +35,25 @@ from paname.signal_extraction.model_wrappers.huggingface_token_classification im
 from paname.use_cases.base import PanameUseCase
 
 
-_MODEL_NAME = "bert-base-cased"
+_MODEL_NAME = "distilbert-base-uncased"
+_NUM_LABELS = 13
 _SEED = 42
 _N_TRAIN = 100
 _N_TEST = 100
 _BATCH_SIZE = 8
-_OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-ner-conll2003")
+_OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-ner-wnut17")
 
 
 def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForTokenClassification.from_pretrained(model_name, num_labels=9)
+    model = AutoModelForTokenClassification.from_pretrained(model_name, num_labels=_NUM_LABELS)
     return model, tokenizer
 
 
 @functools.lru_cache(maxsize=1)
-def _load_conll2003_dataset() -> DatasetDict:
+def _load_wnut17_dataset() -> DatasetDict:
     set_seed(_SEED)
-    raw = load_dataset("conll2003")
+    raw = load_dataset("wnut_17")
     raw.set_format(columns=["tokens", "ner_tags"])  # type: ignore
     return DatasetDict(
         {
@@ -139,14 +140,14 @@ def _build_membership_mia_dataset(member_dataset: ArrowDataset, non_member_datas
 
 
 def _load_audit_dataset() -> MIADataset:
-    conll_dataset = _load_conll2003_dataset()
-    return _build_membership_mia_dataset(conll_dataset["train"], conll_dataset["test"])
+    wnut_dataset = _load_wnut17_dataset()
+    return _build_membership_mia_dataset(wnut_dataset["train"], wnut_dataset["test"])
 
 
 def _load_model_wrapper() -> HuggingfaceTokenClassificationWrapper:
-    conll_dataset = _load_conll2003_dataset()
+    wnut_dataset = _load_wnut17_dataset()
     model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
-    finetuned_model = _finetune_ner_model(model, tokenizer, conll_dataset)
+    finetuned_model = _finetune_ner_model(model, tokenizer, wnut_dataset)
     return HuggingfaceTokenClassificationWrapper(finetuned_model, tokenizer)
 
 
@@ -165,8 +166,8 @@ def _dataloader_builder(dataset: MIADataset, batch_size: int = _BATCH_SIZE) -> D
     )
 
 
-BERT_CONLL2003 = PanameUseCase(
-    name="conll2003_bert_ner",
+BERT_WNUT17 = PanameUseCase(
+    name="wnut17_bert_ner",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=_dataloader_builder,
