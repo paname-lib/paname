@@ -149,7 +149,7 @@ class HuggingfaceTokenClassificationWrapper(
         tokenized_inputs["labels"] = aligned_labels
 
         # Collate (pad to same length within batch)
-        features = [{k: tokenized_inputs[k][i] for k in tokenized_inputs} for i in range(len(tokens))]
+        features = [{k: tokenized_inputs[k][i] for k in tokenized_inputs} for i in range(len(tokens))]  # type: ignore
         collated = self.data_collator(features)
         return collated
 
@@ -169,9 +169,9 @@ class HuggingfaceTokenClassificationWrapper(
             Loss for each sequence in the batch.
         """
         preprocessed = self._preprocess(batch)
-        x = preprocessed["input_ids"].to(self.device)
-        y = preprocessed["labels"].to(self.device)
-        attention_mask = preprocessed["attention_mask"].to(self.device)
+        x = preprocessed["input_ids"].to(self.device)  # type: ignore
+        y = preprocessed["labels"].to(self.device)  # type: ignore
+        attention_mask = preprocessed["attention_mask"].to(self.device)  # type: ignore
 
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
@@ -201,8 +201,8 @@ class HuggingfaceTokenClassificationWrapper(
             Logits of shape (batch, seq_len, num_labels).
         """
         preprocessed = self._preprocess(batch)
-        x = preprocessed["input_ids"].to(self.device)
-        attention_mask = preprocessed["attention_mask"].to(self.device)
+        x = preprocessed["input_ids"].to(self.device)  # type: ignore
+        attention_mask = preprocessed["attention_mask"].to(self.device)  # type: ignore
 
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
@@ -238,9 +238,9 @@ class HuggingfaceTokenClassificationWrapper(
             p.requires_grad = True
 
         preprocessed = self._preprocess(batch)
-        x = preprocessed["input_ids"].to(self.device)
-        y = preprocessed["labels"].to(self.device)
-        attention_mask = preprocessed["attention_mask"].to(self.device)
+        x = preprocessed["input_ids"].to(self.device)  # type: ignore
+        y = preprocessed["labels"].to(self.device)  # type: ignore
+        attention_mask = preprocessed["attention_mask"].to(self.device)  # type: ignore
 
         output = self.model(input_ids=x, attention_mask=attention_mask)
         y_hat = output["logits"]

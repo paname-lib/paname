@@ -18,6 +18,7 @@ def disable_logging():
 def disable_huggingface():
     logging.getLogger("transformers").setLevel(logging.WARNING)
     logging.getLogger("datasets").setLevel(logging.WARNING)
+    logging.getLogger("filelock").setLevel(logging.WARNING)
 
 
 @pytest.fixture(autouse=True)
