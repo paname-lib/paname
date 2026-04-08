@@ -81,7 +81,7 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
-        super().__init__(model_wrapper)
+        AbstractMIA.__init__(self, model_wrapper)
         self.signal_extractor = signal_extractor
 
         # Check it predicts probability
@@ -110,6 +110,19 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
             return True
         except NotFittedError:
             return False
+
+    def _instantiate_attack_model(self) -> SklearnClassifier:
+        """Clone the attack model blueprint and validate it has fit/predict_proba."""
+        if self._attack_model_blueprint is not None:
+            attack_model: SklearnClassifier = clone(self._attack_model_blueprint)  # type: ignore[no-untyped-call]
+        else:
+            attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
+
+        if not hasattr(attack_model, "fit"):
+            raise ValueError("Cloned binary classifier must have a 'fit' method")
+        if not hasattr(attack_model, "predict_proba"):
+            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        return attack_model
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         raise NotImplementedError
@@ -140,7 +153,7 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
         return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
 
 
-class ShadowAttackModelMIA(AbstractAttackModelMIA[BatchT, ShadowAttackModelMIAState], AbstractShadowMIA):
+class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[BatchT, ShadowAttackModelMIAState]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     This MIA uses a pool of shadow models to generate training data (signals and
@@ -170,9 +183,8 @@ class ShadowAttackModelMIA(AbstractAttackModelMIA[BatchT, ShadowAttackModelMIASt
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
-        super().__init__(model_wrapper, signal_extractor, attack_model_blueprint)
-
-        self.shadow_model_pool = shadow_model_pool
+        AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint)
+        AbstractShadowMIA.__init__(self, model_wrapper, shadow_model_pool)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Compute ShadowModelPool signals and train the binary classifier.
@@ -199,21 +211,7 @@ class ShadowAttackModelMIA(AbstractAttackModelMIA[BatchT, ShadowAttackModelMIASt
         """
 
         ## Checks
-
-        # Instantiate the unfitted scikit-learn binary classifier
-        if self._attack_model_blueprint is not None:
-            attack_model_to_train: SklearnClassifier = clone(
-                self._attack_model_blueprint
-            )  # type: ignore[no-untyped-call]
-        else:
-            attack_model_to_train: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
-
-        # Check ScikitBaseEstimator can be fitted
-        if not hasattr(attack_model_to_train, "fit"):
-            raise ValueError("Cloned binary classifier must have a 'fit' method")
-        # Check it predicts probability
-        if not hasattr(attack_model_to_train, "predict_proba"):
-            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        attack_model_to_train = self._instantiate_attack_model()
 
         # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
         # Shadow models were trained on.
@@ -305,19 +303,6 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         RandomForestClassifier is used.
     """
 
-    def __init__(
-        self,
-        model_wrapper: LossModelWrapper | LogitsModelWrapper,
-        signal_extractor: SignalExtractor,
-        attack_model_blueprint: ScikitBaseEstimator | None = None,
-    ):
-        super().__init__(model_wrapper, signal_extractor, attack_model_blueprint)
-        self.signal_extractor = signal_extractor
-
-        # Possibly Fitted  Attributes
-        self._state: LearnedMIAState | None = None
-        self._attack_model_blueprint = attack_model_blueprint
-
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Compute wrapped target model signals on mia_dataset and train the binary classifier.
 
@@ -343,21 +328,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         """
 
         ## Checks
-
-        # Instantiate the unfitted scikit-learn binary classifier
-        if self._attack_model_blueprint is not None:
-            attack_model_to_train: SklearnClassifier = clone(
-                self._attack_model_blueprint
-            )  # type: ignore[no-untyped-call]
-        else:
-            attack_model_to_train: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
-
-        # Check ScikitBaseEstimator can be fitted
-        if not hasattr(attack_model_to_train, "fit"):
-            raise ValueError("Cloned binary classifier must have a 'fit' method")
-        # Check it predicts probability
-        if not hasattr(attack_model_to_train, "predict_proba"):
-            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        attack_model_to_train = self._instantiate_attack_model()
 
         ## Signals
 
