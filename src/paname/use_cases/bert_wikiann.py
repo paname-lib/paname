@@ -70,12 +70,18 @@ def _load_model_wrapper() -> HuggingfaceTokenClassificationWrapper:
     return HuggingfaceTokenClassificationWrapper(model, tokenizer)
 
 
+def _collate_fn(batch: list[dict]) -> dict:
+    """Collate variable-length token sequences into lists (no stacking)."""
+    return {key: [sample[key] for sample in batch] for key in batch[0]}
+
+
 def _dataloader_builder(dataset: MIADataset, batch_size: int = _BATCH_SIZE) -> DataLoader:
     return DataLoader(
         dataset.huggingface_dataset,  # type: ignore
         batch_size=batch_size,
         shuffle=False,
         drop_last=False,
+        collate_fn=_collate_fn,
     )
 
 
