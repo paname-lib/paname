@@ -38,10 +38,11 @@ from paname.use_cases.base import PanameUseCase
 _MODEL_NAME = "distilbert-base-uncased"
 _NUM_LABELS = 13
 _SEED = 42
-_N_TRAIN = 100
-_N_TEST = 100
+_N_TRAIN = 50
+_N_TEST = 50
 _BATCH_SIZE = 8
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-ner-wnut17")
+_N_EPOCH_FINETUNING = 5
 
 
 def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
@@ -116,7 +117,7 @@ def _finetune_ner_model(
     data_collator = DataCollatorForTokenClassification(tokenizer=tokenizer)
     training_args = TrainingArguments(
         _OUTPUT_DIR,
-        num_train_epochs=3,
+        num_train_epochs=_N_EPOCH_FINETUNING,
         learning_rate=2e-5,
         weight_decay=0.01,
         per_device_train_batch_size=_BATCH_SIZE,

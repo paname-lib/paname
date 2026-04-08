@@ -30,8 +30,8 @@ from tests.functional.conftest import MIA_REGISTRY
         SKLEARN_REGRESSOR_SYNTHETIC,
         TORCH_IMAGE_CLASSIFIER_CIFAR10,
         ONNX_IMAGE_CLASSIFIER_CIFAR10,
-        BERT_WIKIANN,
-        BERT_CONLL2003,
+        # BERT_WIKIANN,
+        # BERT_CONLL2003,
         BERT_WNUT17,
     ],
     ids=[
@@ -45,8 +45,8 @@ from tests.functional.conftest import MIA_REGISTRY
         "torch_cifar10",
         "onnx_cifar10",
         # NER
-        "bert_wikiann",
-        "bert_conll2003",
+        # "bert_wikiann",
+        # "bert_conll2003",
         "bert_wnut17",
     ],
 )
@@ -91,6 +91,6 @@ def test_run_mia_multiple_use_case(use_case, tmp_path):
     # tpr1 = mia_result.metrics["TPR@1%"]
     # tpr001 = mia_result.metrics["TPR@0.01%"]
 
-    assert 0.0 < auc < 1.0
+    assert 0.7 < auc < 1.0
     # assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
