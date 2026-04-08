@@ -200,4 +200,7 @@ class GGUFSignalExtractor(
         return -np.nanmean(logprobs_inputs_array, axis=1)
 
     def close(self) -> None:
+        """
+        Close the Llama.cpp instance at then end of the signal extraction process.
+        """
         self.llm.close()

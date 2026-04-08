@@ -67,5 +67,5 @@ if __name__ == "__main__":
 
     get_loss(signal_extractor, full_dataset)
 
-    ########################### Closing LLM instance ###############################
+    ########################### Closing Llama.cpp instance ###############################
     signal_extractor.close()
