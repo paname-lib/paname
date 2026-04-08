@@ -332,6 +332,17 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
 
         ## Signals
 
+        # Get membership and perform some assertion on balance
+        membership = np.array(mia_dataset["membership"])
+        member_ratio = np.mean(membership)
+        logger.info(
+            f"Fitting DirectAttackModelMIA with member ratio of {member_ratio:.2f} for {len(membership)} samples."
+        )
+        if member_ratio < 0.1 or member_ratio > 0.9:
+            raise ValueError(
+                "Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
+            )
+
         # Compute target model signals
         target_model_signals = []
         for batch in dataloader_builder(mia_dataset):
@@ -340,7 +351,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)
 
         # Prepare Training Data for the binary classifier
-        X_train, y_train = target_model_signals, np.array(mia_dataset["membership"])
+        X_train, y_train = target_model_signals, membership
 
         # Train the Binary classifier
         attack_model_to_train.fit(X_train, y_train)
