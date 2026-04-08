@@ -8,7 +8,9 @@ import pytest
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
+from paname.use_cases.bert_conll2003 import BERT_CONLL2003
 from paname.use_cases.bert_wikiann import BERT_WIKIANN
+from paname.use_cases.bert_wnut import BERT_WNUT17
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
@@ -29,6 +31,8 @@ from tests.functional.conftest import MIA_REGISTRY
         TORCH_IMAGE_CLASSIFIER_CIFAR10,
         ONNX_IMAGE_CLASSIFIER_CIFAR10,
         BERT_WIKIANN,
+        BERT_CONLL2003,
+        BERT_WNUT17,
     ],
     ids=[
         # LLMs
@@ -40,7 +44,10 @@ from tests.functional.conftest import MIA_REGISTRY
         # Vision
         "torch_cifar10",
         "onnx_cifar10",
+        # NER
         "bert_wikiann",
+        "bert_conll2003",
+        "bert_wnut17",
     ],
 )
 def test_run_mia_multiple_use_case(use_case, tmp_path):
