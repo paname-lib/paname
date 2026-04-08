@@ -5,7 +5,6 @@
 """Signal extraction for HuggingFace language models."""
 
 from collections.abc import Callable
-from typing import List
 
 import numpy as np
 import torch
@@ -33,7 +32,7 @@ HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchPerplexity = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
-HuggingfaceBatchCausalProbs = List[np.ndarray]
+HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
 class HuggingfaceLanguageModelingWrapper(
@@ -242,7 +241,7 @@ class HuggingfaceLanguageModelingWrapper(
                 attention_mask = torch.tensor(
                     preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
                 )
-                attention_mask = attention_mask[begin_loc:end_loc]
+                attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
 
                 target_ids = input_ids.clone()
                 target_ids[:, :-trg_len] = -100
@@ -271,7 +270,7 @@ class HuggingfaceLanguageModelingWrapper(
                     break
 
             if not token_log_likelihoods:
-                log_likelihoods[i] = 0.0
+                log_likelihoods.append(np.array([0.0]))
                 continue
 
             log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())

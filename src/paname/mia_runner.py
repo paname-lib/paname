@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+from pathlib import Path
+
+import numpy as np
+
+from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.metrics.mia import MIAResult
+from paname.use_cases.base import PanameUseCase
+
+
+## Run MIA
+
+
+def run_mia_audit(
+    use_case: PanameUseCase,
+    mia_list: list[AbstractMIA],
+    output_dir: Path,
+) -> dict[str, MIAResult]:
+    """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
+
+    Parameters
+    ----------
+    use_case_name : PanameUseCaseName
+        Name of the use case (e.g., "GPT2_WIKITEXT").
+    mia_list : list[AbstractMIA, ...]
+        List of MIA
+    mia_registry : MiaRegistry
+        Registered MIAs with their respective set of parameters.
+    output_dir : Path
+        Directory to save the report.
+
+
+    """
+
+    # Build output directory
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Dataset & dataloader
+    dataset_audit = use_case.audit_dataset_factory()
+    dataset_calibration = use_case.calibration_dataset_factory() if use_case.calibration_dataset_factory else None
+    dataloader_builder = use_case.dataloader_builder
+    membership_audit = np.array(dataset_audit["membership"])
+
+    # Run MIAs
+    mia_results_dict = {}
+    for mia in mia_list:
+        if dataset_calibration is not None:
+            mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
+        mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+        mia_results = MIAResult(membership_audit, mia_scores)
+        mia_results_dict[mia.__class__.__name__] = mia_results
+
+    return mia_results_dict

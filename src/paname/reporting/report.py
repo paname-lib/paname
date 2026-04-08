@@ -122,8 +122,8 @@ class _MIAReport:
             scores = np.array(result.results["mia_scores"])
             label_names = np.where(labels == 1, "Member", "Non-Member")
 
-            resuts_df = pd.DataFrame({"Membership": label_names, "mia_scores": scores})
-            sns.histplot(resuts_df, x="mia_scores", bins=60, alpha=0.6, ax=ax, hue="Membership")
+            results_df = pd.DataFrame({"Membership": label_names, "mia_scores": scores})
+            sns.histplot(results_df, x="mia_scores", bins=60, alpha=0.6, ax=ax, hue="Membership")
 
             ax.set_title(name)
             ax.set_xlabel("MIA Score")

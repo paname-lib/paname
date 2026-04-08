@@ -76,7 +76,7 @@ class ScikitClassifierWrapper(
     def get_logits(self, batch: ScikitBatch) -> np.ndarray:
         x, _ = batch
         proba = self.model.predict_proba(x)
-        logits = np.log(proba + EPSILON)
+        logits = np.log(np.clip(proba, EPSILON, 1.0))
         return logits
 
     def get_true_labels(self, batch: ScikitBatch) -> np.ndarray:
