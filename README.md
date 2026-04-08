@@ -67,6 +67,15 @@ cd docs/
 make html
 ```
 
+Then, the documentation is accessible by opening the ```docs/build/html/index.html``` file.
+To remake the API documentation from scratch, run the following commands :
+
+```bash
+cd docs/
+make clean
+make html
+```
+
 ## DINUM Tests
 
 * [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
