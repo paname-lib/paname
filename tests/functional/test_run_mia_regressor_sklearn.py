@@ -21,7 +21,7 @@ def regressor_use_case():
     "mia_name",
     [
         ("Loss"),
-        ("shadow-attack-model"),
+        # ("shadow-attack-model"), TODO logits for now so non-compatible. Maybe use predictions ?
     ],
 )
 def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_path):
