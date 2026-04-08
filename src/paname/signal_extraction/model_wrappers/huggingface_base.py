@@ -144,9 +144,9 @@ class AbstractHuggingfaceModelWrapper(
             Loss for each sequence in the batch.
         """
         preprocessed = self._preprocess(batch)
-        x = self._to_device_tensor(preprocessed["input_ids"])
-        y = self._to_device_tensor(preprocessed["labels"])
-        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])
+        x = self._to_device_tensor(preprocessed["input_ids"])  # type: ignore
+        y = self._to_device_tensor(preprocessed["labels"])  # type: ignore
+        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])  # type: ignore
 
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
@@ -177,8 +177,8 @@ class AbstractHuggingfaceModelWrapper(
             Model logits for each token in the batch.
         """
         preprocessed = self._preprocess(batch)
-        x = self._to_device_tensor(preprocessed["input_ids"])
-        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])
+        x = self._to_device_tensor(preprocessed["input_ids"])  # type: ignore
+        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])  # type: ignore
 
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
@@ -214,9 +214,9 @@ class AbstractHuggingfaceModelWrapper(
             p.requires_grad = True
 
         preprocessed = self._preprocess(batch)
-        x = self._to_device_tensor(preprocessed["input_ids"])
-        y = self._to_device_tensor(preprocessed["labels"]).clone()
-        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])
+        x = self._to_device_tensor(preprocessed["input_ids"])  # type: ignore
+        y = self._to_device_tensor(preprocessed["labels"]).clone()  # type: ignore
+        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])  # type: ignore
 
         y = self._prepare_gradient_labels(y)
 

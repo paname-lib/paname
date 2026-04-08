@@ -20,9 +20,6 @@ from paname.signal_extraction.model_wrappers.huggingface_base import (
     AbstractHuggingfaceModelWrapper,
     HuggingfaceBatch,
     HuggingfaceBatchCausalProbs,
-    HuggingfaceBatchLogits,
-    HuggingfaceBatchLoss,
-    HuggingfaceBatchLossGradient,
 )
 
 
