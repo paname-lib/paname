@@ -142,6 +142,7 @@ class GGUFSignalExtractor(
         for tokens in tokenized_prompts:
             self.llm.eval(tokens)
             output.append(self.llm._scores[: len(tokens)])
+            self.llm.reset()
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
@@ -176,6 +177,7 @@ class GGUFSignalExtractor(
             tmp_causal_probs = [logprobs[i][token] for (i, token) in enumerate(tokens[1:])]
 
             causal_probs.append(np.asarray(tmp_causal_probs, dtype=float))
+            self.llm.reset()
 
         return causal_probs
 
@@ -196,3 +198,6 @@ class GGUFSignalExtractor(
         logprobs_inputs = self.get_causal_probs(batch)
         logprobs_inputs_array = list_to_numpy_w_padding(logprobs_inputs)
         return -np.nanmean(logprobs_inputs_array, axis=1)
+
+    def close(self) -> None:
+        self.llm.close()
