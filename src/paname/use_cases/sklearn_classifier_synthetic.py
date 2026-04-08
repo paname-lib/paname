@@ -25,6 +25,7 @@ def _build_dataset() -> MIADataset:
         n_repeated=0,
         flip_y=0.2,
         random_state=0,
+        n_classes=10,
     )
     return build_mia_dataset_from_x_y(X, y, 600, 150)  # type: ignore
 
