@@ -15,5 +15,11 @@ def disable_logging():
 
 
 @pytest.fixture(autouse=True)
+def disable_huggingface():
+    logging.getLogger("transformers").setLevel(logging.WARNING)
+    logging.getLogger("datasets").setLevel(logging.WARNING)
+
+
+@pytest.fixture(autouse=True)
 def suppress_pil_logs():
     logging.getLogger("PIL").setLevel(logging.WARNING)
