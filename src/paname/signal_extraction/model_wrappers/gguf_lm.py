@@ -9,7 +9,6 @@ Signal Extraction for LLM loaded through GGUF files.
 from typing import Callable, Optional
 
 import numpy as np
-import torch.nn as nn
 from datasets import Dataset
 from llama_cpp import Llama
 
@@ -80,8 +79,6 @@ class GGUFSignalExtractor(
             logits_all=True,
         )
 
-        self.IGNORE_INDEX = self.llm.token_eos()
-        self.criterion = nn.CrossEntropyLoss(reduction="none", ignore_index=self.IGNORE_INDEX)
         self.encoding = encoding
 
     def _preprocess_batch(self, batch: GGUFBatch) -> GGUFTokenizedBatch:
@@ -163,7 +160,7 @@ class GGUFSignalExtractor(
         -------
 
         GGUFBatchCausalProbs
-            Loss (self.criterion) for each individual sequence in the input batch.
+            Loss for each individual sequence in the input batch.
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
