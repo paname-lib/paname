@@ -2,7 +2,10 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Use case: Pre-trained DistilBERT NER model on WNUT-17."""
+"""Use case: Pre-trained DistilBERT NER model on WNUT-17.
+
+From https://huggingface.co/docs/transformers/tasks/token_classification
+"""
 
 import functools
 
