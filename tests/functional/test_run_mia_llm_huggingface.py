@@ -19,6 +19,7 @@ def llm_use_case():
     "mia_name",
     [
         ("Loss"),
+        ("Reference-based"),
         ("Perplexity"),
         ("Z-lib"),
         ("Min-k-prob"),
