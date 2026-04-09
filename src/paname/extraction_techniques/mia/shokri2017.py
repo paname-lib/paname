@@ -287,32 +287,32 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
     r"""
     Direct Learned Membership Inference Attack.
 
-    This attack trains a binary classifier (the attack model) directly on the 
-    signals produced by the target model. It requires a dataset where the 
+    This attack trains a binary classifier (the attack model) directly on the
+    signals produced by the target model. It requires a dataset where the
     membership status (IN or OUT) is already known for the target model.
 
     **Overview**
 
-    While Shadow Attacks (:class:`~paname.extraction_techniques.mia.shadow_attack_model_mia.ShadowAttackModelMIA`) 
-    use shadow models to "guess" how the target model behaves, the Direct Attack 
-    uses the target model itself as the source of training data for the attack 
-    classifier. 
+    While Shadow Attacks (:class:`~paname.extraction_techniques.mia.shadow_attack_model_mia.ShadowAttackModelMIA`)
+    use shadow models to "guess" how the target model behaves, the Direct Attack
+    uses the target model itself as the source of training data for the attack
+    classifier.
 
-    It is often used in a "worst-case" auditing scenario to determine the 
-    maximum information leakage possible from a model's outputs (logits, loss, 
+    It is often used in a "worst-case" auditing scenario to determine the
+    maximum information leakage possible from a model's outputs (logits, loss,
     etc.) when an adversary has access to some labeled training data.
 
     .. note::
         **Reference:**
         This is a supervised variant of the framework introduced by:
-        Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017). 
-        *Membership Inference Attacks Against Machine Learning Models*. 
+        Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017).
+        *Membership Inference Attacks Against Machine Learning Models*.
         `IEEE S&P <https://ieeexplore.ieee.org/document/7958568>`_
 
     **Mathematical Principle**
 
-    Let :math:`f` be the target model and :math:`\phi(f, x)` be the extracted 
-    signal. We assume access to a dataset :math:`\mathcal{D} = \{(x_i, m_i)\}` 
+    Let :math:`f` be the target model and :math:`\phi(f, x)` be the extracted
+    signal. We assume access to a dataset :math:`\mathcal{D} = \{(x_i, m_i)\}`
     where :math:`m_i \in \{0, 1\}` is the true membership bit for model :math:`f`.
 
     The attack model :math:`A` is trained to solve:
@@ -320,7 +320,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
     .. math::
        \arg\min_{A} \sum_{(x, m) \in \mathcal{D}} \text{BCE}(A(\phi(f, x)), m)
 
-    The MIA score for a new sample :math:`x'` is the probability assigned by 
+    The MIA score for a new sample :math:`x'` is the probability assigned by
     the trained classifier:
 
     .. math::
@@ -345,16 +345,16 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
     model_wrapper : LossModelWrapper or LogitsModelWrapper
         The target model wrapper. Capabilities must match the ``signal_extractor``.
     signal_extractor : SignalExtractor
-        The strategy used to extract features (e.g., 
+        The strategy used to extract features (e.g.,
         :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
     attack_model_blueprint : ScikitBaseEstimator, optional
-        An unfitted sklearn-compatible classifier. If ``None``, a default 
+        An unfitted sklearn-compatible classifier. If ``None``, a default
         RandomForestClassifier is used.
 
     See Also
     --------
     :class:`paname.extraction_techniques.mia.shadow_attack_model_mia.ShadowAttackModelMIA`
-        The shadow-model version of this attack which does not require labeled 
+        The shadow-model version of this attack which does not require labeled
         target data for training.
     """
 
