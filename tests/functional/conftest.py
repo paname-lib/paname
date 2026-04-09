@@ -36,26 +36,28 @@ MIAName = Literal[
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
 
-MIA_REGISTRY: MiaRegistry = {
-    # Simple score based attacks
-    "Loss": (LossMIA, {}),
-    # LLM-only score based attacks
-    "Perplexity": (PerplexityMIA, {}),
-    "Z-lib": (ZlibMIA, {}),
-    "Min-k-prob": (MinKProbMIA, {"k": 10}),
-    # LLM-only : user instantiates directly its reference model for now (e.g. open source model sufficiently close
-    # to the target model to feel relevant).
-    "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
-    # Attack Model (w Shadow Models)
-    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    # Likelihood test (w Shadow Models)
-    "LiRA": (LiRA, {}),
-    "RMIA": (RMIA, {}),
-    # Perturbation based for tensor Data (torch or numpy for now)
-    "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
-    "Neighborhood": (
-        NeighborhoodMIA,
-        {"custom_neighbor_generator": TextNeighborGenerator("prajjwal1/bert-tiny", num_neighbors=1, max_tokens_to_mask=5)},
-    ),
-}
+def build_mia_registry() -> MiaRegistry:
+    """Build registry lazily to avoid heavy model/tokenizer loading at import time."""
+    return {
+        # Simple score based attacks
+        "Loss": (LossMIA, {}),
+        # LLM-only score based attacks
+        "Perplexity": (PerplexityMIA, {}),
+        "Z-lib": (ZlibMIA, {}),
+        "Min-k-prob": (MinKProbMIA, {"k": 10}),
+        # LLM-only : user instantiates directly its reference model for now (e.g. open source model sufficiently close
+        # to the target model to feel relevant).
+        "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
+        # Attack Model (w Shadow Models)
+        "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+        "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+        # Likelihood test (w Shadow Models)
+        "LiRA": (LiRA, {}),
+        "RMIA": (RMIA, {}),
+        # Perturbation based for tensor Data (torch or numpy for now)
+        "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
+        "Neighborhood": (
+            NeighborhoodMIA,
+            {"custom_neighbor_generator": TextNeighborGenerator("prajjwal1/bert-tiny", num_neighbors=1, max_tokens_to_mask=5)},
+        ),
+    }

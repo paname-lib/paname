@@ -8,7 +8,7 @@ import pytest
 import paname.use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
-from tests.functional.conftest import MIA_REGISTRY
+from tests.functional.conftest import build_mia_registry
 
 
 @pytest.fixture
@@ -37,7 +37,7 @@ def test_run_mia(mia_name, llm_use_case, tmp_path):
     wrapped_model = llm_use_case.model_wrapper_factory()
 
     # MIA
-    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = build_mia_registry()[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
