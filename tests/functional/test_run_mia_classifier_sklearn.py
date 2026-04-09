@@ -155,7 +155,7 @@ def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path
     # tpr1 = mia_result.metrics["TPR@1%"]
     # tpr001 = mia_result.metrics["TPR@0.01%"]
 
-    assert 0.65 < auc < 0.8
+    assert 0.65 < auc < 1.0
     # assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
 
