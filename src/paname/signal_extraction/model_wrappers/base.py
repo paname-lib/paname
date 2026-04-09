@@ -183,3 +183,9 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
 
 class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
     pass
+
+
+class TrueAndPredictedLabelModelWrapper(
+    TrueLabelModelWrapper, PredictedLabelModelWrapper, Generic[BatchT, BatchLabelT]
+):
+    pass

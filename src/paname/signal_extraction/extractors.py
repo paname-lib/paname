@@ -19,6 +19,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
+    PredictedLabelModelWrapper,
     TrueLabelModelWrapper,
 )
 
@@ -61,6 +62,11 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
 class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
     def extract(self, model_wrapper: TrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_true_labels(batch)
+
+
+class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper]):
+    def extract(self, model_wrapper: PredictedLabelModelWrapper, batch: BatchT) -> np.ndarray:
+        return model_wrapper.get_predicted_labels(batch)
 
 
 ## ---------------------------------------------------------
