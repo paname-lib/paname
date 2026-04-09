@@ -22,9 +22,9 @@ _N_MEMBERS = 300
 
 def _build_dataset() -> MIADataset:
     X, y = make_classification(  # type: ignore
-        n_samples=_N_SAMPLES,
-        n_features=5,
-        n_informative=5,
+        n_samples=600,
+        n_features=20,
+        n_informative=10,
         n_redundant=0,
         n_repeated=0,
         flip_y=0.2,
