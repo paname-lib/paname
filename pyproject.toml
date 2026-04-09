@@ -34,6 +34,7 @@ dependencies = [
     "torchvision==0.23",
     "seaborn>=0.13.2",
     "tyro>=1.0.11",
+    "openai>=2.29.0",
 ]
 
 [dependency-groups]
