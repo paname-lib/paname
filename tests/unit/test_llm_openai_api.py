@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+# pylint: skip-file
+
 import logging
 from unittest.mock import MagicMock, patch
 
