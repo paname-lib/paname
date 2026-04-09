@@ -21,36 +21,36 @@ class ReferenceBasedMIA(AbstractMIA[BatchT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
-    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA` 
-    by calibrating the loss of the target model against a reference model. It is 
-    designed to distinguish between samples that have low loss because they were 
-    in the training set and samples that have low loss simply because they are 
+    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
+    by calibrating the loss of the target model against a reference model. It is
+    designed to distinguish between samples that have low loss because they were
+    in the training set and samples that have low loss simply because they are
     "easy" for any model to predict.
 
     **Overview**
 
-    The core idea is that some data points are naturally "easy" (low loss on all 
-    models) while others are "hard" (high loss on all models). By subtracting the 
-    loss of a reference model (trained on a similar but disjoint dataset) from 
+    The core idea is that some data points are naturally "easy" (low loss on all
+    models) while others are "hard" (high loss on all models). By subtracting the
+    loss of a reference model (trained on a similar but disjoint dataset) from
     the loss of the target model, we isolate the "membership signal."
 
     .. note::
         **Reference:**
-        Watson, L., Guo, C., Graham, C., & Sablayrolles, A. (2021). 
-        *On the Importance of Difficulty Calibration in Membership Inference*. 
+        Watson, L., Guo, C., Graham, C., & Sablayrolles, A. (2021).
+        *On the Importance of Difficulty Calibration in Membership Inference*.
         `arXiv:2111.08440 <https://arxiv.org/pdf/2111.08440>`_
 
     **Mathematical Principle**
 
-    Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`, 
+    Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`,
     and a sample :math:`(x, y)`, the membership score :math:`S` is:
 
     .. math::
        S(x, y) = \mathcal{L}(f_{ref}(x), y) - \mathcal{L}(f_{target}(x), y)
 
-    - A **high positive score** suggests the target model has "memorized" the 
+    - A **high positive score** suggests the target model has "memorized" the
       point much better than a general model would.
-    - A **score near zero** suggests the point's loss is consistent with the 
+    - A **score near zero** suggests the point's loss is consistent with the
       model's general performance on that type of data.
 
     **Threat Model**
@@ -72,7 +72,7 @@ class ReferenceBasedMIA(AbstractMIA[BatchT]):
     model_wrapper : LossModelWrapper
         The wrapper for the target model being audited.
     reference_model_wrapper : LossModelWrapper
-        The wrapper for the reference model. This model should ideally be trained 
+        The wrapper for the reference model. This model should ideally be trained
         on the same distribution as the target model but on a disjoint set of samples.
 
     See Also
