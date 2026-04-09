@@ -10,14 +10,17 @@ from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.signal_extraction.extractors import LogitsExtractor
+from paname.use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 
 MIAName = Literal[
     "Loss",
+    "Reference-based",
     "Perplexity",
     "Z-lib",
     "Min-k-prob",
@@ -37,6 +40,9 @@ MIA_REGISTRY: MiaRegistry = {
     "Perplexity": (PerplexityMIA, {}),
     "Z-lib": (ZlibMIA, {}),
     "Min-k-prob": (MinKProbMIA, {"k": 10}),
+    # LLM-only : user instantiates directly its reference model for now (e.g. open source model sufficiently close
+    # to the target model to feel relevant).
+    "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
     # Attack Model (w Shadow Models)
     "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
