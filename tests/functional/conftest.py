@@ -8,6 +8,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
+from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
@@ -26,6 +27,7 @@ MIAName = Literal[
     "shadow-attack-model",
     "LiRA",
     "RMIA",
+    "NoiseLabelOnlyMIA"
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
@@ -45,4 +47,6 @@ MIA_REGISTRY: MiaRegistry = {
     # Likelihood test (w Shadow Models)
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
+    # Perturbation based for tensor Data (torch or numpy for now)
+    "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
 }

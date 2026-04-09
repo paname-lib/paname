@@ -7,7 +7,11 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 
 from paname.config import EPSILON
-from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsAndTrueLabelModelWrapper,
+    LossModelWrapper,
+    TrueAndPredictedLabelModelWrapper,
+)
 
 
 ScikitBatch = tuple[np.ndarray, np.ndarray]
@@ -24,6 +28,7 @@ class SklearnRegressor(Protocol):
 class SklearnClassifier(Protocol):
     def fit(self, X, y): ...
     def predict_proba(self, X) -> np.ndarray: ...
+    def predict(self, X) -> np.ndarray: ...
 
 
 #### Regression
@@ -57,7 +62,9 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
 
 
 class ScikitClassifierWrapper(
-    LossModelWrapper[ScikitBatch, BatchLoss], LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray]
+    LossModelWrapper[ScikitBatch, BatchLoss],
+    LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray],
+    TrueAndPredictedLabelModelWrapper[ScikitBatch, np.ndarray],
 ):
 
     def __init__(self, model: SklearnClassifier):
@@ -82,3 +89,7 @@ class ScikitClassifierWrapper(
     def get_true_labels(self, batch: ScikitBatch) -> np.ndarray:
         _, y = batch
         return y
+
+    def get_predicted_labels(self, batch: ScikitBatch) -> np.ndarray:
+        x, _ = batch
+        return self.model.predict(x)
