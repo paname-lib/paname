@@ -2,4 +2,4 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Computation of pertubation of data."""
+"""Computation of perturbation of data."""

@@ -8,6 +8,7 @@
 import numpy as np
 import torch
 
+from paname.perturbator.utils.lp import lp_distance
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossGradientModelWrapper,
@@ -21,7 +22,6 @@ TorchBatchLabels = np.ndarray
 TorchBatchLoss = np.ndarray
 TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
-TorchBatchLabels = np.ndarray
 
 
 class TorchClassifierWrapper(
@@ -68,15 +68,29 @@ class TorchClassifierWrapper(
             Ground truth labels of the batch.
         """
         _, y = batch
+        y = y.to(self.device)
         return y.cpu().detach().numpy()
-
+    
     def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
-        x, _ = batch
-        x = x.to(self.device)
+        """Computes labels for each sample in the batch.
 
-        with torch.no_grad():
-            predicted_labels = self.model(x).argmax(dim=-1)
-        return predicted_labels.cpu().detach().numpy()
+        Parameters
+        ----------
+
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+
+        Returns
+        -------
+
+        batch_labels : ndarray of shape (n_samples,)
+            Labels for each input sample.
+        """
+        logits = self.get_logits(batch)
+        return np.argmax(logits, axis=1)
+
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
         """Compute the loss for each sample in the batch, returned as a 1D array.
@@ -94,13 +108,12 @@ class TorchClassifierWrapper(
         batch_loss : ndarray of shape (n_samples,)
             Loss for each input sample.
         """
-        x, y = batch
-        x = x.to(self.device)
+        _, y = batch
         y = y.to(self.device)
-        with torch.no_grad():
-            out = self.model(x)
-            losses = self.criterion(out, y)
-        return losses.cpu().detach().numpy()
+
+        logits = self.get_logits(batch)
+        loss = self.criterion(logits, y)
+        return loss.cpu().detach().numpy()
 
     def get_logits(self, batch: TorchBatch) -> TorchBatchLogits:
         """Compute logits for each sample in the batch.
@@ -182,23 +195,3 @@ class TorchClassifierWrapper(
             last_layer_gradients = weights_grad
 
         return last_layer_gradients.cpu().detach().numpy()
-
-    def get_predicted_labels(self, batch):
-        """Computes labels for each sample in the batch.
-
-        Parameters
-        ----------
-
-        batch : tuple[Tensor, Tensor]
-            Input samples.
-            The first tensor contains the features; the second tensor contains the labels.
-            Note that the labels are not used here.
-
-        Returns
-        -------
-
-        batch_labels : ndarray of shape (n_samples,)
-            Labels for each input sample.
-        """
-        logits = self.get_logits(batch)
-        return np.argmax(logits, axis=1)
