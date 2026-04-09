@@ -359,9 +359,9 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
     """
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Compute wrapped target model signals on mia_dataset and train the binary classifier.
+        """Compute target model signals on mia_dataset and train the binary classifier.
 
-        This method computes signals for the (wrapped) target model on the provided dataset,
+        This method computes signals for the target model on the provided dataset,
         prepares the training data (signals as features, membership as labels),
         and fits the binary classifier.
 
@@ -369,17 +369,10 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         ----------
 
         mia_dataset : MIADataset
-            The dataset used to generate signals from the shadow models.
+            The dataset with known membership labels used to train the attack model.
 
         dataloader_builder : DataloaderBuilder
             The factory to create dataloaders for the dataset.
-
-        Notes
-        -----
-        ShadowModelPool training is assumed to be done before initialization.
-        The `mia_dataset` provided here must correspond to the dataset used
-        to train the shadow models (size, and strictly identical samples/ordering
-        if using LocalModelShadowModelPool).
         """
 
         ## Checks
@@ -395,7 +388,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         )
         if member_ratio < 0.1 or member_ratio > 0.9:
             raise ValueError(
-                "Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
+                f"Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
             )
 
         # Compute target model signals

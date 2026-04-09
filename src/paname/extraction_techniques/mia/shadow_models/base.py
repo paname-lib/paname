@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+import functools
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
@@ -160,7 +161,7 @@ class ResamplingDetails(BaseModel):
         """int: The expected size of the population dataset."""
         return len(self.membership_masks[0])
 
-    @property
+    @functools.cached_property
     def membership_masks_array(self) -> np.ndarray:
         """np.ndarray: Membership masks converted to a boolean numpy array."""
         return np.array(self.membership_masks, dtype=bool)

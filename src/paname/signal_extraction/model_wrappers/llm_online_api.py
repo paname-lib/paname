@@ -212,8 +212,8 @@ class OpenAICompatibleLLMWrapper(
         list[str]
             list of the differents pseudo-tokens
         """
-        if (not isinstance(pseudo_token_size, int)) or (pseudo_token_size < 0):
-            raise ValueError("heuristic for token count should be a positive non integer")
+        if (not isinstance(pseudo_token_size, int)) or (pseudo_token_size <= 0):
+            raise ValueError("heuristic for token count should be a non negative integer")
         return [prompt[i : i + pseudo_token_size] for i in range(0, len(prompt), pseudo_token_size)]
 
     def _detokenize_w_api(self, tokens_list: list[int]) -> str:

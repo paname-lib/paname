@@ -3,3 +3,21 @@
 # SPDX-License-Identifier: MIT
 
 """Computation of signals (loss, logits, etc.) from target models."""
+
+from paname.signal_extraction.extractors import (
+    LastLayerGradientExtractor,
+    LogitsExtractor,
+    LossExtractor,
+    PredictedLabelExtractor,
+    TrueClassLogitExtractor,
+    TrueLabelExtractor,
+)
+
+__all__ = [
+    "LastLayerGradientExtractor",
+    "LogitsExtractor",
+    "LossExtractor",
+    "PredictedLabelExtractor",
+    "TrueClassLogitExtractor",
+    "TrueLabelExtractor",
+]

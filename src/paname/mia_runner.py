@@ -19,20 +19,21 @@ def run_mia_audit(
     mia_list: list[AbstractMIA],
     output_dir: Path,
 ) -> dict[str, MIAResult]:
-    """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
+    """Run Membership Inference Attacks (MIAs) on a given use case and return results.
 
     Parameters
     ----------
-    use_case_name : PanameUseCaseName
-        Name of the use case (e.g., "GPT2_WIKITEXT").
-    mia_list : list[AbstractMIA, ...]
-        List of MIA
-    mia_registry : MiaRegistry
-        Registered MIAs with their respective set of parameters.
+    use_case : PanameUseCase
+        The use case defining model, datasets, and dataloader.
+    mia_list : list[AbstractMIA]
+        List of MIA instances to run.
     output_dir : Path
         Directory to save the report.
 
-
+    Returns
+    -------
+    dict[str, MIAResult]
+        Mapping from MIA class name to its result.
     """
 
     # Build output directory
