@@ -5,7 +5,7 @@
 """Mixins for signal extraction capabilities from wrapped models."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, Optional
 
 
 # Data

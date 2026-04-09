@@ -10,7 +10,7 @@ Formatting is delegated in signal_utils.py.
 
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, Optional
 
 import numpy as np
 
@@ -86,13 +86,13 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrappe
     
 class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
     def extract(self, 
-                model_wrapper: TextGenerationWrapper, 
-                batch: Optional[BatchT]=None,
+                model_wrapper: TextGenerationWrapper,  
                 num_samples: int,
                 max_new_tokens: int,
                 initial_temp: float,
-                final_temp: Optional[float]=None,
-                top_k: int) -> List[str]:
+                top_k: int,
+                batch: Optional[BatchT]=None,
+                final_temp: Optional[float]=None) -> list[str]:
         
         return model_wrapper.generate_text(batch, 
                                            num_samples, 

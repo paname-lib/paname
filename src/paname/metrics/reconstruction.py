@@ -83,7 +83,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         self.distance_fn = distance_fn
         self.threshold = threshold
         self.membership = self._is_sufficiently_close_to_members()
-        self.results = {"scores": list(scores), "membership": list(self.membership)}
+        self.results = {"mia_scores": list(scores), "membership": list(self.membership)}
         self.metrics = {name: metric(self.membership, scores) for name, metric in metrics.items()}
 
     def _json_preprocessed_results(self: Self) -> dict:

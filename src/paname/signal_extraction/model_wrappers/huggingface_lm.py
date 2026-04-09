@@ -5,7 +5,7 @@
 """Signal extraction for HuggingFace language models."""
 
 from collections.abc import Callable
-from typing import List
+from typing import List, Optional
 
 import numpy as np
 import torch
@@ -15,10 +15,10 @@ from transformers import (
     BatchEncoding,
     DataCollatorForLanguageModeling,
     PreTrainedModel,
-    PreTrainedTokenizer,
-    LogitsWarper,
-    LogitsProcessorList,
+    PreTrainedTokenizer
 )
+
+from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
@@ -37,9 +37,9 @@ HuggingfaceBatchCausalProbs = List[np.ndarray]
 # Helper Class for decaying temperature decoding
 
 
-class DecayingTemperatureWarper(LogitsWarper):
+class DecayingTemperatureWarper(LogitsProcessor):
     """
-    Custom LogitsWarper to apply a linearly decaying temperature
+    Custom LogitsProcessor to apply a linearly decaying temperature
     during Hugging Face text generation.
     """
 
