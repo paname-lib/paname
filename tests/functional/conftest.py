@@ -12,9 +12,9 @@ from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
-from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 
@@ -25,9 +25,10 @@ MIAName = Literal[
     "Z-lib",
     "Min-k-prob",
     "shadow-attack-model",
+    "direct-attack-model",
     "LiRA",
     "RMIA",
-    "NoiseLabelOnlyMIA"
+    "NoiseLabelOnlyMIA",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
@@ -43,7 +44,8 @@ MIA_REGISTRY: MiaRegistry = {
     # to the target model to feel relevant).
     "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
     # Attack Model (w Shadow Models)
-    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LossExtractor()}),
+    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+    "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     # Likelihood test (w Shadow Models)
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
