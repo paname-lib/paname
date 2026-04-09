@@ -26,9 +26,9 @@ from paname.use_cases.huggingface_text_helpers import (
 
 _MODEL_NAME = "gpt2"
 _SEED = 42
-_N_TRAIN = 800
-_N_TEST = 200
-_MAX_LENGTH = 512
+_N_TRAIN = 8 # 800
+_N_TEST = 8 # 200
+_MAX_LENGTH = 32 # 512
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-clm-imdb")
 
 

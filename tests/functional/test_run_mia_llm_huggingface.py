@@ -7,12 +7,13 @@ import pytest
 
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import MIA_REGISTRY
 
 
 @pytest.fixture
 def llm_use_case():
-    return GPT2_WIKITEXT
+    return GPT2_IMDB
 
 
 @pytest.mark.parametrize(
