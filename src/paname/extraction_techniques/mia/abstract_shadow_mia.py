@@ -26,5 +26,5 @@ class AbstractShadowMIA(AbstractMIA[BatchT], ABC):
     """
 
     def __init__(self, model_wrapper: AbstractModelWrapper, shadow_model_pool: LocalModelShadowModelPool):
-        super().__init__(model_wrapper)
+        AbstractMIA.__init__(self, model_wrapper)
         self.shadow_model_pool = shadow_model_pool
