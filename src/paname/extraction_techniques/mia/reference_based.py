@@ -1,0 +1,122 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: MIT
+
+"""Reference-based Membership Inference Attack using Loss."""
+
+from typing import TypeVar
+
+import numpy as np
+
+from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.model_wrappers.base import LossModelWrapper
+
+
+BatchT = TypeVar("BatchT")
+MIAScore = np.ndarray
+
+
+class ReferenceBasedMIA(AbstractMIA[BatchT]):
+    r"""
+    Reference-based Membership Inference Attack (Difficulty Calibration).
+
+    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
+    by calibrating the loss of the target model against a reference model. It is
+    designed to distinguish between samples that have low loss because they were
+    in the training set and samples that have low loss simply because they are
+    "easy" for any model to predict.
+
+    **Overview**
+
+    The core idea is that some data points are naturally "easy" (low loss on all
+    models) while others are "hard" (high loss on all models). By subtracting the
+    loss of a reference model (trained on a similar but disjoint dataset) from
+    the loss of the target model, we isolate the "membership signal."
+
+    .. note::
+        **Reference:**
+        Watson, L., Guo, C., Graham, C., & Sablayrolles, A. (2021).
+        *On the Importance of Difficulty Calibration in Membership Inference*.
+        `arXiv:2111.08440 <https://arxiv.org/pdf/2111.08440>`_
+
+    **Mathematical Principle**
+
+    Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`,
+    and a sample :math:`(x, y)`, the membership score :math:`S` is:
+
+    .. math::
+       S(x, y) = \mathcal{L}(f_{ref}(x), y) - \mathcal{L}(f_{target}(x), y)
+
+    - A **high positive score** suggests the target model has "memorized" the
+      point much better than a general model would.
+    - A **score near zero** suggests the point's loss is consistent with the
+      model's general performance on that type of data.
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Loss)                                      |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Scalar Loss Gap                                       |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | Low (2 inference passes: Target and Reference)        |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | Requires a Reference Model trained on similar data    |
+    +-----------------------+-------------------------------------------------------+
+
+    Parameters
+    ----------
+    model_wrapper : LossModelWrapper
+        The wrapper for the target model being audited.
+    reference_model_wrapper : LossModelWrapper
+        The wrapper for the reference model. This model should ideally be trained
+        on the same distribution as the target model but on a disjoint set of samples.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
+        The uncalibrated version of this attack.
+    """
+
+    requires_fitting: bool = False
+    _model_wrapper: LossModelWrapper
+
+    def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
+        super().__init__(model_wrapper)
+        self.reference_model_wrapper = reference_model_wrapper
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        """
+        No-op for ReferenceBasedMIA as it typically uses a pre-trained reference model.
+        """
+        # NOTE: No fitting of the reference_model for now. Could be an extension (see SPV-MIA).
+        pass
+
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Compute the reference-based MIA score using Loss.
+
+        The MIA score per sample is the difference:
+            MIA_score = Loss(Reference) - Loss(Target)
+
+        Members are expected to have a lower loss on the target model than on
+        the reference model, yielding a high positive MIA score.
+
+        Parameters
+        ----------
+        batch : BatchT
+            The batch of data to evaluate.
+
+        Returns
+        -------
+        batch_scores : np.ndarray
+            A 1D array of MIA scores per input in the batch.
+        """
+
+        target_losses = self._model_wrapper.get_loss(batch)
+        reference_losses = self.reference_model_wrapper.get_loss(batch)
+
+        # Loss difference
+        return reference_losses - target_losses
