@@ -19,7 +19,7 @@ managed by the user outside PANAME's standard benchmark-style use cases.
 # pylint: disable=all
 
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 import joblib
 import numpy as np
@@ -38,8 +38,6 @@ from paname.use_cases.sklearn_helpers import sklearn_dataloader_builder
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
-BatchT = TypeVar("BatchT")
-BatchSignalT = TypeVar("BatchSignalT")
 Model = Any
 
 
@@ -58,14 +56,14 @@ class ScikitLocalModelSerializer:
         self.is_directory = False
         self.compression = compression
 
-    def save(self, model: Any, path: Path) -> None:
+    def save(self, model: Model, path: Path) -> None:
         joblib.dump(model, path, compress=self.compression)
 
-    def load(self, path: Path) -> Any:
+    def load(self, path: Path) -> Model:
         return joblib.load(path)
 
 
-def scikit_model_factory(random_state: int = 0) -> Any:
+def scikit_model_factory(random_state: int = 0) -> Model:
     return RandomForestRegressor(max_depth=2, random_state=random_state, n_estimators=10)
 
 
