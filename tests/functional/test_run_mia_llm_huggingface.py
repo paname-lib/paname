@@ -5,14 +5,18 @@
 
 import pytest
 
+import paname.use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.mia_runner import run_mia_audit
-from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import MIA_REGISTRY
 
 
 @pytest.fixture
-def llm_use_case():
+def llm_use_case(monkeypatch):
+    gpt2_imdb_module._load_imdb_dataset.cache_clear()
+    monkeypatch.setattr(gpt2_imdb_module, "_N_TRAIN", 8)
+    monkeypatch.setattr(gpt2_imdb_module, "_N_TEST", 8)
+    monkeypatch.setattr(gpt2_imdb_module, "_MAX_LENGTH", 32)
     return GPT2_IMDB
 
 

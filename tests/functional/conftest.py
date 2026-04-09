@@ -56,7 +56,6 @@ MIA_REGISTRY: MiaRegistry = {
     "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
     "Neighborhood": (
         NeighborhoodMIA,
-        # {"custom_neighbor_generator": TextNeighborGenerator("distilbert", num_neighbors=1)},
         {"custom_neighbor_generator": TextNeighborGenerator("prajjwal1/bert-tiny", num_neighbors=1, max_tokens_to_mask=5)},
     ),
 }
