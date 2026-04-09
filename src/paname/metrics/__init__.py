@@ -6,4 +6,5 @@
 
 from paname.metrics.mia import MIAResult
 
+
 __all__ = ["MIAResult"]

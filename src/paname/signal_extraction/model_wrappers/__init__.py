@@ -9,6 +9,7 @@ from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper, ScikitRegressorWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 
+
 __all__ = [
     "HuggingfaceLanguageModelingWrapper",
     "ONNXWrapper",

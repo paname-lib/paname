@@ -13,6 +13,7 @@ from paname.signal_extraction.extractors import (
     TrueLabelExtractor,
 )
 
+
 __all__ = [
     "LastLayerGradientExtractor",
     "LogitsExtractor",

@@ -14,6 +14,7 @@ from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 
+
 __all__ = [
     "LiRA",
     "LossMIA",
