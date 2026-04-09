@@ -7,10 +7,16 @@
 import numpy as np
 import torch
 
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    TrueAndPredictedLabelModelWrapper,
+)
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
+TorchBatchLabels = np.ndarray
 TorchBatchLoss = np.ndarray
 TorchBatchLogits = np.ndarray
 TorchBatchLossGradient = np.ndarray
@@ -20,6 +26,7 @@ class TorchClassifierWrapper(
     LossModelWrapper[TorchBatch, TorchBatchLoss],
     LossGradientModelWrapper[TorchBatch, TorchBatchLossGradient],
     LogitsModelWrapper[TorchBatch, TorchBatchLogits],
+    TrueAndPredictedLabelModelWrapper[TorchBatch, TorchBatchLabels],
 ):
     """Paname allowed methods on target models for PyTorch classifiers.
 
@@ -37,6 +44,31 @@ class TorchClassifierWrapper(
         self.model.eval()
         self.criterion = criterion
         # TODO no device for now
+
+    def get_true_labels(self, batch: TorchBatch) -> TorchBatchLabels:
+        """Returns the true label included in the batch.
+
+        Parameters
+        ----------
+
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+
+        y : ndarray of shape (n_samples,)
+            Ground truth labels of the batch.
+        """
+        _, y = batch
+        return y.cpu().detach().numpy()
+
+    def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
+        x, _ = batch
+        with torch.no_grad():
+            predicted_labels = self.model(x).argmax(dim=-1)
+        return predicted_labels.cpu().detach().numpy()
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
         """Compute the loss for each sample in the batch, returned as a 1D array.
