@@ -22,6 +22,7 @@ def llm_use_case():
         ("Perplexity"),
         ("Z-lib"),
         ("Min-k-prob"),
+        ("Neighborhood"),
     ],
 )
 def test_run_mia(mia_name, llm_use_case, tmp_path):

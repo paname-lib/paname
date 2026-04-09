@@ -12,7 +12,7 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceLanguageModelingWrapper,
 )
-from paname.utils.neighbors import NeighborGenerator
+from paname.utils.text_neighbors import TextNeighborGenerator
 
 
 class NeighborhoodMIA(AbstractMIA[BatchT]):
@@ -25,7 +25,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
 
     model_wrapper:HuggingfaceLanguageModelingWrapper
         The model wrapper capable of computing the loss on a batch of data.
-    neighbor_generator: NeighborGenerator
+    neighbor_generator: TextNeighborGenerator
         The neighbors generator.
     neighbors_batch_size: int
         Size of batch of neighbors sent to the model to compute the losses. Large batches allow a faster
@@ -47,13 +47,16 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
     def __init__(
         self,
         model_wrapper: HuggingfaceLanguageModelingWrapper,
-        neighbor_generator: NeighborGenerator,
-        neighbors_batch_size: int = 100,
+        custom_neighbor_generator: TextNeighborGenerator | None = None,
+        neighbors_batch_size: int = 25,
         path_logs: str = None,  # type: ignore
     ):
 
         super().__init__(model_wrapper)
-        self._neighbor_generator = neighbor_generator
+        if custom_neighbor_generator is None:
+            self._neighbor_generator = TextNeighborGenerator()
+        else:
+            self._neighbor_generator = custom_neighbor_generator
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
         if self._path_logs:
@@ -97,7 +100,6 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
 
         # compute loss for batches
         all_batch_difference_losses = []
-
         original_text_losses = self._model_wrapper.get_loss(batch)  # type: ignore
         neighbors = self._neighbor_generator.generate_neighbors(batch)
 

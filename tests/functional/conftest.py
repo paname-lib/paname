@@ -8,11 +8,13 @@ from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
+from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.signal_extraction.extractors import LossExtractor
+from paname.utils.text_neighbors import TextNeighborGenerator
 
 
 MIAName = Literal[
@@ -23,6 +25,7 @@ MIAName = Literal[
     "shadow-attack-model",
     "LiRA",
     "RMIA",
+    "Neighborhood",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
@@ -39,4 +42,8 @@ MIA_REGISTRY: MiaRegistry = {
     # Likelihood test (w Shadow Models)
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
+    "Neighborhood": (
+        NeighborhoodMIA,
+        {"custom_neighbor_generator": TextNeighborGenerator("distilbert", num_neighbors=1)},
+    ),
 }

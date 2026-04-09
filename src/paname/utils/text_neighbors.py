@@ -6,6 +6,14 @@ from heapq import nlargest
 
 import numpy as np
 import torch
+from transformers import (
+    BertForMaskedLM,
+    BertTokenizer,
+    DistilBertForMaskedLM,
+    DistilBertTokenizer,
+    RobertaForMaskedLM,
+    RobertaTokenizer,
+)
 
 from paname.extraction_techniques.mia.base import BatchT
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
@@ -13,15 +21,15 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
 )
 
 
-class NeighborGenerator:
+class TextNeighborGenerator:
     """Neighbors generator using a Masked Language Model to compute the emebeddings and predict tokens close to the
     originals.
 
     Parameters
     ----------
 
-    model_wrapper: HuggingfaceLanguageModelingWrapper
-        The model wrapper capable of computing the embeddings of a batch of data and to predict tokens at a specific
+    model_name: str
+        Wether to use bert, distilbert or roberta model to generate neighbors.
         position.
     token_dropout: float
         The dropout to apply on embeddings of tokens that are modified in order to compute the neighboring texts.
@@ -40,13 +48,23 @@ class NeighborGenerator:
 
     def __init__(
         self,
-        model_wrapper: HuggingfaceLanguageModelingWrapper,
-        token_dropout: float,
+        model_name: str = "bert",
+        token_dropout: float = 0.7,
         num_neighbors: int = 100,
-        neighbors_batch_size: int = 100,
+        neighbors_batch_size: int = 25,
     ):
 
-        self._model_wrapper = model_wrapper
+        if model_name == "bert":
+            search_tokenizer = BertTokenizer.from_pretrained("bert-base-uncased")
+            search_model = BertForMaskedLM.from_pretrained("bert-base-uncased")
+        elif model_name == "distilbert":
+            search_tokenizer = DistilBertTokenizer.from_pretrained("distilbert-base-uncased")
+            search_model = DistilBertForMaskedLM.from_pretrained("distilbert-base-uncased")
+        else:
+            search_tokenizer = RobertaTokenizer.from_pretrained("roberta-base")
+            search_model = RobertaForMaskedLM.from_pretrained("roberta-base")
+
+        self._model_wrapper = HuggingfaceLanguageModelingWrapper(search_model, search_tokenizer, mlm=True)
         self._neighbors_batch_size = neighbors_batch_size
         self._num_neighbors = num_neighbors
 
