@@ -9,6 +9,7 @@ from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
+from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
@@ -25,6 +26,7 @@ MIAName = Literal[
     "shadow-attack-model",
     "LiRA",
     "RMIA",
+    "NoiseLabelOnlyMIA",
     "Neighborhood",
 ]
 
@@ -42,6 +44,8 @@ MIA_REGISTRY: MiaRegistry = {
     # Likelihood test (w Shadow Models)
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
+    # Perturbation based for tensor Data (torch or numpy for now)
+    "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
     "Neighborhood": (
         NeighborhoodMIA,
         {"custom_neighbor_generator": TextNeighborGenerator("distilbert", num_neighbors=1)},

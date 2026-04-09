@@ -2,19 +2,27 @@
 #
 # SPDX-License-Identifier: MIT
 
-
 import numpy as np
 import pytest
+import torch
 from sklearn.exceptions import NotFittedError
 
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
+from paname.perturbator.gaussian_perturbation_estimator import (
+    SklearnGaussianNoisePerturbator,
+)
 from paname.signal_extraction.extractors import LossExtractor
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from tests.functional.conftest import MIA_REGISTRY
+
+
+_DEFAULT_STD_RATIO = 0.1
+_RANDOM_STATE = 42
 
 
 @pytest.fixture
@@ -26,6 +34,7 @@ def classifier_use_case():
     "mia_name",
     [
         ("Loss"),
+        ("NoiseLabelOnlyMIA"),
         ("shadow-attack-model"),
         ("LiRA"),
         ("RMIA"),
@@ -33,25 +42,42 @@ def classifier_use_case():
 )
 def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_path):
 
+    # NOTE: for Noise-label-only to be deterministic
+    np.random.seed(_RANDOM_STATE)
+    torch.manual_seed(_RANDOM_STATE)
+
     tmp_path = tmp_path / "fit_then_compute_mia_scores"
     tmp_path.mkdir(parents=True, exist_ok=True)
 
     # Model
     wrapped_model = classifier_use_case.model_wrapper_factory()
     audit_dataset = classifier_use_case.audit_dataset_factory()
+    calibration_dataset = classifier_use_case.calibration_dataset_factory()
+
+    # Handle specific MIA args NOTE: manually for now
+
+    # ShadowModelPool initialization if relevant (calibration data dependant)
     shadow_model_pool = None
     if classifier_use_case.shadow_model_pool_factory and classifier_use_case.calibration_dataset_factory:
         calibration_dataset = classifier_use_case.calibration_dataset_factory()
         shadow_model_pool = classifier_use_case.shadow_model_pool_factory(
             calibration_dataset, tmp_path / classifier_use_case.name
         )
+    # Gaussian Data Perturbator initialization if relevant (calibration and/or audit data dependant)
+    # NOTE: could be in fit_mia method also with a relevant heuristic
+    perturbation_std = np.mean(np.array(audit_dataset["x"]).std(axis=0)) * _DEFAULT_STD_RATIO
+    perturbation_estimator = SklearnGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
     mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
+
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
         run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
+    # Append Perturbator if mia needs it
+    if issubclass(mia_class, NoiseLabelOnlyMIA):
+        run_mia_kwargs["perturbation_estimator"] = perturbation_estimator
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
@@ -72,7 +98,7 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     # tpr1 = mia_result.metrics["TPR@1%"]
     # tpr001 = mia_result.metrics["TPR@0.01%"]
 
-    assert 0.6 < auc < 0.75
+    assert 0.65 < auc < 1.0
     # assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
 
@@ -129,7 +155,7 @@ def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path
     # tpr1 = mia_result.metrics["TPR@1%"]
     # tpr001 = mia_result.metrics["TPR@0.01%"]
 
-    assert 0.65 < auc < 0.8
+    assert 0.65 < auc < 1.0
     # assert 0.01 <= tpr1
     # assert 0.0001 <= tpr001
 

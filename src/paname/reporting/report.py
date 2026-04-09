@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+from subprocess import CalledProcessError, check_output
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,8 +16,12 @@ import pandas as pd
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
-from paname.metrics.mia import MIAResult
+from paname.metrics.mia import DESCRIBE_METRICS, MIAResult
 
+
+logging.basicConfig(level=logging.WARNING)
+logger = logging.getLogger(name="paname")
+logger.setLevel(logging.INFO)
 
 sns.set_theme(style="whitegrid")
 
@@ -24,7 +31,10 @@ def generate_mia_report(
     output_dir: str | Path = ".",
     filename: str = "mia_report",
     title: str = "MIA Report",
-    target_model_name: str | None = None,
+    generated_by: str | None = "Entity name not specified",
+    model_wrapper: str | None = "Model Wrapper not specified",
+    target_model_name: str | None = "Target model not specified",
+    random_state: int | None = None,
 ) -> Path:
     """Generate a MIA report from a dictionary of named results.
 
@@ -41,7 +51,14 @@ def generate_mia_report(
         Base name for generated files.
     title : str, default ``"MIA Report"``
         Heading used in the Markdown file.
-
+    generated_by : str, default ``"Entity name not provided"``
+        Name of the entity generating the report
+    model_wrapper : str, default ``""``
+        Model wrapper class used
+    target_model_name : str, default ``""``
+        Name of the target model class
+    random_state : int or None, default None
+        Random seed used across the experiment, for reproducibility
     Returns
     -------
     Path
@@ -49,7 +66,10 @@ def generate_mia_report(
     """
     report = _MIAReport(
         title=title,
+        generated_by=generated_by,
+        model_wrapper=model_wrapper,
         target_model_name=target_model_name,
+        random_state=random_state,
         results=results,
     )
     return report._generate(output_dir=output_dir, filename=filename)
@@ -58,10 +78,15 @@ def generate_mia_report(
 @dataclass
 class _MIAReport:
     title: str = "MIA Report"
-    target_model_name: str | None = None
+    generated_by: str | None = "Entity name not specified"
+    model_wrapper: str | None = "Model Wrapper not specified"
+    target_model_name: str | None = "Target model not specified"
+    random_state: int | None = None
     results: dict[str, MIAResult] = field(default_factory=dict)
 
     def _generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
+
+        logger.info("Generating report")
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -72,8 +97,55 @@ class _MIAReport:
         self._write_roc_figure(output_dir / roc_filename)
         self._write_scores_figure(output_dir / scores_filename)
         md_path = self._write_markdown(output_dir / md_filename, roc_filename, scores_filename)
+        logger.info(f"Report generated and saved at {output_dir / md_filename}")
 
         return md_path
+
+    def _get_metadata(self) -> dict[str, dict]:
+
+        def _get_commit() -> str:
+            try:
+                return check_output("git rev-parse HEAD", shell=True).decode("utf-8").strip()
+            except CalledProcessError:
+                logger.warning("Could not retrieve commit hash because git command failed")
+                return "Could not retrieve"
+            except FileNotFoundError:
+                logger.warning("Could not retrieve commit hash because git is not installed or not found")
+                return "Could not retrieve"
+            except Exception as e:
+                logger.warning(f"Error attempting to retrieve commit hash: {e}")
+                return "Could not retrieve"
+
+        execution_metadata = {
+            "Used Paname commit": _get_commit(),
+            "Report generation date": str(date.today()),
+            "Random state": self.random_state or "Random state not specified",
+        }
+
+        def _get_audit_set_infos(results) -> str:
+            if self.results:
+                membership = next(iter(results.values())).results["membership"]
+                n_members = sum(membership)
+                n_non_members = len(membership) - n_members
+                return f"{len(membership)} samples ({n_members} members / " f"{n_non_members} non-members)"
+            else:
+                return "Unknown"
+
+        use_case_metadata = {
+            "Target model": self.target_model_name,
+            "Model wrapper": self.model_wrapper,
+            "Audit set": _get_audit_set_infos(self.results),
+        }
+
+        operator_metadata = {"Generated_by": self.generated_by}
+
+        metadata = {
+            "Operator Metadata": operator_metadata,
+            "Execution Metadata": execution_metadata,
+            "Use-case Metadata": use_case_metadata,
+        }
+
+        return metadata
 
     def _write_roc_figure(self, path: Path) -> None:
 
@@ -136,22 +208,15 @@ class _MIAReport:
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
         lines = [f"# {self.title}", ""]
 
-        # Context table (built from structured fields + results)
-        context: dict[str, str] = {}
-        if self.target_model_name is not None:
-            context["Target model"] = self.target_model_name
-        if self.results:
-            membership = next(iter(self.results.values())).results["membership"]
-            n_members = sum(membership)
-            n_non_members = len(membership) - n_members
-            context["Audit set"] = f"{len(membership)} samples ({n_members} members / " f"{n_non_members} non-members)"
         # NOTE: include information on ShadowModelPool ?
         # if self.n_shadow_models is not None and self.shadow_population_size is not None:
         #     context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
-        if context:
-            lines += ["## Context", ""]
+
+        lines += ["## Metadata", ""]
+        for metadata_name, metadata_value in self._get_metadata().items():
+            lines += [f"### {metadata_name}", ""]
             lines += ["| | |", "|---|---|"]
-            for key, value in context.items():
+            for key, value in metadata_value.items():
                 lines.append(f"| **{key}** | {value} |")
             lines.append("")
 
@@ -164,6 +229,9 @@ class _MIAReport:
         for name, result in self.results.items():
             values = " | ".join(f"{result.metrics[m]:.4f}" for m in metric_names)
             lines.append(f"| {name} | {values} |")
+        lines.append("")
+        for metric_name in metric_names:
+            lines.append(f"- **{metric_name}**: {DESCRIBE_METRICS[metric_name]}")
         lines.append("")
 
         # ROC curves

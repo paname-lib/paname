@@ -19,10 +19,10 @@ from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y, build_s
 def _build_dataset() -> MIADataset:
     X, y = make_classification(  # type: ignore
         n_samples=600,
-        n_features=5,
-        n_informative=5,
-        n_redundant=0,
-        n_repeated=0,
+        n_features=20,
+        n_informative=10,
+        # n_redundant=0,
+        # n_repeated=0,
         flip_y=0.2,
         random_state=0,
     )
