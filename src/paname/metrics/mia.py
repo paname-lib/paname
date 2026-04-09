@@ -18,6 +18,16 @@ DEFAULT_METRICS = {
     "TPR@0.01%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-4),
 }
 
+DESCRIBE_METRICS = {
+    "AUC": "Illustrates the performance of the classifier : formally, it is the area under the TPR@FPR curve for "
+    "different values of FPR. Probabilistically, one can interpret that as the probability, given a "
+    "{member, non-member} pair, that the mia score of the member is higher than the mia score of the non-member",
+    "TPR@1%": "Fraction of members that are classified as such when choosing an operating point"
+    " where only 1% of actual non-members are classified as members",
+    "TPR@0.01%": "Fraction of members that are classified as such when choosing an operating point"
+    " where only 0.01% of actual non-members are classified as members",
+}
+
 
 class MIAResult(ExtractionTechniqueResults):
     """Handles the computation, storing, and export of MIA results and
