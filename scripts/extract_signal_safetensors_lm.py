@@ -10,7 +10,7 @@ import logging.config
 import random
 
 from datasets import Dataset
-from huggingface_hub import hf_hub_download
+from huggingface_hub import snapshot_download
 
 from paname.config import env_config
 from paname.signal_extraction.model_wrappers.safetensors_lm import VllmSignalExtractor
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     full_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 
     # Downloading language model
-    safetensor_path = hf_hub_download(repo_id="HuggingFaceTB/SmolLM2-135M", filename="model.safetensors")
+    safetensor_path = snapshot_download(repo_id="HuggingFaceTB/SmolLM2-135M")
 
     # Instantiating GGUF Signal Extractor
     signal_extractor = VllmSignalExtractor(model_path=safetensor_path, model_max_length=512)

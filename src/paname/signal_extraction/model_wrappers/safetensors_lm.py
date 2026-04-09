@@ -106,7 +106,7 @@ class VllmSignalExtractor(
         else:
             raise NotImplementedError("For now only cut is implemented for too long context")
 
-    def _query_logprobs_inputs(self, prompts: list[str], max_tokens=0, temperature=1.0) -> list[list[float]]:
+    def _query_logprobs_inputs(self, prompts: list[str], max_tokens=1, temperature=1.0) -> list[list[float]]:
         """
         Get the logprobs of all the predicted token for each input token.
 
