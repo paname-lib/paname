@@ -54,7 +54,7 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch]):
         return (x, y)
 
 
-class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
+class SklearnGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch]):
     """Additive Gaussian noise perturbator for Scikit Datasets.
 
     Parameters
