@@ -13,7 +13,11 @@ from sklearn.ensemble import GradientBoostingRegressor
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y, build_sklearn_use_case
+from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
+
+
+_N_SAMPLES = 600
+_N_MEMBERS = 300
 
 
 def _build_dataset() -> MIADataset:
@@ -24,7 +28,8 @@ def _build_dataset() -> MIADataset:
         noise=10.0,
         random_state=0,
     )
-    return build_mia_dataset_from_x_y(X, y, 600, 150)  # type: ignore
+    membership = [True] * _N_MEMBERS + [False] * (_N_SAMPLES - _N_MEMBERS)
+    return build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
 
 
 SKLEARN_REGRESSOR_SYNTHETIC = build_sklearn_use_case(

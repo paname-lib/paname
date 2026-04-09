@@ -7,7 +7,7 @@
 This script demonstrates an integration pattern rather than a registered
 `PanameUseCase`:
 
-- Original Use-case : the user trains a target model outside the PANAME registry 
+- Original Use-case : the user trains a target model outside the PANAME registry
 - Optional additions to improve MIA performance: the user trains and persists shadow models offline
 - PANAME is then configured with adapters for dataset loading, model loading,
   and model wrapping so a shadow-model-based MIA can run
@@ -23,51 +23,32 @@ from typing import Any
 
 import joblib
 import numpy as np
-from datasets import Dataset as ArrowDataset
-from sklearn.datasets import make_regression
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.datasets import make_classification
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.model_selection import train_test_split
 
 from paname.config import _ROOT_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
-from paname.io.dataset import MIADataset
-from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
-
+from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
+from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, sklearn_dataloader_builder
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
-from paname.use_cases.sklearn_helpers import sklearn_dataloader_builder, build_mia_dataset_from_x_y
 
 RANDOM_STATE = 42
 
 Model = Any
 
-def build_dataset(seed):
-    X, y = make_classification(  # type: ignore
-        n_samples=600,
-        n_features=5,
-        n_informative=5,
-        n_redundant=0,
-        n_repeated=0,
-        flip_y=0.2,
-        random_state=seed,
-    )
-    return X, y 
-mia_dataset = build_mia_dataset_from_x_y(X, y, 300, 300)
-calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
-
-
+_N_SHADOW_MODELS = 12
 
 
 class ScikitLocalModelSerializer:
-    """Serialize local scikit models for offline shadow-model reuse."""
-
-    def __init__(self):
-        self.extension = ".joblib"
+    """Serialize local sklearn models for offline shadow-model reuse."""
 
     def save(self, model: Any, path: Path) -> None:
         joblib.dump(model, path)
@@ -76,11 +57,11 @@ class ScikitLocalModelSerializer:
         return joblib.load(path)
 
 
-def scikit_model_factory(random_state: int = 0) -> Any:
-    return RandomForestRegressor(max_depth=2, random_state=random_state, n_estimators=10)
+def sklearn_model_factory(random_state: int = 0) -> Any:
+    return GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0)
 
 
-def scikit_train_fn(model, dataset) -> None:
+def sklearn_train_fn(model, dataset) -> None:
     X, y = dataset
     model.fit(X, y)
 
@@ -89,85 +70,105 @@ def main() -> None:
 
     ########################### USER USE-CASE #############################
 
-    # Step 1: the user trains a target model outside PANAME's registry.
-    train_dataset = build_dataset(random_state=RANDOM_STATE)
-    target_model = scikit_model_factory()
-    scikit_train_fn(target_model, train_dataset)
+    # Dataset used
+    X, y = make_classification(  # type: ignore
+        n_samples=600,
+        n_features=5,
+        n_informative=5,
+        n_redundant=0,
+        n_repeated=0,
+        n_classes=10,
+        flip_y=0.2,
+        random_state=RANDOM_STATE,
+    )
 
-    # Step 2: the user also trains and persists shadow models offline.
-    population_dataset = build_dataset(random_state=RANDOM_STATE+1)
-    X_pop, y_pop = population_dataset  # type: ignore
+    indexes = np.arange(len(X))
+    X_train, X_test, y_train, y_test, idx_train, idx_test = train_test_split(
+        X, y, indexes, test_size=0.5, random_state=42
+    )
+
+    # Step 1: the user trains a target model outside PANAME's registry.
+    target_model = sklearn_model_factory()
+    sklearn_train_fn(target_model, (X_train, y_train))
 
     ########################### USER DEFINED : Train Shadow Models for MIAs #############################
+    # Allows to run more powerful MIAs (LiRA, RMIA ...)
 
-    scikit_serializer = ScikitLocalModelSerializer()
+    # Use non-member (here test split) as a "population dataset", IID but unused for training.
+    X_pop, y_pop = X_test, y_test  # type: ignore
 
-    shadow_model_path_prefix = _ROOT_PATH / ".cache" / "scikit_script"
+    sklearn_serializer = ScikitLocalModelSerializer()
+
+    shadow_model_path_prefix = _ROOT_PATH / ".cache" / "sklearn_script"
     shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
 
-    n_models = 12
+    n_models = _N_SHADOW_MODELS
     n_pop = len(X_pop)
     shadow_indices_list = resampling_indices_strict_half(n_models, n_pop)
 
-    shadow_scikit_infos = {}
+    shadow_sklearn_infos = {}
     for i, shadow_indices in enumerate(shadow_indices_list):
         shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]  # type: ignore
-        shadow_model = scikit_model_factory(random_state=i)
-        scikit_train_fn(shadow_model, shadow_dataset)
+        shadow_model = sklearn_model_factory(random_state=i)
+        sklearn_train_fn(shadow_model, shadow_dataset)
 
         shadow_model_path = shadow_model_path_prefix / f"shadow_model_{i}.pkl"
-        scikit_serializer.save(shadow_model, shadow_model_path)
-        shadow_scikit_infos[i] = {"path": shadow_model_path, "indices": shadow_indices}
+        sklearn_serializer.save(shadow_model, shadow_model_path)
+        shadow_sklearn_infos[i] = {"path": shadow_model_path, "indices": shadow_indices}
     print("Training shadow models done")
 
     ########################### USER DEFINED : Paname Adapters #############################
 
-    # Step 3: PANAME needs datasets with membership labels.
-    # Here the population split contains non-members only, while the audit split
-    # contains members only.
-    X_train, y_train = train_dataset  # type: ignore
-    mia_population_dataset = build_uniform_membership_mia_dataset(X_pop, y_pop, membership_value=0)  # type: ignore
-    mia_train_dataset = build_uniform_membership_mia_dataset(X_train, y_train, membership_value=1)  # type: ignore
+    # MIADataset : PANAME needs datasets with membership labels.
+    membership = [i in idx_train for i in range(len(X))]
+    mia_dataset = build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
+    # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
+    calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
 
-    # Step 4: PANAME needs to know where shadow models live and which samples
-    # were used to train each one.
-    model_paths = [x["path"] for x in shadow_scikit_infos.values()]
-    membership_masks = [indices_to_mask(list(x["indices"]), n_pop) for x in shadow_scikit_infos.values()]
+    # ShadowModelPool : PANAME needs to know where shadow models live and which samples were used to train each one.
+    model_paths = [x["path"] for x in shadow_sklearn_infos.values()]
+    membership_masks = [indices_to_mask(list(x["indices"]), n_pop) for x in shadow_sklearn_infos.values()]
     resampling_details = ResamplingDetails(membership_masks=membership_masks)
 
     shadow_model_pool = LocalModelShadowModelPool(
         resampling_details=resampling_details,
         model_paths=model_paths,
-        model_wrapper=ScikitRegressorWrapper,
-        model_loader=scikit_serializer.load,
+        model_wrapper=ScikitClassifierWrapper,
+        model_loader=sklearn_serializer.load,
     )
-    
-    # Instantiate model_wrapper to access signals (on model+data)
-    model_wrapper = ScikitRegressorWrapper(target_model)
+
+    # Instantiate model_wrapper to access signals (on model+data batch)
+    model_wrapper = ScikitClassifierWrapper(target_model)
 
     ########################### RUN Shadow Model MIA #############################
 
-    # Step 5: once adapters are in place, the MIA can be instantiated normally.
+    # With adapters in place, the MIA can be instantiated normally.
     mia = ShadowAttackModelMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
     )
 
-    # Step 6: fit the attack on the population data, then score the member
-    # dataset.
-    mia.fit_mia(mia_population_dataset, sklearn_dataloader_builder)
-    mia_scores = mia.compute_mia_score(mia_train_dataset, sklearn_dataloader_builder)
+    from paname.extraction_techniques.mia.rmia import RMIA
+
+    mia = RMIA(
+        model_wrapper=model_wrapper,  # type: ignore
+        shadow_model_pool=shadow_model_pool,
+    )
+
+    # fit the attack on the calibration data, then score the member dataset.
+    mia.fit_mia(calibration_dataset, sklearn_dataloader_builder)
+    mia_scores = mia.compute_mia_score(audit_dataset, sklearn_dataloader_builder)
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
-
     # Step 7 generate report
-    membership_audit = np.array(mia_train_dataset["membership"])
+    membership_audit = np.array(audit_dataset["membership"])
     mia_result = MIAResult(membership_audit, mia_scores)
 
-    
+    print(f"AUC : {mia_result.metrics['AUC']}")
+
     OUTPUT_DIR = _ROOT_PATH / "output"
-    
+
     md_path = generate_mia_report(
         results={
             "ShadowAttackModelMIA (Logits)": mia_result,
@@ -179,6 +180,9 @@ def main() -> None:
         target_model_name=type(target_model).__name__,
         random_state=RANDOM_STATE,
     )
+
+    print(f"Report saved at {md_path}")
+
 
 if __name__ == "__main__":
     main()

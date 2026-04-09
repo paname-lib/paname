@@ -77,14 +77,8 @@ def sklearn_dataloader_builder(
     )
 
 
-def build_mia_dataset_from_x_y(X: np.ndarray, y: np.ndarray, n_samples: int, n_members: int) -> MIADataset:
-    membership = [1] * n_members + [0] * (n_samples - n_members)
-
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
-    # Add the membership information and build the MIADataset
-    dataset = dataset.add_column("membership", membership)
-    dataset = MIADataset(dataset)
-    return dataset
+def build_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: list[bool]) -> MIADataset:
+    return MIADataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
 
 
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
