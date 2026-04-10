@@ -36,6 +36,7 @@ MIAName = Literal[
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
 
+
 def build_mia_registry() -> MiaRegistry:
     """Build registry lazily to avoid heavy model/tokenizer loading at import time."""
     return {
@@ -58,6 +59,10 @@ def build_mia_registry() -> MiaRegistry:
         "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
         "Neighborhood": (
             NeighborhoodMIA,
-            {"custom_neighbor_generator": TextNeighborGenerator("google/bert_uncased_L-2_H-128_A-2", num_neighbors=1, max_tokens_to_mask=5)},
+            {
+                "custom_neighbor_generator": TextNeighborGenerator(
+                    "google/bert_uncased_L-2_H-128_A-2", num_neighbors=1, max_tokens_to_mask=5
+                )
+            },
         ),
     }
