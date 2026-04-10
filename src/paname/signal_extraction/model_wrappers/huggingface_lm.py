@@ -19,7 +19,6 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
-    EmbeddingsModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
@@ -30,8 +29,6 @@ HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
-HuggingfaceBatchPerplexity = np.ndarray
-HuggingfaceBatchEmbeddings = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
@@ -40,7 +37,6 @@ class HuggingfaceLanguageModelingWrapper(
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
-    EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
 ):
     """Signal extractor for HuggingFace language models.
 
@@ -67,6 +63,7 @@ class HuggingfaceLanguageModelingWrapper(
         self,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
+        max_length: int,
         mlm: bool = False,
         custom_preprocess_batch: Callable = None,  # type: ignore
         device: str = "auto",
@@ -85,6 +82,9 @@ class HuggingfaceLanguageModelingWrapper(
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
         self.custom_preprocess_batch = custom_preprocess_batch
+
+        self.model = self.model.float()
+        self.max_length = max_length
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
@@ -126,7 +126,7 @@ class HuggingfaceLanguageModelingWrapper(
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
+        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
         result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
@@ -196,7 +196,9 @@ class HuggingfaceLanguageModelingWrapper(
             output = self.model(input_ids=x, attention_mask=attention_mask)
         return output["logits"].float().cpu().detach().numpy()
 
-    def get_causal_probs(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchCausalProbs:
+    def get_causal_probs(
+        self, batch: HuggingfaceBatch, truncate=True, stride: int = 512
+    ) -> HuggingfaceBatchCausalProbs:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
@@ -224,58 +226,89 @@ class HuggingfaceLanguageModelingWrapper(
 
         preprocessed_batch = self._preprocess(batch)
 
-        batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
-        log_likelihoods = []
+        if truncate:
+            input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
+            attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
 
-        for i in range(batch_size):
-            seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
+            with torch.no_grad():
+                outputs = self.model(input_ids, attention_mask=attention_mask)
+                logits = outputs.logits  # Shape: [batch_size, seq_len, vocab_size]
 
-            prev_end_loc = 0
-            token_log_likelihoods = []
-            for begin_loc in range(0, seq_len, stride):
-                end_loc = min(begin_loc + self.tokenizer.model_max_length, seq_len)
-                trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
+            shift_logits = logits[:, :-1, :].contiguous()
+            shift_labels = input_ids[:, 1:].contiguous()
+            shift_mask = attention_mask[:, 1:].contiguous()
 
-                input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
-                input_ids = input_ids[:, begin_loc:end_loc]
-                attention_mask = torch.tensor(
-                    preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                )
-                attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
+            flat_logits = shift_logits.view(-1, shift_logits.size(-1))
+            flat_labels = shift_labels.view(-1)
 
-                target_ids = input_ids.clone()
-                target_ids[:, :-trg_len] = -100
-                # padding tokens are excluded from the loss computation
-                target_ids[target_ids == self.tokenizer.pad_token_id] = -100
+            loss_fct = torch.nn.CrossEntropyLoss(reduction="none")
+            token_nll = loss_fct(flat_logits, flat_labels)
 
-                with torch.no_grad():
-                    outputs = self.model(input_ids, attention_mask=attention_mask)
+            token_log_probs = -token_nll.view(shift_labels.shape)
 
-                shift_logits = outputs.logits[:, :-1, :].contiguous()
-                shift_labels = target_ids[:, 1:].contiguous()
+            results = []
+            token_log_probs_cpu = token_log_probs.cpu().float().numpy()
+            shift_mask_cpu = shift_mask.cpu().numpy()
 
-                valid_mask = shift_labels != -100
+            for i in range(token_log_probs_cpu.shape[0]):
+                valid_probs = token_log_probs_cpu[i][shift_mask_cpu[i] == 1]
+                results.append(valid_probs)
 
-                token_nll = torch.nn.functional.cross_entropy(
-                    shift_logits.float().view(-1, shift_logits.size(-1)),
-                    shift_labels.view(-1),
-                    ignore_index=-100,
-                    reduction="none",
-                )
-                token_lps = -token_nll.view(shift_labels.shape)
-                token_log_likelihoods.append(token_lps[valid_mask].cpu().float())
+            return results
 
-                prev_end_loc = end_loc
-                if end_loc == seq_len:
-                    break
+        else:  # if not truncate : striding
+            batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
+            log_likelihoods = []
 
-            if not token_log_likelihoods:
-                log_likelihoods.append(np.array([0.0]))
-                continue
+            for i in range(batch_size):
+                seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
 
-            log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
+                prev_end_loc = 0
+                token_log_likelihoods = []
+                for begin_loc in range(0, seq_len, stride):
+                    end_loc = min(begin_loc + self.max_length, seq_len)
+                    trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
 
-        return log_likelihoods
+                    input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
+                    input_ids = input_ids[:, begin_loc:end_loc]
+                    attention_mask = torch.tensor(
+                        preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
+                    )
+                    attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
+
+                    target_ids = input_ids.clone()
+                    target_ids[:, :-trg_len] = -100
+                    # padding tokens are excluded from the loss computation
+                    target_ids = target_ids.masked_fill_(attention_mask == 0, -100)
+
+                    with torch.no_grad():
+                        outputs = self.model(input_ids, attention_mask=attention_mask)
+
+                    shift_logits = outputs.logits[:, :-1, :].contiguous()
+                    shift_labels = target_ids[:, 1:].contiguous()
+
+                    valid_mask = shift_labels != -100
+
+                    token_nll = torch.nn.functional.cross_entropy(
+                        shift_logits.float().view(-1, shift_logits.size(-1)),
+                        shift_labels.view(-1),
+                        ignore_index=-100,
+                        reduction="none",
+                    )
+                    token_lps = -token_nll.view(shift_labels.shape)
+                    token_log_likelihoods.append(token_lps[valid_mask].cpu().float())
+
+                    prev_end_loc = end_loc
+                    if end_loc == seq_len:
+                        break
+
+                if not token_log_likelihoods:
+                    log_likelihoods.append(np.array([0.0]))
+                    continue
+
+                log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
+
+            return log_likelihoods
 
     def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
         """Compute the gradient of the loss w.r.t. the model's last layer.
@@ -351,30 +384,3 @@ class HuggingfaceLanguageModelingWrapper(
                 loss_gradients.append(grads[0].float().cpu().detach().clone())
 
         return np.array(loss_gradients, dtype=np.float32)
-
-    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
-        """
-        Standardized access to the embeddings.
-
-        :param batch: a batch containing a `text` column
-        :type batch: HuggingfaceBatch
-        :return: embedding of the model for each token in the input batch
-        :rtype: HuggingfaceBatchEmbeddings
-        """
-
-        embed_layer = None
-        for name, layer in self.model.named_modules():
-            if name.split(".")[-1] == "embeddings":
-                embed_layer = layer
-
-        if embed_layer is None:
-            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
-
-        preprocessed_batch = self._preprocess(batch)
-
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-
-        with torch.no_grad():
-            embeddings = embed_layer(x)
-
-        return embeddings.cpu().detach().numpy()
