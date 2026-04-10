@@ -19,6 +19,7 @@ BatchLossT = TypeVar("BatchLossT")
 BatchLogitsT = TypeVar("BatchLogitsT")
 BatchLossGradientT = TypeVar("BatchLossGradientT")
 BatchPerplexityT = TypeVar("BatchPerplexityT")
+BatchEmbeddingsT = TypeVar("BatchEmbeddingsT")
 BatchCausalProbsT = TypeVar("BatchCausalProbsT")
 
 
@@ -144,6 +145,50 @@ class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchL
 
         batch_loss_gradient : BatchLossGradientT
             Loss gradient for each input sample.
+        """
+        raise NotImplementedError
+
+
+class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPerplexityT]):
+    """Base class for perplexity model wrappers."""
+
+    @abstractmethod
+    def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
+        """Compute perplexity for each token of each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        batch_perplexity : BatchPerplexityT
+            Perplexity for each input sample.
+        """
+        raise NotImplementedError
+
+
+class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmbeddingsT]):
+    """Base class for perplexity model wrappers."""
+
+    @abstractmethod
+    def get_embeddings(self, batch: BatchT) -> BatchEmbeddingsT:
+        """Compute embeddings for each token of each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        batch_perplexity : BatchPerplexityT
+            Perplexity for each input sample.
         """
         raise NotImplementedError
 

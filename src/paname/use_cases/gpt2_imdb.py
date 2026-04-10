@@ -45,14 +45,13 @@ def _load_audit_dataset() -> MIADataset:
 
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
     imdb_dataset = _load_imdb_dataset()
-    model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME)
+    model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME, model_max_length=_MAX_LENGTH)
     collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
     tokenized_dataset = imdb_dataset.map(
         tokenize_text_batch,
         fn_kwargs={"tokenizer": tokenizer, "max_length": _MAX_LENGTH},
         batched=True,
     )
-
     finetuned_model = finetune_language_model(
         model,
         tokenizer,
