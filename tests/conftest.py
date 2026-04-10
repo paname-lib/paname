@@ -18,5 +18,18 @@ def disable_logging():
 
 
 @pytest.fixture(autouse=True)
+def disable_onnx():
+    logging.getLogger("onnxscript").setLevel(logging.WARNING)
+    logging.getLogger("onnx_ir").setLevel(logging.WARNING)
+
+
+@pytest.fixture(autouse=True)
+def disable_huggingface():
+    logging.getLogger("transformers").setLevel(logging.WARNING)
+    logging.getLogger("datasets").setLevel(logging.WARNING)
+    logging.getLogger("filelock").setLevel(logging.WARNING)
+
+
+@pytest.fixture(autouse=True)
 def suppress_pil_logs():
     logging.getLogger("PIL").setLevel(logging.WARNING)
