@@ -32,4 +32,5 @@ class PerplexityMIA(AbstractMIA[BatchT]):
         See: https://huggingface.co/docs/transformers/perplexity"""
         causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
         perplexity = np.exp(-causal_probs)
+
         return -perplexity

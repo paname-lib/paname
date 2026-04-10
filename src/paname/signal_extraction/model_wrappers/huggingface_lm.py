@@ -237,7 +237,7 @@ class HuggingfaceLanguageModelingWrapper(
         causal_probs : HuggingfaceBatchCausalProbs
             List of arrays of token log-likelihoods for each input sample.
         """
-        print("DEBUG: Inside get_causal_probs!")
+
         # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
         if self.mlm:
             raise ValueError(
@@ -246,7 +246,7 @@ class HuggingfaceLanguageModelingWrapper(
             )
 
         preprocessed_batch = self._preprocess(batch)
-
+        print(f"DEBUG: Input IDs shape: {preprocessed_batch['input_ids'].shape}")
         batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
         log_likelihoods = []
 
@@ -299,7 +299,11 @@ class HuggingfaceLanguageModelingWrapper(
                 sample_val = torch.cat(token_log_likelihoods).mean().item()
                 print(f"DEBUG: Sample Log-Likelihood Mean: {sample_val}")
             log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
-
+# DEBUG: Print the raw scores just before returning them
+        print(f"DEBUG: Returning {len(log_likelihoods)} scores.")
+        for i, arr in enumerate(log_likelihoods):
+            if i < 2: # Only print the first 2 to avoid spam
+                print(f"DEBUG: Sample {i} mean: {arr.mean():.4f}")
         return log_likelihoods
 
     def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
