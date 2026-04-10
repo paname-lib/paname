@@ -1,7 +1,7 @@
 ..
    SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 ..
-   SPDX-License-Identifier: change-licence-headers-from-mit-to-custom-paname
+   SPDX-License-Identifier: LicenseRef-PanameLicense
 
 .. Paname documentation master file, created by
    sphinx-quickstart on Wed Feb 25 10:34:10 2026.
