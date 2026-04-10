@@ -30,6 +30,12 @@ def load_causal_language_model_and_tokenizer(
         model.config.pad_token_id = model.config.eos_token_id
     return model, tokenizer
 
+def load_tokenizer(model_name: str, model_max_length=None, model=None) -> PreTrainedTokenizer:
+    tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+        model.config.pad_token_id = model.config.eos_token_id
+    return tokenizer
 
 def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
     imdb_dataset = load_dataset("imdb")

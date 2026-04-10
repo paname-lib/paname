@@ -19,12 +19,14 @@ from paname.use_cases.huggingface_text_helpers import (
     finetune_language_model,
     huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
+    load_tokenizer,
     load_imdb_dataset,
     tokenize_text_batch,
 )
 
 
 _MODEL_NAME = "peren-gouv/gpt2-finetuned-imdb-overfit"
+_TOKENIZER_NAME = "gpt2"
 _SEED = 42
 _N_TRAIN = 800
 _N_TEST = 200
@@ -45,7 +47,8 @@ def _load_audit_dataset() -> MIADataset:
 
 def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
     imdb_dataset = _load_imdb_dataset()
-    model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME)
+    model, _ = load_causal_language_model_and_tokenizer(_MODEL_NAME)
+    tokenizer = load_tokenizer(_TOKENIZER_NAME, model=model)
     tokenizer.model_max_length = _MAX_LENGTH
     collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
     tokenized_dataset = imdb_dataset.map(

@@ -8,7 +8,7 @@ from paname.metrics.reconstruction import ReconstructionResult
 
 # --- CONFIGURATION ---
 # Lowered to 50 so we are guaranteed the original text has a tail to evaluate!
-PREFIX_LEN = 50  
+PREFIX_LEN = 100  
 MAX_NEW_TOKENS = 5
 
 
@@ -48,8 +48,8 @@ def main():
     attack = LLMReconstruction(
         model_wrapper=model_wrapper,
         mia_evaluator=mia_evaluator,
-        initial_temp=1.0,
-        num_samples=1,  # Reduced back down to 5 to run faster (you can increase it back to 50!)
+        initial_temp=2.0,
+        num_samples=3,  
         max_new_tokens=MAX_NEW_TOKENS,
         generation_batch_size=4,
     )
@@ -58,40 +58,16 @@ def main():
     candidates_dataset = attack._generate_candidate(
         dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset
     )
-    # --- INSPECTOR: Add this block to monitor output quality ---
-    print("\n--- [DEBUG] Inspecting a few generated candidates ---")
-    # Take a sample of the first 5 generated texts
-    sample_texts = candidates_dataset.ds["text"][:5]
-    for idx, text in enumerate(sample_texts):
-        # We display them with a marker so you can see where the prefix ends
-        print(f"Candidate {idx+1}: '{text}'")
-        # If text is too long, print just the end to see the tail
-        if len(text) > 100:
-            print(f"  ... (last 50 chars: {text[-50:]})")
-
-
+    
     print("\n--- Phase 2: Scoring ---")
     scores = attack._score_candidates(candidates_dataset, dataloader_builder)
-
-    # --- DEEP INSPECTION ---
-    print("\n--- [DEEP DEBUG] Inspecting Data Distributions ---")
-    print(f"Number of candidates: {len(scores)}")
-    print(f"MIA Scores Range: {np.min(scores):.4f} to {np.max(scores):.4f}")
-    print(f"MIA Scores Mean/Std: {np.mean(scores):.4f} / {np.std(scores):.4f}")
-
-    # Inspect the distances to see if they vary
-    dist_matrix = tail_levenshtein_distance(candidates_dataset.ds[:], ground_truth_dataset.ds[:])
-    min_dists = dist_matrix.min(axis=1)
-    print(f"Min Distances Range: {np.min(min_dists):.4f} to {np.max(min_dists):.4f}")
-    print(f"Min Distances Mean/Std: {np.mean(min_dists):.4f} / {np.std(min_dists):.4f}")
-    # -----------------------
 
     print("\n--- Phase 3: Computing tail-only metrics ---")
     dist_matrix = tail_levenshtein_distance(candidates_dataset.ds[:], ground_truth_dataset.ds[:])
     min_dists = dist_matrix.min(axis=1)
 
     # Initial threshold
-    threshold = 0.95
+    threshold = 0.5
     is_member = (min_dists <= threshold).astype(int)
     
     # Safely adjust threshold so ROC AUC doesn't crash on single-class data
