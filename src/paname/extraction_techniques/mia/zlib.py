@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import numpy as np
 from datasets import Dataset
@@ -16,6 +16,68 @@ HuggingfaceBatch = Dataset | dict
 
 
 class ZlibMIA(AbstractMIA[HuggingfaceBatch]):
+    r"""
+    Zlib-compressed Perplexity Membership Inference Attack.
+
+    This attack improves upon the standard Perplexity MIA by normalizing the
+    model's perplexity by the text's intrinsic complexity, as estimated by the
+    zlib compression algorithm.
+
+    **Overview**
+
+    A major challenge in MIA for language models is that some sequences have
+    naturally low perplexity (e.g., "1, 2, 3, 4..."). These are "easy" for the
+    model but do not necessarily indicate membership. To counter this, ZlibMIA
+    uses a ratio: it looks for sequences where the model's perplexity is
+    unexpectedly low given the sequence's algorithmic complexity (measured by
+    zlib).
+
+    .. note::
+        **Reference:**
+        Carlini, N., Tramer, F., Wallace, E., Jagielski, M., Herbert-Voss, A.,
+        Lee, K., Roberts, A., Brown, T., Song, D., & Raffel, C. (2021).
+        *Extracting Training Data from Large Language Models*.
+        `USENIX Security <https://arxiv.org/abs/2012.07805>`_
+
+    **Mathematical Principle**
+
+    Given a sequence $X$, let $PP(X)$ be the perplexity (see :class:`.PerplexityMIA`)
+    and $Z(X)$ be the entropy estimated by the length of the zlib-compressed
+    string. The MIA score is:
+
+    .. math::
+       S(X) = -\frac{PP(X)}{Z(X)}
+
+    By dividing by $Z(X)$, we penalize sequences that are naturally simple
+    and easy to compress, highlighting those that the model has specifically
+    memorized.
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Token probabilities + Raw text)            |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Normalized Perplexity                                 |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | Low (Single forward pass + zlib compression)          |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | None (Reference-free)                                 |
+    +-----------------------+-------------------------------------------------------+
+
+    Parameters
+    ----------
+    model_wrapper : CausalProbsModelWrapper
+        The model wrapper capable of extracting causal (next-token) log-probabilities.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA`
+        The non-normalized version of this attack.
+    :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA`
+        Another strategy for identifying memorization in generative models.
+    """
 
     requires_fitting: bool = False
     _model_wrapper: CausalProbsModelWrapper

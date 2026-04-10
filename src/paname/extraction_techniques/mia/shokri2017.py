@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Shadow model-based membership inference attacks."""
 
@@ -60,19 +60,29 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
 
     Parameters
     ----------
-
-    model_wrapper:LossModelWrapper or LogitsModelWrapper
-        The target model wrapper. Must match the capability required by `signal_extractor`.
-
+    model_wrapper : LossModelWrapper or LogitsModelWrapper
+        The target model wrapper. Its capabilities must match the
+        requirements of the ``signal_extractor``.
     shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used to generate training data for the binary classifier.
-
+        A pool of pre-trained shadow models used to generate the
+        attack model's training data.
     signal_extractor : SignalExtractor
-        The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
+        The strategy used to extract features from the models (e.g.,
+        :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
+    attack_model_blueprint : ScikitBaseEstimator, optional
+        An unfitted sklearn-compatible classifier (e.g., RandomForest, MLP).
+        If ``None``, a default RandomForestClassifier is used.
 
-    attack_model_blueprint : ScikitBaseEstimator or None, optional
-        The sklearn classifier used as the attack model. If None, a default
-        RandomForestClassifier is used.
+    Attributes
+    ----------
+    state : ShadowAttackModelMIAState
+        Contains the fitted attack model and extraction metadata.
+        Raises :class:`sklearn.exceptions.NotFittedError` if accessed before fitting.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.lira.LiRA`
+        A more advanced statistical shadow attack.
     """
 
     def __init__(
@@ -154,10 +164,60 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
 
 
 class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[BatchT, ShadowAttackModelMIAState]):
-    """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
+    r"""
+    Learned Shadow-Model Membership Inference Attack.
 
-    This MIA uses a pool of shadow models to generate training data (signals and
-    membership labels) for a binary classifier (the "binary classifier" cf Shokri et al 2017).
+    This method treats membership inference as a binary classification problem.
+    It uses "shadow models" to simulate the target model's behavior on known
+    members and non-members, creating a synthetic dataset used to train a
+    meta-classifier (the attack model).
+
+    **Overview**
+
+    The attack follows a three-stage pipeline:
+    1.  **Shadow Training**: Multiple models ($f'_1, f'_2, \dots$) are trained on
+        subsets of a population dataset.
+    2.  **Signal Extraction**: For each shadow model, we extract signals
+        (e.g., logits or loss) for points used in its training (**IN**) and
+        points omitted (**OUT**).
+    3.  **Attack Model Training**: A binary classifier (e.g., Random Forest) is
+        trained to distinguish between **IN** and **OUT** signals. At inference
+        time, the target model's signal is fed into this classifier to predict
+        membership probability.
+
+    .. note::
+        **Reference:**
+        Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017).
+        *Membership Inference Attacks Against Machine Learning Models*.
+        `IEEE S&P <https://ieeexplore.ieee.org/document/7958568>`_
+
+    **Mathematical Principle**
+
+    Let $\phi(f, x)$ be the signal (e.g., logits) produced by model $f$ on input $x$.
+    The attack model $A$ is trained to minimize:
+
+    .. math::
+       \mathcal{L}_A = \sum_{i, j} \text{BCE}(A(\phi(f'_i, x_j)), m_{i, j})
+
+    where $m_{i, j} = 1$ if $x_j$ was in the training set of $f'_i$, and $0$ otherwise.
+    The final membership score for a target point $x$ and target model $f$ is:
+
+    .. math::
+       S(x) = P(A(\phi(f, x)) = 1)
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Logits or Loss)                            |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Multi-dimensional (Full Logits, Top-K, or Loss)       |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | Very High (Requires training $N$ shadow models)       |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | High (Requires population data for shadow training)   |
+    +-----------------------+-------------------------------------------------------+
 
     Parameters
     ----------
