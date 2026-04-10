@@ -8,8 +8,6 @@ import pytest
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
-from paname.use_cases.bert_conll2003 import BERT_CONLL2003
-from paname.use_cases.bert_wikiann import BERT_WIKIANN
 from paname.use_cases.bert_wnut import BERT_WNUT17
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
@@ -17,6 +15,8 @@ from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTH
 from tests.functional.conftest import build_mia_registry
 
 
+# from paname.use_cases.bert_conll2003 import BERT_CONLL2003
+# from paname.use_cases.bert_wikiann import BERT_WIKIANN
 # from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 # from paname.use_cases.bert_imdb import BERT_IMDB
 

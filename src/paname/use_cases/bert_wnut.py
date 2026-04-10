@@ -99,7 +99,7 @@ def _tokenize_and_align_labels(
         word_ids = tokenized.word_ids(batch_index=i)
         new_labels.append(_align_labels_with_tokens(labels, word_ids))
     tokenized["labels"] = new_labels
-    return tokenized
+    return tokenized  # type: ignore
 
 
 def _finetune_ner_model(
