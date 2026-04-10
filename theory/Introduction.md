@@ -1,7 +1,7 @@
 <!--
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 -->
 
 # Introduction Technique aux Attaques sur la Confidentialité des Modèles d'IA
@@ -62,32 +62,6 @@ Les métriques les plus communes d'évaluation de la performance d'une MIA sont 
 ### Pour approfondir
 *   [Membership Inference Attacks on Machine Learning: A Survey](https://arxiv.org/pdf/2103.07853), Hu et. al. 21.
 
-<!--
-
-[## 2. Attaques par Inférence d'Attribut (Attribute Inference Attacks - AIA)
-
-
-### L'Objectif
-Supposons que nous connaissions certaines caractéristiques d'un individu (ex: Âge, Ville, Profession, Date de Naissance) mais qu'il nous manque une caractéristique sensible (ex: Statut HIV). L'objectif est d'utiliser le modèle pour deviner cette valeur manquante.
-
-### Le Mécanisme
-Contrairement aux MIA, l'AIA ne cherche pas à savoir si la personne était dans le dataset, mais exploite les **corrélations apprises** par le modèle.
-Si le modèle a appris que `Ville=Paris` + `Profession=Tech` est fortement corrélé avec `Revenu=Haut`, l'attaquant peut déduire le revenu même si le modèle n'a pas été entraîné spécifiquement pour prédire le revenu.
-
-### Stratégies d'Implémentation
-1.  **Brute-force / Recherche :**
-    *   On fixe les attributs connus.
-    *   On itère sur les valeurs possibles de l'attribut sensible manquant.
-    *   On interroge le modèle avec ces combinaisons. La combinaison qui maximise la confiance du modèle (ou minimise l'incertitude) est probablement la vraie valeur.
-2.  **Imputation par gradient (White-box) :**
-    *   Si on a accès aux gradients, on peut optimiser la valeur de l'attribut manquant pour maximiser la probabilité de la classe prédite.
-
-### Pour approfondir
-#TODO : trouver référence
-
----]: #
-
--->
 
 ## 2. Attaques par reconstruction 
 
@@ -126,6 +100,6 @@ L'attaque exploite la propension du modèle à attribuer une **perplexité (loss
 1.  **"Prompt Engineering" / "Prefix Attack" :**
     On utilise le modèle avec des prompts contextuels (ex: "Jean Dupont email is", blocs de code spécifiques) pour déclencher la complétion automatique par mémorisation.
 2.  **Membership Inference comme filtre :**
-    On génère des milliers d'échantillons, puis on utilise une métrique (ex: zlib ratio, min-k prob) pour trier les générations. Celles qui ont la plus faible entropie sont statistiquement des données d'entraînement pures.
+    On génère des milliers d'échantillons, puis on utilise une métrique (ex: perplexité, zlib ratio, min-k prob) pour trier les générations. Celles qui ont la plus faible entropie sont statistiquement des données d'entraînement pures.
 
 ---
