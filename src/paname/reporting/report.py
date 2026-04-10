@@ -156,8 +156,10 @@ class _MIAReport:
             scores = np.array(result.results["mia_scores"])
             fpr, tpr, _ = roc_curve(labels, scores)
             auc = result.metrics.get("AUC", float("nan"))
-            sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
-            sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
+            ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            """sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
+            sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")"""
 
         ax_linear.plot([0, 1], [0, 1], "k--", linewidth=0.8, label="Chance level")
         ax_linear.set_xlabel("False Positive Rate")
