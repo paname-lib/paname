@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
 from dataclasses import dataclass
@@ -38,11 +38,63 @@ class LiRAState:
 
 
 class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
-    """
+    r"""
     Likelihood Ratio Attack (LiRA) for Membership Inference.
 
-    LiRA is a statistical test-based attack that uses the likelihood ratio
-    (Z-test) to infer membership in a target model's training set.
+    LiRA is a state-of-the-art Membership Inference Attack (MIA) that performs a
+    parametric statistical test to determine if a specific data point was used
+    during a model's training.
+
+    **Overview**
+
+    Unlike standard shadow attacks that train a global classifier, LiRA calibrates
+    the model's output for each specific sample. It assumes that for any sample
+    :math:`x`, the model's confidence (logits) follows a Gaussian distribution.
+    By training multiple shadow models, LiRA estimates the distribution of logits
+    when the sample is **OUT** of the training set (and optionally when it is **IN**).
+
+    .. note::
+        **Reference:**
+        Carlini, N., Chien, S., Naseri, M., Song, S., Terzis, A., & Tramer, F. (2022).
+        *Membership Inference Attacks From First Principles*.
+        `arXiv:2112.03570 <https://arxiv.org/abs/2112.03570>`_
+
+    **Mathematical Principle**
+
+    1. **Logit Rescaling**: To handle high-confidence predictions, logits :math:`z` are
+       rescaled to a more Gaussian-like distribution:
+
+       .. math::
+          \phi(z, y) = \log\left(\frac{e^{z_y}}{\sum_{i \neq y} e^{z_i}}\right)
+
+    2. **Score Computation (Offline)**:
+       Estimates :math:`\mathcal{N}(\mu_{out}, \sigma_{out}^2)` from shadow models that
+       did not see the target sample. The score is the negative log-survival function:
+
+       .. math::
+          \text{score} = -\log(1 - \text{CDF}_{\mu_{out}, \sigma_{out}}(\phi_{target}))
+
+    3. **Score Computation (Online)**:
+       Estimates both :math:`\mathcal{N}_{in}` and :math:`\mathcal{N}_{out}`. The score is
+       the log-likelihood ratio:
+
+       .. math::
+          \text{score} = \log P(\phi | \mathcal{N}_{in}) - \log P(\phi | \mathcal{N}_{out})
+
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Logits required)                           |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Rescaled Logits                                       |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | High (:math:`N` shadow models training)               |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | Population data similar to target training data       |
+    +-----------------------+-------------------------------------------------------+
 
     Parameters
     ----------
@@ -58,22 +110,12 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     state : LiRAState or None
         The fitted state of LiRA. None if not fitted.
 
-    Notes
-    -----
-    - Authors: Carlini et al. (2022)
-    - Title: Membership Inference Attacks From First Principles
-    - MIA Type: Likelihood Ratio Attack (LiRA)
-    - Threat Model:
-        - Computational cost: (n_shadow + 1) inferences (offline)
-        - Signal: LABEL, LOGITS (classifiers only)
-        - Data: Population data for calibration
-    - Online Mode in only supported with `fit_compute_mia_score` (fit_predict analogy)
-    - No hyperparameter tuning, perturbations
-    - Adapted from LeakPro
+
 
     See Also
     --------
-    AbstractONOFFShadowMIA : Base class for ON/OFF shadow model MIAs.
+    :class:`paname.extraction_techniques.mia.abstract_onoff_shadow_mia.AbstractONOFFShadowMIA`
+        The base class for shadow-model based attacks.
     """
 
     def __init__(

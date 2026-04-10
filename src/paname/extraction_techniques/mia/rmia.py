@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
 from dataclasses import dataclass
@@ -41,56 +41,87 @@ class RMIAState:
 
 
 class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
-    """Robust Membership Inference Attack (RMIA).
+    r"""
+    Robust Membership Inference Attack (RMIA).
 
-    RMIA is a statistical test-based attack that uses pairwise likelihood
-    ratios to infer membership in a target model's training set.
+    RMIA is a high-power statistical MIA that compares the likelihood ratio of
+    a target sample against the likelihood ratios of a reference population.
+    It is designed to be robust to distribution shifts and provides stronger
+    privacy signals than standard shadow attacks in low-false-positive regimes.
+
+    **Overview**
+
+    The attack defines a ratio :math:`R(x)` between the target model's confidence
+    on sample :math:`x` and the expected confidence across the data distribution
+    (the marginal). The final score is the fraction of reference samples :math:`z`
+    from a population :math:`Z` that have a significantly lower ratio than
+    the target sample.
+
+    .. note::
+        **Reference:**
+        Zarifzadeh, S., Liu, R., & Shokri, R. (2023).
+        *Low-Cost High-Power Membership Inference Attacks*.
+        `arXiv:2303.17563 <https://arxiv.org/abs/2303.17563>`_
+
+    **Mathematical Principle**
+
+    1. **Likelihood Ratio**: For any sample :math:`x`, we compute:
+
+       .. math::
+          R(x) = \frac{P(y|x, \theta_{target})}{Pr(x)}
+
+       Where :math:`Pr(x)` is the marginal probability estimated via shadow models.
+
+    2. **Marginal Estimation**:
+       In **online** mode, :math:`Pr(x)` is the average probability across all
+       shadow models. In **offline** mode (where we only have "OUT" models),
+       it is approximated using the linear relationship:
+
+       .. math::
+          Pr(x) \approx \frac{1}{2} \left( (1 + a) P_{out}(x) + (1 - a) \right)
+
+    3. **Pairwise Scoring**: The membership score is the probability that the
+       target ratio exceeds the reference ratios scaled by :math:`\gamma`:
+
+       .. math::
+          S(x) = \frac{1}{|Z|} \sum_{z \in Z} \mathbb{I}\left( R(x) > \gamma \cdot R(z) \right)
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Logits required)                           |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | True-class Probabilities (Softmax/Temperature scaled) |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | High (:math:`N` shadow models training)               |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | Population data :math:`Z` for calibration             |
+    +-----------------------+-------------------------------------------------------+
 
     Parameters
     ----------
     model_wrapper : LogitsAndTrueLabelModelWrapper
         Model wrapper providing logits and true labels.
     shadow_model_pool : LocalModelShadowModelPool
-        Pool of shadow models for the MIA.
+        Pool of shadow models used for the MIA.
     online : bool, default=False
-        If True, enables online mode (only supported with ``fit_compute_mia_score``).
+        If ``True``, leverages "IN" shadow models for precise marginal estimation.
     gamma : float, default=2.0
-        Threshold for likelihood ratio comparison.
+        The scaling factor for the pairwise comparison.
     offline_a : float, default=0.33
-        Linear approximation parameter for offline marginal estimation:
-        ``p_in ≈ a * p_out + (1 - a)``.
+        The slope parameter used to approximate :math:`P_{in}` from :math:`P_{out}`
+        in offline mode.
     temperature : float, default=2.0
-        Softmax temperature scaling applied to logits.
+        Softmax temperature scaling applied to logits before scoring.
     z_sample_fraction : float, default=1.0
-        Fraction of population (z) points to keep for the pairwise matrix
-        (trades memory for precision).
-    epsilon : float, default=DIV_EPSILON
-        Small constant to avoid division by zero.
-    random_state : int or None, default=None
-        Seed for reproducible subsampling of ``ratio_z``.
-
-    Attributes
-    ----------
-    state : RMIAState or None
-        The fitted state of RMIA. None if not fitted.
-
-    Notes
-    -----
-    - Authors: Zarifzadeh, Liu, Shokri (2023)
-    - Title: Low-Cost High-Power Membership Inference Attacks
-    - MIA Type: Robust Membership Inference Attack (RMIA)
-    - Threat Model:
-        - Computational cost: (n_shadow + 1) inferences (offline)
-        - Signal: LABEL, LOGITS (classifiers only)
-        - Data: Population data for calibration
-    - Online mode is only supported with ``fit_compute_mia_score`` (fit_predict analogy)
-    - No hyperparameter tuning, no perturbations (see RAMIA in the future)
-    - Adapted from LeakPro
+        Fraction of population points :math:`z` to keep to reduce memory usage.
 
     See Also
     --------
-    AbstractONOFFShadowMIA : Base class for ON/OFF shadow model MIAs.
-    LiRA : Likelihood Ratio Attack, a related shadow-model MIA.
+    :class:`~paname.extraction_techniques.mia.lira.LiRA` :
+        A related parametric shadow-model attack.
     """
 
     def __init__(
