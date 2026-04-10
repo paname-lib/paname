@@ -93,8 +93,8 @@ make html
 
 ## Licence
 
-Ce projet est sous licence MIT. Une copie intégrale du texte
-de la licence se trouve dans le fichier [`LICENSES/MIT.txt`](LICENSES/MIT.txt).
+Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
+de la licence se trouve dans le fichier [`/LICENSES/LICENCE_PHASE_DE_TEST.pdf`](/LICENSES/LICENCE_PHASE_DE_TEST.pdf).
 
 ## Funding
 
