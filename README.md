@@ -35,7 +35,7 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Examples d'utilisation
 
-Des notebooks de prise en main de la librairie sont disponible dans le dossier `/notebooks`.
+Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
 
 Il est également possible de lancer des cas d'usages en ligne de commande :
 
