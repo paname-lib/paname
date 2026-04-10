@@ -237,6 +237,7 @@ class HuggingfaceLanguageModelingWrapper(
         causal_probs : HuggingfaceBatchCausalProbs
             List of arrays of token log-likelihoods for each input sample.
         """
+        print("DEBUG: Inside get_causal_probs!")
         # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
         if self.mlm:
             raise ValueError(
@@ -272,7 +273,7 @@ class HuggingfaceLanguageModelingWrapper(
 
                 with torch.no_grad():
                     outputs = self.model(input_ids, attention_mask=attention_mask)
-                print(f"DEBUG: Logits shape: {outputs.logits.shape}") # Check if this is printing
+    
                 shift_logits = outputs.logits[:, :-1, :].contiguous()
                 shift_labels = target_ids[:, 1:].contiguous()
 
@@ -292,11 +293,11 @@ class HuggingfaceLanguageModelingWrapper(
                     break
 
             if not token_log_likelihoods:
-                # Append instead of indexing, and use a numpy array 
-                # so perplexity.py can safely call .mean() on it
                 log_likelihoods.append(np.array([0.0], dtype=np.float32))
                 continue
-
+            if len(token_log_likelihoods) > 0:
+                sample_val = torch.cat(token_log_likelihoods).mean().item()
+                print(f"DEBUG: Sample Log-Likelihood Mean: {sample_val}")
             log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
 
         return log_likelihoods
