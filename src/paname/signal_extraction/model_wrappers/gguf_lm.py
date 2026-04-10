@@ -13,7 +13,6 @@ from datasets import Dataset
 from llama_cpp import Llama
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LogitsModelWrapper, LossModelWrapper
-from paname.utils.numpy_helpers import list_to_numpy_w_padding
 
 
 GGUFBatch = Dataset | dict  # the batch must contain a "text" column
@@ -196,8 +195,7 @@ class GGUFSignalExtractor(
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
         logprobs_inputs = self.get_causal_probs(batch)
-        logprobs_inputs_array = list_to_numpy_w_padding(logprobs_inputs)
-        return -np.nanmean(logprobs_inputs_array, axis=1)
+        return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def close(self) -> None:
         """

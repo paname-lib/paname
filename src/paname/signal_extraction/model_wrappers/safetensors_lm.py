@@ -12,7 +12,6 @@ from datasets import Dataset
 from vllm import LLM, SamplingParams
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LossModelWrapper
-from paname.utils.numpy_helpers import list_to_numpy_w_padding
 
 
 logger = logging.getLogger(name="paname")
@@ -41,6 +40,9 @@ class VllmSignalExtractor(
         Maximum number of tokens the model can process.
         If None, no length check is performed, which may cause errors for inputs exceeding
         the context size of the model.
+    handling_long_prompts : Literal["truncation"], optional
+        Strategy for inputs exceeding `model_max_length`:
+        - "truncation": truncate at the token level.
     """
 
     def __init__(
@@ -48,13 +50,28 @@ class VllmSignalExtractor(
         model_path: str,
         model_max_length: int | None = None,
         custom_preprocess_batch: Optional[Callable[[VLLMBatch], VLLMProcessedBatch]] = None,
+        handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.llm = LLM(model=model_path)
-        self.model_max_length = model_max_length
         self.tokenizer = self.llm.get_tokenizer()
 
-    def _preprocess_batch(self, batch: VLLMBatch, handling_long_prompts: Literal["cut"] = "cut") -> VLLMProcessedBatch:
+        if handling_long_prompts in ["truncation_w_tokenizer", "no_handling"]:
+            self.handling_long_prompts = handling_long_prompts
+        else:
+            raise ValueError("Handling long prompts can only be `truncation_w_tokenizer` or `no_handling`")
+
+        self.model_max_length = model_max_length
+        if not model_max_length:
+            logger.warning(
+                (
+                    "No token max len given, can lead to errors if tokens in prompts over model max len. "
+                    "Important for older models with short context length. Falling back to no handling of long prompts."
+                )
+            )
+            self.handling_long_prompts = "no_handling"
+
+    def _preprocess_batch(self, batch: VLLMBatch) -> VLLMProcessedBatch:
         """
         Convert a batch of inputs into a list of strings compatible with the model,
         with optional truncation to the maximum context length.
@@ -63,10 +80,6 @@ class VllmSignalExtractor(
         ----------
         batch : VLLMBatch
             Input data.
-
-        handling_long_prompts : {"cut"}, optional
-            Strategy for inputs exceeding `model_max_length`:
-            - "cut": truncate at the token level.
 
         Returns
         -------
@@ -86,11 +99,7 @@ class VllmSignalExtractor(
 
         texts = [str(e) if str(e) != "" else " " for e in texts]
 
-        if self.model_max_length is None:
-            return texts
-
-        if handling_long_prompts == "cut":
-
+        if self.handling_long_prompts == "truncation_w_tokenizer":
             tokenizer = self.tokenizer
             tokenized_prompts = []
             truncated_texts = []
@@ -102,9 +111,8 @@ class VllmSignalExtractor(
                 truncated_texts.append(tokenizer.decode(token_ids))
 
             return truncated_texts
-
         else:
-            raise NotImplementedError("For now only cut is implemented for too long context")
+            return texts
 
     def _query_logprobs_inputs(self, prompts: list[str], max_tokens=1, temperature=1.0) -> list[list[float]]:
         """
@@ -187,8 +195,7 @@ class VllmSignalExtractor(
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
-        logprobs_inputs_array = list_to_numpy_w_padding(logprobs_inputs)
-        return -np.nanmean(logprobs_inputs_array, axis=1)
+        return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def get_causal_probs(self, batch: VLLMBatch) -> VLLMBatchCausalProbs:
         """
