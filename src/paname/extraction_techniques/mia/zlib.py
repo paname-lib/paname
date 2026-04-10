@@ -11,8 +11,6 @@ from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
 from paname.utils.modality_specific import get_zlib_entropy
 
 
-# BatchT = TypeVar("BatchT")
-
 MIAScore = np.ndarray
 HuggingfaceBatch = Dataset | dict
 
@@ -33,4 +31,4 @@ class ZlibMIA(AbstractMIA[HuggingfaceBatch]):
         log_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
         perplexity = np.exp(-log_probs)
         zlib_score = get_zlib_entropy(batch["text"])
-        return perplexity / zlib_score  # component-wise division
+        return -perplexity / zlib_score  # component-wise division

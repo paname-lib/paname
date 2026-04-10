@@ -170,7 +170,7 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
         Returns
         -------
 
-        batch_causal_probs : Batch
+        batch_causal_probs : BatchCausalProbsT
             Causal probabilities for each input sample.
         """
         raise NotImplementedError
@@ -182,4 +182,10 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
 
 
 class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
+    pass
+
+
+class TrueAndPredictedLabelModelWrapper(
+    TrueLabelModelWrapper, PredictedLabelModelWrapper, Generic[BatchT, BatchLabelT]
+):
     pass

@@ -29,11 +29,12 @@ dependencies = [
     "onnx >= 1.15.0",
     "onnxruntime >= 1.15.0",
     "onnx2pytorch >= 0.5.3",
-    
     # PyTorch dependencies (cpu source by default cf below)
     "torch>=2.8.0",
     "torchvision>=0.23",
     "seaborn>=0.13.2",
+    "tyro>=1.0.11",
+    "openai>=2.29.0",
 ]
 
 [project.optional-dependencies]
