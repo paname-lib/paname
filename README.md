@@ -35,7 +35,25 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Examples d'utilisation
 
-Des notebooks de prise en main de la librairie sont disponible dans le dossier `/notebooks`.
+### Notebooks (in the folder `notebooks`)
+## Main idea of these notebooks
+The goal of these notebooks is to give developers a first idea of what is possible to do with PANAME. The will consist in progressive tutorial to get a proper handling of the library and the abstractions.
+
+For now there will be two notebooks that explain the process of building use-cases and Paname adapters :
+- [`examples/notebooks/mia_llm_perplexity.ipynb`](examples/notebooks/1.mia_llm_perplexity.ipynb) : Run a simple score-based MIA (perplexity score) on a LLM. In this simple case, MIA is performed via a simple overfitting check through the perplexity (higher perplexity = less likely to be a member of the training set). There is also [`examples/notebooks/1b.mia_clm_perplexity_api.ipynb`](examples/notebooks/1b.mia_clm_perplexity_api.ipynb) that is the same notebook but accessing the language model with an API
+
+TODO
+
+- [examples/notebooks/mia_report_demo.py](mia_report_demo.py) : offline shadow-model integration pattern for a sklearn classifier.
+- [examples/notebooks/mia_torchclassifier_with_shadow_models.py](mia_torchclassifier_with_shadow_models.py) : offline shadow-model integration pattern for a torch classifier trained on CIFAR100 (Shadow Model Training can take some time)
+
+Alternatively, mia_sklearn_with_shadow_models can also be launched as a script:
+- [examples/mia_sklearn_with_shadow_models.py](examples/shadow_model_training_offline.py) : offline shadow-model integration pattern
+
+### Registered use-cases
+Another approche to PANAME's use cases can be found in [`src/paname/use_cases`](src/paname/use_cases) and give examples of what to implement and do to run membership inference attacks.
+
+To run those registered use-cases (target model + dataset) 
 
 Il est également possible de lancer des cas d'usages en ligne de commande :
 
