@@ -63,7 +63,7 @@ class HuggingfaceLanguageModelingWrapper(
         self,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
-        max_length: int,
+        max_length = 1024: int,
         mlm: bool = False,
         custom_preprocess_batch: Callable = None,  # type: ignore
         device: str = "auto",
