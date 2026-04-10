@@ -16,7 +16,7 @@ from transformers import (
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceLanguageModelingWrapper
+from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceMaskedLMWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
@@ -54,7 +54,7 @@ def _load_audit_dataset() -> MIADataset:
     return build_membership_mia_dataset(imdb_dataset["train"], imdb_dataset["test"])
 
 
-def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
+def _load_model_wrapper() -> HuggingfaceMaskedLMWrapper:
     imdb_dataset = _load_imdb_dataset()
     model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
     collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm_probability=_MLM_PROBABILITY)
@@ -70,7 +70,7 @@ def _load_model_wrapper() -> HuggingfaceLanguageModelingWrapper:
         collate_fn,
         output_dir=_OUTPUT_DIR,
     )
-    return HuggingfaceLanguageModelingWrapper(finetuned_model, tokenizer, mlm=True)
+    return HuggingfaceMaskedLMWrapper(finetuned_model, tokenizer)
 
 
 BERT_IMDB = PanameUseCase(
