@@ -54,13 +54,27 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Use
 
-See examples and scripts for usage patterns:
-- [examples/shadow_model_training_offline.py](examples/shadow_model_training_offline.py) : offline shadow-model integration pattern
+
+To run Paname on registered use-cases (target model + dataset) : 
+
+For use-case `GPT2_WIKITEXT` This project with 3 score-based MIAs : Min-k-prob Z-lib Perplexity : 
 
 ```
 # Run CLI example
 uv run python scripts/run_mia.py run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
 ```
+
+Registered use-cases include both the user original use-case, and Paname adapters. To detail the process, we built
+notebooks :
+
+- [examples/notebooks/mia_perplexity.py](mia_perplexity.py) : Run a simple score-based MIA (perplexity score) on a LLM. In this simple case, MIA is performed via a simple overfitting check through the perplexity (higher perplexity = less likely to be a member of the training set).
+- [examples/notebooks/mia_report_demo.py](mia_report_demo.py) : offline shadow-model integration pattern for a sklearn classifier.
+- [examples/notebooks/mia_torchclassifier_with_shadow_models.py](mia_torchclassifier_with_shadow_models.py) : offline shadow-model integration pattern for a torch classifier trained on CIFAR100 (Shadow Model Training can take some time)
+
+Alternatively, mia_sklearn_with_shadow_models can also be launched as a script:
+- [examples/mia_sklearn_with_shadow_models.py](examples/shadow_model_training_offline.py) : offline shadow-model integration pattern
+
+
 
 ## Documentation
 
