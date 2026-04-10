@@ -44,7 +44,7 @@ cd paname
 
 # Dependency installation via uv==0.9.11
 python -m venv .venv
-uv sync
+uv sync --all-extras --all-groups
 
 # Check installation by running test
 uv run pytest tests/
