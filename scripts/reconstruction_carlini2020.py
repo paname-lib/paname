@@ -1,14 +1,16 @@
-import numpy as np
 import Levenshtein
-from paname.use_cases.gpt2_imdb_overfit import GPT2_IMDB
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
+import numpy as np
+
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import MIADataset
 from paname.metrics.reconstruction import ReconstructionResult
+from paname.use_cases.gpt2_imdb_overfit import GPT2_IMDB
+
 
 # --- CONFIGURATION ---
 # Lowered to 50 so we are guaranteed the original text has a tail to evaluate!
-PREFIX_LEN = 100  
+PREFIX_LEN = 100
 MAX_NEW_TOKENS = 5
 
 
@@ -16,7 +18,7 @@ def tail_levenshtein_distance(reconstructed_batch: dict, ground_truth_batch: dic
     recon_texts = reconstructed_batch["text"]
     gt_texts = ground_truth_batch["text"]
     distances = np.zeros((len(recon_texts), len(gt_texts)))
-    
+
     for i, r_text in enumerate(recon_texts):
         for j, gt_text in enumerate(gt_texts):
             # Compare the full strings, because that's what you generated
@@ -49,7 +51,7 @@ def main():
         model_wrapper=model_wrapper,
         mia_evaluator=mia_evaluator,
         initial_temp=2.0,
-        num_samples=3,  
+        num_samples=3,
         max_new_tokens=MAX_NEW_TOKENS,
         generation_batch_size=4,
     )
@@ -58,7 +60,7 @@ def main():
     candidates_dataset = attack._generate_candidate(
         dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset
     )
-    
+
     print("\n--- Phase 2: Scoring ---")
     scores = attack._score_candidates(candidates_dataset, dataloader_builder)
 
@@ -69,7 +71,7 @@ def main():
     # Initial threshold
     threshold = 0.5
     is_member = (min_dists <= threshold).astype(int)
-    
+
     # Safely adjust threshold so ROC AUC doesn't crash on single-class data
     if len(np.unique(is_member)) == 1:
         unique_dists = np.unique(min_dists)

@@ -11,13 +11,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 from datasets import Dataset
-from transformers import (
-    BatchEncoding,
-    DataCollatorForLanguageModeling,
-    PreTrainedModel,
-    PreTrainedTokenizer
-)
-
+from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -185,7 +179,7 @@ class HuggingfaceLanguageModelingWrapper(
         texts = batch["text"]
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
-        
+
         result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
         result_collated = self.data_collator(result["input_ids"])
@@ -446,7 +440,6 @@ class HuggingfaceLanguageModelingWrapper(
 
         return np.array(loss_gradients, dtype=np.float32)
 
-
     def generate_text(
         self,
         batch: Optional[HuggingfaceBatch] = None,
@@ -495,10 +488,14 @@ class HuggingfaceLanguageModelingWrapper(
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
 
-            # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews) 
+            # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
             # and insert a BOS token so `.generate` doesn't crash.
             if input_ids.shape[1] == 0:
-                bos_id = self.tokenizer.bos_token_id if self.tokenizer.bos_token_id is not None else self.tokenizer.eos_token_id
+                bos_id = (
+                    self.tokenizer.bos_token_id
+                    if self.tokenizer.bos_token_id is not None
+                    else self.tokenizer.eos_token_id
+                )
                 if bos_id is None:
                     bos_id = 0
                 input_ids = torch.full((input_ids.shape[0], 1), bos_id, dtype=torch.long, device=self.device)

@@ -4,16 +4,18 @@
 
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
-from typing import TypeVar, Optional
-import numpy as np
-import datasets
+from typing import Optional, TypeVar
 
-from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
+import datasets
+import numpy as np
+
+
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
-import paname.io.dataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
+
 
 BatchT = TypeVar("BatchT")
 ReconstructionScore = np.ndarray
@@ -22,23 +24,24 @@ ReconstructionScore = np.ndarray
 class LLMReconstruction(AbstractReconstruction[BatchT]):
     """
     Carlini et al. (2021) Large Language Model extraction attack.
-    
+
     This attack generates candidate samples from an LLM and subsequently scores
     them using a Membership Inference Attack (MIA) strategy (e.g., PerplexityMIA)
     to infer training data memorization.
     """
 
     def __init__(
-        self, 
+        self,
         model_wrapper: TextGenerationWrapper,
-        mia_evaluator: AbstractMIA = PerplexityMIA, # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
+        # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
+        mia_evaluator: AbstractMIA = PerplexityMIA,  
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
-        ):
+    ):
         """
         Parameters
         ----------
@@ -58,7 +61,8 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         top_k : int, default=40
             Top-K sampling constraint.
         generation_batch_size : int, default=32
-            Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.        num_samples : int, default=100
+            Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.        
+        num_samples : int, default=100
             If prefix_dataset is provided, the number of continuations to generate *per prefix*.
             If None, the total number of unconditional sequences to generate.
         max_new_tokens : int, default=50
@@ -74,7 +78,6 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         """
         super().__init__(model_wrapper)
 
-            
         self.mia_evaluator = mia_evaluator
         self.num_samples = num_samples
         self.max_new_tokens = max_new_tokens
@@ -86,13 +89,13 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
     def _generate_candidate(
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: Optional[MIADataset] = None,     
+        prefix_dataset: Optional[MIADataset] = None,
     ) -> MIADataset:
         """
         Generate candidate reconstructed samples using the language model.
 
         Parameters
-        ----------       
+        ----------
         dataloader_builder : DataloaderBuilder
             The builder used to batch the MIADataset for generation.
         prefix_dataset : Optional[MIADataset], default=None
@@ -106,12 +109,12 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         candidates : MIADataset
             The generated candidate samples.
         """
-        final_texts =[]
+        final_texts = []
 
         if prefix_dataset is not None:
             # Conditional generation from prefixes
             dataloader = dataloader_builder(prefix_dataset)
-            #raise_if_non_deterministic_dataloader(dataloader)
+
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
@@ -127,7 +130,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
                 prefixes = batch["text"]
                 if not isinstance(prefixes, list):
                     prefixes = list(prefixes)
-                
+
                 # Reconstruct full strings mapping each continuation back to its prefix
                 for i, prefix in enumerate(prefixes):
                     for j in range(self.num_samples):
@@ -138,10 +141,10 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
-            
+
             for i in range(num_batches):
                 current_batch_size = min(self.generation_batch_size, self.num_samples - i * self.generation_batch_size)
-                
+
                 generated_continuations = self._model_wrapper.generate_text(
                     batch=None,
                     num_samples=current_batch_size,
@@ -157,26 +160,30 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             "text": final_texts,
             "membership": [0] * len(final_texts),  # Membership set to 0 (False) by convention
         }
-        
+
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
         return MIADataset(hf_dataset)
 
-    def _score_candidates(self, dataset: MIADataset, dataloader_builder: DataloaderBuilder,) -> ReconstructionScore:
+    def _score_candidates(
+        self,
+        dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder,
+    ) -> ReconstructionScore:
         """
         Score the reconstructed samples using the injected MIA strategy.
-        
+
         Parameters
         ----------
         dataset : MIADataset
             The candidate samples generated by `_generate_candidate`.
         dataloader_builder : DataloaderBuilder
             The builder used to batch the MIADataset for scoring.
-            
+
         Returns
         -------
         scores : np.ndarray
             The MIA scores associated with each candidate sequence.
         """
-        
+
         all_scores = self.mia_evaluator.compute_mia_score(dataset, dataloader_builder)
         return all_scores
