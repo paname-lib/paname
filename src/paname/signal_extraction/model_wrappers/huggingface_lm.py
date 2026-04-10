@@ -15,17 +15,19 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
+from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, EmbeddingsModelWrapper
 from paname.signal_extraction.model_wrappers.huggingface_base import (
     AbstractHuggingfaceModelWrapper,
     HuggingfaceBatch,
     HuggingfaceBatchCausalProbs,
 )
 
-HuggingfaceBatchPerplexity = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
 
-class _HuggingfaceLMBase(AbstractHuggingfaceModelWrapper):
+class _HuggingfaceLMBase(
+    AbstractHuggingfaceModelWrapper,
+    EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
+):
     """Shared base for causal and masked language model wrappers.
 
     Adds a ``DataCollatorForLanguageModeling`` and the text-based preprocessing
@@ -38,24 +40,22 @@ class _HuggingfaceLMBase(AbstractHuggingfaceModelWrapper):
         The HuggingFace pretrained language model.
     tokenizer : PreTrainedTokenizer
         The tokenizer associated with the model.
-    mlm : bool
-        Whether the model is a masked language model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
     device : str, default="auto"
         Device to map the model to.
     """
 
+    mlm: bool
+
     def __init__(
         self,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
-        mlm: bool,
         custom_preprocess_batch: Callable | None = None,
         device: str = "auto",
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
-        self.mlm = mlm
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
     def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
@@ -140,14 +140,7 @@ class HuggingfaceCausalLMWrapper(
         Device to map the model to.
     """
 
-    def __init__(
-        self,
-        model: PreTrainedModel,
-        tokenizer: PreTrainedTokenizer,
-        custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
-    ):
-        super().__init__(model, tokenizer, mlm=False, custom_preprocess_batch=custom_preprocess_batch, device=device)
+    mlm = False
 
     def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Shift logits and labels by one position for causal prediction."""
@@ -242,35 +235,4 @@ class HuggingfaceMaskedLMWrapper(_HuggingfaceLMBase):
         Device to map the model to.
     """
 
-    def __init__(
-        self,
-        model: PreTrainedModel,
-        tokenizer: PreTrainedTokenizer,
-        custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
-    ):
-        super().__init__(model, tokenizer, mlm=True, custom_preprocess_batch=custom_preprocess_batch, device=device)
-
-
-# ---------------------------------------------------------------------------
-# Backward compatibility
-# ---------------------------------------------------------------------------
-
-
-def HuggingfaceLanguageModelingWrapper(  # noqa: N802
-    model: PreTrainedModel,
-    tokenizer: PreTrainedTokenizer,
-    mlm: bool = False,
-    custom_preprocess_batch: Callable | None = None,
-    device: str = "auto",
-) -> HuggingfaceCausalLMWrapper | HuggingfaceMaskedLMWrapper:
-    """Factory that returns the appropriate CLM or MLM wrapper.
-
-    .. deprecated::
-        Use :class:`HuggingfaceCausalLMWrapper` or :class:`HuggingfaceMaskedLMWrapper` directly.
-    """
-    if mlm:
-        return HuggingfaceMaskedLMWrapper(
-            model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device
-        )
-    return HuggingfaceCausalLMWrapper(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
+    mlm = True

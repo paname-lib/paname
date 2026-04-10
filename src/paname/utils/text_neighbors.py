@@ -10,7 +10,7 @@ from transformers import AutoModelForMaskedLM, AutoTokenizer
 
 from paname.extraction_techniques.mia.base import BatchT
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
-    HuggingfaceLanguageModelingWrapper,
+    HuggingfaceMaskedLMWrapper,
 )
 
 
@@ -54,7 +54,7 @@ class TextNeighborGenerator:
         search_model = AutoModelForMaskedLM.from_pretrained(model_name)
         search_tokenizer.model_max_length = search_model.config.max_position_embeddings
 
-        self._model_wrapper = HuggingfaceLanguageModelingWrapper(search_model, search_tokenizer, mlm=True)
+        self._model_wrapper = HuggingfaceMaskedLMWrapper(search_model, search_tokenizer)
         self._neighbors_batch_size = neighbors_batch_size
         self._num_neighbors = num_neighbors
 
