@@ -5,23 +5,30 @@
 
 import pytest
 
+import paname.use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.mia_runner import run_mia_audit
-from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from tests.functional.conftest import MIA_REGISTRY
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
+from tests.functional.conftest import build_mia_registry
 
 
 @pytest.fixture
-def llm_use_case():
-    return GPT2_WIKITEXT
+def llm_use_case(monkeypatch):
+    gpt2_imdb_module._load_imdb_dataset.cache_clear()
+    monkeypatch.setattr(gpt2_imdb_module, "_N_TRAIN", 8)
+    monkeypatch.setattr(gpt2_imdb_module, "_N_TEST", 8)
+    monkeypatch.setattr(gpt2_imdb_module, "_MAX_LENGTH", 32)
+    return GPT2_IMDB
 
 
 @pytest.mark.parametrize(
     "mia_name",
     [
         ("Loss"),
+        ("Reference-based"),
         ("Perplexity"),
         ("Z-lib"),
         ("Min-k-prob"),
+        ("Neighborhood"),
     ],
 )
 def test_run_mia(mia_name, llm_use_case, tmp_path):
@@ -30,7 +37,7 @@ def test_run_mia(mia_name, llm_use_case, tmp_path):
     wrapped_model = llm_use_case.model_wrapper_factory()
 
     # MIA
-    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = build_mia_registry()[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 

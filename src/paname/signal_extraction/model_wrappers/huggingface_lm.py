@@ -19,6 +19,7 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
+    EmbeddingsModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
@@ -29,6 +30,8 @@ HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
+HuggingfaceBatchPerplexity = np.ndarray
+HuggingfaceBatchEmbeddings = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
@@ -37,6 +40,7 @@ class HuggingfaceLanguageModelingWrapper(
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
+    EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
 ):
     """Signal extractor for HuggingFace language models.
 
@@ -347,3 +351,30 @@ class HuggingfaceLanguageModelingWrapper(
                 loss_gradients.append(grads[0].float().cpu().detach().clone())
 
         return np.array(loss_gradients, dtype=np.float32)
+
+    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
+        """
+        Standardized access to the embeddings.
+
+        :param batch: a batch containing a `text` column
+        :type batch: HuggingfaceBatch
+        :return: embedding of the model for each token in the input batch
+        :rtype: HuggingfaceBatchEmbeddings
+        """
+
+        embed_layer = None
+        for name, layer in self.model.named_modules():
+            if name.split(".")[-1] == "embeddings":
+                embed_layer = layer
+
+        if embed_layer is None:
+            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
+
+        preprocessed_batch = self._preprocess(batch)
+
+        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
+
+        with torch.no_grad():
+            embeddings = embed_layer(x)
+
+        return embeddings.cpu().detach().numpy()

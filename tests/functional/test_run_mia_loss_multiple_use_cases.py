@@ -12,7 +12,7 @@ from paname.use_cases.bert_wikiann import BERT_WIKIANN
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-from tests.functional.conftest import MIA_REGISTRY
+from tests.functional.conftest import build_mia_registry
 
 
 # from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
@@ -59,7 +59,7 @@ def test_run_mia_multiple_use_case(use_case, tmp_path):
     audit_dataset = use_case.audit_dataset_factory()
 
     # MIA
-    mia_class, mia_kwargs = MIA_REGISTRY[MIA_NAME]
+    mia_class, mia_kwargs = build_mia_registry()[MIA_NAME]
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
