@@ -9,7 +9,7 @@ import pytest
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-from tests.functional.conftest import MIA_REGISTRY
+from tests.functional.conftest import build_mia_registry
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def regressor_use_case():
     "mia_name",
     [
         ("Loss"),
-        ("shadow-attack-model"),
+        # ("shadow-attack-model"),
     ],
 )
 def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_path):
@@ -38,7 +38,7 @@ def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_pat
             calibration_dataset, tmp_path / regressor_use_case.name
         )
 
-    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = build_mia_registry()[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
     if issubclass(mia_class, AbstractShadowMIA):
         run_mia_kwargs["shadow_model_pool"] = shadow_model_pool

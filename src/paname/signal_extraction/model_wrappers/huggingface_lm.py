@@ -22,6 +22,8 @@ from paname.signal_extraction.model_wrappers.huggingface_base import (
     HuggingfaceBatchCausalProbs,
 )
 
+HuggingfaceBatchPerplexity = np.ndarray
+HuggingfaceBatchEmbeddings = np.ndarray
 
 class _HuggingfaceLMBase(AbstractHuggingfaceModelWrapper):
     """Shared base for causal and masked language model wrappers.
@@ -89,6 +91,32 @@ class _HuggingfaceLMBase(AbstractHuggingfaceModelWrapper):
             y[y == id] = -100
         return y
 
+    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
+        """
+        Standardized access to the embeddings.
+
+        :param batch: a batch containing a `text` column
+        :type batch: HuggingfaceBatch
+        :return: embedding of the model for each token in the input batch
+        :rtype: HuggingfaceBatchEmbeddings
+        """
+
+        embed_layer = None
+        for name, layer in self.model.named_modules():
+            if name.split(".")[-1] == "embeddings":
+                embed_layer = layer
+
+        if embed_layer is None:
+            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
+
+        preprocessed_batch = self._preprocess(batch)
+
+        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
+
+        with torch.no_grad():
+            embeddings = embed_layer(x)
+
+        return embeddings.cpu().detach().numpy()
 
 class HuggingfaceCausalLMWrapper(
     _HuggingfaceLMBase,

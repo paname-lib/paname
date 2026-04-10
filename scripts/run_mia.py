@@ -13,6 +13,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
+from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
@@ -44,6 +45,7 @@ MIAName = Literal[
     # Likelihood test (w Shadow Models)
     "LiRA",
     "RMIA",
+    "Neighborhood",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
@@ -55,6 +57,7 @@ MIA_REGISTRY: MiaRegistry = {
     "shadow-attack-model": (ShadowAttackModelMIA, {}),
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
+    "Neighborhood": (NeighborhoodMIA, {}),
 }
 
 PanameUseCaseName = Literal[
