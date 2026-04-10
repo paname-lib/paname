@@ -58,6 +58,6 @@ def build_mia_registry() -> MiaRegistry:
         "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
         "Neighborhood": (
             NeighborhoodMIA,
-            {"custom_neighbor_generator": TextNeighborGenerator("prajjwal1/bert-tiny", num_neighbors=1, max_tokens_to_mask=5)},
+            {"custom_neighbor_generator": TextNeighborGenerator("google/bert_uncased_L-2_H-128_A-2", num_neighbors=1, max_tokens_to_mask=5)},
         ),
     }
