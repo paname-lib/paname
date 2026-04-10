@@ -17,7 +17,7 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, EmbeddingsModelWrapper
 from paname.signal_extraction.model_wrappers.huggingface_base import (
-    AbstractHuggingfaceModelWrapper,
+    AbstractHuggingfaceWrapper,
     HuggingfaceBatch,
     HuggingfaceBatchCausalProbs,
 )
@@ -26,8 +26,8 @@ from paname.signal_extraction.model_wrappers.huggingface_base import (
 HuggingfaceBatchEmbeddings = np.ndarray
 
 
-class AbstractHuggingfaceLM(
-    AbstractHuggingfaceModelWrapper,
+class AbstractHuggingfaceLMWrapper(
+    AbstractHuggingfaceWrapper,
     EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
 ):
     """Shared base for causal and masked language model wrappers.
@@ -122,7 +122,7 @@ class AbstractHuggingfaceLM(
 
 
 class HuggingfaceCausalLMWrapper(
-    AbstractHuggingfaceLM,
+    AbstractHuggingfaceLMWrapper,
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
 ):
     """Signal extractor for HuggingFace causal language models.
@@ -220,7 +220,7 @@ class HuggingfaceCausalLMWrapper(
         return log_likelihoods
 
 
-class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLM):
+class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
     """Signal extractor for HuggingFace masked language models.
 
     No causal shift is applied. Causal probabilities are not available for MLM.

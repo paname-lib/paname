@@ -36,7 +36,7 @@ HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
-class AbstractHuggingfaceModelWrapper(
+class AbstractHuggingfaceWrapper(
     LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],

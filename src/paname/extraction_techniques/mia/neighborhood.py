@@ -10,7 +10,7 @@ import numpy as np
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_base import (
-    AbstractHuggingfaceModelWrapper,
+    AbstractHuggingfaceWrapper,
 )
 from paname.utils.text_neighbors import TextNeighborGenerator
 
@@ -23,7 +23,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
     Parameters
     ----------
 
-    model_wrapper:AbstractHuggingfaceModelWrapper
+    model_wrapper:AbstractHuggingfaceWrapper
         The model wrapper capable of computing the loss on a batch of data.
     neighbor_generator: TextNeighborGenerator
         The neighbors generator.
@@ -42,11 +42,11 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: AbstractHuggingfaceModelWrapper
+    _model_wrapper: AbstractHuggingfaceWrapper
 
     def __init__(
         self,
-        model_wrapper: AbstractHuggingfaceModelWrapper,
+        model_wrapper: AbstractHuggingfaceWrapper,
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
         path_logs: str = None,  # type: ignore

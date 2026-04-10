@@ -14,12 +14,12 @@ from transformers import (
 )
 
 from paname.signal_extraction.model_wrappers.huggingface_base import (
-    AbstractHuggingfaceModelWrapper,
+    AbstractHuggingfaceWrapper,
     HuggingfaceBatch,
 )
 
 
-class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceModelWrapper):
+class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
     """Signal extractor for HuggingFace token classification models.
 
     The input batch is expected to contain ``tokens`` (list of pre-tokenized
