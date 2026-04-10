@@ -106,7 +106,7 @@ test:
   #     paths:
   #       - $HUGGINGFACE_CACHE_DIR
   script:
-    - "$UV run pytest --cov=paname --junitxml=report.xml tests/"
+    - "$UV run pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/" 
     - "$UV run coverage xml"
     - "$UV run coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'

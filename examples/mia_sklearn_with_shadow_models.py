@@ -18,10 +18,10 @@ benchmark-style use cases. (Note that in-paname shadow model training is not yet
 
 # pylint: disable=all
 
+import pickle
 from pathlib import Path
 from typing import Any
 
-import joblib
 import numpy as np
 from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
@@ -51,10 +51,11 @@ class ScikitLocalModelSerializer:
     """Serialize local sklearn models for offline shadow-model reuse."""
 
     def save(self, model: Any, path: Path) -> None:
-        joblib.dump(model, path)
+        with open(path, "wb") as f:
+            pickle.dump(model, f)
 
     def load(self, path: Path) -> Any:
-        return joblib.load(path)
+        return pickle.load(open(path, "rb"))
 
 
 def sklearn_model_factory(random_state: int = 0) -> Any:
