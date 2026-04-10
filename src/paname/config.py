@@ -31,6 +31,7 @@ DIV_EPSILON = 1e-6
 
 _ROOT_PATH = PACKAGE_PATH.parent.parent  # Accessible from clone of the project, not from package
 _LOGS_PATH = _ROOT_PATH / "logs"
+_CACHE_PATH = _ROOT_PATH / ".cache"
 _HF_CACHE_DIR = _ROOT_PATH / ".hf_cache"
 _ONNX_CACHE_DIR = _ROOT_PATH / ".onnx_cache"
 
@@ -100,6 +101,11 @@ class Config(BaseSettings):
 
 env_config = Config()
 """Config: The instantiated configuration object."""
+
+if _LOGS_PATH.exists() and not _LOGS_PATH.is_dir():
+    raise RuntimeError(
+        f"Log path exists and is not a directory: {_LOGS_PATH}. " "Please remove or rename the file at this path."
+    )
 
 _LOGS_PATH.mkdir(exist_ok=True)
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
