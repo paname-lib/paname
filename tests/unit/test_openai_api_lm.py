@@ -11,7 +11,7 @@ import pytest
 import requests
 from datasets import Dataset
 
-from paname.signal_extraction.model_wrappers.llm_online_api import OpenAICompatibleLLMWrapper
+from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
 
 
 @pytest.fixture
@@ -20,7 +20,7 @@ def mock_openai_client():
     Sets up a mock OpenAI client matching the Completions API structure
     used by OpenAICompatibleLLMWrapper.
     """
-    with patch("paname.signal_extraction.model_wrappers.llm_online_api.OpenAI") as MockOpenAI:
+    with patch("paname.signal_extraction.model_wrappers.online_api_lm.OpenAI") as MockOpenAI:
         mock_instance = MagicMock()
         mock_instance.models.list.return_value.data = [
             MagicMock(id="Qwen/Qwen2.5-VL-7B-Instruct"),
@@ -249,7 +249,7 @@ class TestInitLogic:
     def test_handling_long_prompts(self, mock_openai_client, caplog):
 
         # max len and tokenizer so all good
-        with patch("paname.signal_extraction.model_wrappers.llm_online_api.requests.post") as mock_post:
+        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_post.return_value = mock_response
@@ -265,7 +265,7 @@ class TestInitLogic:
         assert wrapper.handling_long_prompts == "truncation_w_tokenizer"
 
         # max and tokenizer but error API format connecting so fallback
-        with patch("paname.signal_extraction.model_wrappers.llm_online_api.requests") as mock_requests:
+        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests") as mock_requests:
             with caplog.at_level(logging.WARNING):
                 mock_response = MagicMock()
                 mock_response.status_code = 404
@@ -284,7 +284,7 @@ class TestInitLogic:
         caplog.clear()
 
         # max and tokenizer but error connecting API format connecting so fallback
-        with patch("paname.signal_extraction.model_wrappers.llm_online_api.requests.post") as mock_post:
+        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post:
             with caplog.at_level(logging.WARNING):
                 mock_post.side_effect = requests.exceptions.RequestException("Connection refused")
 
@@ -336,7 +336,7 @@ class TestInitLogic:
             )
 
     def test_successful_initialization_w_maxlen(self, mock_openai_client):
-        with patch("paname.signal_extraction.model_wrappers.llm_online_api.requests.post") as mock_post:
+        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_post.return_value = mock_response
@@ -388,7 +388,7 @@ class TestQueryAPI:
         wrapper.model_max_length = 3
         assert wrapper._preprocess_batch(transformers_dataset) == ["I am a"]
 
-        with patch("paname.signal_extraction.model_wrappers.llm_online_api.requests.post") as mock_post:
+        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_post.return_value = mock_response
