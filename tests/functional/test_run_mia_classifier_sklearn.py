@@ -18,7 +18,7 @@ from paname.perturbator.gaussian_perturbation_estimator import (
 )
 from paname.signal_extraction.extractors import LossExtractor
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from tests.functional.conftest import MIA_REGISTRY
+from tests.functional.conftest import build_mia_registry
 
 
 _DEFAULT_STD_RATIO = 0.1
@@ -70,7 +70,7 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
     perturbation_estimator = SklearnGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
-    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = build_mia_registry()[mia_name]
     run_mia_kwargs = mia_kwargs.copy()
 
     # Append ShadowModelPool if mia needs it
@@ -131,7 +131,7 @@ def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path
     )
 
     # MIA
-    mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
+    mia_class, mia_kwargs = build_mia_registry()[mia_name]
     assert issubclass(mia_class, AbstractONOFFShadowMIA)
     run_mia_kwargs = mia_kwargs.copy()
     run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
