@@ -107,7 +107,7 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
     def state(self) -> StateT:
         if self._state is None:
             raise NotFittedError(
-                f"Fitted state of class {StateT.__name__} is None." "MIA probably has not been fitted."
+                f"Fitted state of class {type(self).__name__} is None. " "MIA probably has not been fitted."
             )
         return self._state
 
@@ -455,7 +455,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
         )
         if member_ratio < 0.1 or member_ratio > 0.9:
             raise ValueError(
-                "Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
+                f"Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
             )
 
         # Compute target model signals
