@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from datasets import Dataset as ArrowDataset
 from datasets import DatasetDict, concatenate_datasets, load_dataset
 from torch.utils.data import DataLoader
-from tqdm import tqdm
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -24,14 +23,20 @@ def load_causal_language_model_and_tokenizer(
     model_name: str, model_max_length=None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     model = AutoModelForCausalLM.from_pretrained(model_name)
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    if model_max_length is not None:
-        tokenizer.model_max_length = model_max_length
+    tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-        model.config.pad_token_id = model.config.eos_token_id
+        model.config.pad_token_id = model.config.eos_token_id  # type: ignore
     return model, tokenizer
+
+
+def load_tokenizer(model_name: str, model_max_length=None, model=None) -> PreTrainedTokenizer:
+    tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+        model.config.pad_token_id = model.config.eos_token_id  # type: ignore
+    return tokenizer
 
 
 def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
@@ -62,13 +67,11 @@ def tokenize_text_batch(batch, tokenizer: PreTrainedTokenizer, max_length: int):
 
 
 def huggingface_dataloader_builder(dataset: MIADataset, batch_size: int = 8) -> DataLoader:
-    return tqdm(
-        DataLoader(
-            dataset.huggingface_dataset,  # type: ignore
-            batch_size=batch_size,
-            shuffle=False,
-            drop_last=False,
-        )
+    return DataLoader(
+        dataset.huggingface_dataset,  # type: ignore
+        batch_size=batch_size,
+        shuffle=False,
+        drop_last=False,
     )
 
 

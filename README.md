@@ -35,21 +35,24 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Examples d'utilisation
 
-### Notebooks (in the folder `examples/notebooks`)
-## Main idea of these notebooks
-The goal of these notebooks is to give developers a first idea of what is possible to do with PANAME. The will consist in progressive tutorial to get a proper handling of the library and the abstractions.
+### Notebooks (`examples/notebooks`)
 
-For now there will be three notebooks that explain the process of building use-cases and Paname adapters :
-- [`examples/notebooks/1.mias_clm.ipynb`](examples/notebooks/1.mias_clm.ipynb) : run a faw score-based MIA on a LLM. In this simple case, MIA is performed via a simple overfitting check through the perplexity (higher perplexity = less likely to be a member of the training set). There is also [`examples/notebooks/1b.mias_clm_api.ipynb`](examples/notebooks/1b.mias_clm_api.ipynb) that is the same notebook but accessing the language model with an API
-- [`examples/notebooks/2.mia_torchclassifier_w_shadow_models.ipynb`](examples/notebooks/2.mia_torchclassifier_w_shadow_models) : run a shadow model attack on torch based image classifier.
+Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
 
+L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
 
-### Registered use-cases
-Another approche to PANAME's use cases can be found in [`src/paname/use_cases`](src/paname/use_cases) and give examples of what to implement and do to run membership inference attacks.
+Pour l’instant, trois notebooks expliquent le processus de construction de cas d’usage et d’adaptateurs Paname :
+- [`examples/notebooks/1.mias_clm.ipynb`](examples/notebooks/1.mias_clm.ipynb) : exécute une MIA basée sur le score faw sur un LLM. Dans ce cas simple, la MIA est réalisée via une vérification de surapprentissage grâce à la perplexité (une perplexité plus élevée = moins susceptible d’appartenir à l’ensemble d’entraînement). Il existe aussi [`examples/notebooks/1b.mias_clm_api.ipynb`](examples/notebooks/1b.mias_clm_api.ipynb), qui est le même notebook mais accédant au modèle de langage via une API.
+- [`examples/notebooks/2.mia_torchclassifier_w_shadow_models.ipynb`](examples/notebooks/2.mia_torchclassifier_w_shadow_models.ipynb) : exécute une attaque par modèle fantôme sur un classificateur d’images basé sur torch.
 
-To run those registered use-cases (target model + dataset) 
+---
 
-Il est également possible de lancer des cas d'usages en ligne de commande :
+### Cas d’usage enregistrés
+
+Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propoee des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
+
+Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) en ligne de commande :
+
 
 ```
 # Run CLI example
@@ -136,7 +139,7 @@ git merge upstream/main
 ## Licence
 
 Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
-de la licence se trouve dans le fichier [`/LICENSES/LICENCE_PHASE_DE_TEST.pdf`](/LICENSES/LICENCE_PHASE_DE_TEST.pdf).
+de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
 
 ## PANAME Consortium
 
