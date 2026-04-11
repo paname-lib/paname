@@ -27,7 +27,7 @@ from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
 
-from paname.config import _ROOT_PATH
+from paname.config import _CACHE_PATH, _OUTPUT_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
@@ -100,7 +100,7 @@ def main() -> None:
 
     sklearn_serializer = ScikitLocalModelSerializer()
 
-    shadow_model_path_prefix = _ROOT_PATH / ".cache" / "sklearn_script"
+    shadow_model_path_prefix = _CACHE_PATH / "sklearn_script"
     shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
 
     n_models = _N_SHADOW_MODELS
@@ -168,13 +168,11 @@ def main() -> None:
 
     print(f"AUC : {mia_result.metrics['AUC']}")
 
-    OUTPUT_DIR = _ROOT_PATH / "output"
-
     md_path = generate_mia_report(
         results={
             "ShadowAttackModelMIA (Logits)": mia_result,
         },
-        output_dir=OUTPUT_DIR,
+        output_dir=_OUTPUT_PATH,
         title="MIA Report — Synthetic Classification",
         generated_by="Some entity name",
         model_wrapper=type(model_wrapper).__name__,
