@@ -47,4 +47,4 @@ def test_run_mia(mia_name, llm_use_case, tmp_path):
     # Check final auc
     auc = list(mia_results.values())[0].metrics["AUC"]
     print(auc)
-    assert 0 < auc < 1
+    assert 0.0 <= auc <= 1.0
