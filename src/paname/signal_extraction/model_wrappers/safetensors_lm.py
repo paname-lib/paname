@@ -5,7 +5,7 @@
 """Signal extraction for vLLM instantiated language models."""
 
 import logging
-from typing import Callable, Literal, Optional
+from typing import Callable, Literal
 
 import numpy as np
 from datasets import Dataset
@@ -49,7 +49,7 @@ class VllmSignalExtractor(
         self,
         model_path: str,
         model_max_length: int | None = None,
-        custom_preprocess_batch: Optional[Callable[[VLLMBatch], VLLMProcessedBatch]] = None,
+        custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
         handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
         self.custom_preprocess_batch = custom_preprocess_batch

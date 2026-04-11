@@ -49,7 +49,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
         model_wrapper: AbstractHuggingfaceWrapper,
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
-        path_logs: str = None,  # type: ignore
+        path_logs: str | None = None,
     ):
 
         super().__init__(model_wrapper)
@@ -63,7 +63,7 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
             self.all_logs = []
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> None:
-        raise NotImplementedError
+        pass
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """Override to save logs if needed.

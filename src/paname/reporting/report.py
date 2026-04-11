@@ -19,9 +19,7 @@ from sklearn.metrics import roc_curve
 from paname.metrics.mia import DESCRIBE_METRICS, MIAResult
 
 
-logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(name="paname")
-logger.setLevel(logging.INFO)
 
 sns.set_theme(style="whitegrid")
 

@@ -10,7 +10,7 @@ Formatting is delegated in signal_utils.py.
 
 
 from abc import ABC, abstractmethod
-from typing import Generic, Optional, TypeVar
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -99,8 +99,8 @@ class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
         max_new_tokens: int,
         initial_temp: float,
         top_k: int,
-        batch: Optional[BatchT] = None,
-        final_temp: Optional[float] = None,
+        batch: BatchT | None = None,
+        final_temp: float | None = None,
     ) -> list[str]:
 
         return model_wrapper.generate_text(batch, num_samples, max_new_tokens, initial_temp, final_temp, top_k)
