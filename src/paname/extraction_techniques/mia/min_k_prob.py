@@ -112,7 +112,8 @@ class MinKProbMIA(AbstractMIA[BatchT]):
             Shape: ``(n_samples,)``.
         """
         causal_probs = self._model_wrapper.get_causal_probs(batch)
-        [probs.sort() for probs in causal_probs]
+        for probs in causal_probs:
+            probs.sort()
         # Sort ascending: least likely tokens have the most negative log-likelihood
         min_k_probs = np.zeros(len(causal_probs))
         for i, probs in enumerate(causal_probs):

@@ -4,7 +4,7 @@
 
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
-from typing import Optional, Type, TypeVar
+from typing import TypeVar
 
 import datasets
 import numpy as np
@@ -35,7 +35,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self,
         model_wrapper: TextGenerationWrapper,
         # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
-        mia_evaluator: Type[AbstractMIA] = PerplexityMIA,
+        mia_evaluator: type[AbstractMIA] = PerplexityMIA,
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -50,19 +50,6 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             The target model or model wrapper to generate candidate samples from.
         mia_evaluator : AbstractMIA
             The MIA strategy (e.g., PerplexityMIA) used to score the generated candidates.
-        num_samples : int, default=100
-            If prefix_dataset is provided, the number of continuations to generate *per prefix*.
-            If None, the total number of unconditional sequences to generate.
-        max_new_tokens : int, default=50
-            The maximum length of the generated sequences (excluding any prompt).
-        initial_temp : float, default=2.0
-            The initial sampling temperature.
-        final_temp : float, default=1.0
-            The final sampling temperature. (Set equal to initial_temp for constant temp).
-        top_k : int, default=40
-            Top-K sampling constraint.
-        generation_batch_size : int, default=32
-            Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.
         num_samples : int, default=100
             If prefix_dataset is provided, the number of continuations to generate *per prefix*.
             If None, the total number of unconditional sequences to generate.
@@ -91,7 +78,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: Optional[MIADataset] = None,
+        prefix_dataset: MIADataset | None = None,
     ) -> MIADataset:
         """
         Generate candidate reconstructed samples using the language model.
@@ -100,7 +87,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         ----------
         dataloader_builder : DataloaderBuilder
             The builder used to batch the MIADataset for generation.
-        prefix_dataset : Optional[MIADataset], default=None
+        prefix_dataset : MIADataset | None, default=None
             A dataset containing text prefixes to condition the generation on.
             If None, candidates are generated unconditionally from the BOS token.
 

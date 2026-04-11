@@ -14,12 +14,15 @@ from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
+from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
+from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.bert_imdb import BERT_IMDB
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
@@ -41,12 +44,17 @@ MIAName = Literal[
     "Perplexity",
     "Z-lib",
     "Min-k-prob",
+    # Perturbation based
+    "NoiseLabelOnly",
     # Attack Model (w Shadow Models)
+    "direct-attack-model",
     "shadow-attack-model",
     # Likelihood test (w Shadow Models)
     "LiRA",
     "RMIA",
     "Neighborhood",
+    # Reference-based
+    "Reference-based",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
@@ -55,10 +63,13 @@ MIA_REGISTRY: MiaRegistry = {
     "Perplexity": (PerplexityMIA, {}),
     "Z-lib": (ZlibMIA, {}),
     "Min-k-prob": (MinKProbMIA, {"k": 10}),
-    "shadow-attack-model": (ShadowAttackModelMIA, {}),
+    "NoiseLabelOnly": (NoiseLabelOnlyMIA, {}),
+    "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
     "Neighborhood": (NeighborhoodMIA, {}),
+    "Reference-based": (ReferenceBasedMIA, {}),
 }
 
 PanameUseCaseName = Literal[

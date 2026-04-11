@@ -6,7 +6,7 @@
 Signal Extraction for LLM loaded through GGUF files.
 """
 
-from typing import Callable, Optional
+from typing import Callable
 
 import numpy as np
 from datasets import Dataset
@@ -65,9 +65,9 @@ class GGUFSignalExtractor(
         n_threads: int,
         n_gpu_layers: int = -1,
         encoding: str = "utf-8",
-        custom_preprocess_batch: Optional[Callable[[GGUFBatch], GGUFTokenizedBatch]] = None,
+        custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = None,
     ):
-        self.custom_preprocess_batch: Optional[Callable[[GGUFBatch], GGUFTokenizedBatch]] = custom_preprocess_batch
+        self.custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = custom_preprocess_batch
 
         self.llm = Llama(
             model_path=model_path,
