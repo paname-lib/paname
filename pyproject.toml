@@ -21,7 +21,7 @@ dependencies = [
     "scikit-learn>=1.7.2",
     "matplotlib>=3.10.7",
     "protobuf>=6.33.0",
-    "transformers>=4.57.1",
+    "transformers>=4.45.0", 
     "sentencepiece>=0.2.1",
     "accelerate>=1.12.0",
     "pydantic>=2.12.5",
@@ -29,6 +29,8 @@ dependencies = [
     "onnx >= 1.15.0",
     "onnxruntime >= 1.15.0",
     "onnx2pytorch >= 0.5.3",
+    "Levenshtein >= 0.27.3",
+    
     # PyTorch dependencies (cpu source by default cf below)
     "torch>=2.8.0",
     "torchvision>=0.23",

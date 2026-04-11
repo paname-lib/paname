@@ -35,7 +35,7 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Examples d'utilisation
 
-Des notebooks de prise en main de la librairie sont disponible dans le dossier `/notebooks`.
+Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
 
 Il est également possible de lancer des cas d'usages en ligne de commande :
 
@@ -124,7 +124,7 @@ git merge upstream/main
 ## Licence
 
 Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
-de la licence se trouve dans le fichier [`/LICENSES/LICENCE_PHASE_DE_TEST.pdf`](/LICENSES/LICENCE_PHASE_DE_TEST.pdf).
+de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
 
 ## PANAME Consortium
 
