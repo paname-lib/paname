@@ -5,7 +5,7 @@
 """Mixins for signal extraction capabilities from wrapped models."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic, Optional, TypeVar
 
 
 # Data
@@ -21,6 +21,10 @@ BatchLossGradientT = TypeVar("BatchLossGradientT")
 BatchPerplexityT = TypeVar("BatchPerplexityT")
 BatchEmbeddingsT = TypeVar("BatchEmbeddingsT")
 BatchCausalProbsT = TypeVar("BatchCausalProbsT")
+
+# Outputs
+
+TextBatchT = TypeVar("TextBatchT")
 
 
 class AbstractModelWrapper(ABC):
@@ -228,6 +232,47 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
 
 class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
     pass
+
+
+class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatchT]):
+
+    @abstractmethod
+    def generate_text(
+        self,
+        batch: Optional[BatchT],
+        num_samples: int,
+        max_new_tokens: int,
+        initial_temp: float,
+        final_temp: Optional[float],
+        top_k: int,
+    ) -> TextBatchT:
+        """
+        Generates text either unconditionally (from BOS) or continuing from provided prefixes.
+        Supports both fixed and decaying temperature sampling.
+
+        Parameters
+        ----------
+        batch : Optional[HuggingfaceBatch], default=None
+            If provided, must contain a "text" key with a list of prefixes (prompts).
+            If None, generates unconditionally using the model's BOS token.
+        num_samples : int, default=1
+            If batch is None, this is the total number of samples to generate.
+            If batch is provided, this is the number of continuations to generate *per prefix*.
+        max_new_tokens : int, default=50
+            Maximum number of newly generated tokens (excluding the prompt).
+        initial_temp : float, default=1.0
+            Starting temperature for sampling.
+        final_temp : Optional[float], default=None
+            Final temperature. If None or equal to initial_temp, constant temperature is used.
+        top_k : int, default=40
+            Top-K sampling parameter. Set to 0 to disable.
+
+        Returns
+        -------
+        generated_texts : List[str]
+            The generated text continuations (excluding the provided prefixes).
+        """
+        raise NotImplementedError
 
 
 class TrueAndPredictedLabelModelWrapper(
