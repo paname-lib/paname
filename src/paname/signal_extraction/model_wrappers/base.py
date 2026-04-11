@@ -5,7 +5,7 @@
 """Mixins for signal extraction capabilities from wrapped models."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, Optional, TypeVar
+from typing import Generic, TypeVar
 
 
 # Data
@@ -176,7 +176,7 @@ class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPer
 
 
 class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmbeddingsT]):
-    """Base class for perplexity model wrappers."""
+    """Base class for embeddings model wrappers."""
 
     @abstractmethod
     def get_embeddings(self, batch: BatchT) -> BatchEmbeddingsT:
@@ -191,8 +191,8 @@ class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmb
         Returns
         -------
 
-        batch_perplexity : BatchPerplexityT
-            Perplexity for each input sample.
+        batch_embeddings : BatchEmbeddingsT
+            Embeddings for each input sample.
         """
         raise NotImplementedError
 
@@ -239,11 +239,11 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
     @abstractmethod
     def generate_text(
         self,
-        batch: Optional[BatchT],
+        batch: BatchT | None,
         num_samples: int,
         max_new_tokens: int,
         initial_temp: float,
-        final_temp: Optional[float],
+        final_temp: float | None,
         top_k: int,
     ) -> TextBatchT:
         """
@@ -252,7 +252,7 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
 
         Parameters
         ----------
-        batch : Optional[HuggingfaceBatch], default=None
+        batch : BatchT or None, default=None
             If provided, must contain a "text" key with a list of prefixes (prompts).
             If None, generates unconditionally using the model's BOS token.
         num_samples : int, default=1
@@ -262,7 +262,7 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
             Maximum number of newly generated tokens (excluding the prompt).
         initial_temp : float, default=1.0
             Starting temperature for sampling.
-        final_temp : Optional[float], default=None
+        final_temp : float | None, default=None
             Final temperature. If None or equal to initial_temp, constant temperature is used.
         top_k : int, default=40
             Top-K sampling parameter. Set to 0 to disable.

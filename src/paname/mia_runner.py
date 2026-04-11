@@ -23,16 +23,12 @@ def run_mia_audit(
 
     Parameters
     ----------
-    use_case_name : PanameUseCaseName
-        Name of the use case (e.g., "GPT2_WIKITEXT").
-    mia_list : list[AbstractMIA, ...]
-        List of MIA
-    mia_registry : MiaRegistry
-        Registered MIAs with their respective set of parameters.
+    use_case : PanameUseCase
+        The use case defining the model, datasets, and dataloader.
+    mia_list : list[AbstractMIA]
+        List of MIA instances to run.
     output_dir : Path
         Directory to save the report.
-
-
     """
 
     # Build output directory
@@ -47,6 +43,10 @@ def run_mia_audit(
     # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
+        if mia.requires_fitting and dataset_calibration is None:
+            raise ValueError(
+                f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
+            )
         if dataset_calibration is not None:
             mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
         mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
