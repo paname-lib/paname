@@ -9,7 +9,7 @@ This script demonstrates an integration pattern rather than a registered
 
 - Original Use-case : the user trains a target model outside the PANAME registry
 - Optional additions to improve MIA performance: the user trains and persists shadow models offline
-- PANAME is then configured with adapters for dataset loading, model loading,
+- PANAME is then configured with interfaces for dataset loading, model loading,
   and model wrapping so a shadow-model-based MIA can run
 
 This script serve as an exempla of when shadow model artifacts are managed by the user outside PANAME's standard
@@ -143,7 +143,7 @@ def main() -> None:
 
     ########################### RUN Shadow Model MIA #############################
 
-    # With adapters in place, the MIA can be instantiated normally.
+    # With interfaces in place, the MIA can be instantiated normally.
     mia = ShadowAttackModelMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
