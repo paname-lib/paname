@@ -78,7 +78,6 @@ class PerplexityMIA(AbstractMIA[BatchT]):
 
     requires_fitting: bool = False
     _model_wrapper: CausalProbsModelWrapper
-    _model_wrapper: CausalProbsModelWrapper
 
     def __init__(self, model_wrapper: CausalProbsModelWrapper):
         super().__init__(model_wrapper)
