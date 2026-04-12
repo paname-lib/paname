@@ -95,7 +95,7 @@ class AbstractHuggingfaceLMWrapper(
         self.custom_preprocess_batch = custom_preprocess_batch
 
         self.model = self.model.float()
-        self.max_length = max_length
+        self.max_length = min(max_length, self.tokenizer.model_max_length)
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.

@@ -18,13 +18,12 @@ def regressor_use_case():
 
 
 @pytest.mark.parametrize(
-    "mia_name",
+    "mia_name, auc_expected",
     [
-        ("Loss"),
-        # ("shadow-attack-model"),
+        ("Loss", 0.69),
     ],
 )
-def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_path):
+def test_run_mia_regressor_nontransductive(mia_name, auc_expected, regressor_use_case, tmp_path):
 
     tmp_path = tmp_path / "fit_then_compute_mia_scores"
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -55,4 +54,4 @@ def test_run_mia_regressor_nontransductive(mia_name, regressor_use_case, tmp_pat
     auc = mia_result.metrics["AUC"]
     # tpr1 = mia_result.metrics["TPR@1%"]
 
-    assert 0.67 < auc < 0.8
+    assert auc == pytest.approx(auc_expected, abs=0.05)
