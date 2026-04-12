@@ -19,6 +19,7 @@ import datasets
 
 
 logger = logging.getLogger(name="paname")
+BatchT = TypeVar("BatchT", covariant=True)
 
 
 @dataclass
@@ -100,9 +101,6 @@ class MIADataset:
             The data sample(s).
         """
         return self.ds[item]
-
-
-BatchT = TypeVar("BatchT", covariant=True)
 
 
 class DataloaderBuilder(Protocol[BatchT]):

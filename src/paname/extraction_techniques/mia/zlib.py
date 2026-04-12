@@ -15,7 +15,7 @@ MIAScore = np.ndarray
 HuggingfaceBatch = Dataset | dict
 
 
-class ZlibMIA(AbstractMIA[HuggingfaceBatch]):
+class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
     r"""
     Zlib-compressed Perplexity Membership Inference Attack.
 
@@ -80,7 +80,6 @@ class ZlibMIA(AbstractMIA[HuggingfaceBatch]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: CausalProbsModelWrapper
 
     def __init__(self, model_wrapper: CausalProbsModelWrapper):
         super().__init__(model_wrapper)

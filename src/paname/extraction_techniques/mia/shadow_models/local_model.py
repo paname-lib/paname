@@ -41,7 +41,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_wrapper : Callable[[LocalModelT], WrappedModelT]
         A function that wraps the loaded model into a Paname-compatible format
         (e.g., a Huggingface wrapper, a Sklearn wrapper, etc.) that may inherit
-        from AbstractModelWrapper (e.g., LossModelWrapper, LogitsModelWrapper).
+        from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper).
 
     resampling_details : ResamplingDetails
         Inherited from AbstractShadowModelPool. Contains the masks and

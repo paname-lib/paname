@@ -5,8 +5,9 @@
 import functools
 import logging
 import pickle
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Protocol, cast
+from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
 from datasets import Dataset as ArrowDataset
@@ -17,10 +18,11 @@ from torch.utils.data import DataLoader
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
+
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 logger = logging.getLogger(name="paname")
 
@@ -48,10 +50,6 @@ def sklearn_dataloader_builder(
         The dataset to load.
     batch_size : int, default=-1
         Batch size. -1 loads the whole dataset in a single batch.
-    shuffle : bool, default=False
-        Whether to shuffle the data.
-    drop_last : bool, default=False
-        Whether to drop the last incomplete batch.
 
     Returns
     -------
@@ -188,7 +186,7 @@ def build_sklearn_use_case(
     dataset_name: str,
     model_name: str,
     model_blueprint: Any,
-    wrapper_class: type[AbstractModelWrapper],
+    wrapper_class: type[ModelWrapperT],
     dataset_factory: Callable[[], MIADataset],
     metric_name: str | None = None,
     n_shadow_models: int = 6,
@@ -204,7 +202,7 @@ def build_sklearn_use_case(
         Name of the model (e.g. "GradientBoostingClassifier").
     model_blueprint : estimator
         An unfitted sklearn estimator instance used as blueprint.
-    wrapper_class : type[AbstractModelWrapper]
+    wrapper_class : type[ModelWrapperT]
         The model wrapper class (ScikitClassifierWrapper or ScikitRegressorWrapper).
     dataset_factory : Callable[[], MIADataset]
         A callable returning an MIADataset (members first, then non-members).
@@ -237,7 +235,7 @@ def build_sklearn_use_case(
     def _load_audit_dataset() -> MIADataset:
         return _get_split_datasets()[1]
 
-    def _load_model_wrapper() -> AbstractModelWrapper:
+    def _load_model_wrapper() -> ModelWrapperT:
         mia_dataset = _get_dataset()
         X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
         membership = np.array(mia_dataset["membership"])
