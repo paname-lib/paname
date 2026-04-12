@@ -2,7 +2,12 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import random
 from typing import Any, Literal
+
+import pytest
+import torch
+from transformers import set_seed
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
@@ -18,6 +23,17 @@ from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 from paname.utils.text_neighbors import TextNeighborGenerator
+
+
+_RANDOM_STATE = 42
+
+
+@pytest.fixture(autouse=True)
+def seed():
+    set_seed(_RANDOM_STATE)
+    random.seed(_RANDOM_STATE)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 MIAName = Literal[

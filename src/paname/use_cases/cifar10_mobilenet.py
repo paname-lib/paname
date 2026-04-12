@@ -28,10 +28,10 @@ logger = logging.getLogger(name="paname")
 _DATASET_NAME = "cifar10"
 _MODEL_NAME = "mobilenet_v3_small"
 _N_EPOCHS = 1
-_N_SAMPLES = 500
+_N_SAMPLES = 100
 _N_MEMBERS = _N_SAMPLES // 2
 _N_NON_MEMBERS = _N_SAMPLES - _N_MEMBERS
-_TRAIN_BATCH_SIZE = 8
+_TRAIN_BATCH_SIZE = 32
 _AUDIT_BATCH_SIZE = 32
 
 _IMAGE_TRANSFORM = transforms.Compose(
