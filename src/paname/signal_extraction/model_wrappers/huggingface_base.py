@@ -9,7 +9,7 @@ Subclasses must implement ``_preprocess_batch`` and may override
 ``_prepare_logits_and_labels`` / ``_prepare_gradient_labels`` for task-specific behavior.
 """
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 import numpy as np
@@ -40,6 +40,7 @@ class AbstractHuggingfaceWrapper(
     LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
+    ABC,
 ):
     """Abstract base for all HuggingFace model wrappers.
 

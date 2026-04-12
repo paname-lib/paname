@@ -2,44 +2,37 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Mixins for signal extraction capabilities from wrapped models."""
+"""Protocols for signal extraction capabilities from wrapped models."""
 
-from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Protocol, TypeVar
 
 
 # Data
-BatchT = TypeVar("BatchT")
+BatchT = TypeVar("BatchT", contravariant=True)
 
 # Both Data & Model Signal
-BatchLabelT = TypeVar("BatchLabelT")  # predicted or true
+BatchLabelT = TypeVar("BatchLabelT", covariant=True)  # predicted or true
 
 # Model Signal
-BatchLossT = TypeVar("BatchLossT")
-BatchLogitsT = TypeVar("BatchLogitsT")
-BatchLossGradientT = TypeVar("BatchLossGradientT")
-BatchPerplexityT = TypeVar("BatchPerplexityT")
-BatchEmbeddingsT = TypeVar("BatchEmbeddingsT")
-BatchCausalProbsT = TypeVar("BatchCausalProbsT")
+BatchLossT = TypeVar("BatchLossT", covariant=True)
+BatchLogitsT = TypeVar("BatchLogitsT", covariant=True)
+BatchLossGradientT = TypeVar("BatchLossGradientT", covariant=True)
+BatchPerplexityT = TypeVar("BatchPerplexityT", covariant=True)
+BatchEmbeddingsT = TypeVar("BatchEmbeddingsT", covariant=True)
+BatchCausalProbsT = TypeVar("BatchCausalProbsT", covariant=True)
 
 # Outputs
-
-TextBatchT = TypeVar("TextBatchT")
-
-
-class AbstractModelWrapper(ABC):
-    pass
+TextBatchT = TypeVar("TextBatchT", covariant=True)
 
 
 ## ---------------------------------------------------------
-## Single method ModelWrapper Mixins
+## Single method ModelWrapper Protocols
 ## ---------------------------------------------------------
 
 # TODO regroup TrueLabel and PredictedLabel Model Wrapper ? Since it corresponds to a single case in practice.
 
 
-class TrueLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabelT]):
-    @abstractmethod
+class TrueLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
     def get_true_labels(self, batch: BatchT) -> BatchLabelT:
         """Extract true labels per sample of the batch.
 
@@ -58,11 +51,10 @@ class TrueLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabe
             Label for each input sample.
         """
 
-        raise NotImplementedError
+        ...
 
 
-class PredictedLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLabelT]):
-    @abstractmethod
+class PredictedLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
     def get_predicted_labels(self, batch: BatchT) -> BatchLabelT:
         """Extract predicted labels per sample of the batch.
 
@@ -81,13 +73,12 @@ class PredictedLabelModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, Batc
             Label for each input sample.
         """
 
-        raise NotImplementedError
+        ...
 
 
-class LossModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLossT]):
-    """Base class for loss model wrappers."""
+class LossModelWrapper(Protocol[BatchT, BatchLossT]):
+    """Protocol for loss model wrappers."""
 
-    @abstractmethod
     def get_loss(self, batch: BatchT) -> BatchLossT:
         """Compute the loss for each sample in the batch.
 
@@ -106,13 +97,12 @@ class LossModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLossT]):
         batch_loss : BatchLossT
             Loss for each input sample.
         """
-        raise NotImplementedError
+        ...
 
 
-class LogitsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLogitsT]):
-    """Base class for logits model wrappers."""
+class LogitsModelWrapper(Protocol[BatchT, BatchLogitsT]):
+    """Protocol for logits model wrappers."""
 
-    @abstractmethod
     def get_logits(self, batch: BatchT) -> BatchLogitsT:
         """Compute logits for each sample in the batch.
 
@@ -128,13 +118,12 @@ class LogitsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLogitsT
         batch_logits : BatchLogitsT
             Logits for each input sample.
         """
-        raise NotImplementedError
+        ...
 
 
-class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchLossGradientT]):
-    """Base class for loss gradient model wrappers."""
+class LossGradientModelWrapper(Protocol[BatchT, BatchLossGradientT]):
+    """Protocol for loss gradient model wrappers."""
 
-    @abstractmethod
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
         """Compute the gradient of the loss w.r.t. the last layer for each sample in the batch.
 
@@ -150,35 +139,12 @@ class LossGradientModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchL
         batch_loss_gradient : BatchLossGradientT
             Loss gradient for each input sample.
         """
-        raise NotImplementedError
+        ...
 
 
-class PerplexityModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchPerplexityT]):
-    """Base class for perplexity model wrappers."""
+class EmbeddingsModelWrapper(Protocol[BatchT, BatchEmbeddingsT]):
+    """Protocol for embeddings model wrappers."""
 
-    @abstractmethod
-    def get_perplexity(self, batch: BatchT) -> BatchPerplexityT:
-        """Compute perplexity for each token of each sample in the batch.
-
-        Parameters
-        ----------
-
-        batch : BatchT
-            Input samples.
-
-        Returns
-        -------
-
-        batch_perplexity : BatchPerplexityT
-            Perplexity for each input sample.
-        """
-        raise NotImplementedError
-
-
-class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmbeddingsT]):
-    """Base class for embeddings model wrappers."""
-
-    @abstractmethod
     def get_embeddings(self, batch: BatchT) -> BatchEmbeddingsT:
         """Compute embeddings for each token of each sample in the batch.
 
@@ -194,18 +160,17 @@ class EmbeddingsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchEmb
         batch_embeddings : BatchEmbeddingsT
             Embeddings for each input sample.
         """
-        raise NotImplementedError
+        ...
 
 
 ## ---------------------------------------------------------
-## Single method ModelWrapper Mixins - Modality Specific
+## Single method ModelWrapper Protocols - Modality Specific
 ## ---------------------------------------------------------
 
 
-class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCausalProbsT]):
-    """Base class for causal probabilities model wrappers."""
+class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
+    """Protocol for causal probabilities model wrappers."""
 
-    @abstractmethod
     def get_causal_probs(self, batch: BatchT) -> BatchCausalProbsT:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
@@ -222,21 +187,43 @@ class CausalProbsModelWrapper(AbstractModelWrapper, ABC, Generic[BatchT, BatchCa
         batch_causal_probs : BatchCausalProbsT
             Causal probabilities for each input sample.
         """
-        raise NotImplementedError
+        ...
 
 
 ## ---------------------------------------------------------
-## Combined method ModelWrapper Mixins
+## Combined method ModelWrapper Protocols
 ## ---------------------------------------------------------
 
-
-class LogitsAndTrueLabelModelWrapper(LogitsModelWrapper, TrueLabelModelWrapper, Generic[BatchT, BatchLabelT]):
-    pass
+## Classifiers
 
 
-class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatchT]):
+class LogitsAndTrueLabelModelWrapper(
+    LogitsModelWrapper[BatchT, BatchLabelT], TrueLabelModelWrapper[BatchT, BatchLabelT], Protocol[BatchT, BatchLabelT]
+):
+    """Protocol for models providing access to both logits and ground truth labels."""
 
-    @abstractmethod
+
+class TrueAndPredictedLabelModelWrapper(
+    TrueLabelModelWrapper[BatchT, BatchLabelT],
+    PredictedLabelModelWrapper[BatchT, BatchLabelT],
+    Protocol[BatchT, BatchLabelT],
+):
+    """Protocol for models providing access to both predicted labels and ground truth labels."""
+
+
+## LLMs
+
+
+class CausalProbsAndLossLabelModelWrapper(
+    CausalProbsModelWrapper[BatchT, BatchCausalProbsT],
+    LossModelWrapper[BatchT, BatchLossT],
+    Protocol[BatchT, BatchLossT, BatchCausalProbsT],
+):
+    """Protocol for models providing access to both causal probabilities and loss."""
+
+
+class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
+
     def generate_text(
         self,
         batch: BatchT | None,
@@ -272,10 +259,4 @@ class TextGenerationWrapper(AbstractModelWrapper, ABC, Generic[BatchT, TextBatch
         generated_texts : List[str]
             The generated text continuations (excluding the provided prefixes).
         """
-        raise NotImplementedError
-
-
-class TrueAndPredictedLabelModelWrapper(
-    TrueLabelModelWrapper, PredictedLabelModelWrapper, Generic[BatchT, BatchLabelT]
-):
-    pass
+        ...

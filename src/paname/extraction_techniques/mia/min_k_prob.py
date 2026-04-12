@@ -15,7 +15,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class MinKProbMIA(AbstractMIA[BatchT]):
+class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -81,7 +81,6 @@ class MinKProbMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: CausalProbsModelWrapper
 
     def __init__(self, model_wrapper: CausalProbsModelWrapper, k: int = 10):
         super().__init__(model_wrapper)

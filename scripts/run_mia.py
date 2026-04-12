@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 import tyro
 
@@ -31,6 +31,8 @@ from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYN
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
+ModelWrapperT = TypeVar("ModelWrapperT")
+
 ## Registry
 # Registry of use-cases & MIAs
 # TODO leverage tyro for mia and/or use-cases parameters ?
@@ -56,7 +58,7 @@ MIAName = Literal[
     "Reference-based",
 ]
 
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
+MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict[str, Any]]]
 MIA_REGISTRY: MiaRegistry = {
     "Loss": (LossMIA, {}),
     "Perplexity": (PerplexityMIA, {}),

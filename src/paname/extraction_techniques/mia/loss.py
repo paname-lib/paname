@@ -17,7 +17,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class LossMIA(AbstractMIA[BatchT]):
+class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
     r"""Membership Inference Attack (MIA) based on the loss of the target model.
 
     This MIA assumes that members of the training set have lower loss values
@@ -70,9 +70,6 @@ class LossMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: (
-        LossModelWrapper  # NOTE: override _estimator typing. Alternative : AbstractMIA generic over ModelWrapperT.
-    )
 
     def __init__(self, model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)

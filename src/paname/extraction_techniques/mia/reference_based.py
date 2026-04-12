@@ -17,7 +17,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class ReferenceBasedMIA(AbstractMIA[BatchT]):
+class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
@@ -82,7 +82,6 @@ class ReferenceBasedMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: LossModelWrapper
 
     def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)

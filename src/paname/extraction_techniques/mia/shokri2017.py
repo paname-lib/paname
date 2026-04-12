@@ -20,7 +20,12 @@ from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    EmbeddingsModelWrapper,
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+)
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
 
@@ -28,6 +33,7 @@ from paname.signal_extraction.signal_formatting import format_shadow_signals, fo
 logger = logging.getLogger(name="paname")
 
 BatchT = TypeVar("BatchT")
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
@@ -52,7 +58,7 @@ class ShadowAttackModelMIAState(LearnedMIAState):
 StateT = TypeVar("StateT", bound="LearnedMIAState")
 
 
-class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
+class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWrapperT, BatchT, StateT]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     This MIA uses a pool of shadow models to generate training data (signals and
@@ -87,7 +93,7 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
 
     def __init__(
         self,
-        model_wrapper: LossModelWrapper | LogitsModelWrapper,
+        model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
@@ -163,7 +169,7 @@ class AbstractAttackModelMIA(AbstractMIA, Generic[BatchT, StateT]):
         return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
 
 
-class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[BatchT, ShadowAttackModelMIAState]):
+class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, BatchT, ShadowAttackModelMIAState]):
     r"""
     Learned Shadow-Model Membership Inference Attack.
 
@@ -238,7 +244,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[BatchT, Sha
 
     def __init__(
         self,
-        model_wrapper: LossModelWrapper | LogitsModelWrapper,
+        model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
@@ -343,7 +349,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[BatchT, Sha
         return X, y
 
 
-class DirectAttackModelMIA(AbstractAttackModelMIA[BatchT, LearnedMIAState]):
+class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, LearnedMIAState]):
     r"""
     Direct Learned Membership Inference Attack.
 
