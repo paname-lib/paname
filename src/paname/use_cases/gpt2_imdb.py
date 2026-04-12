@@ -44,23 +44,12 @@ def _load_audit_dataset() -> MIADataset:
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
-    imdb_dataset = _load_imdb_dataset()
     model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME, model_max_length=_MAX_LENGTH)
-    collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
-    tokenized_dataset = imdb_dataset.map(
-        tokenize_text_batch,
-        fn_kwargs={"tokenizer": tokenizer, "max_length": _MAX_LENGTH},
-        batched=True,
-    )
-    finetuned_model = finetune_language_model(
-        model,
-        tokenizer,
-        tokenized_dataset,
-        collate_fn,
-        output_dir=_OUTPUT_DIR,
-        num_train_epochs=8,
-    )
-    return HuggingfaceCausalLMWrapper(finetuned_model, tokenizer)
+    return HuggingfaceCausalLMWrapper(model, tokenizer)
+
+def _load_reference_model_wrapper() -> HuggingfaceCausalLMWrapper:
+    model, tokenizer = load_causal_language_model_and_tokenizer("erwanf/gpt2-mini", model_max_length=_MAX_LENGTH)
+    return HuggingfaceCausalLMWrapper(model, tokenizer)
 
 
 GPT2_IMDB = PanameUseCase(
@@ -69,4 +58,5 @@ GPT2_IMDB = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=huggingface_dataloader_builder,
     target_model_name=_MODEL_NAME,
+    reference_model_wrapper_factory=_load_reference_model_wrapper
 )
