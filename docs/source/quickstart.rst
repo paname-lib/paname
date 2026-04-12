@@ -9,7 +9,7 @@ Quickstart
 Usage Examples
 --------------
 
-Getting started notebooks for the library are available in the ``/notebooks`` directory.
+Getting started notebooks for the library are available in the ``examples/notebooks`` directory.
 
 It is also possible to run use cases via the command line:
 

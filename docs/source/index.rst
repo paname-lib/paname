@@ -11,17 +11,17 @@
 Paname documentation
 ====================
 
-Paname aims at facilitating conformity assessment of ML models to RGPD, by aggregating and standardizing extraction techniques.
+Paname aims at facilitating conformity assessment of AI models to GDPR, by aggregating and standardizing data extraction techniques.
 To this end the library is meant to
 
-* define and implement abstractions for the different extraction techniques
-* facilitate running extraction technique on production ml models at lower cost
+* define and implement abstractions for the different data extraction techniques
+* facilitate running extraction technique on production AI models at lower cost
 * allow contribution and standardization of new extraction technique from the academic community
 
 In practice, extraction techniques are segmented in 3 types :
 
 * **Membership Inference Attacks (MIA)**: guess if a sample was present in the training data (binary classification).
-* **Attribute Inference Attacks (AIA)**: infer information on a sensitive data column.
+* **Attribute Inference Attacks (AIA)**: infer an attribute via an access to the model.
 * **Reconstruction Attacks (RA)**: reconstruct training samples. 
 
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.

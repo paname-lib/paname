@@ -107,9 +107,9 @@ Pour reporter un Bug d'installation ou d'utilisation, vous pouvez créer un tick
 2. S'assurer que le fork local est à jour par rapport au repo principal 
 
 ```bash
-git remote add upstream-paname url #TODO update url
+git remote add upstream-paname https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname
 git fetch upstream-paname
-git merge upstream/main
+git merge upstream-paname/main
 ```
 3. Pousser vos changements sur votre bifurcation locale
 4. Depuis l'interface Gitlab de votre bifurcation, ouvrez une requête de fusion vers le repo PANAME principal
