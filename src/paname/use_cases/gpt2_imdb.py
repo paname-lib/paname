@@ -5,10 +5,7 @@
 import functools
 
 from datasets import DatasetDict
-from transformers import (
-    DataCollatorForLanguageModeling,
-    set_seed,
-)
+from transformers import set_seed
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
@@ -16,11 +13,9 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCa
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
-    finetune_language_model,
     huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
     load_imdb_dataset,
-    tokenize_text_batch,
 )
 
 

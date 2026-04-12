@@ -5,7 +5,6 @@
 
 import numpy as np
 import pytest
-import torch
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit

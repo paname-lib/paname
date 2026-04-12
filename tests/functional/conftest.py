@@ -5,7 +5,6 @@
 import random
 from typing import Any, Literal
 
-import numpy as np
 import pytest
 import torch
 from transformers import set_seed

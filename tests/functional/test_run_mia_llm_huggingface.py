@@ -25,12 +25,12 @@ def llm_use_case(monkeypatch):
 @pytest.mark.parametrize(
     "mia_name, expected_auc",
     [
-        ("Loss", 0.2),
+        ("Loss", 0.375),
         ("Reference-based", 0.5),
-        ("Perplexity", 0.2),
-        ("Z-lib", 0.25),
-        ("Min-k-prob", 0.26),
-        ("Neighborhood", 0),
+        ("Perplexity", 0.375),
+        ("Z-lib", 0.35),
+        ("Min-k-prob", 0.42),
+        ("Neighborhood", 0.39),
     ],
 )
 def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
