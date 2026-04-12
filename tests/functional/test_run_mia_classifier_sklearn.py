@@ -22,13 +22,6 @@ from tests.functional.conftest import build_mia_registry
 
 
 _DEFAULT_STD_RATIO = 0.1
-_RANDOM_STATE = 42
-
-
-@pytest.fixture(autouse=True)
-def seed():
-    np.random.seed(_RANDOM_STATE)
-    torch.manual_seed(_RANDOM_STATE)
 
 
 @pytest.fixture
@@ -37,17 +30,17 @@ def classifier_use_case():
 
 
 @pytest.mark.parametrize(
-    "mia_name",
+    "mia_name, expected_auc",
     [
-        ("Loss"),
-        ("NoiseLabelOnlyMIA"),
-        ("direct-attack-model"),
-        ("shadow-attack-model"),
-        ("LiRA"),
-        ("RMIA"),
+        ("Loss", 0.8),
+        ("NoiseLabelOnlyMIA", 0.68),
+        ("direct-attack-model", 0.67),
+        ("shadow-attack-model", 0.67),
+        ("LiRA", 0.8),
+        ("RMIA", 0.8),
     ],
 )
-def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_path):
+def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_use_case, tmp_path):
 
     tmp_path = tmp_path / "fit_then_compute_mia_scores"
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -98,12 +91,7 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
 
     # Check metrics
     auc = mia_result.metrics["AUC"]
-    # tpr1 = mia_result.metrics["TPR@1%"]
-    # tpr001 = mia_result.metrics["TPR@0.01%"]
-
-    assert 0.6 < auc < 1.0
-    # assert 0.01 <= tpr1
-    # assert 0.0001 <= tpr001
+    assert auc == pytest.approx(expected_auc, abs=0.05)
 
     # Scores from probability-based MIAs should be bounded
     if mia_name in ("shadow-attack-model",):
@@ -111,13 +99,13 @@ def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_p
 
 
 @pytest.mark.parametrize(
-    "mia_name",
+    "mia_name, expected_auc",
     [
-        ("LiRA"),
-        ("RMIA"),
+        ("LiRA", 0.82),
+        ("RMIA", 0.82),
     ],
 )
-def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path):
+def test_run_mia_classifier_transductive(mia_name, expected_auc, classifier_use_case, tmp_path):
     # Transductive: shadow models are trained on the audit dataset (online=True).
 
     tmp_path = tmp_path / "transductive_case"
@@ -155,12 +143,7 @@ def test_run_mia_classifier_transductive(mia_name, classifier_use_case, tmp_path
 
     # Check metrics
     auc = mia_result.metrics["AUC"]
-    # tpr1 = mia_result.metrics["TPR@1%"]
-    # tpr001 = mia_result.metrics["TPR@0.01%"]
-
-    assert 0.65 < auc < 1.0
-    # assert 0.01 <= tpr1
-    # assert 0.0001 <= tpr001
+    assert auc == pytest.approx(expected_auc, abs=0.05)
 
 
 def test_compute_mia_score_without_fit_raises(classifier_use_case, tmp_path):

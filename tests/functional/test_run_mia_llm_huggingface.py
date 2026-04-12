@@ -14,6 +14,7 @@ from tests.functional.conftest import build_mia_registry
 
 @pytest.fixture
 def llm_use_case(monkeypatch):
+    """Get minimal version of GPT2 IMDB for tests."""
     gpt2_imdb_module._load_imdb_dataset.cache_clear()
     monkeypatch.setattr(gpt2_imdb_module, "_N_TRAIN", 8)
     monkeypatch.setattr(gpt2_imdb_module, "_N_TEST", 8)
@@ -22,17 +23,17 @@ def llm_use_case(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "mia_name",
+    "mia_name, expected_auc",
     [
-        ("Loss"),
-        ("Reference-based"),
-        ("Perplexity"),
-        ("Z-lib"),
-        ("Min-k-prob"),
-        ("Neighborhood"),
+        ("Loss", 0.2),
+        ("Reference-based", 0.5),
+        ("Perplexity", 0.2),
+        ("Z-lib", 0.25),
+        ("Min-k-prob", 0.26),
+        ("Neighborhood", 0),
     ],
 )
-def test_run_mia(mia_name, llm_use_case, tmp_path):
+def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
 
     # Model
     wrapped_model = llm_use_case.model_wrapper_factory()
@@ -54,5 +55,4 @@ def test_run_mia(mia_name, llm_use_case, tmp_path):
 
     # Check final auc
     auc = list(mia_results.values())[0].metrics["AUC"]
-    print(auc)
-    assert 0.0 <= auc <= 1.0
+    assert auc == pytest.approx(expected_auc, abs=0.05)
