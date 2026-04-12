@@ -43,10 +43,16 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
     return HuggingfaceCausalLMWrapper(model, tokenizer)
 
 
+def _load_reference_model_wrapper() -> HuggingfaceCausalLMWrapper:
+    model, tokenizer = load_causal_language_model_and_tokenizer("erwanf/gpt2-mini", model_max_length=_MAX_LENGTH)
+    return HuggingfaceCausalLMWrapper(model, tokenizer)
+
+
 GPT2_IMDB = PanameUseCase(
     name="imdb_gpt2",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=huggingface_dataloader_builder,
     target_model_name=_MODEL_NAME,
+    reference_model_wrapper_factory=_load_reference_model_wrapper,
 )

@@ -23,6 +23,10 @@ class PanameUseCase:
     `shadow_model_pool_factory` is optional. It receives the shadow training
     dataset and a cache directory. The caller decides which dataset to pass
     (population for offline, audit for transductive/online).
+    `reference_model_wrapper_factory` is optional. Used for reference-based
+    MIAs that compare the audited model against a relevant reference model.
+    Reference model can be chosen as an open-source alternative to the target model,
+    that is as close as possible to the target model in terms of architecture and training data.
     """
 
     name: str
@@ -36,3 +40,4 @@ class PanameUseCase:
     # Optional
     calibration_dataset_factory: Callable[[], MIADataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
+    reference_model_wrapper_factory: Callable[[], AbstractModelWrapper] | None = None

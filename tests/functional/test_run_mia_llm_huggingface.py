@@ -6,6 +6,7 @@
 import pytest
 
 import paname.use_cases.gpt2_imdb as gpt2_imdb_module
+from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import build_mia_registry
@@ -25,11 +26,11 @@ def llm_use_case(monkeypatch):
     "mia_name, expected_auc",
     [
         ("Loss", 0.375),
-        ("Reference-based", 0.5),
         ("Perplexity", 0.375),
         ("Z-lib", 0.35),
         ("Min-k-prob", 0.42),
         ("Neighborhood", 0.39),
+        ("Reference-based", 0.375),
     ],
 )
 def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
@@ -38,8 +39,15 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
     wrapped_model = llm_use_case.model_wrapper_factory()
 
     # MIA
-    mia_class, mia_kwargs = build_mia_registry()[mia_name]
-    run_mia_kwargs = mia_kwargs.copy()
+    if mia_name == "Reference-based":
+        assert llm_use_case.reference_model_wrapper_factory is not None
+        mia_class = ReferenceBasedMIA
+        run_mia_kwargs = {
+            "reference_model_wrapper": llm_use_case.reference_model_wrapper_factory(),
+        }
+    else:
+        mia_class, mia_kwargs = build_mia_registry()[mia_name]
+        run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
     # Run Audit for one specific MIA

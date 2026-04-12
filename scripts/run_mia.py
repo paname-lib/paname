@@ -121,9 +121,17 @@ def run_mia_cli(
     use_case = PANAME_USE_CASE_REGISTRY[use_case_name]
     model_wrapper = use_case.model_wrapper_factory()
     shadow_model_pool = None
+    reference_model_wrapper = None
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
         shadow_dataset = use_case.calibration_dataset_factory()
         shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
+    if "Reference-based" in mias:
+        if use_case.reference_model_wrapper_factory is None:
+            raise ValueError(
+                f"Use case {use_case_name} does not define a reference model, "
+                "so it cannot run the Reference-based MIA."
+            )
+        reference_model_wrapper = use_case.reference_model_wrapper_factory()
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias
@@ -135,8 +143,10 @@ def run_mia_cli(
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
             run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
+        if mia_class is ReferenceBasedMIA:
+            run_mia_kwargs["reference_model_wrapper"] = reference_model_wrapper
 
-        mia = mia_class(model_wrapper, **run_mia_kwargs)
+        mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
         mia_list.append(mia)
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
