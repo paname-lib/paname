@@ -18,7 +18,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
+class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     """MIA based on resistance of predicted label to random noise.
 
     This extraction technique assumes that labels of members of the training set are
@@ -36,7 +36,6 @@ class NoiseLabelOnlyMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: TrueAndPredictedLabelModelWrapper
 
     def __init__(
         self,
