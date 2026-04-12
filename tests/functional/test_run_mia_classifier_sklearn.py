@@ -25,6 +25,12 @@ _DEFAULT_STD_RATIO = 0.1
 _RANDOM_STATE = 42
 
 
+@pytest.fixture(autouse=True)
+def seed():
+    np.random.seed(_RANDOM_STATE)
+    torch.manual_seed(_RANDOM_STATE)
+
+
 @pytest.fixture
 def classifier_use_case():
     return SKLEARN_CLASSIFIER_SYNTHETIC
@@ -42,10 +48,6 @@ def classifier_use_case():
     ],
 )
 def test_run_mia_classifier_nontransductive(mia_name, classifier_use_case, tmp_path):
-
-    # NOTE: for Noise-label-only to be deterministic
-    np.random.seed(_RANDOM_STATE)
-    torch.manual_seed(_RANDOM_STATE)
 
     tmp_path = tmp_path / "fit_then_compute_mia_scores"
     tmp_path.mkdir(parents=True, exist_ok=True)
