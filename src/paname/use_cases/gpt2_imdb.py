@@ -5,10 +5,7 @@
 import functools
 
 from datasets import DatasetDict
-from transformers import (
-    DataCollatorForLanguageModeling,
-    set_seed,
-)
+from transformers import set_seed
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
@@ -16,11 +13,9 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCa
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
-    finetune_language_model,
     huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
     load_imdb_dataset,
-    tokenize_text_batch,
 )
 
 
@@ -44,23 +39,8 @@ def _load_audit_dataset() -> MIADataset:
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
-    imdb_dataset = _load_imdb_dataset()
     model, tokenizer = load_causal_language_model_and_tokenizer(_MODEL_NAME, model_max_length=_MAX_LENGTH)
-    collate_fn = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
-    tokenized_dataset = imdb_dataset.map(
-        tokenize_text_batch,
-        fn_kwargs={"tokenizer": tokenizer, "max_length": _MAX_LENGTH},
-        batched=True,
-    )
-    finetuned_model = finetune_language_model(
-        model,
-        tokenizer,
-        tokenized_dataset,
-        collate_fn,
-        output_dir=_OUTPUT_DIR,
-        num_train_epochs=8,
-    )
-    return HuggingfaceCausalLMWrapper(finetuned_model, tokenizer)
+    return HuggingfaceCausalLMWrapper(model, tokenizer)
 
 
 GPT2_IMDB = PanameUseCase(
