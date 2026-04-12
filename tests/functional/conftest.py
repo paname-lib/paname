@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import random
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 import pytest
 import torch
@@ -24,6 +24,8 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 from paname.utils.text_neighbors import TextNeighborGenerator
 
+
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 _RANDOM_STATE = 42
 
@@ -50,7 +52,7 @@ MIAName = Literal[
     "Neighborhood",
 ]
 
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[BatchT]], dict[str, Any]]]
+MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict[str, Any]]]
 
 
 def build_mia_registry() -> MiaRegistry:

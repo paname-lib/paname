@@ -56,7 +56,7 @@ logger = logging.getLogger(name="paname")
 BatchT = TypeVar("BatchT")
 
 
-class AbstractONOFFShadowMIA(AbstractShadowMIA[BatchT], ABC, Generic[BatchT]):
+class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, BatchT], ABC, Generic[BatchT]):
     """Base class for shadow-model & likelihood-based MIAs (LiRA, RMIA, ...).
 
     This class factors common logic for MIA that use shadow models and likelihood-based scoring.

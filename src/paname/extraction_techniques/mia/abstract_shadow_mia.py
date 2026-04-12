@@ -8,23 +8,23 @@ from typing import TypeVar
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
 BatchT = TypeVar("BatchT")
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 
-class AbstractShadowMIA(AbstractMIA[BatchT], ABC):
+class AbstractShadowMIA(AbstractMIA[ModelWrapperT, BatchT], ABC):
     """Abstract MIA that requires Shadow Model Pool.
 
     Parameters
     ----------
-    model_wrapper : AbstractModelWrapper
+    model_wrapper : ModelWrapperT
         The target model or model wrapper which conformity we want to assess.
     shadow_model_pool : LocalModelShadowModelPool
         The pool of shadow models.
     """
 
-    def __init__(self, model_wrapper: AbstractModelWrapper, shadow_model_pool: LocalModelShadowModelPool):
+    def __init__(self, model_wrapper: ModelWrapperT, shadow_model_pool: LocalModelShadowModelPool):
         AbstractMIA.__init__(self, model_wrapper)
         self.shadow_model_pool = shadow_model_pool

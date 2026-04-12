@@ -15,7 +15,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class PerplexityMIA(AbstractMIA[BatchT]):
+class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -77,7 +77,6 @@ class PerplexityMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: CausalProbsModelWrapper
 
     def __init__(self, model_wrapper: CausalProbsModelWrapper):
         super().__init__(model_wrapper)

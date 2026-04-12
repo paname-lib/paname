@@ -9,13 +9,11 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.huggingface_base import (
-    AbstractHuggingfaceWrapper,
-)
+from paname.signal_extraction.model_wrappers.base import CausalProbsAndLossLabelModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
-class NeighborhoodMIA(AbstractMIA[BatchT]):
+class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
     """Membership Inference Attack (MIA) based on the loss of the target model
     on neighboring texts. The neighboring texts are computed using a Masked
     Language Model named search model.
@@ -42,11 +40,10 @@ class NeighborhoodMIA(AbstractMIA[BatchT]):
     """
 
     requires_fitting: bool = False
-    _model_wrapper: AbstractHuggingfaceWrapper
 
     def __init__(
         self,
-        model_wrapper: AbstractHuggingfaceWrapper,
+        model_wrapper: CausalProbsAndLossLabelModelWrapper,  # for now on LLM only
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
         path_logs: str | None = None,

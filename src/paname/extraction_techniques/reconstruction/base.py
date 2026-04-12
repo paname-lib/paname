@@ -10,11 +10,11 @@ from typing import Generic, TypeVar
 import numpy as np
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
 
 
 ReconstructionScore = np.ndarray
 BatchT = TypeVar("BatchT")
+ModelWrapperT = TypeVar("ModelWrapperT")
 
 
 class AbstractReconstruction(ABC, Generic[BatchT]):
@@ -28,11 +28,11 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
 
     Parameters
     ----------
-    model_wrapper : AbstractModelWrapper
+    model_wrapper : ModelWrapperT
         The target model or model wrapper which conformity we want to assess.
     """
 
-    def __init__(self, model_wrapper: AbstractModelWrapper):
+    def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
 
     def reconstruct(self, **kwargs) -> tuple[MIADataset, ReconstructionScore]:
