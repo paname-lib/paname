@@ -68,6 +68,7 @@ class HuggingfaceLanguageModelingWrapper(
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         mlm: bool = False,
+        max_length=512,
         custom_preprocess_batch: Callable = None,  # type: ignore
         device: str = "auto",
     ):
@@ -85,6 +86,7 @@ class HuggingfaceLanguageModelingWrapper(
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
         self.custom_preprocess_batch = custom_preprocess_batch
+        self.max_length = max_length
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
@@ -126,7 +128,7 @@ class HuggingfaceLanguageModelingWrapper(
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
+        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
         result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
@@ -233,7 +235,7 @@ class HuggingfaceLanguageModelingWrapper(
             prev_end_loc = 0
             token_log_likelihoods = []
             for begin_loc in range(0, seq_len, stride):
-                end_loc = min(begin_loc + self.tokenizer.model_max_length, seq_len)
+                end_loc = min(begin_loc + self.max_length, seq_len)
                 trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
 
                 input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore

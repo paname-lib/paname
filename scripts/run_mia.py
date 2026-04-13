@@ -24,6 +24,7 @@ from paname.use_cases.bert_imdb import BERT_IMDB
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.pleias1b_wtotext import PLEIAS_WTOTEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -68,6 +69,7 @@ PanameUseCaseName = Literal[
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    "PLEIAS_WTOTEXT",
 ]
 PANAME_USE_CASE_REGISTRY = {
     "BERT_IMDB": BERT_IMDB,
@@ -77,6 +79,7 @@ PANAME_USE_CASE_REGISTRY = {
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    "PLEIAS_WTOTEXT": PLEIAS_WTOTEXT,
 }
 
 
@@ -133,7 +136,7 @@ def run_mia_cli(
     generate_mia_report(
         results=mia_results_dict,
         output_dir=output_dir,
-        title=f"MIA Report — run {use_case_name} with mias {', '.join(mias) }",
+        title=f"MIA Report — run {use_case_name} with mias {', '.join(mias)}",
         target_model_name=target_model_name,
     )
 
