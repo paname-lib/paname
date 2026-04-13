@@ -39,11 +39,11 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module, device: str = "cuda"):
         self.model = model
         self.model.eval()
         self.criterion = criterion
-        # TODO no device for now
+        self.device = torch.device(device if torch.cuda.is_available() else "cpu")
 
     def get_true_labels(self, batch: TorchBatch) -> TorchBatchLabels:
         """Returns the true label included in the batch.
@@ -66,6 +66,8 @@ class TorchClassifierWrapper(
 
     def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
         x, _ = batch
+        x = x.to(self.device)
+
         with torch.no_grad():
             predicted_labels = self.model(x).argmax(dim=-1)
         return predicted_labels.cpu().detach().numpy()
@@ -87,6 +89,8 @@ class TorchClassifierWrapper(
             Loss for each input sample.
         """
         x, y = batch
+        x = x.to(self.device)
+        y = y.to(self.device)
         with torch.no_grad():
             out = self.model(x)
             losses = self.criterion(out, y)
@@ -110,6 +114,7 @@ class TorchClassifierWrapper(
             Logits for each input sample.
         """
         x, _ = batch
+        x = x.to(self.device)
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
@@ -133,6 +138,9 @@ class TorchClassifierWrapper(
             [Bias, weights]-concatenated loss gradients for each input sample.
         """
         x, y = batch
+        x = x.to(self.device)
+        y = y.to(self.device)
+
         last_layer_name = None
         last_layer = None
         for name, module in reversed(list(self.model.named_modules())):

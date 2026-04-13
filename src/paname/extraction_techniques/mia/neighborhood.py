@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import json
-from typing import Callable
 
 import numpy as np
 
@@ -59,7 +58,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         if self._path_logs:
             self.all_logs = []
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: Callable) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         pass
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
