@@ -21,12 +21,86 @@ ReconstructionScore = np.ndarray
 
 
 class LLMReconstruction(AbstractReconstruction[BatchT]):
-    """
-    Carlini et al. (2021) Large Language Model extraction attack.
+    r"""
+    Large Language Model (LLM) Training Data Extraction.
 
-    This attack generates candidate samples from an LLM and subsequently scores
-    them using a Membership Inference Attack (MIA) strategy (e.g., PerplexityMIA)
-    to infer training data memorization.
+    This attack implements the "Generate-and-Rank" strategy for extracting verbatim
+    training data from generative models. It is based on the principle that
+    sequences the model has memorized will exhibit higher likelihoods (or lower
+    perplexity) than sequences it has not seen.
+
+    **Overview**
+
+    The extraction process consists of two distinct phases:
+
+    1. **Candidate Generation**: The target model generates a large volume of
+       candidate text sequences. This can be done **unconditionally** (starting
+       from a Bos token) or **conditionally** (completing prefixes provided in
+       a dataset).
+    2. **MIA Filtering**: Each candidate is scored using a Membership Inference
+       Attack (MIA) metric (e.g., :class:`~paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA`).
+       The sequences with the highest scores are flagged as potentially
+       reconstructed training samples.
+
+    .. note::
+        **Reference:**
+        Carlini, N., Tramer, F., Wallace, E., Jagielski, M., Herbert-Voss, A.,
+        Lee, K., Roberts, A., Brown, T. B., Song, D., Erlingsson, U.,
+        Oprea, A., & Raffel, C. (2021).
+        *Extracting Training Data from Large Language Models*.
+        `USENIX Security <https://arxiv.org/abs/2012.07805>`_
+
+    **Mathematical Principle**
+
+    Let :math:`G` be the language model. We generate a set of candidates
+    :math:`\mathcal{C} = \{x_1, x_2, \dots, x_N\}` where :math:`x_i \sim G`.
+    We then compute a membership score :math:`S(x)` for each candidate. The
+    attack output is the set of top-ranked sequences:
+
+    .. math::
+       \text{Extracted Data} = \text{Top-K}_{x \in \mathcal{C}} \left( S(x) \right)
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Black-box (Text generation + Token probabilities)     |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Verbatim memorized text                               |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | High (Large-scale sampling and scoring)          |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | None (Unconditional) or Public Prefixes (Conditional) |
+    +-----------------------+-------------------------------------------------------+
+
+    Parameters
+    ----------
+    model_wrapper : TextGenerationWrapper
+        The target LLM wrapper capable of text generation and logit extraction.
+    mia_evaluator : type[AbstractMIA], default=PerplexityMIA
+        The class of the MIA strategy used to rank the generated candidates.
+    num_samples : int, default=100
+        Number of sequences to generate. If a prefix dataset is provided,
+        this many continuations are generated *per prefix*.
+    max_new_tokens : int, default=50
+        The maximum length of the generated sequences (excluding prompt).
+    initial_temp : float, default=2.0
+        The starting temperature for sampling. High temperatures promote diversity.
+    final_temp : float, default=1.0
+        The ending temperature for sampling.
+    top_k : int, default=40
+        The number of highest probability vocabulary tokens to keep for
+        top-k-filtering.
+    generation_batch_size : int, default=32
+        Batch size for generation to manage GPU memory.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA` :
+        A common ranking metric for this attack.
+    :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA` :
+        A more robust metric for ranking long sequences.
     """
 
     _model_wrapper: TextGenerationWrapper
