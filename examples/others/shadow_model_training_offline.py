@@ -9,7 +9,7 @@ This script demonstrates an integration pattern rather than a registered
 
 - the user trains a target model outside the PANAME registry
 - the user trains and persists shadow models offline
-- PANAME is then configured with adapters for dataset loading, model loading,
+- PANAME is then configured with interfaces for dataset loading, model loading,
   and model wrapping so a shadow-model-based MIA can run
 
 Use this as a reference when shadow model artifacts already exist or must be
@@ -136,7 +136,7 @@ def main() -> None:
 
     ########################### RUN Shadow Model MIA #############################
 
-    # Step 5: once adapters are in place, the MIA can be instantiated normally.
+    # Step 5: once interfaces are in place, the MIA can be instantiated normally.
     mia = ShadowAttackModelMIA(
         model_wrapper=ScikitRegressorWrapper(target_model),  # type: ignore
         shadow_model_pool=shadow_model_pool,

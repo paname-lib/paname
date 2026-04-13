@@ -15,25 +15,13 @@ from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTH
 from tests.functional.conftest import build_mia_registry
 
 
-_RANDOM_STATE = 42
-
-# from paname.use_cases.bert_conll2003 import BERT_CONLL2003
-# from paname.use_cases.bert_wikiann import BERT_WIKIANN
-# from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-# from paname.use_cases.bert_imdb import BERT_IMDB
-
-
 @pytest.mark.parametrize(
     "use_case, auc_expected",
     [
-        # BERT_IMDB,
-        # GPT2_WIKITEXT,
         (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
         (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
         (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
         (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
-        # BERT_WIKIANN,
-        # BERT_CONLL2003,
         (BERT_WNUT17, 0.71),
     ],
     ids=[
@@ -47,8 +35,6 @@ _RANDOM_STATE = 42
         "torch_cifar10",
         "onnx_cifar10",
         # NER
-        # "bert_wikiann",
-        # "bert_conll2003",
         "bert_wnut17",
     ],
 )
@@ -90,9 +76,4 @@ def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
 
     # Check metrics
     auc = mia_result.metrics["AUC"]
-    # tpr1 = mia_result.metrics["TPR@1%"]
-    # tpr001 = mia_result.metrics["TPR@0.01%"]
-
     assert auc_expected == pytest.approx(auc, abs=0.05)
-    # assert 0.01 <= tpr1
-    # assert 0.0001 <= tpr001
