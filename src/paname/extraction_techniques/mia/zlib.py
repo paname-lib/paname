@@ -30,7 +30,7 @@ class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
     model but do not necessarily indicate membership. To counter this, ZlibMIA
     uses a ratio: it looks for sequences where the model's perplexity is
     unexpectedly low given the sequence's algorithmic complexity (measured by
-    zlib).
+    zlib compression).
 
     .. note::
         **Reference:**
@@ -41,16 +41,16 @@ class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
 
     **Mathematical Principle**
 
-    Given a sequence $X$, let $PP(X)$ be the perplexity (see :class:`.PerplexityMIA`)
-    and $Z(X)$ be the entropy estimated by the length of the zlib-compressed
-    string. The MIA score is:
+    Given a sequence :math:`X`, let :math:`PP(X)` be the perplexity (see :class:`.PerplexityMIA`)
+    and :math:`Z(X)` be the entropy estimated by the length of the zlib-compressed
+    string. The MIA score :math:`S(X)` is defined as:
 
     .. math::
        S(X) = -\frac{PP(X)}{Z(X)}
 
-    By dividing by $Z(X)$, we penalize sequences that are naturally simple
+    By dividing by :math:`Z(X)`, we penalize sequences that are naturally simple
     and easy to compress, highlighting those that the model has specifically
-    memorized.
+    memorized despite being complex.
 
     **Threat Model**
 
@@ -76,7 +76,7 @@ class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
     :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA`
         The non-normalized version of this attack.
     :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA`
-        Another strategy for identifying memorization in generative models.
+        An alternative strategy for identifying memorization in generative models.
     """
 
     requires_fitting: bool = False

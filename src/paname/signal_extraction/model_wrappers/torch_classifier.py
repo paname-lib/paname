@@ -39,11 +39,15 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module, device: str = "cuda"):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
         self.model = model
         self.model.eval()
         self.criterion = criterion
-        self.device = torch.device(device if torch.cuda.is_available() else "cpu")
+
+    @property
+    def device(self):
+        """Dynamically infer the device from the model's parameters."""
+        return next(self.model.parameters()).device
 
     def get_true_labels(self, batch: TorchBatch) -> TorchBatchLabels:
         """Returns the true label included in the batch.
