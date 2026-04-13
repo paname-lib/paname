@@ -10,7 +10,7 @@
 
 ```bash
 # Clone repository and navigate to project
-git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+git clone https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname.git
 cd paname
 
 # Dependency installation via uv==0.9.11
@@ -19,12 +19,12 @@ uv sync
 
 # Optional additional dependencies installations
 --all-groups : installs CI dependencies for contributing
---extra gguf : installs dependencies to run gguf models via llama.cpp
+--extra gguf-llm : installs dependencies to run gguf models via llama.cpp
 --extra vllm-llm : installs dependencies to run safetensors models via vLLM
 
 # Example : install CI and ggud dependencies
 
-uv sync --all-groups --extra gguf
+uv sync --all-groups --extra gguf-llm
 
 # Check installation by running test
 uv run pytest tests/
@@ -35,9 +35,24 @@ uv run pytest tests/ -k "not huggingface"
 
 ## Examples d'utilisation
 
+### Notebooks (`examples/notebooks`)
+
 Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
 
-Il est également possible de lancer des cas d'usages en ligne de commande :
+L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
+
+Pour l’instant, trois notebooks expliquent le processus de construction de cas d’usage et d’adaptateurs Paname :
+- [`examples/cookbook/quickstart/1.mias_clm.ipynb`](examples/cookbook/quickstart/1.mias_clm.ipynb) : exécute une MIA basée sur le score faw sur un LLM. Dans ce cas simple, la MIA est réalisée via une vérification de surapprentissage grâce à la perplexité (une perplexité plus élevée = moins susceptible d’appartenir à l’ensemble d’entraînement). Il existe aussi [`examples/cookbook/quickstart/1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb), qui est le même notebook mais accédant au modèle de langage via une API et [`examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb)
+- [`examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb) : exécute une attaque par modèle fantôme sur un classificateur d’images basé sur torch.
+
+---
+
+### Cas d’usage enregistrés
+
+Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propoee des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
+
+Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) en ligne de commande :
+
 
 ```
 # Run CLI example
