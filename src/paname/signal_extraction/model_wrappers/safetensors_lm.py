@@ -36,10 +36,8 @@ class VllmSignalExtractor(
 
     model_path : str
         Path to the model folder where the safetensors are stored.
-    model_max_length : int, optional
+    model_max_length : int
         Maximum number of tokens the model can process.
-        If None, no length check is performed, which may cause errors for inputs exceeding
-        the context size of the model.
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
@@ -48,7 +46,7 @@ class VllmSignalExtractor(
     def __init__(
         self,
         model_path: str,
-        model_max_length: int | None = None,
+        model_max_length: int,
         custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
         handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
