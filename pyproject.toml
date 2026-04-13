@@ -21,7 +21,7 @@ dependencies = [
     "scikit-learn>=1.7.2",
     "matplotlib>=3.10.7",
     "protobuf>=6.33.0",
-    "transformers>=4.45.0", 
+    "transformers>=4.45.0",
     "sentencepiece>=0.2.1",
     "accelerate>=1.12.0",
     "pydantic>=2.12.5",
@@ -32,13 +32,14 @@ dependencies = [
     "Levenshtein >= 0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
-    
     # PyTorch dependencies (cpu source by default cf below)
     "torch>=2.8.0",
     "torchvision>=0.23",
     "seaborn>=0.13.2",
     "openai>=2.29.0",
     "onnxscript>=0.6.2",
+    "pandas>=2.3.3",
+    "requests>=2.33.1",
 ]
 
 [project.optional-dependencies]
