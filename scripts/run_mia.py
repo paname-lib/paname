@@ -26,7 +26,10 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.pythia_pile import PYTHIA_PILE
+from paname.use_cases.segformer_cityscapes import SEGFORMER_CITYSCAPES
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_openml_adult import SKLEARN_OPENML_ADULT
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
@@ -75,18 +78,24 @@ MIA_REGISTRY: MiaRegistry = {
 PanameUseCaseName = Literal[
     "GPT2_WIKITEXT",
     "GPT2_IMDB",
+    "PYTHIA_PILE",
     "SKLEARN_CLASSIFIER_SYNTHETIC",
     "SKLEARN_REGRESSOR_SYNTHETIC",
+    "SKLEARN_OPENML_ADULT",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    "SEGFORMER_CITYSCAPES",
 ]
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
     "GPT2_IMDB": GPT2_IMDB,
+    "PYTHIA_PILE": PYTHIA_PILE,
     "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
+    "SKLEARN_OPENML_ADULT": SKLEARN_OPENML_ADULT,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    "SEGFORMER_CITYSCAPES": SEGFORMER_CITYSCAPES,
 }
 
 
