@@ -44,10 +44,13 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch, TorchBatch
             Additional arguments that can be used by the perturbator.
         Returns
         -------
-        perturbated_batch : tuple[Tensor, Tensor], batch_mask : Tensor
-            Perturbated samples and corresponding mask.
+        perturbed_batch : tuple[Tensor, Tensor], batch_mask : Tensor
+            Perturbated samples and corresponding mask on the (X, y) format.
             The first tensor of the batch contains the features; the second tensor contains the labels.
-            Note that the labels are not used here and the mask indicates which samples were perturbed
+
+        Notes
+        -----
+        - The labels are not perturbed and the mask indicates which samples were perturbed
             with Gaussian noise which is always set to True.
         """
         x, y = batch
