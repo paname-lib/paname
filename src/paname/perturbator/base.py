@@ -9,13 +9,14 @@ from typing import Generic, TypeVar
 
 
 BatchT = TypeVar("BatchT")
+BatchMaskT = TypeVar("BatchMaskT")
 
 
-class PerturbationEstimator(ABC, Generic[BatchT]):
+class PerturbationEstimator(ABC, Generic[BatchT, BatchMaskT]):
     """Base class for data perturbation."""
 
     @abstractmethod
-    def perturbate(self, batch: BatchT) -> BatchT:
+    def perturbate(self, batch: BatchT, **kwargs) -> tuple[BatchT, BatchMaskT]:
         """Computes the perturbation for each sample in the batch.
 
         Parameters
@@ -25,7 +26,7 @@ class PerturbationEstimator(ABC, Generic[BatchT]):
 
         Returns
         -------
-        perturbated_batch : BatchT
-            Perturbated batch.
+        perturbated_batch : BatchT, batch_mask : BatchMaskT
+            Perturbated batch and corresponding mask.
         """
         raise NotImplementedError
