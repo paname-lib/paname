@@ -23,6 +23,8 @@ class PerturbationEstimator(ABC, Generic[BatchT, BatchMaskT]):
         ----------
         batch : BatchT
             Input batch sample.
+        **kwargs
+            Additional arguments that can be used by the perturbator.
 
         Returns
         -------

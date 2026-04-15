@@ -39,7 +39,9 @@ class TorchGaussianNoisePerturbator(PerturbationEstimator[TorchBatch, TorchBatch
         batch : tuple[Tensor, Tensor]
             Input samples on the (X, y) format.
             The first tensor contains the features; the second tensor contains the labels.
-
+            Note that the labels are not used here.
+        **kwargs
+            Additional arguments that can be used by the perturbator.
         Returns
         -------
         perturbated_batch : tuple[Tensor, Tensor], batch_mask : Tensor

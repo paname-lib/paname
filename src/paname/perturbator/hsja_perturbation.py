@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: MIT
 
 
-"""Signal extraction for PyTorch classifiers.
-Reference: Chen et al., "HopSkipJumpAttack: A Query-Efficient Decision-Based Attack", IEEE S&P 2020.  arXiv:1904.02144v5
+"""
+Data perturbation using the HopSkipJump adversarial attack.
 """
 
 import math
-from typing import Callable, Optional, Union
+from typing import Callable, Literal, Optional, TypeVar, Union, overload
 
 import numpy as np
 import torch
@@ -20,21 +20,23 @@ from paname.perturbator.utils.lp import lp_distance
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 
 
-Batch = Union[
-    tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, None], tuple[np.ndarray, np.ndarray], tuple[np.ndarray, None]
-]
+TorchBatch = tuple[torch.Tensor, torch.Tensor] | tuple[torch.Tensor, None]
+ScikitBatch = tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, None]
+Batch = TypeVar("Batch", TorchBatch, ScikitBatch)
+BatchMask = TypeVar("BatchMask", np.ndarray, torch.Tensor)
+TorchBatchMask = torch.Tensor
+ScikitBatchMask = np.ndarray
 
 
-class HopSkipJumpAttack(PerturbationEstimator[Batch]):
+class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
     """Core HopSkipJump adversarial attack pertubator.
-    Refenrece: Chen et al. https://arxiv.org/pdf/1904.02144.
 
     Parameters
     ----------
     model : PredictedLabelmodelWrapper
         Wrapped classifier model that implements method `get_predicted_labels`
-    norm : int | float | str
-        Used constraint, takes values from: [2, `l2`, np.inf, `linf`]
+    norm : str
+        Used constraint, takes values from: [`l2`,`linf`]
     targeted: bool
     n_iter: int
         number of outer iterations T
@@ -54,17 +56,16 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
     Returns
         -------
 
-    perturbated_batch : tuple[Tensor, Tensor] | tuple[ndarray, ndarray]
-        The first element contains the perturbated features; the second
-        contains a boolean vector indicating whether the attack was successful or not for each sample in the batch.
-        Note that the labels are not used here.
+    perturbated_batch : tuple[Tensor, Tensor | None] | tuple[ndarray, ndarray | None], BatchMask : Tensor or ndarray
+        Perturbated samples and boolean mask indicating whether the attack was successful for each sample in the batch.
+        Note that the labels if providedare not used here.
 
     """
 
     def __init__(
         self,
         model: PredictedLabelModelWrapper,  # TODO: change typing to include condition on implement grad method
-        norm: Union[int, float, str] = 2,
+        norm: Literal["l2", "linf"] = "l2",
         targeted: bool = True,
         n_iter: int = 64,
         initial_num_evals: int = 100,
@@ -82,12 +83,11 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         else:
             self.device = torch.device(device)  # pyright: ignore[reportArgumentType]
 
-        if norm in ["l2", "L2", 2]:
+        if norm == "l2":
             self._norm_str = "l2"
-        elif norm in ["linf", "Linf", np.inf]:
+        elif norm == "linf":
             self._norm_str = "linf"
-        else:
-            raise ValueError(f"{norm} norm is not supported currently.")
+
         self.targeted = targeted
         self.n_iter = n_iter
         self.initial_num_evals = initial_num_evals
@@ -99,17 +99,28 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         # TODO: add an initialization method to find a valid starting point for
         # the attack in case x_seed is not provided
 
+    @overload
+    def _clip(
+        self, x: np.ndarray, clip_min: Optional[float] = None, clip_max: Optional[float] = None
+    ) -> np.ndarray: ...
+
+    @overload
+    def _clip(
+        self, x: torch.Tensor, clip_min: Optional[float] = None, clip_max: Optional[float] = None
+    ) -> torch.Tensor: ...
+
     def _clip(
         self, x: Union[np.ndarray, torch.Tensor], clip_min: Optional[float] = None, clip_max: Optional[float] = None
     ) -> Union[np.ndarray, torch.Tensor]:
-        # Maybe should be transfered to a superclass perturbator ? else it might be more logical to
-        # receive x as an argument instead of the whole batch
-        if clip_min is None and clip_max is None:
-            return x
         if isinstance(x, np.ndarray):
             return np.clip(x, clip_min, clip_max)
         if isinstance(x, torch.Tensor):
             return torch.clamp(x, clip_min, clip_max)
+
+    @overload
+    def _project(self, alpha: np.ndarray, x_adv: np.ndarray, x_orig: np.ndarray) -> np.ndarray: ...
+    @overload
+    def _project(self, alpha: torch.Tensor, x_adv: torch.Tensor, x_orig: torch.Tensor) -> torch.Tensor: ...
 
     def _project(
         self,
@@ -117,7 +128,8 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         x_adv: Union[np.ndarray, torch.Tensor],
         x_orig: Union[np.ndarray, torch.Tensor],
     ) -> Union[np.ndarray, torch.Tensor]:
-        if isinstance(alpha, torch.Tensor):  # ENables batch processing
+
+        if isinstance(alpha, torch.Tensor):
             alpha = alpha.view(len(x_orig), 1, 1, 1).to(self.device)
         else:
             alpha = alpha.reshape(len(x_orig), 1, 1, 1)
@@ -130,10 +142,13 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
                 # max per sample: (Batch, C, H, W) -> (Batch, 1, 1, 1)
                 c = alpha * np.max(np.abs(diff), axis=(1, 2, 3), keepdims=True)
                 projected = np.clip(x_adv, x_orig - c, x_orig + c)
-            elif isinstance(x_adv, torch.Tensor):
+            elif (
+                isinstance(x_adv, torch.Tensor) and isinstance(x_orig, torch.Tensor) and isinstance(diff, torch.Tensor)
+            ):
                 dims = list(range(1, x_adv.ndim))
-                c = alpha * torch.amax(torch.abs(diff), dim=dims, keepdim=True)  # type: ignore
+                c = alpha * torch.amax(torch.abs(diff), dim=dims, keepdim=True)
                 projected = torch.clamp(x_adv, x_orig - c, x_orig + c)  # type: ignore
+
         return self._clip(projected, self.clip_min, self.clip_max)  # type: ignore
 
     def _geometric_progression(
@@ -240,7 +255,7 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             mid = (lo + hi) / 2.0
 
             # Project the entire batch to their midpoints
-            x_mid = self._project(mid, x_adv, x_orig)
+            x_mid = self._project(mid, x_adv, x_orig)  # type: ignore
 
             is_adv = phi(x_mid)
             mask = is_adv.view(-1, 1, 1, 1) if is_torch else is_adv.reshape(-1, 1, 1, 1)
@@ -253,17 +268,18 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
                 hi = np.where(mask, mid, hi)
                 lo = np.where(~mask, mid, lo)
 
-        x_boundary = self._project(hi, x_adv, x_orig)
+        x_boundary = self._project(hi, x_adv, x_orig)  # type: ignore
 
         return x_boundary, self.n_binary_search_steps * batch_size
 
-    def perturbate(  # type: ignore
+    def perturbate(
         self,
         batch: Batch,
         x_seed: Optional[Union[np.ndarray, torch.Tensor]] = None,
         target_label: Optional[Union[int, torch.Tensor, np.ndarray]] = None,
         t_start: int = 1,
-    ) -> tuple[Union[np.ndarray, torch.Tensor], Union[torch.Tensor, np.ndarray]]:
+        **kwargs,
+    ) -> tuple[Batch, BatchMask]:
         """Computes HopSkipJump adversarial version for each sample in the batch.
 
         Parameters
@@ -275,7 +291,12 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         x_seed: Union[np.ndarray, torch.Tensor], optional
             Starting point for the attack, required if attack setting is targeted.
             If None, it is initialized as the original image.
-
+        target_label: int or torch.Tensor or np.ndarray, optional
+            Target label for the attack, required if attack setting is targeted.
+        t_start: int, optional
+            Starting iteration for the attack, default is 1. Can be used to resume an attack
+        **kwargs
+            Additional arguments that can be used by the perturbator.
         Returns
         -------
         perturbated_batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
@@ -283,7 +304,7 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             The first tensor contains the perturbated features; the second tensor contains the labels.
             Note
         """
-        x_orig, y = batch
+        x_orig, _ = batch
         if isinstance(x_orig, torch.Tensor):
             x_orig = x_orig.to(self.device)
         if isinstance(target_label, torch.Tensor):
@@ -300,9 +321,10 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
         phi = self._phi_fn_builder(orig_labels, target_label)
 
         if x_seed is None:
-            x_seed = x_orig.to(self.device) if is_torch else x_orig.copy()  # type: ignore
+            x_seed = x_orig.to(self.device) if is_torch else x_orig.copy()
         elif is_torch:
-            x_seed = x_seed.to(self.device)  # pyright: ignore[reportAttributeAccessIssue]
+            assert isinstance(x_seed, torch.Tensor)
+            x_seed = x_seed.to(self.device)
 
         if not phi(x_seed).all():
             raise ValueError(
@@ -311,7 +333,12 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             )
         n_queries += n_samples  # x_seed inference
 
-        x_adv = x_seed.clone() if is_torch else x_seed.copy()  # type: ignore
+        if is_torch:
+            assert isinstance(x_seed, torch.Tensor)
+            x_adv = x_seed.clone()
+        else:
+            assert isinstance(x_seed, np.ndarray)
+            x_adv = x_seed.copy()
         dist_history = []
 
         pbar = (
@@ -326,16 +353,15 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
             dist_history.append(d)
 
             if self.verbose:
-                mean_d = float(d.mean() if is_torch else np.mean(d))  # type: ignore
-                pbar.set_postfix(  # pyright: ignore[reportAttributeAccessIssue]
-                    queries=n_queries, mean_dist=f"{mean_d:.6f}"
-                )  # pyright: ignore[reportAttributeAccessIssue]
+                mean_d = float(d.mean() if is_torch else np.mean(d))
+                assert isinstance(pbar, tqdm)
+                pbar.set_postfix(queries=n_queries, mean_dist=f"{mean_d:.6f}")
 
             num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
 
-            grad_est, direction_l2, direction_linf = get_gradient_estimate_wrt_input(  # type: ignore
-                x_orig=x_orig,  # type: ignore
-                x_boundary=x_adv,  # type: ignore
+            _, direction_l2, direction_linf = get_gradient_estimate_wrt_input(
+                x_orig=x_orig,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
+                x_boundary=x_adv,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
                 phi=phi,
                 num_evals=num_evals,
                 norm=self._norm_str,
@@ -343,26 +369,37 @@ class HopSkipJumpAttack(PerturbationEstimator[Batch]):
                 clip_max=self.clip_max,
             )
 
-            n_queries += num_evals * len(x_adv)
+            # n_queries += num_evals * len(x_adv)
 
             update = direction_l2 if self._norm_str == "l2" else direction_linf
 
             if is_torch:
-                epsilon = (d / math.sqrt(t)).view(-1, 1, 1, 1)  # type: ignore
+                assert isinstance(d, torch.Tensor)
+                epsilon = (d / math.sqrt(t)).view(-1, 1, 1, 1)
             else:
-                epsilon = (d / math.sqrt(t)).reshape(-1, 1, 1, 1)  # type: ignore
+                epsilon = (d / math.sqrt(t)).reshape(-1, 1, 1, 1)
 
             x_tilde, success_mask, gp_q = self._geometric_progression(x_adv, update, epsilon, phi)
             n_queries += gp_q
 
-            mask_exp = success_mask.view(-1, 1, 1, 1) if is_torch else success_mask.reshape(-1, 1, 1, 1)  # type: ignore
+            if is_torch:
+                assert isinstance(success_mask, torch.Tensor)
+                mask_exp = success_mask.view(-1, 1, 1, 1)
+            else:
+                assert isinstance(success_mask, np.ndarray)
+                mask_exp = success_mask.reshape(-1, 1, 1, 1)
 
             if is_torch:
-                x_adv = torch.where(mask_exp, x_tilde, x_adv)  # type: ignore
+                assert isinstance(x_tilde, torch.Tensor)
+                assert isinstance(x_adv, torch.Tensor)
+                assert isinstance(mask_exp, torch.Tensor)
+                x_adv = torch.where(mask_exp, x_tilde, x_adv)
             else:
+                assert isinstance(x_tilde, np.ndarray)
+                assert isinstance(x_adv, np.ndarray)
                 x_adv = np.where(mask_exp, x_tilde, x_adv)
 
         x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
-        n_queries += bs_q
+        # n_queries += bs_q
 
-        return (x_adv, phi(x_adv))  # Current funct signature is not compatible with the one defined in the base class
+        return (x_adv, None), phi(x_adv)  # type: ignore
