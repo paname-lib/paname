@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import logging
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment
 
 from paname.use_case_generator.metadata import ModelMetadata
 from paname.use_case_generator.templates import (
+    HF_CAUSAL_LM_MIMIR_USE_CASE_TEMPLATE,
     HF_CAUSAL_LM_USE_CASE_TEMPLATE,
+    HF_CAUSAL_LM_WITH_DATASET_USE_CASE_TEMPLATE,
     MODEL_CARD_TEMPLATE,
     SKLEARN_OPENML_USE_CASE_TEMPLATE,
 )
@@ -113,6 +116,108 @@ def generate_sklearn_openml_use_case(
         constant_name=constant_name,
         model_import_module=model_import,
         model_kwargs_str=_format_model_kwargs(metadata.model_name, model_kwargs),
+        n_members=n_members,
+        n_non_members=n_non_members,
+    )
+
+    model_card = env.from_string(MODEL_CARD_TEMPLATE).render(
+        metadata=metadata,
+        constant_name=constant_name,
+    )
+
+    return use_case_code, model_card, constant_name
+
+
+@dataclass
+class MimirUseCaseConfig:
+    """Parameters for MIMIR-style use case generation."""
+
+    member_dataset_id: str
+    member_split: str = "train"
+    non_member_dataset_id: str = ""
+    non_member_split: str = "validation"
+    text_column: str = "text"
+    pile_subset: str | None = None
+    n_samples: int = 100
+    min_len: int = 100
+    max_len: int = 200
+
+
+def generate_hf_mimir_use_case(
+    metadata: ModelMetadata,
+    mimir_config: MimirUseCaseConfig,
+) -> tuple[str, str, str]:
+    """Generate a HuggingFace causal LM use case with MIMIR-compatible data preparation.
+
+    MIMIR methodology:
+    - Length filtering (min_len..max_len whitespace tokens)
+    - Truncation + BERT mask-model length check (<=512 tokens)
+    - Deduplication of truncated texts
+    - Optional per-subset filtering for The Pile
+
+    Returns
+    -------
+    tuple[str, str, str]
+        (use_case_code, model_card_markdown, constant_name)
+    """
+    env = Environment(keep_trailing_newline=True)
+    constant_name = _to_hf_constant_name(metadata.hf_model_id)
+    if mimir_config.pile_subset:
+        constant_name += f"_{_to_snake_case(mimir_config.pile_subset).upper()}"
+    use_case_name = _to_snake_case(metadata.model_name)
+
+    non_member_dataset = mimir_config.non_member_dataset_id or mimir_config.member_dataset_id
+
+    use_case_code = env.from_string(HF_CAUSAL_LM_MIMIR_USE_CASE_TEMPLATE).render(
+        metadata=metadata,
+        constant_name=constant_name,
+        use_case_name=use_case_name,
+        member_dataset_id=mimir_config.member_dataset_id,
+        member_split=mimir_config.member_split,
+        non_member_dataset_id=non_member_dataset,
+        non_member_split=mimir_config.non_member_split,
+        text_column=mimir_config.text_column,
+        pile_subset=mimir_config.pile_subset,
+        n_samples=mimir_config.n_samples,
+        min_len=mimir_config.min_len,
+        max_len=mimir_config.max_len,
+    )
+
+    # Enrich metadata for model card
+    metadata.hf_dataset_id = mimir_config.member_dataset_id
+    if "2402.07841" not in metadata.hf_arxiv_ids:
+        metadata.hf_arxiv_ids.append("2402.07841")
+
+    model_card = env.from_string(MODEL_CARD_TEMPLATE).render(
+        metadata=metadata,
+        constant_name=constant_name,
+    )
+
+    return use_case_code, model_card, constant_name
+
+
+def generate_hf_causal_lm_with_dataset_use_case(
+    metadata: ModelMetadata,
+    n_members: int = 50,
+    n_non_members: int = 50,
+) -> tuple[str, str, str]:
+    """Generate a HuggingFace causal LM use case with a known dataset.
+
+    Uses train split as members and test/validation as non-members.
+
+    Returns
+    -------
+    tuple[str, str, str]
+        (use_case_code, model_card_markdown, constant_name)
+    """
+    env = Environment(keep_trailing_newline=True)
+    constant_name = _to_hf_constant_name(metadata.hf_model_id)
+    use_case_name = _to_snake_case(metadata.model_name)
+
+    use_case_code = env.from_string(HF_CAUSAL_LM_WITH_DATASET_USE_CASE_TEMPLATE).render(
+        metadata=metadata,
+        constant_name=constant_name,
+        use_case_name=use_case_name,
         n_members=n_members,
         n_non_members=n_non_members,
     )

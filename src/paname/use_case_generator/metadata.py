@@ -32,6 +32,8 @@ class ModelMetadata:
     # Links
     dataset_url: str = ""
     paper_citation: str = ""
+    paper_url: str = ""
+    github_url: str = ""
     license: str = ""
 
     # HuggingFace-specific
@@ -41,6 +43,10 @@ class ModelMetadata:
     hf_tags: list[str] = field(default_factory=list)
     hf_arxiv_ids: list[str] = field(default_factory=list)
     hf_datasets: list[str] = field(default_factory=list)
+    hf_dataset_id: str = ""
+    hf_dataset_split_train: str = "train"
+    hf_dataset_split_test: str = "test"
+    hf_dataset_text_column: str = "text"
 
     # OpenML-specific
     openml_data_id: int | None = None
@@ -134,6 +140,31 @@ def fetch_huggingface_metadata(model_id: str) -> ModelMetadata:
         hf_datasets=datasets,
         license=license_str,
     )
+
+
+def fetch_hf_dataset_metadata(dataset_id: str) -> dict[str, str]:
+    """Fetch dataset metadata from HuggingFace Hub.
+
+    Returns a dict with keys: description, text_column, split_train, split_test.
+    """
+    from huggingface_hub import dataset_info
+
+    info = dataset_info(dataset_id)
+    description = ""
+    if info.card_data and hasattr(info.card_data, "description"):
+        description = info.card_data.description or ""
+
+    # Try to infer text column and splits from dataset card
+    text_column = "text"  # sensible default for text datasets
+    split_train = "train"
+    split_test = "test"
+
+    return {
+        "description": description[:500],
+        "text_column": text_column,
+        "split_train": split_train,
+        "split_test": split_test,
+    }
 
 
 def _hf_pipeline_to_task(pipeline_tag: str, tags: list[str]) -> str:
