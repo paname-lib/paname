@@ -3,16 +3,21 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """
-Dataset : The Pile (monology/pile-uncopyrighted) for members,
-          WikiText-103 validation for non-members
+Dataset : iamgroot42/mimir
 Target Model : Pythia-70m (EleutherAI/pythia-70m)
 Fine-tuning : NO
 
-Pythia-70m was trained on The Pile.  Members are drawn from The Pile
-training data (via monology/pile-uncopyrighted, streaming mode).
-Non-members come from WikiText-103 validation, which is not part of
-The Pile.
+Pythia-70m was trained on The Pile.
+Leveraging work from MIMIR to split members / non-members.
+
+Reference : 
+- https://github.com/imperial-aisp/mia_llms_benchmark
+- https://huggingface.co/datasets/iamgroot42/mimir
+- https://github.com/iamgroot42/mimir
+- https://github.com/iamgroot42/mimir/blob/main/data/create_datasets.py
 """
+
+from typing import Literal
 
 from datasets import load_dataset
 
@@ -25,6 +30,7 @@ from paname.use_cases.huggingface_text_helpers import (
     load_causal_language_model_and_tokenizer,
 )
 
+Split = Literal["train", "test"]
 
 _MODEL_NAME = "EleutherAI/pythia-70m"
 
@@ -35,13 +41,19 @@ _NON_MEMBER_CONFIG = "wikitext-103-raw-v1"
 _MAX_LENGTH = 512
 _SEED = 42
 
-_N_MEMBERS = 20
-_N_NON_MEMBERS = 20
+_N_MEMBERS = 200
+_N_NON_MEMBERS = 200
 
 
-def _load_pile_member_texts(n_samples: int) -> list[str]:
-    """Load non-empty texts from The Pile training split (streaming)."""
-    ds = load_dataset(_PILE_DATASET, split="train", streaming=True)
+def _load_pile_split_texts(n_samples: int, split: Split="train") -> list[str]:
+    """Load non-empty texts from The Pile training or testing split (streaming).
+    Note that it is important to have same distribution between members and non members so that 
+    membership signal only derives from model behaviour. """
+    mimir = load_dataset("iamgroot42/mimir", "pile", split="13_0.8")
+    members = mimir["member"]
+    non_members = mimir["nonmember"]
+    
+    ds = load_dataset(_PILE_DATASET, split=split, streaming=True)
     texts: list[str] = []
     for row in ds:
         text = row["text"].strip()
@@ -62,9 +74,13 @@ def _load_wikitext_non_member_texts(n_samples: int) -> list[str]:
 
 def _load_audit_dataset() -> MIADataset:
     """Pile train = members, WikiText-103 validation = non-members."""
-    member_texts = _load_pile_member_texts(_N_MEMBERS)
-    non_member_texts = _load_wikitext_non_member_texts(_N_NON_MEMBERS)
-    return build_text_membership_mia_dataset(member_texts, non_member_texts)
+    # member_texts = _load_pile_split_texts(_N_MEMBERS, split="train")
+    # non_member_texts = _load_pile_split_texts(_N_NON_MEMBERS, split="test")
+    # _load_wikitext_non_member_texts(_N_NON_MEMBERS)
+    mimir = load_dataset("iamgroot42/mimir", "pile", split="13_0.8")
+    members = mimir["member"]
+    non_members = mimir["nonmember"]
+    return build_text_membership_mia_dataset(members, non_members)
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
