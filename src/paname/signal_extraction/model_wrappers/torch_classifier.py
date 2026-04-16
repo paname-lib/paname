@@ -10,10 +10,11 @@ import torch
 
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
-    LossGradientModelWrapper, 
-    LossModelWrapper, 
-    TrueAndPredictedLabelModelWrapper
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    TrueAndPredictedLabelModelWrapper,
 )
+
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
 TorchBatchLabels = np.ndarray
@@ -68,7 +69,7 @@ class TorchClassifierWrapper(
         _, y = batch
         y = y.to(self.device)
         return y.cpu().detach().numpy()
-    
+
     def get_predicted_labels(self, batch: TorchBatch) -> TorchBatchLabels:
         """Computes labels for each sample in the batch.
 
@@ -88,7 +89,6 @@ class TorchClassifierWrapper(
         """
         logits = self.get_logits(batch)
         return np.argmax(logits, axis=1)
-
 
     def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
         """Compute the loss for each sample in the batch, returned as a 1D array.
@@ -192,4 +192,3 @@ class TorchClassifierWrapper(
             last_layer_gradients = weights_grad
 
         return last_layer_gradients.cpu().detach().numpy()
-

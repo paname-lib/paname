@@ -25,18 +25,43 @@ def get_gradient_estimate_wrt_input(
     clip_max: Optional[float] = None,
 ):
 
-    # TODO: Check arguments coherence and parse norm (convert to str in ['l2','linf'])
     # TODO: extend the function to cover other input types (eg. np arrays)
 
-    """Computes a gradient estimation wrt to each sample in the batch using the Monte Carlo estimate
-    as adopted in the paper arxiv:1904.02144
-    -------
-    gradient_estimate : dictionnary with raw gradient estimate, l2 direction, linf direction and number
-    of queries (useful for the MIA attack).
+    """Estimate the gradient of the decision boundary w.r.t. the input for a batch of samples.
 
+    Uses the Monte Carlo score-function estimator from HopSkipJump (arxiv:1904.02144, Algorithm 2).
+    For each sample, ``num_evals`` random unit-sphere directions are drawn around ``x_boundary``
+    and queried through the boundary oracle ``phi``. The resulting binary decisions are aggregated
+    into a raw gradient estimate, from which both an L2 and an L∞ update direction are derived.
+
+    Args:
+        x_orig: Clean original samples, shape ``(N, C, H, W)``. Used to compute the
+            distance ``dist(x_boundary, x_orig)`` which scales the perturbation radius ``delta``.
+        x_boundary: Current boundary points (one per sample), shape ``(N, C, H, W)``.
+            Random directions are centred here.
+        phi: Boundary oracle — callable that takes a batch of images of shape ``(M, C, H, W)``
+            and returns a float/bool tensor of shape ``(M,)``, where ``1`` (or ``True``) means
+            the sample is on the adversarial side of the boundary.
+        num_evals: Number of random directions (unit vectors) to sample per input for the Monte
+            Carlo estimate.
+        norm: Lp norm used to measure distances. Accepted values:
+            ``"l2"`` / ``2`` or ``"linf"`` / ``np.inf``.
+        gamma: Scaling coefficient for the automatic ``delta`` computation (default ``1.0``).
+            Ignored when ``delta`` is provided explicitly.
+        delta: Fixed perturbation radius. When ``None`` (default),
+            ``delta`` is computed automatically from ``norm``, ``gamma``, and the current distance.
+        use_baseline: If ``True`` (default), subtract the mean decision value as a control-variate
+            baseline to reduce variance of the estimator.
+        clip_min: Optional lower bound for clipping perturbed samples before querying ``phi``.
+        clip_max: Optional upper bound for clipping perturbed samples before querying ``phi``.
+
+    Returns:
+        A tuple ``(raw_norms, direction_l2, direction_linf)`` where:
+
+        - ``raw_norms``: L2 norm of the raw gradient estimate, shape ``(N, 1)``.
+        - ``direction_l2``: Unit-normalised gradient direction in L2, shape ``(N, C, H, W)``.
+        - ``direction_linf``: Sign of the raw gradient (L∞ update direction), shape ``(N, C, H, W)``.
     """
-    # Create a specific object that represents gradient estimations that are returned?
-    # Return only raw gradients and seperate grad directions from the main class estimator ??
 
     device = x_boundary.device
     dtype = x_boundary.dtype
@@ -55,7 +80,7 @@ def get_gradient_estimate_wrt_input(
     elif norm in ["linf", np.inf]:
         delta_n = gamma * dist_n / d
 
-    # Sample #num_evals unit vectors per sample (B samples)
+    # Sample `num_evals' unit vectors per sample (B samples)
     U_flat = torch.randn(N * num_evals, d, device=device, dtype=dtype)
     u_norms = torch.linalg.norm(U_flat, dim=1, keepdim=True)
     U_flat = U_flat / (u_norms + 1e-12)

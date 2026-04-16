@@ -23,7 +23,7 @@ Batch = TypeVar("Batch", TorchBatch, ScikitBatch)
 MIAScore = np.ndarray
 
 
-class MultiTargetHSJA(AbstractMIA[Batch]):
+class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
 
     requires_fitting: bool = False
     _model_wrapper: PredictedLabelModelWrapper
@@ -62,7 +62,7 @@ class MultiTargetHSJA(AbstractMIA[Batch]):
         candidates = candidates[:keep]
         return candidates
 
-    def compute_batch_mia_score(self, batch: Batch):
+    def compute_batch_mia_score(self, batch: Batch) -> MIAScore:
         # For now, we only support batch size 1 for simplicity
         mia_scores = np.zeros(len(batch[0]))
 
@@ -73,7 +73,7 @@ class MultiTargetHSJA(AbstractMIA[Batch]):
 
         return mia_scores
 
-    def compute_sample_mia_score(self, batch: Batch) -> MIAScore:
+    def compute_sample_mia_score(self, batch: Batch) -> float:
 
         candidates = []
         orig_label = self._model_wrapper.get_predicted_labels(batch)
@@ -153,7 +153,7 @@ class MultiTargetHSJA(AbstractMIA[Batch]):
                 return relative_dist
         else:
             warnings.warn("Relative distance score is None. Using absolute distance as MIA score instead.")
-            return best["dist"]
+        return best["dist"]
 
     def _translate(self, x: Union[np.ndarray, torch.Tensor], shift: tuple) -> Union[np.ndarray, torch.Tensor]:
         """

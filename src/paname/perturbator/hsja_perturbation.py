@@ -234,8 +234,27 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         x_orig: Union[np.ndarray, torch.Tensor],
         phi: Callable,
     ) -> tuple[Union[np.ndarray, torch.Tensor], int]:
-        """
-        Vectorized binary_search (algorithm 1) to find the boundary for a batch of images.
+        """Find the decision boundary along the segment between x_orig and x_adv for a batch of images.
+
+        Implements Algorithm 1 of the HopSkipJump paper using a vectorized binary search.
+        Each sample's interpolation coefficient alpha is searched in [0, 1] so that the
+        projected point ``x_orig + alpha * (x_adv - x_orig)`` lies as close as possible to
+        the decision boundary (i.e. the smallest alpha for which ``phi`` returns True).
+
+        Args:
+            x_adv: Adversarial (or perturbed) samples of shape ``(B, C, H, W)``.
+            x_orig: Original (clean) samples of shape ``(B, C, H, W)``.
+            phi: Boundary oracle — a callable that takes a batch of images and returns a
+                boolean tensor/array of shape ``(B,)``, where ``True`` means the sample is
+                on the adversarial side of the boundary.
+
+        Returns:
+            A tuple ``(x_boundary, n_queries)`` where:
+
+            - ``x_boundary``: batch of images projected onto the decision boundary,
+              same type and shape as ``x_adv``.
+            - ``n_queries``: total number of model queries consumed
+              (``n_binary_search_steps * batch_size``).
         """
         is_torch = isinstance(x_adv, torch.Tensor)
         batch_size = x_adv.shape[0]
