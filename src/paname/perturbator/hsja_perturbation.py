@@ -112,6 +112,8 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
     def _clip(
         self, x: Union[np.ndarray, torch.Tensor], clip_min: Optional[float] = None, clip_max: Optional[float] = None
     ) -> Union[np.ndarray, torch.Tensor]:
+        if clip_min is None and clip_max is None:
+            return x
         if isinstance(x, np.ndarray):
             return np.clip(x, clip_min, clip_max)
         if isinstance(x, torch.Tensor):
