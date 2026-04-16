@@ -158,6 +158,9 @@ def run_mia_cli(
         mia_list.append(mia)
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
+    
+    print(mia_results_dict)
+    print("coucou")
 
     generate_mia_report(
         results=mia_results_dict,

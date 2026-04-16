@@ -12,6 +12,9 @@ The CityScapes dataset is loaded from HuggingFace (``logicbear/cityscapes``).
 Members are drawn from the *train* split, non-members from the *validation*
 split.  We use the fine-grained label map which the SegFormer CityScapes
 models were trained on (19 classes, void = 255).
+
+To run : uv run python scripts/run_mia.py run-mia --use-case-name SEGFORMER_CITYSCAPES --mias Loss 
+
 """
 
 import logging
@@ -33,9 +36,9 @@ from paname.use_cases.base import PanameUseCase
 logger = logging.getLogger(name="paname")
 
 _MODEL_ID = "nvidia/segformer-b0-finetuned-cityscapes-1024-1024"
-_DATASET_ID = "logicbear/cityscapes"
-_N_MEMBERS = 50
-_N_NON_MEMBERS = 50
+_DATASET_ID = "Chris1/cityscapes_segmentation" #TODO change ?
+_N_MEMBERS = 4
+_N_NON_MEMBERS = 4
 _BATCH_SIZE = 4
 _NUM_LABELS = 19
 _IGNORE_INDEX = 255
@@ -45,6 +48,32 @@ def _load_image_processor() -> SegformerImageProcessor:
     return SegformerImageProcessor.from_pretrained(_MODEL_ID)
 
 
+
+""" NOTE: If we rather pass datasets via streaming=True
+from datasets import load_dataset, interleave_datasets
+
+def _build_audit_dataset():
+    _HF_CACHE_DIR.mkdir(exist_ok=True, parents=True)
+
+    # 1. Load as Iterable Datasets
+    train_ds = load_dataset(_DATASET_ID, split="train", cache_dir=str(_HF_CACHE_DIR), streaming=True)
+    val_ds = load_dataset(_DATASET_ID, split="validation", cache_dir=str(_HF_CACHE_DIR), streaming=True)
+
+    # 2. Take the subsets
+    members = train_ds.take(_N_MEMBERS)
+    non_members = val_ds.take(_N_NON_MEMBERS)
+    
+    # 3. Fix the map functions (must return a dict)
+    # Using dictionary unpacking to keep existing columns (image, label) and add 'membership'
+    members = members.map(lambda x: {**x, "membership": 1})
+    non_members = non_members.map(lambda x: {**x, "membership": 0})
+    
+    # 4. Mix the datasets together instead of concatenating
+    dataset = interleave_datasets([members, non_members])
+    
+    return dataset
+"""
+
 def _build_audit_dataset() -> MIADataset:
     """Build an audit dataset mixing CityScapes train (members) and val (non-members).
 
@@ -53,28 +82,37 @@ def _build_audit_dataset() -> MIADataset:
     - ``label``: PIL Image (segmentation mask)
     - ``membership``: int (1 = member, 0 = non-member)
     """
-    _HF_CACHE_DIR.mkdir(exist_ok=True, parents=True)
+    
+    from huggingface_hub import hf_hub_download
+    import pandas as pd
+    from datasets import concatenate_datasets
 
-    train_ds = load_dataset(_DATASET_ID, split="train", cache_dir=str(_HF_CACHE_DIR))
-    val_ds = load_dataset(_DATASET_ID, split="validation", cache_dir=str(_HF_CACHE_DIR))
+    # Download just ONE parquet file out of the many in the repository
+    file_path = hf_hub_download(
+        repo_id=_DATASET_ID, # Dataset name
+        filename="data/train-00000-of-00014.parquet", # Specific file path
+        repo_type="dataset"
+    )
+    members = load_dataset("parquet", data_files=file_path, split="train")
+    
+    nonmembers_file_path = hf_hub_download(
+        repo_id=_DATASET_ID, # Dataset name
+        filename="data/test-00000-of-00007.parquet", # Specific file path
+        repo_type="dataset"
+    )
+    non_members = load_dataset("parquet", data_files=nonmembers_file_path, split="train")
+    
+    members = members.select(range(_N_MEMBERS))
+    non_members = non_members.select(range(_N_NON_MEMBERS))
 
-    members = train_ds.select(range(min(_N_MEMBERS, len(train_ds))))
-    non_members = val_ds.select(range(min(_N_NON_MEMBERS, len(val_ds))))
+    # Map functions for standard datasets (add the new column)
+    members = members.add_column("membership", [1] * len(members))
+    non_members = non_members.add_column("membership", [0] * len(non_members))
+    
+    # Now concatenate_datasets works perfectly because they are standard local datasets!
+    dataset = concatenate_datasets([members, non_members])
 
-    def _to_records(split_ds, membership_value):
-        for row in split_ds:
-            yield {
-                "image": row["image"],
-                "label": row["fine_label"],
-                "membership": membership_value,
-            }
-
-    def _generator():
-        yield from _to_records(members, 1)
-        yield from _to_records(non_members, 0)
-
-    arrow_ds = ArrowDataset.from_generator(_generator, cache_dir=str(_HF_CACHE_DIR))
-    return MIADataset(arrow_ds)
+    return MIADataset(dataset)
 
 
 def _segmentation_dataloader_builder(
@@ -90,7 +128,7 @@ def _segmentation_dataloader_builder(
 
     def _transform(samples):
         images = samples["image"]
-        labels = samples["label"]
+        labels = samples["semantic_segmentation"]
 
         # SegformerImageProcessor returns pixel_values and optionally labels
         encoded = image_processor(
@@ -116,6 +154,8 @@ def _segmentation_dataloader_builder(
         shuffle=False,
         drop_last=False,
         collate_fn=_collate,
+        num_workers=4,
+        pin_memory=True
     )
 
 
