@@ -31,7 +31,6 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
     def __init__(
         self,
         model_wrapper: PredictedLabelModelWrapper,
-        D_aux: dict,
         n_classes: int,
         n_iter: int = 64,
         filter_period: int = 10,
@@ -43,7 +42,6 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
     ):
 
         super().__init__(model_wrapper)
-        self.D_aux = D_aux
         self.n_classes = n_classes
         self.n_iter = n_iter
         self.filter_period = filter_period
@@ -54,7 +52,32 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
         self.hsja_kwargs = hsja_kwargs
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[Batch]) -> None:
-        pass
+        self.D_aux = self._create_one_target_per_class_dict(mia_dataset, dataloader_builder)
+
+    def _create_one_target_per_class_dict(
+        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[Batch]
+    ) -> list:
+        """Build a list of seed tensors (one per class) by iterating the dataset via the dataloader
+        and picking the first sample predicted as each class by the model wrapper."""
+        class_to_seed: dict[int, Union[torch.Tensor, np.ndarray]] = {}
+        for batch in dataloader_builder(dataset):
+            x, _ = batch
+            preds = self._model_wrapper.get_predicted_labels((x, None))
+            for i, pred in enumerate(preds):
+                c = pred.item()
+                if c not in class_to_seed:
+                    class_to_seed[c] = x[i : i + 1]
+            if len(class_to_seed) == self.n_classes:
+                break
+
+        missing = set(range(self.n_classes)) - set(class_to_seed.keys())
+        if missing:
+            raise ValueError(
+                f"Could not find seed examples for classes {missing}. "
+                "Check that the dataset contains at least one example per class "
+                "and/ or that the model wrapper's predictions are correct."
+            )
+        return [class_to_seed[c] for c in range(self.n_classes)]
 
     def _filter_best_master_candidate(self, candidates: list) -> list:
         candidates.sort(key=lambda c: c["dist"])
@@ -74,6 +97,11 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
         return mia_scores
 
     def compute_sample_mia_score(self, batch: Batch) -> float:
+        x, _ = batch
+        if len(x) != 1:
+            raise ValueError(
+                "Batch size > 1 not supported for compute_sample_mia_score. Use compute_batch_mia_score instead."
+            )
 
         candidates = []
         orig_label = self._model_wrapper.get_predicted_labels(batch)
@@ -100,14 +128,14 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
 
         for t in range(1, self.n_iter + 1):
             for cand in candidates:
-                x_adv, _ = perturbator.perturbate(
+                (x_adv, _), _ = perturbator.perturbate(
                     batch,
                     x_seed=cand["x_adv"],
                     target_label=cand["class"],
                     t_start=t,
                 )
                 cand["x_adv"] = x_adv
-                cand["dist"] = lp_distance(x_adv, batch[0], norm=self.norm, batched=False)
+                cand["dist"] = lp_distance(x_adv, x, norm=self.norm, batched=False)
 
             # Only keep candidates whose decision boundary dist drops fast along the gradient to reduce
             # computation overload
@@ -131,7 +159,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
                     device=self.device,
                     **self.hsja_kwargs,
                 )
-                nb_adv, nb_success = nb_perturbator.perturbate(
+                (x_adv, _), success_mask = nb_perturbator.perturbate(
                     batch=(x_nb, None),
                     x_seed=(
                         self.D_aux[best["class"]].copy()
@@ -140,8 +168,9 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
                     ),
                     target_label=best["class"],
                 )
+                nb_success = bool(success_mask.item())
                 if nb_success:
-                    dist = lp_distance(nb_adv, x_nb, norm=self.norm, batched=False)
+                    dist = lp_distance(x_adv, x_nb, norm=self.norm, batched=False)
                     if isinstance(dist, torch.Tensor):
                         dist = dist.item()
                     neighbour_dists.append(dist)
@@ -190,3 +219,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
                     x = torch.roll(x, dr, dims=0)
                     x = torch.roll(x, dc, dims=1)
         return x
+
+    @property
+    def is_fitted(self) -> bool:
+        return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
