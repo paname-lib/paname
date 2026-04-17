@@ -66,7 +66,7 @@ def run_mia_audit(
                 mia_scores = onoff_mia.fit_compute_mia_score(dataset_audit, dataloader_builder)
             else:
                 mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
-        
+
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
 

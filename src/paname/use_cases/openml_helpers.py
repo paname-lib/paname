@@ -1,118 +1,28 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
+"""Generic helpers for building MIA use cases from OpenML tasks and runs."""
 
-"""Generic helpers for building MIA use cases from OpenML tasks and runs.
-
-Usage examples:
-    # From a run ID — reuses the run's hyperparameters and one of the task's folds.
-    # NOTE: the audited model is re-trained locally; it is NOT the exact model whose
-    # predictions were uploaded to OpenML (CV runs correspond to K models, not one).
-    use_case = build_openml_use_case_from_run(run_id=3990257)
-
-    # From a task ID with a custom model:
-    from sklearn.ensemble import GradientBoostingClassifier
-    use_case = build_openml_task_use_case(
-        task_id=7592,
-        model_blueprint=GradientBoostingClassifier(n_estimators=100, max_depth=5),
-        n_members=500,
-        n_non_members=500,
-    )
-"""
-
-import importlib
-import inspect
-import json
 import logging
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 import openml
-import openml.flows
-import openml.runs
 import openml.tasks
-from openml.flows import OpenMLFlow
-from sklearn.base import BaseEstimator
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline as SklearnPipeline
-from sklearn.preprocessing import LabelEncoder, OrdinalEncoder
+import pandas as pd
+from openml.runs import initialize_model_from_run
+from sklearn.preprocessing import LabelEncoder
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.use_cases.base import PanameUseCase, ShadowTrainingMode
 from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
 
+
 logger = logging.getLogger("paname")
 
 
-def _import_sklearn_class(class_path: str) -> type:
-    """Import a sklearn class, walking up the module path on ImportError.
-
-    Handles old sklearn module paths like ``sklearn.tree.tree.DecisionTreeClassifier``
-    that were flattened in modern versions to ``sklearn.tree.DecisionTreeClassifier``.
-    """
-    module_name, class_name = class_path.rsplit(".", 1)
-    for _ in range(4):
-        try:
-            return getattr(importlib.import_module(module_name), class_name)  # type: ignore[return-value]
-        except (ImportError, AttributeError):
-            if "." not in module_name:
-                break
-            module_name = module_name.rsplit(".", 1)[0]
-    raise ImportError(f"Cannot import sklearn class: {class_path}")
-
-
-def _parse_param_value(raw: str) -> Any:
-    """Parse a JSON-encoded OpenML parameter value."""
-    try:
-        return json.loads(raw)
-    except (json.JSONDecodeError, TypeError, ValueError):
-        return raw
-
-
-def _find_classifier_flow(flow: OpenMLFlow) -> OpenMLFlow:
-    """Recursively descend into Pipeline/wrapper flows to find the leaf classifier.
-
-    Follows keys ``classifier`` → ``estimator`` → ``final_estimator`` at each level,
-    so it handles e.g. Pipeline(classifier=FixedThresholdClassifier(estimator=RFC)).
-    """
-    if not flow.components:
-        return flow
-    for key in ("classifier", "estimator", "final_estimator"):
-        if key in flow.components:
-            return _find_classifier_flow(flow.components[key])
-    return _find_classifier_flow(list(flow.components.values())[-1])
-
-
-def _reconstruct_estimator_from_run(run_id: int) -> BaseEstimator:
-    """Reconstruct the classifier from an OpenML run.
-
-    Handles old sklearn class paths (e.g. ``sklearn.tree.tree.DecisionTreeClassifier``)
-    and skips parameters that no longer exist in the current sklearn version.
-    """
-    run = openml.runs.get_run(run_id)
-    flow = openml.flows.get_flow(run.flow_id)
-    clf_flow = _find_classifier_flow(flow)
-
-    clf_class: type[BaseEstimator] = _import_sklearn_class(clf_flow.name)
-    valid_params = set(inspect.signature(clf_class.__init__).parameters.keys()) - {"self"}
-
-    component_id = str(clf_flow.flow_id)
-    params: dict[str, Any] = {}
-    for setting in run.parameter_settings or []:
-        if setting["oml:component"] == component_id and setting["oml:name"] in valid_params:
-            params[setting["oml:name"]] = _parse_param_value(setting["oml:value"])
-
-    logger.info(f"Reconstructed {clf_class.__name__} from run {run_id} with params: {params}")
-    try:
-        return clf_class(**params)
-    except (TypeError, ValueError) as e:
-        logger.warning(f"Could not instantiate {clf_class.__name__} with run params ({e}); falling back to defaults.")
-        return clf_class()
-
-
-def _build_openml_mia_dataset(
+def _build_raw_openml_mia_dataset(
     task_id: int,
     fold: int = 0,
     repeat: int = 0,
@@ -120,51 +30,54 @@ def _build_openml_mia_dataset(
     """Build an MIADataset from an OpenML task using its actual train/test split.
 
     Training samples become members, test samples become non-members.
-    Applies a standard preprocessing pipeline (numeric imputation + passthrough,
-    categorical imputation + ordinal encoding) to produce numeric numpy arrays.
+    We return the raw DataFrames (without hardcoding a preprocessor) so that the
+    native OpenML Pipeline can dynamically execute its own preprocessing steps.
     """
-
-    # Download dataset
+    # Download dataset as a DataFrame (to retain column names for ColumnTransformers)
     task = openml.tasks.get_task(task_id, download_splits=True)
     dataset = task.get_dataset()
-    X, y, _, _ = dataset.get_data(target=task.target_name)  # type: ignore[arg-type]
+    # X, y, _, _ = dataset.get_data(dataset_format="dataframe", target=task.target_name)
+    X, y, _, _ = dataset.get_data(target=task.target_name)
 
-
-    # Preprocess TODO: shouldn't it be AFTER the split ? (to avoid data contamination ?)
-    #TODO is this dataset specific ?
+    # We only encode `y` here because metric trackers usually require numerical labels
     le = LabelEncoder()
     y_encoded = le.fit_transform(y)
 
-    cat_cols = X.select_dtypes(include=["category", "object"]).columns.tolist()
-    num_cols = X.select_dtypes(include=["number"]).columns.tolist()
-
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ("num", SimpleImputer(strategy="mean"), num_cols),
-            (
-                "cat",
-                SklearnPipeline([
-                    ("imputer", SimpleImputer(strategy="most_frequent")),
-                    ("encoder", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)),
-                ]),
-                cat_cols,
-            ),
-        ]
-    )
-    X_processed = preprocessor.fit_transform(X).astype(np.float32)
-
     # Do Split
     train_idx, test_idx = task.get_train_test_split_indices(fold=fold, repeat=repeat)
-        
-    X_all = np.vstack([X_processed[train_idx], X_processed[test_idx]])
+
+    # Preserve DataFrame structure
+    if hasattr(X, "iloc"):
+        X_all = pd.concat([X.iloc[train_idx], X.iloc[test_idx]], axis=0).reset_index(drop=True)
+    else:
+        # Fallback if it's not a DataFrame, wrap it in one to guarantee string column names
+        X_all = pd.DataFrame(np.vstack([X[train_idx], X[test_idx]]))
+
+    X_all.columns = X_all.columns.astype(str)
     y_all = np.hstack([y_encoded[train_idx], y_encoded[test_idx]])
     membership = [True] * len(train_idx) + [False] * len(test_idx)
 
     logger.info(
         f"OpenML task {task_id}: {len(train_idx)} members, {len(test_idx)} non-members"
-        f" (fold={fold}, repeat={repeat})" #, balance={balance})"
+        f" (fold={fold}, repeat={repeat})"
     )
-    return build_mia_dataset_from_x_y_membership(X_all, y_all, membership)
+
+    x_records = X_all.to_dict(orient="records")
+
+    from datasets import Dataset
+
+    hf_dataset = Dataset.from_dict({"x": x_records, "y": y_all, "membership": membership})
+
+    from paname.io.dataset import MIADataset
+
+    return MIADataset(hf_dataset)
+
+    """
+    from datasets import Dataset
+    Dataset.from_dict({"X": X_all.to_numpy(), "y": y_all, "membership": membership})
+    Dataset.from_pandas(X_all)
+    return build_mia_dataset_from_x_y_membership(X_all.to_numpy(), y_all, membership)
+    """
 
 
 def build_openml_use_case_from_run(
@@ -173,37 +86,24 @@ def build_openml_use_case_from_run(
     repeat: int = 0,
     n_shadow_models: int = 6,
     shadow_training_mode: ShadowTrainingMode = "holdout",
+    random_state: int = 0,
+    strict_version: bool = False,
 ) -> PanameUseCase:
     """Build a MIA use case from an OpenML run ID.
 
-    .. warning::
-        An OpenML run on a cross-validated task corresponds to K models (one per
-        fold), not a single deployed artifact. This helper reuses only the run's
-        **hyperparameters** and **dataset**; the audited model is re-trained
-        locally on ``fold``'s training split. It is NOT the exact model whose
-        predictions are stored in the OpenML run. A warning is logged when the
-        underlying task is CV-based so this is not silent.
-
-    Reconstructs the run's classifier (same hyperparameters, handling old sklearn
-    class paths) and uses the task's ``fold`` train/test split as member/non-member
-    labels. The model is re-trained on members to match the standard MIA setup.
+    Reconstructs the FULL OpenML run's Pipeline (including its specific preprocessing)
+    and uses the task's ``fold`` train/test split as member/non-member labels.
 
     Parameters
     ----------
-    run_id:
-        OpenML run ID (e.g. 3990257).
-    fold:
-        Cross-validation fold index (0-based).
-    repeat:
-        Repetition index for repeated CV (0-based).
-    n_shadow_models:
-        Number of shadow models for LiRA-style attacks.
-    shadow_training_mode:
-        ``"holdout"`` (default) splits the dataset into disjoint calibration +
-        audit halves. ``"transductive"`` keeps the whole dataset as the audit
-        set and resamples shadow IN/OUT from it — recommended when the
-        non-member pool is small (typical for OpenML CV tasks). Not compatible
-        with attack-model MIAs.
+    run_id: OpenML run ID (e.g. 3990257).
+    fold: Cross-validation fold index (0-based).
+    repeat: Repetition index for repeated CV (0-based).
+    n_shadow_models: Number of shadow models for LiRA-style attacks.
+    shadow_training_mode: Audit split style ("holdout" or "transductive").
+    random_state: Standard PRNG seed
+    strict_version: Whether to fail if the local scikit-learn version does not strictly
+                    match the one used during the OpenML upload. Recommended: False.
     """
 
     # Get OpenML ids
@@ -211,20 +111,18 @@ def build_openml_use_case_from_run(
     task_id = run.task_id
     task = openml.tasks.get_task(task_id)
 
-    """
-    #TODO not entirely sure about that
-    from sklearn.pipeline import Pipeline
-    pipeline_name = openml.flows.get_flow(run.flow_id).name 
-    pipeline = Pipeline(pipeline_name)
-    """
+    # Automatically reconstruct the FULL pipeline from the run!
+    # By passing `strict_version=False`, it won't crash if an old run was trained
+    # on an older scikit-learn version, attempting a best-effort initialization.
+    model_blueprint = initialize_model_from_run(run_id, strict_version=strict_version)
 
-    # Get Model information for run
-    model_blueprint = _reconstruct_estimator_from_run(run_id)
-    model_name = type(model_blueprint).__name__
+    if hasattr(model_blueprint, "steps"):
+        model_name = f"Pipeline({type(model_blueprint.steps[-1][1]).__name__})"
+    else:
+        model_name = type(model_blueprint).__name__
 
     logger.info(f"OpenML run {run_id}: task={task_id}, model={model_name}")
 
-    # Get Split #TODO too much code
     est_params = getattr(task, "estimation_parameters", None) or {}
     n_folds = est_params.get("number_folds")
     n_repeats = est_params.get("number_repeats")
@@ -233,6 +131,7 @@ def build_openml_use_case_from_run(
         n_repeats_int = int(n_repeats) if n_repeats is not None else 1
     except (TypeError, ValueError):
         n_folds_int, n_repeats_int = 1, 1
+
     if n_folds_int > 1 or n_repeats_int > 1:
         logger.warning(
             f"OpenML task {task_id} uses resampling ({n_repeats_int}x{n_folds_int}-fold CV): "
@@ -241,10 +140,10 @@ def build_openml_use_case_from_run(
             f"the run's hyperparameters — this is NOT the exact model from the OpenML run."
         )
 
-   # Dataset information 
     dataset_name = f"openml_run_{run_id}_{task.get_dataset().name}"
+
     def _dataset_factory() -> MIADataset:
-        return _build_openml_mia_dataset(task_id, fold, repeat, random_state)
+        return _build_raw_openml_mia_dataset(task_id, fold, repeat)
 
     return build_sklearn_use_case(
         dataset_name=dataset_name,

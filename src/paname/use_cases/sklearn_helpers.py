@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
+import pandas as pd
 from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
 from sklearn.base import BaseEstimator, clone, is_classifier
@@ -60,10 +61,17 @@ def sklearn_dataloader_builder(
     if batch_size == FULL_DATASET_BATCH_SIZE:
         batch_size = len(dataset)
 
+    def collate(batch: list[dict]) -> ScikitBatch:
+        x_batch = pd.DataFrame([item["x"] for item in batch])
+        y_batch = np.array([item["y"] for item in batch])
+        return x_batch, y_batch
+
+    """
     def collate(batch: Any) -> ScikitBatch:
         x_batch = np.array([item["x"] for item in batch])
         y_batch = np.array([item["y"] for item in batch])
         return x_batch, y_batch
+    """
 
     arrow_ds = dataset.huggingface_dataset
     return DataLoader(
@@ -79,10 +87,41 @@ def build_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membersh
     return MIADataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
 
 
+def get_x_y_from_mia_dataset(mia_dataset) -> tuple[np.ndarray | pd.DataFrame, np.ndarray]:
+    """Extracts X and y, preserving Pandas DataFrames for mixed-type tabular data."""
+
+    X_raw = mia_dataset["x"]
+
+    # If Hugging Face returned an Arrow Struct (list of dictionaries),
+    # it means the dataset has named columns/mixed types. We MUST reconstruct a DataFrame.
+    if len(X_raw) > 0 and isinstance(X_raw[0], dict):
+        records = []
+        for row in X_raw:
+            clean_row = {}
+            for k, v in row.items():
+                # Unpack 0-dimensional PyArrow arrays (e.g. array(35) -> 35)
+                if isinstance(v, np.ndarray) and v.ndim == 0:
+                    clean_row[k] = v.item()
+                else:
+                    clean_row[k] = v
+            records.append(clean_row)
+
+        X_all = pd.DataFrame(records)
+    else:
+        # Standard homogeneous numerical data
+        X_all = np.array(X_raw)
+
+    y_all = np.array(mia_dataset["y"])
+
+    return X_all, y_all
+
+
+"""
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
     X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
     y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])
     return X, y
+"""
 
 
 def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
@@ -162,6 +201,7 @@ def _train_shadow_models(
     n_shadow_models: int,
     random_state: int,
     model_name: str,
+    metric_name: str = "score",
 ) -> tuple[list[Path], list[list[bool]]]:
     n_samples = len(X)
     indices_list = resampling_indices_strict_half(n_shadow_models, n_samples)
@@ -171,9 +211,31 @@ def _train_shadow_models(
     for i, member_indices in enumerate(indices_list):
         shadow = clone(model_blueprint)
 
+        non_members_indices = np.setdiff1d(np.arange(n_samples), member_indices)
+
         shadow = cast(ScikitLearnModel, clone(model_blueprint))
-        shadow.set_params(random_state=random_state + i + 1)  # type: ignore
-        shadow.fit(X[member_indices], y[member_indices])
+        if hasattr(shadow, "random_state"):  # NOTE: does not work for pipelines
+            shadow.set_params(random_state=random_state + i + 1)
+
+        # Handling both numpy array or pandas dataframe inputs #TODO type the batch ?
+        if type(X) == pd.DataFrame:
+            X_train, y_train = X.iloc[member_indices], y[member_indices]
+            X_test, y_test = X.iloc[non_members_indices], y[non_members_indices]
+        elif type(X) == np.ndarray:
+            X_train, y_train = X[member_indices], y[member_indices]
+            X_test, y_test = X[non_members_indices], y[non_members_indices]
+        else:
+            raise ValueError(f"Unsupported type for X: {type(X)}. Expected pd.DataFrame or np.ndarray.")
+
+        shadow.fit(X_train, y_train)  # type: ignore
+
+        if X_test is not None and y_test is not None:
+            train_score = shadow.score(X_train, y_train)
+            test_score = shadow.score(X_test, y_test)
+            logger.info(
+                f"Target model trained. Train {metric_name}: {train_score:.3f}, Test {metric_name}: {test_score:.3f}"
+            )
+
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
             pickle.dump(shadow, f)
