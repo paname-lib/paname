@@ -50,6 +50,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
         self.norm = norm
         self.device = device
         self.hsja_kwargs = hsja_kwargs
+        self.verbose = hsja_kwargs.get("verbose", False)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[Batch]) -> None:
         self.D_aux = self._create_one_target_per_class_dict(mia_dataset, dataloader_builder)
@@ -174,8 +175,8 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
                     if isinstance(dist, torch.Tensor):
                         dist = dist.item()
                     neighbour_dists.append(dist)
-
-            print(f"Successful neighbours: {len(neighbour_dists)}/{len(self.neighbour_shifts)}")
+            if self.verbose:
+                print(f"Successful neighbours: {len(neighbour_dists)}/{len(self.neighbour_shifts)}")
             if neighbour_dists:
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
                 relative_dist = best["dist"] - float(np.mean(neighbour_dists))
