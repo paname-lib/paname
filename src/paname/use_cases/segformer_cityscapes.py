@@ -8,13 +8,18 @@ This use case audits ``nvidia/segformer-b0-finetuned-cityscapes-1024-1024``
 (b0 variant for reasonable compute) for training-data memorisation via
 Membership Inference Attacks.
 
-The CityScapes dataset is loaded from HuggingFace (``logicbear/cityscapes``).
+The CityScapes dataset is loaded from HuggingFace (``Chris1/cityscapes_segmentation``).
 Members are drawn from the *train* split, non-members from the *validation*
 split.  We use the fine-grained label map which the SegFormer CityScapes
 models were trained on (19 classes, void = 255).
 
-To run : uv run python scripts/run_mia.py run-mia --use-case-name SEGFORMER_CITYSCAPES --mias Loss
+- Code : https://github.com/NVlabs/SegFormer
+- Paper : https://arxiv.org/pdf/2105.15203
+- Model (Huggingface) : https://huggingface.co/nvidia/segformer-b5-finetuned-cityscapes-1024-1024
+- Model-alternative (MMSegmentation) : https://github.com/open-mmlab/mmsegmentation/tree/master/configs/segformer
 
+
+To run : uv run python scripts/run_mia.py run-mia --use-case-name SEGFORMER_CITYSCAPES --mias Loss
 """
 
 import logging
