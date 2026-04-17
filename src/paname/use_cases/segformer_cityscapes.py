@@ -37,12 +37,12 @@ logger = logging.getLogger(name="paname")
 
 _MODEL_ID = "nvidia/segformer-b0-finetuned-cityscapes-1024-1024"
 _DATASET_ID = "Chris1/cityscapes_segmentation" #TODO change ?
-_N_MEMBERS = 4
-_N_NON_MEMBERS = 4
+_N_MEMBERS = 64
+_N_NON_MEMBERS = _N_MEMBERS
 _BATCH_SIZE = 4
 _NUM_LABELS = 19
 _IGNORE_INDEX = 255
-
+_NUM_WORKERS = 0
 
 def _load_image_processor() -> SegformerImageProcessor:
     return SegformerImageProcessor.from_pretrained(_MODEL_ID)
@@ -163,7 +163,7 @@ def _segmentation_dataloader_builder(
         shuffle=False,
         drop_last=False,
         collate_fn=_collate,
-        num_workers=0,
+        num_workers=_NUM_WORKERS,
     )
 
 
