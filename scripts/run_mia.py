@@ -28,7 +28,7 @@ from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-
+from paname.use_cases.sklearn_openml_adult import SKLEARN_OPENML_ADULT
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
@@ -79,6 +79,7 @@ PanameUseCaseName = Literal[
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    "SKLEARN_OPENML_ADULT"
 ]
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
@@ -87,6 +88,7 @@ PANAME_USE_CASE_REGISTRY = {
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    "SKLEARN_OPENML_ADULT": SKLEARN_OPENML_ADULT,
 }
 
 
