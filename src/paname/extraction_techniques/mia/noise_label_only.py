@@ -131,7 +131,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         for _ in range(self.n_queries):
 
             # Create Gaussian noise
-            perturbed_batch = self.perturbation_estimator.perturbate(batch)
+            perturbed_batch, _ = self.perturbation_estimator.perturbate(batch)
 
             # Predict labels on perturbed batch
             predicted_labels = self._model_wrapper.get_predicted_labels(perturbed_batch)

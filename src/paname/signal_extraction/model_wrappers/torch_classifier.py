@@ -106,10 +106,12 @@ class TorchClassifierWrapper(
         batch_loss : ndarray of shape (n_samples,)
             Loss for each input sample.
         """
-        _, y = batch
+        x, y = batch
+        x = x.to(self.device)
         y = y.to(self.device)
 
-        logits = self.get_logits(batch)
+        with torch.no_grad():
+            logits = self.model(x)
         loss = self.criterion(logits, y)
         return loss.cpu().detach().numpy()
 
