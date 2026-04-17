@@ -14,7 +14,7 @@ from transformers import (
     PreTrainedModel,
     PreTrainedTokenizer,
 )
-from transformers.generation.logits_process import LogitsProcessor
+from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
@@ -392,7 +392,7 @@ class HuggingfaceCausalLMWrapper(
             self.tokenizer.padding_side = original_padding_side
 
         # Setup logits processors
-        processors = LogitsProcessor()
+        processors = LogitsProcessorList()
         if use_decaying_temp:
             processors.append(DecayingTemperatureWarper(initial_temp, final_temp, max_steps=max_new_tokens))
             hf_temperature = 1.0  # Disable native HF temperature scaling since we apply our own
