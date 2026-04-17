@@ -9,7 +9,7 @@ from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import MIADataset
 from paname.metrics.reconstruction import ReconstructionResult
-from paname.use_cases.gpt2_imdb_overfit import GPT2_IMDB
+from paname.use_cases.gpt2_imdb_overfit import GPT2_IMDB_OVERFIT
 
 
 # --- CONFIGURATION ---
@@ -33,10 +33,10 @@ def tail_levenshtein_distance(reconstructed_batch: dict, ground_truth_batch: dic
 
 
 def main():
-    print(f"--- Loading Use Case: {GPT2_IMDB.name} ---")
-    model_wrapper = GPT2_IMDB.model_wrapper_factory()
-    audit_dataset = GPT2_IMDB.audit_dataset_factory()
-    dataloader_builder = GPT2_IMDB.dataloader_builder
+    print(f"--- Loading Use Case: {GPT2_IMDB_OVERFIT.name} ---")
+    model_wrapper = GPT2_IMDB_OVERFIT.model_wrapper_factory()
+    audit_dataset = GPT2_IMDB_OVERFIT.audit_dataset_factory()
+    dataloader_builder = GPT2_IMDB_OVERFIT.dataloader_builder
 
     print(f"Preparing Ground Truth and Prompts (Prefix length: {PREFIX_LEN})...")
     hf_members = audit_dataset.ds.filter(lambda x: x["membership"] == 1)
