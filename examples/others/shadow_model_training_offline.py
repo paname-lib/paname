@@ -27,7 +27,7 @@ from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
-from paname.config import _ROOT_PATH
+from paname.config import _CACHE_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
@@ -91,7 +91,7 @@ def main() -> None:
 
     scikit_serializer = ScikitLocalModelSerializer()
 
-    shadow_model_path_prefix = _ROOT_PATH / ".cache" / "scikit_script"
+    shadow_model_path_prefix = _CACHE_PATH / "scikit_script"
     shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
 
     n_models = 12

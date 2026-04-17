@@ -40,6 +40,8 @@ dependencies = [
     "onnxscript>=0.6.2",
     "pandas>=2.3.3",
     "requests>=2.33.1",
+    "llama-cpp-python>=0.3.20",
+    "vllm>=0.19.0",
 ]
 
 [project.optional-dependencies]

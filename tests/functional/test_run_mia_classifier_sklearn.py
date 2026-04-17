@@ -14,7 +14,7 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.perturbator.gaussian_perturbation_estimator import (
-    SklearnGaussianNoisePerturbator,
+    ScikitGaussianNoisePerturbator,
 )
 from paname.signal_extraction.extractors import LossExtractor
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
@@ -70,7 +70,7 @@ def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_u
     # Gaussian Data Perturbator initialization if relevant (calibration and/or audit data dependant)
     # NOTE: could be in fit_mia method also with a relevant heuristic
     perturbation_std = np.mean(np.array(audit_dataset["x"]).std(axis=0)) * _DEFAULT_STD_RATIO
-    perturbation_estimator = SklearnGaussianNoisePerturbator(std=perturbation_std)
+    perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
     mia_class, mia_kwargs = build_mia_registry()[mia_name]

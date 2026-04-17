@@ -83,6 +83,8 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch, ScikitBa
             Input samples.
             The first array contains the features; the second array contains the labels.
             Note that the labels are not used here.
+        **kwargs
+            Additional arguments that can be used by the perturbator.
 
         Returns
         -------
@@ -105,4 +107,6 @@ class ScikitGaussianNoisePerturbator(PerturbationEstimator[ScikitBatch, ScikitBa
         perturbed_x = perturbed_x.astype(x.dtype)
 
         # Return the perturbed features and the untouched labels
-        return (perturbed_x, y), np.ones((x.shape[0], 1), dtype=bool)  # We return a mask of all True, as all samples are perturbed
+        return (perturbed_x, y), np.ones(
+            (x.shape[0], 1), dtype=bool
+        )  # We return a mask of all True, as all samples are perturbed

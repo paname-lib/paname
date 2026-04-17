@@ -8,7 +8,12 @@ import numpy as np
 import torch
 
 
-def lp_distance(x, y, norm: Union[int, float, str], batched: bool = True) -> np.ndarray | torch.Tensor:
+def lp_distance(
+    x: Union[np.ndarray, torch.Tensor],
+    y: Union[np.ndarray, torch.Tensor],
+    norm: Union[int, float, str],
+    batched: bool = True,
+) -> np.ndarray | torch.Tensor:
     """Framework agnostic function that computes the Lp distance between two vectors: x and y.
 
     Parameters

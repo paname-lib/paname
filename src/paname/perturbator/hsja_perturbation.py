@@ -8,7 +8,8 @@ Data perturbation using the HopSkipJump adversarial attack.
 """
 
 import math
-from typing import Callable, Literal, Optional, TypeVar, Union, overload
+from collections.abc import Callable
+from typing import Literal, Optional, TypeVar, Union, overload
 
 import numpy as np
 import torch
