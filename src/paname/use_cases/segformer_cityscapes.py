@@ -19,12 +19,12 @@ To run : uv run python scripts/run_mia.py run-mia --use-case-name SEGFORMER_CITY
 
 import logging
 
+import numpy as np
 import torch
-from datasets import Dataset as ArrowDataset, load_dataset
+from datasets import load_dataset
 from torch.utils.data import DataLoader
 from transformers import SegformerForSemanticSegmentation, SegformerImageProcessor
 
-from paname.config import _HF_CACHE_DIR
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_image_segmentation import (
     HuggingfaceImageSegmentationWrapper,
@@ -84,24 +84,27 @@ def _build_audit_dataset() -> MIADataset:
     """
     
     from huggingface_hub import hf_hub_download
-    import pandas as pd
-    from datasets import concatenate_datasets
+    from datasets import Image, concatenate_datasets
 
     # Download just ONE parquet file out of the many in the repository
     file_path = hf_hub_download(
-        repo_id=_DATASET_ID, # Dataset name
-        filename="data/train-00000-of-00014.parquet", # Specific file path
+        repo_id=_DATASET_ID,
+        filename="data/train-00000-of-00014.parquet",
         repo_type="dataset"
     )
     members = load_dataset("parquet", data_files=file_path, split="train")
-    
+
     nonmembers_file_path = hf_hub_download(
-        repo_id=_DATASET_ID, # Dataset name
-        filename="data/test-00000-of-00007.parquet", # Specific file path
+        repo_id=_DATASET_ID,
+        filename="data/test-00000-of-00007.parquet",
         repo_type="dataset"
     )
     non_members = load_dataset("parquet", data_files=nonmembers_file_path, split="train")
-    
+
+    # Cast raw byte columns to Image so they decode to PIL Images
+    members = members.cast_column("image", Image()).cast_column("semantic_segmentation", Image())
+    non_members = non_members.cast_column("image", Image()).cast_column("semantic_segmentation", Image())
+
     members = members.select(range(_N_MEMBERS))
     non_members = non_members.select(range(_N_NON_MEMBERS))
 
@@ -130,7 +133,13 @@ def _segmentation_dataloader_builder(
         images = samples["image"]
         labels = samples["semantic_segmentation"]
 
-        # SegformerImageProcessor returns pixel_values and optionally labels
+        # SegformerImageProcessor expects masks as 2D numpy arrays (H, W) of
+        # integer class ids — passing PIL Images breaks channel inference.
+        if isinstance(labels, list):
+            labels = [np.array(lbl) for lbl in labels]
+        else:
+            labels = np.array(labels)
+
         encoded = image_processor(
             images=images,
             segmentation_maps=labels,
@@ -154,8 +163,7 @@ def _segmentation_dataloader_builder(
         shuffle=False,
         drop_last=False,
         collate_fn=_collate,
-        num_workers=4,
-        pin_memory=True
+        num_workers=0,
     )
 
 
