@@ -116,28 +116,12 @@ def _build_openml_mia_dataset(
     task_id: int,
     fold: int = 0,
     repeat: int = 0,
-    # n_members: int | None = None,
-    # n_non_members: int | None = None,
-    # balance: bool = False,
-    random_state: int = 42,
 ) -> MIADataset:
     """Build an MIADataset from an OpenML task using its actual train/test split.
 
     Training samples become members, test samples become non-members.
     Applies a standard preprocessing pipeline (numeric imputation + passthrough,
     categorical imputation + ordinal encoding) to produce numeric numpy arrays.
-
-    Parameters
-    ----------
-    balance:
-        If True (default), cap members at ``len(test_idx)`` so the dataset is
-        balanced 1:1. This is important for LiRA/RMIA: with a 10-fold CV task
-        the raw split is 9:1 (members:non-members), causing shadow models to
-        train on only ~28% of what the target model trains on. Balancing brings
-        the shadow/target training-size ratio to ~0.5, matching the synthetic
-        use cases.
-    # TODO : balance artificially reduces the number of members in the case of shadow models, so 
-    we will build shadow models with way less samples, not great. Can't we juste reweight for RMIA/LiRA ? Intead of balancing data
     """
 
     # Download dataset
@@ -145,7 +129,9 @@ def _build_openml_mia_dataset(
     dataset = task.get_dataset()
     X, y, _, _ = dataset.get_data(target=task.target_name)  # type: ignore[arg-type]
 
+
     # Preprocess TODO: shouldn't it be AFTER the split ? (to avoid data contamination ?)
+    #TODO is this dataset specific ?
     le = LabelEncoder()
     y_encoded = le.fit_transform(y)
 
@@ -169,19 +155,6 @@ def _build_openml_mia_dataset(
 
     # Do Split
     train_idx, test_idx = task.get_train_test_split_indices(fold=fold, repeat=repeat)
-
-    """ Optional : subsample
-    rng = np.random.RandomState(random_state)
-    if n_non_members is not None and n_non_members < len(test_idx):
-        test_idx = rng.choice(test_idx, size=n_non_members, replace=False)
-
-    # Balance: cap members at non-member count so shadow models train on
-    # comparable data volume as the target model.
-
-    effective_n_members = n_members if n_members is not None else (len(test_idx) if balance else len(train_idx))
-    if effective_n_members < len(train_idx):
-        train_idx = rng.choice(train_idx, size=effective_n_members, replace=False)
-    """
         
     X_all = np.vstack([X_processed[train_idx], X_processed[test_idx]])
     y_all = np.hstack([y_encoded[train_idx], y_encoded[test_idx]])
@@ -198,11 +171,7 @@ def build_openml_use_case_from_run(
     run_id: int,
     fold: int = 0,
     repeat: int = 0,
-    # n_members: int | None = None,
-    # n_non_members: int | None = None,
-    # balance: bool = True,
     n_shadow_models: int = 6,
-    random_state: int = 0,
     shadow_training_mode: ShadowTrainingMode = "holdout",
 ) -> PanameUseCase:
     """Build a MIA use case from an OpenML run ID.
@@ -227,19 +196,8 @@ def build_openml_use_case_from_run(
         Cross-validation fold index (0-based).
     repeat:
         Repetition index for repeated CV (0-based).
-    n_members:
-        Cap on training samples used as members. ``None`` uses the full fold.
-    n_non_members:
-        Cap on test samples used as non-members. ``None`` uses the full fold.
-    balance:
-        Cap members at ``len(test_fold)`` so the dataset is 1:1 balanced.
-        Strongly recommended for LiRA/RMIA — raw OpenML CV splits are often
-        9:1 (members:non-members), causing shadow models to train on a fraction
-        of the target model's data.
     n_shadow_models:
         Number of shadow models for LiRA-style attacks.
-    random_state:
-        Base RNG seed for shadow model training and subsampling.
     shadow_training_mode:
         ``"holdout"`` (default) splits the dataset into disjoint calibration +
         audit halves. ``"transductive"`` keeps the whole dataset as the audit
@@ -252,6 +210,13 @@ def build_openml_use_case_from_run(
     run = openml.runs.get_run(run_id)
     task_id = run.task_id
     task = openml.tasks.get_task(task_id)
+
+    """
+    #TODO not entirely sure about that
+    from sklearn.pipeline import Pipeline
+    pipeline_name = openml.flows.get_flow(run.flow_id).name 
+    pipeline = Pipeline(pipeline_name)
+    """
 
     # Get Model information for run
     model_blueprint = _reconstruct_estimator_from_run(run_id)

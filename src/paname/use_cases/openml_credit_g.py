@@ -11,6 +11,8 @@ uv run python scripts/run_mia.py run-mia --use-case-name OPENML_CREDIT_G --mias 
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 from paname.use_cases.openml_helpers import build_openml_use_case_from_run
+# Bioresponse : 10596173
+# Credit G : 10596215
 
 
-OPENML_CREDIT_G = build_openml_use_case_from_run(run_id=10596215, shadow_training_mode="transductive")
+OPENML_CREDIT_G = build_openml_use_case_from_run(run_id=10596173, shadow_training_mode="transductive")

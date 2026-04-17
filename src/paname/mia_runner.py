@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.metrics.mia import MIAResult
 from paname.use_cases.base import PanameUseCase
@@ -18,9 +19,12 @@ def run_mia_audit(
     use_case: PanameUseCase,
     mia_list: list[AbstractMIA],
     output_dir: Path,
-    transductive: bool = False,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
+
+    Transductive vs holdout execution is read from ``use_case.shadow_training_mode``.
+    In transductive mode, shadow models were trained on the audit dataset itself, so
+    fitting and scoring happen together via ``fit_compute_mia_score``.
 
     Parameters
     ----------
@@ -30,10 +34,8 @@ def run_mia_audit(
         List of MIA instances to run.
     output_dir : Path
         Directory to save the report.
-    transduvctive : bool
-        Whether to run in transductive mode (only for shadow-model-based MIAs like LiRA/RMIA).
-        In transductive mode, the Shadow Models are trained on the same dataset as the audit dataset.
     """
+    transductive = use_case.shadow_training_mode == "transductive"
 
     # Build output directory
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -52,14 +54,16 @@ def run_mia_audit(
                 f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
             )
         if not transductive:
-            # Non-transduvctive case: fit then predict
+            # Non-transductive case: fit then predict
             if dataset_calibration is not None:
                 mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
             mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
         else:
-            # Transduvctive case: fit/predict at the same time if fitting is required, else just predict (e.g. score bases MIA)
-            if mia.requires_fitting:
-                mia_scores = mia.fit_compute_mia_score(dataset_audit, dataloader_builder)
+            # Transductive case: fit and score in one pass for shadow-likelihood MIAs
+            # (LiRA/RMIA); score-only MIAs fall back to plain compute_mia_score.
+            if isinstance(mia, AbstractONOFFShadowMIA):
+                onoff_mia: AbstractONOFFShadowMIA = mia
+                mia_scores = onoff_mia.fit_compute_mia_score(dataset_audit, dataloader_builder)
             else:
                 mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
         

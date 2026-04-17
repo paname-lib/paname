@@ -68,7 +68,7 @@ MIA_REGISTRY: MiaRegistry = {
     "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "LiRA": (LiRA, {}),
-    "RMIA": (RMIA, {}),
+    "RMIA": (RMIA, {"gamma": 1.05}),
     "Neighborhood": (NeighborhoodMIA, {}),
     "Reference-based": (ReferenceBasedMIA, {}),
 }
@@ -168,7 +168,7 @@ def run_mia_cli(
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
         mia_list.append(mia)
 
-    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir, transductive=use_case.shadow_training_mode == "transductive")
+    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
 
     generate_mia_report(
         results=mia_results_dict,
