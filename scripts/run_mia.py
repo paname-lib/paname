@@ -8,6 +8,7 @@ from typing import Any, Literal, TypeVar
 import tyro
 
 from paname.config import _CACHE_PATH
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
@@ -28,7 +29,7 @@ from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-from paname.use_cases.sklearn_openml_adult import SKLEARN_OPENML_ADULT
+from paname.use_cases.openml_credit_g import OPENML_CREDIT_G
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
@@ -79,7 +80,7 @@ PanameUseCaseName = Literal[
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
-    "SKLEARN_OPENML_ADULT"
+    "OPENML_CREDIT_G"
 ]
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
@@ -88,7 +89,7 @@ PANAME_USE_CASE_REGISTRY = {
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
-    "SKLEARN_OPENML_ADULT": SKLEARN_OPENML_ADULT,
+    "OPENML_CREDIT_G": OPENML_CREDIT_G,
 }
 
 
@@ -135,11 +136,28 @@ def run_mia_cli(
         reference_model_wrapper = use_case.reference_model_wrapper_factory()
     target_model_name = use_case.target_model_name
 
+    # Attack-model MIAs require a calibration set disjoint from the audit set;
+    # they leak if shadow training overlaps the audit records.
+    attack_model_mias: set[MIAName] = {"direct-attack-model", "shadow-attack-model"}
+    if use_case.shadow_training_mode == "transductive":
+        incompatible = [m for m in mias if m in attack_model_mias]
+        if incompatible:
+            raise ValueError(
+                f"MIAs {incompatible} require shadow_training_mode='holdout' but use case "
+                f"{use_case_name!r} was built with shadow_training_mode='transductive'. "
+                f"Use LiRA or RMIA instead, or rebuild the use case in holdout mode."
+            )
+
     # Instanciate all mias
     mia_list = []
     for mia_name in mias:
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
+
+        if use_case.shadow_training_mode == "transductive":
+            # RMIA and LiRA handle transductive mode
+            if issubclass(mia_class, AbstractONOFFShadowMIA):
+                run_mia_kwargs["online"] = True
 
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
@@ -150,7 +168,7 @@ def run_mia_cli(
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
         mia_list.append(mia)
 
-    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
+    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir, transductive=use_case.shadow_training_mode == "transductive")
 
     generate_mia_report(
         results=mia_results_dict,

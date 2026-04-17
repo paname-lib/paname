@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.use_cases.base import PanameUseCase
+from paname.use_cases.base import PanameUseCase, ShadowTrainingMode
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -191,6 +191,7 @@ def build_sklearn_use_case(
     metric_name: str | None = None,
     n_shadow_models: int = 6,
     random_state: int = 0,
+    shadow_training_mode: ShadowTrainingMode = "holdout",
 ) -> PanameUseCase:
     """Build a PanameUseCase from an sklearn model blueprint and a dataset factory.
 
@@ -212,6 +213,14 @@ def build_sklearn_use_case(
         Number of shadow models to train.
     random_state : int, default=0
         Base random state for shadow model training.
+    shadow_training_mode : {"holdout", "transductive"}, default="holdout"
+        - ``holdout``: split the dataset 50/50 into a disjoint calibration pool
+          (used for shadow training) and an audit pool. Compatible with all MIAs.
+        - ``transductive``: skip the split — both the audit and shadow-training
+          factories return the full dataset, and each shadow model resamples
+          IN/OUT from it. Appropriate for LiRA/RMIA when the non-member pool
+          is small (e.g. OpenML 10-fold CV tasks with 90/10 splits). NOT
+          compatible with attack-model MIAs.
 
     Returns
     -------
@@ -230,9 +239,13 @@ def build_sklearn_use_case(
         return _build_offline_calibration_and_audit(_get_dataset())
 
     def _load_calibration_dataset() -> MIADataset:
+        if shadow_training_mode == "transductive":
+            return _get_dataset()
         return _get_split_datasets()[0]
 
     def _load_audit_dataset() -> MIADataset:
+        if shadow_training_mode == "transductive":
+            return _get_dataset()
         return _get_split_datasets()[1]
 
     def _load_model_wrapper() -> ModelWrapperT:
@@ -271,4 +284,5 @@ def build_sklearn_use_case(
         dataloader_builder=sklearn_dataloader_builder,
         target_model_name=model_name,
         shadow_model_pool_factory=_build_shadow_pool,
+        shadow_training_mode=shadow_training_mode,
     )

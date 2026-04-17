@@ -5,7 +5,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -17,6 +17,18 @@ BatchT = TypeVar("BatchT")
 
 ShadowModelPoolFactory = Callable[[MIADataset, Path], LocalModelShadowModelPool]
 """Build a shadow model pool from a dataset and a cache directory."""
+
+
+ShadowTrainingMode = Literal["holdout", "transductive"]
+"""How shadow models are trained relative to the audit set.
+
+- ``holdout``: shadow models train on a disjoint calibration pool; suitable for
+  attack-model MIAs and the standard offline LiRA / RMIA setup.
+- ``transductive``: shadow models resample IN/OUT from the audit set itself;
+  suitable for online LiRA / RMIA when the non-member pool is small. NOT
+  compatible with attack-model MIAs (the meta-classifier would see the audit
+  records during training).
+"""
 
 
 @dataclass(frozen=True)
@@ -49,3 +61,4 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     calibration_dataset_factory: Callable[[], MIADataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
     reference_model_wrapper_factory: Callable[[], ModelWrapperT] | None = None
+    shadow_training_mode: ShadowTrainingMode = "holdout"

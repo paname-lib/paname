@@ -18,6 +18,7 @@ def run_mia_audit(
     use_case: PanameUseCase,
     mia_list: list[AbstractMIA],
     output_dir: Path,
+    transductive: bool = False,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
 
@@ -29,6 +30,9 @@ def run_mia_audit(
         List of MIA instances to run.
     output_dir : Path
         Directory to save the report.
+    transduvctive : bool
+        Whether to run in transductive mode (only for shadow-model-based MIAs like LiRA/RMIA).
+        In transductive mode, the Shadow Models are trained on the same dataset as the audit dataset.
     """
 
     # Build output directory
@@ -47,9 +51,18 @@ def run_mia_audit(
             raise ValueError(
                 f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
             )
-        if dataset_calibration is not None:
-            mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
-        mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+        if not transductive:
+            # Non-transduvctive case: fit then predict
+            if dataset_calibration is not None:
+                mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
+            mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+        else:
+            # Transduvctive case: fit/predict at the same time if fitting is required, else just predict (e.g. score bases MIA)
+            if mia.requires_fitting:
+                mia_scores = mia.fit_compute_mia_score(dataset_audit, dataloader_builder)
+            else:
+                mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+        
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
 
