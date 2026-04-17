@@ -115,9 +115,7 @@ class HuggingfaceImageSegmentationWrapper(
         """
         # interpolate expects (B, C, H, W) float input
         masks_4d = masks.unsqueeze(1).float()
-        downsampled = nn.functional.interpolate(
-            masks_4d, size=(target_h, target_w), mode="nearest"
-        )
+        downsampled = nn.functional.interpolate(masks_4d, size=(target_h, target_w), mode="nearest")
         return downsampled.squeeze(1).long()
 
     def get_loss(self, batch: SegmentationBatch) -> SegmentationBatchLoss:
@@ -148,7 +146,7 @@ class HuggingfaceImageSegmentationWrapper(
         per_pixel_loss = self.criterion(logits, masks)
 
         # mean over spatial dims per sample, ignoring masked pixels
-        valid_mask = (masks != self.ignore_index)
+        valid_mask = masks != self.ignore_index
         losses = []
         for i in range(logits.shape[0]):
             valid = valid_mask[i]
