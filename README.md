@@ -55,8 +55,14 @@ Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de donn�
 
 
 ```
-# Run CLI example
+# Run CLI MIA example
 uv run python scripts/run_mia.py run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+```
+
+Un premier exemple d'attaque par reconstruction sur des LLMs via génération de suffixe est aussi présent 
+```
+# Run example : Reconstruction on LLM use-case 
+uv run python examples/others/reconstruction_carlini2020.py
 ```
 
 ## Documentation
