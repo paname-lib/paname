@@ -42,7 +42,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Scores of the reconstructed samples .
     distance_fn : Callable[[float, float], float]
         Function to compute the distance between reconstructed samples and training samples.
-    threshold : float
+    distance_threshold : float
         Distance threshold to decide whether a reconstructed sample is considered a member of the training set.
     metrics : dict, default=None
         Performance metrics to compute.
@@ -70,7 +70,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         reconstructed_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[BatchT],
         distance_fn: Callable[[BatchT, BatchT], np.ndarray],
-        threshold: float,
+        distance_threshold: float,
         scores: Iterable[float],
         metrics: dict | None = None,
     ):
@@ -81,7 +81,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         self.ground_truth_dataset = ground_truth_dataset
         self.dataloader_builder = dataloader_builder
         self.distance_fn = distance_fn
-        self.threshold = threshold
+        self.distance_threshold = distance_threshold
         self.membership = self._is_sufficiently_close_to_members()
         self.results = {"mia_scores": list(scores), "membership": list(self.membership)}
         self.metrics = {name: metric(self.membership, scores) for name, metric in metrics.items()}
@@ -118,7 +118,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         is sufficiently close to any member of the training set.
 
         Uses ``self.reconstructed_dataset``, ``self.ground_truth_dataset``,
-        ``self.dataloader_builder``, ``self.distance_fn``, and ``self.threshold``.
+        ``self.dataloader_builder``, ``self.distance_fn``, and ``self.distance_threshold``.
 
         Returns
         -------
@@ -144,7 +144,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
                 if batch_is_close is None:
                     batch_is_close = np.zeros(distances.shape[0], dtype=bool)
                 # A reconstructed sample is close if it's within threshold of ANY ground truth sample
-                batch_is_close |= np.any(distances <= self.threshold, axis=1)
+                batch_is_close |= np.any(distances <= self.distance_threshold, axis=1)
 
                 # Early exit: no need to check further if all samples are already close
                 if batch_is_close.all():

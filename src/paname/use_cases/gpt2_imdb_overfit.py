@@ -51,7 +51,7 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
 
 
 def _load_reference_model_wrapper() -> HuggingfaceCausalLMWrapper:
-    model, tokenizer = load_causal_language_model_and_tokenizer("erwanf/gpt2-mini", model_max_length=_MAX_LENGTH)
+    model, tokenizer = load_causal_language_model_and_tokenizer("gpt2", model_max_length=_MAX_LENGTH)
     return HuggingfaceCausalLMWrapper(model, tokenizer)
 
 

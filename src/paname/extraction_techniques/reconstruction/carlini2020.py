@@ -109,7 +109,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self,
         model_wrapper: TextGenerationWrapper,
         # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
-        mia_evaluator: type[AbstractMIA] = PerplexityMIA,
+        mia_evaluator: AbstractMIA | None,  # (e.g. Perplexity)
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -141,13 +141,16 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
         super().__init__(model_wrapper)
 
-        self.mia_evaluator = mia_evaluator
         self.num_samples = num_samples
         self.max_new_tokens = max_new_tokens
         self.initial_temp = initial_temp
         self.final_temp = final_temp
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
+
+        if mia_evaluator is None:
+            mia_evaluator = PerplexityMIA(model_wrapper)  # type: ignore #TODO LLM typing
+        self.mia_evaluator = mia_evaluator
 
     def _generate_candidate(  # type: ignore
         self,
