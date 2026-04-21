@@ -8,6 +8,8 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import functools
+
 from datasets import load_dataset
 
 from paname.io.dataset import MIADataset
@@ -43,6 +45,7 @@ _N_NON_MEMBERS = 20
 ## Data
 
 
+@functools.lru_cache(maxsize=1)
 def _load_wikitext_texts(split: str, n_samples: int) -> list[str]:
     """Load non-empty texts from a WikiText-2 split."""
     ds = load_dataset(_DATASET_NAME, _DATASET_CONFIG, split=split)

@@ -7,7 +7,6 @@ import functools
 from datasets import DatasetDict
 from transformers import set_seed
 
-from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_cases.base import PanameUseCase
@@ -21,16 +20,15 @@ from paname.use_cases.huggingface_text_helpers import (
 
 _MODEL_NAME = "gpt2"
 _SEED = 42
-_N_TRAIN = 800
-_N_TEST = 200
+_N_MEMBERS = 800
+_N_NON_MEMBERS = 200
 _MAX_LENGTH = 512
-_OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-clm-imdb")
 
 
 @functools.lru_cache(maxsize=1)
 def _load_imdb_dataset() -> DatasetDict:
     set_seed(_SEED)
-    return load_imdb_dataset(seed=_SEED, n_train=_N_TRAIN, n_test=_N_TEST)
+    return load_imdb_dataset(seed=_SEED, n_train=_N_MEMBERS, n_test=_N_NON_MEMBERS)
 
 
 def _load_audit_dataset() -> MIADataset:
