@@ -19,6 +19,7 @@ from transformers.generation.logits_process import LogitsProcessor, LogitsProces
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
+    TextGenerationWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import (
     AbstractHuggingfaceWrapper,
@@ -27,6 +28,7 @@ from paname.signal_extraction.model_wrappers.huggingface_base import (
 )
 
 
+TextBatch = list[str]
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
@@ -170,9 +172,8 @@ class AbstractHuggingfaceLMWrapper(
 
         preprocessed_batch = self._preprocess(batch)
 
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        # y = preprocessed_batch["labels"].to(self.device)  # type: ignore
-        # attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+        preprocessed_batch = preprocessed_batch.to(self.device)
+        x = preprocessed_batch["input_ids"]
 
         with torch.no_grad():
             embeddings = embed_layer(x)
@@ -183,6 +184,7 @@ class AbstractHuggingfaceLMWrapper(
 class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
+    TextGenerationWrapper[HuggingfaceBatch, TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -230,10 +232,11 @@ class HuggingfaceCausalLMWrapper(
             List of arrays of token log-likelihoods for each input sample.
         """
         preprocessed_batch = self._preprocess(batch)
+        preprocessed_batch = preprocessed_batch.to(self.device)
 
         if truncate:
-            input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
-            attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
+            input_ids = torch.as_tensor(preprocessed_batch["input_ids"])
+            attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"])
 
             with torch.no_grad():
                 outputs = self.model(input_ids, attention_mask=attention_mask)
@@ -274,11 +277,9 @@ class HuggingfaceCausalLMWrapper(
                     end_loc = min(begin_loc + self.max_length, seq_len)
                     trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
 
-                    input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
+                    input_ids = torch.tensor(preprocessed_batch["input_ids"])[i].unsqueeze(0)
                     input_ids = input_ids[:, begin_loc:end_loc]
-                    attention_mask = torch.tensor(
-                        preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                    )
+                    attention_mask = torch.tensor(preprocessed_batch["attention_mask"])[i]
                     attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
 
                     target_ids = input_ids.clone()
@@ -314,7 +315,6 @@ class HuggingfaceCausalLMWrapper(
                 log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
 
             return log_likelihoods
-
 
     def generate_text(
         self,
@@ -384,8 +384,9 @@ class HuggingfaceCausalLMWrapper(
                 prompt = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
                 inputs = self.tokenizer(prompt, return_tensors="pt")
 
-            input_ids = inputs["input_ids"].to(self.device)
-            attention_mask = inputs["attention_mask"].to(self.device)
+            inputs = inputs.to(self.device)
+            input_ids = inputs["input_ids"]
+            attention_mask = inputs["attention_mask"]
 
         finally:
             # Always restore the original padding configuration
@@ -423,16 +424,15 @@ class HuggingfaceCausalLMWrapper(
 
         # Execute generation
         with torch.no_grad():
-            outputs = self.model.generate(**gen_kwargs)
+            outputs = self.model.generate(**gen_kwargs)  # type: ignore
 
         # Slice out the generated portion (removing the prompt)
-        prompt_length = input_ids.shape[1]
+        prompt_length = torch.tensor(input_ids).shape[1]
         generated_tokens = outputs[:, prompt_length:]
 
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
         return generated_texts
-
 
 
 class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):

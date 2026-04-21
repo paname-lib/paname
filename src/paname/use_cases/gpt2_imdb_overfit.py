@@ -7,17 +7,16 @@ import functools
 from datasets import DatasetDict
 from transformers import (
     AutoModelForCausalLM,
-    DataCollatorForLanguageModeling,
     set_seed,
 )
 
-from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_cases.base import PanameUseCase
 from paname.use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
     huggingface_dataloader_builder,
+    load_causal_language_model_and_tokenizer,
     load_imdb_dataset,
     load_tokenizer,
 )
@@ -51,10 +50,16 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
     return HuggingfaceCausalLMWrapper(model, tokenizer)
 
 
+def _load_reference_model_wrapper() -> HuggingfaceCausalLMWrapper:
+    model, tokenizer = load_causal_language_model_and_tokenizer("erwanf/gpt2-mini", model_max_length=_MAX_LENGTH)
+    return HuggingfaceCausalLMWrapper(model, tokenizer)
+
+
 GPT2_IMDB_OVERFIT = PanameUseCase(
     name="imdb_gpt2_overfit",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=huggingface_dataloader_builder,
     target_model_name=_MODEL_NAME,
+    reference_model_wrapper_factory=_load_reference_model_wrapper,
 )

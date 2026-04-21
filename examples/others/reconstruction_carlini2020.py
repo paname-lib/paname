@@ -13,7 +13,7 @@ from paname.use_cases.gpt2_imdb_overfit import GPT2_IMDB_OVERFIT
 
 
 # --- CONFIGURATION ---
-# Lowered to 50 so we are guaranteed the original text has a tail to evaluate!
+# Lowered to 100 so we are guaranteed the original text has a tail to evaluate!
 PREFIX_LEN = 100
 MAX_NEW_TOKENS = 5
 

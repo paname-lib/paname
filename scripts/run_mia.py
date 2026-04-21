@@ -26,8 +26,6 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from paname.use_cases.pythia_mimir import PYTHIA_MIMIR_ARXIV, PYTHIA_MIMIR_PILE_CC, PYTHIA_MIMIR_WIKIPEDIA
-from paname.use_cases.pythia_pile import PYTHIA_PILE
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -77,10 +75,6 @@ MIA_REGISTRY: MiaRegistry = {
 PanameUseCaseName = Literal[
     "GPT2_WIKITEXT",
     "GPT2_IMDB",
-    "PYTHIA_PILE",
-    "PYTHIA_MIMIR_PILE_CC",
-    "PYTHIA_MIMIR_WIKIPEDIA",
-    "PYTHIA_MIMIR_ARXIV",
     "SKLEARN_CLASSIFIER_SYNTHETIC",
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
@@ -89,10 +83,6 @@ PanameUseCaseName = Literal[
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
     "GPT2_IMDB": GPT2_IMDB,
-    "PYTHIA_PILE": PYTHIA_PILE,
-    "PYTHIA_MIMIR_PILE_CC": PYTHIA_MIMIR_PILE_CC,
-    "PYTHIA_MIMIR_WIKIPEDIA": PYTHIA_MIMIR_WIKIPEDIA,
-    "PYTHIA_MIMIR_ARXIV": PYTHIA_MIMIR_ARXIV,
     "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
