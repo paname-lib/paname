@@ -155,12 +155,15 @@ class AbstractHuggingfaceWrapper(
 
         y_hat, y = self._prepare_logits_and_labels(y_hat, y)
 
-        losses = []
-        for i in range(x.size(0)):
-            loss_sample = self.criterion(y_hat[i], y[i])
-            losses.append(loss_sample.float().detach().item())
-
-        return np.array(losses, dtype=np.float32)
+        loss_matrix = torch.nn.functional.cross_entropy(
+            y_hat.transpose(1, 2), y, reduction="none", ignore_index=-100
+        )
+        valid_mask = (y != -100)
+        
+        # Calculate the mean loss per sequence on the GPU natively
+        losses = loss_matrix.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
+        
+        return losses.float().cpu().numpy()
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
         """Compute per-token logits.
@@ -209,38 +212,58 @@ class AbstractHuggingfaceWrapper(
                 break
         assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
 
-        for p in self.model.parameters():
-            p.requires_grad = False
-        for p in last_layer.parameters():
-            p.requires_grad = True
+        # NOTE: Removed the global modification of `p.requires_grad` entirely!
 
         preprocessed = self._preprocess(batch)
-        x = self._to_device_tensor(preprocessed["input_ids"])  # type: ignore
-        y = self._to_device_tensor(preprocessed["labels"]).clone()  # type: ignore
-        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])  # type: ignore
-
+        x = self._to_device_tensor(preprocessed["input_ids"])
+        y = self._to_device_tensor(preprocessed["labels"]).clone()
+        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])
         y = self._prepare_gradient_labels(y)
 
-        output = self.model(input_ids=x, attention_mask=attention_mask)
-        y_hat = output["logits"]
+        # ---------------------------------------------------------
+        # Intercept input to last layer without tracking graph
+        # ---------------------------------------------------------
+        hook_inputs =[]
+        def hook(module, input, output):
+            hook_inputs.append(input[0].detach())
+            
+        handle = last_layer.register_forward_hook(hook)
 
-        y_hat, y = self._prepare_logits_and_labels(y_hat, y)
+        # Run completely without gradients to save VRAM
+        with torch.no_grad():
+            output = self.model(input_ids=x, attention_mask=attention_mask)
+            y_hat = output["logits"].detach()
+            
+        handle.remove()
+        hidden_states = hook_inputs[0]  # Shape: [Batch, SeqLen, HiddenSize]
 
-        loss_gradients = []
-        for i in range(x.size(0)):
-            last_layer.zero_grad()
-            loss_sample = self.criterion(y_hat[i], y[i])
+        # ---------------------------------------------------------
+        # Compute gradients of loss wrt logits directly
+        # ---------------------------------------------------------
+        y_hat.requires_grad = True
+        y_hat_shifted, y_shifted = self._prepare_logits_and_labels(y_hat, y)
+
+        loss_matrix = torch.nn.functional.cross_entropy(
+            y_hat_shifted.transpose(1, 2), y_shifted, reduction="none", ignore_index=-100
+        )
+        valid_mask = (y_shifted != -100)
+        loss_per_sample = loss_matrix.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
+
+        # Because loss_per_sample[i] is independent, summing them gives 
+        # the exact per-sample gradient wrt the original unshifted logits
+        grad_y_hat = torch.autograd.grad(loss_per_sample.sum(), y_hat)[0]
+
+        # ---------------------------------------------------------
+        # Compute per-sample weight gradients via Batched MatMul
+        # ---------------------------------------------------------
+        # grad_y_hat^T (Batch, Vocab, SeqLen) @ hidden_states (Batch, SeqLen, Hidden) -> (Batch, Vocab, Hidden)
+        with torch.no_grad():
+            grad_W = torch.bmm(grad_y_hat.transpose(1, 2), hidden_states)
+            
             if last_layer.bias is not None:
-                grads = torch.autograd.grad(
-                    loss_sample,
-                    [last_layer.weight, last_layer.bias],
-                    retain_graph=True,
-                )
-                loss_gradients.append(
-                    torch.cat((grads[1].unsqueeze(-1), grads[0]), dim=-1).float().cpu().detach().clone()
-                )
+                grad_b = grad_y_hat.sum(dim=1).unsqueeze(-1)  # Shape: [Batch, Vocab, 1]
+                loss_gradients = torch.cat((grad_b, grad_W), dim=-1)
             else:
-                grads = torch.autograd.grad(loss_sample, last_layer.weight, retain_graph=True)
-                loss_gradients.append(grads[0].float().cpu().detach().clone())
+                loss_gradients = grad_W
 
-        return np.array(loss_gradients, dtype=np.float32)
+        return loss_gradients.float().cpu().numpy()
