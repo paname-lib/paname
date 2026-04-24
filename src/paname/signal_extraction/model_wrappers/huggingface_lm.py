@@ -94,7 +94,6 @@ class AbstractHuggingfaceLMWrapper(
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
-        #self.model = self.model.float()
         self.max_length = min(max_length, self.tokenizer.model_max_length)
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
@@ -241,7 +240,7 @@ class HuggingfaceCausalLMWrapper(
 
             shift_logits = logits[:, :-1, :]
             shift_labels = input_ids[:, 1:]
-            shift_mask = attention_mask[:, 1:] # .contiguous() removed
+            shift_mask = attention_mask[:, 1:] 
 
             # Transpose sequence and vocab dimensions (no memory copy needed)
             token_nll = torch.nn.functional.cross_entropy(
@@ -249,7 +248,6 @@ class HuggingfaceCausalLMWrapper(
                 shift_labels, 
                 reduction="none"
             )
-            token_log_probs = -token_nll
 
             token_log_probs = -token_nll.view(shift_labels.shape)
 
