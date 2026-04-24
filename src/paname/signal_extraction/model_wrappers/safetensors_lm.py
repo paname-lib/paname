@@ -110,7 +110,7 @@ class VllmSignalExtractor(
                 add_special_tokens=False,
             )
             # This cleanly decodes the actually truncated input_ids natively in C/Rust
-            truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])
+            truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
             return truncated_texts
         else:
             return texts
