@@ -5,13 +5,13 @@
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
 import numpy as np
 import requests
 from datasets import Dataset
 from openai import OpenAI
-from concurrent.futures import ThreadPoolExecutor
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,

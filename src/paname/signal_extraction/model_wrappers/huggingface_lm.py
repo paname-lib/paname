@@ -258,7 +258,7 @@ class HuggingfaceCausalLMWrapper(
             return results
 
         else:  # if not truncate : striding
-            batch_size = preprocessed_batch["input_ids"].shape[0]
+            batch_size = torch.as_tensor(preprocessed_batch["input_ids"]).shape[0]
 
             # Send the entire batch to the GPU exactly once
             full_input_ids = torch.as_tensor(preprocessed_batch["input_ids"], device=self.device)

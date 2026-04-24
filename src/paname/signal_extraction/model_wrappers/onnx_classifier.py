@@ -5,7 +5,7 @@
 import warnings
 from collections.abc import Callable
 from pathlib import Path
-from typing import Union
+from typing import Literal, Union, overload
 
 import numpy as np
 import onnx
@@ -79,7 +79,19 @@ class ONNXWrapper(
             return val.detach().cpu().numpy()
         return np.asarray(val)  # Zero-copy if already a NumPy array
 
-    def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: Literal[True] = True
+    ) -> ort.InferenceSession: ...
+
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None, load_session: Literal[False]
+    ) -> onnx.ModelProto: ...
+
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True
+    ) -> Union[ort.InferenceSession, onnx.ModelProto]:
         if providers is None:
             providers = ort.get_available_providers()
 

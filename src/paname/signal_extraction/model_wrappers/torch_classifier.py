@@ -4,6 +4,8 @@
 
 """Signal extraction for PyTorch classifiers."""
 
+import logging
+
 import numpy as np
 import torch
 
@@ -13,6 +15,9 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TrueAndPredictedLabelModelWrapper,
 )
+
+
+logger = logging.getLogger(name="paname")
 
 
 TorchBatch = tuple[torch.Tensor, torch.Tensor]
@@ -108,7 +113,7 @@ class TorchClassifierWrapper(
                 if isinstance(self.criterion, torch.nn.CrossEntropyLoss):
                     losses = torch.nn.functional.cross_entropy(out, y, reduction="none")
                 elif isinstance(self.criterion, torch.nn.MSELoss):
-                    losses = F.nn.functional.mse_loss(out, y, reduction="none").mean(dim=-1)
+                    losses = torch.nn.functional.mse_loss(out, y, reduction="none").mean(dim=-1)
                 else:
                     # Fallback: This is slower but preserves compatibility with custom criteria
                     # if they don't support reduction='none'

@@ -211,9 +211,9 @@ class AbstractHuggingfaceWrapper(
         assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
 
         preprocessed = self._preprocess(batch)
-        x = self._to_device_tensor(preprocessed["input_ids"])
-        y = self._to_device_tensor(preprocessed["labels"]).clone()
-        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])
+        x = self._to_device_tensor(preprocessed["input_ids"])  # type: ignore
+        y = self._to_device_tensor(preprocessed["labels"]).clone()  # type: ignore
+        attention_mask = self._to_device_tensor(preprocessed["attention_mask"])  # type: ignore
         y = self._prepare_gradient_labels(y)
 
         # 2. Freeze the backbone to prevent OOM errors during the forward pass
