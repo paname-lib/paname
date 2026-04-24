@@ -94,7 +94,7 @@ class AbstractHuggingfaceLMWrapper(
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
-        self.model = self.model.float()
+        #self.model = self.model.float()
         self.max_length = min(max_length, self.tokenizer.model_max_length)
 
     def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
@@ -239,15 +239,17 @@ class HuggingfaceCausalLMWrapper(
                 outputs = self.model(input_ids, attention_mask=attention_mask)
                 logits = outputs.logits  # Shape: [batch_size, seq_len, vocab_size]
 
-            shift_logits = logits[:, :-1, :].contiguous()
-            shift_labels = input_ids[:, 1:].contiguous()
-            shift_mask = attention_mask[:, 1:].contiguous()
+            shift_logits = logits[:, :-1, :]
+            shift_labels = input_ids[:, 1:]
+            shift_mask = attention_mask[:, 1:] # .contiguous() removed
 
-            flat_logits = shift_logits.view(-1, shift_logits.size(-1))
-            flat_labels = shift_labels.view(-1)
-
-            loss_fct = torch.nn.CrossEntropyLoss(reduction="none")
-            token_nll = loss_fct(flat_logits, flat_labels)
+            # Transpose sequence and vocab dimensions (no memory copy needed)
+            token_nll = torch.nn.functional.cross_entropy(
+                shift_logits.transpose(1, 2), 
+                shift_labels, 
+                reduction="none"
+            )
+            token_log_probs = -token_nll
 
             token_log_probs = -token_nll.view(shift_labels.shape)
 
@@ -262,56 +264,61 @@ class HuggingfaceCausalLMWrapper(
             return results
 
         else:  # if not truncate : striding
-            batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
-            log_likelihoods = []
+            batch_size = preprocessed_batch["input_ids"].shape[0]
+            
+            # Send the entire batch to the GPU exactly once
+            full_input_ids = torch.as_tensor(preprocessed_batch["input_ids"], device=self.device)
+            full_attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"], device=self.device)
+            seq_len = full_input_ids.shape[1]
 
+            # Track likelihoods for each sequence in the batch concurrently
+            batch_token_log_likelihoods = [[] for _ in range(batch_size)]
+            prev_end_loc = 0
+
+            for begin_loc in range(0, seq_len, stride):
+                end_loc = min(begin_loc + self.max_length, seq_len)
+                trg_len = end_loc - prev_end_loc
+                
+                # Slice across the entire batch natively on the GPU
+                chunk_input_ids = full_input_ids[:, begin_loc:end_loc]
+                chunk_attention_mask = full_attention_mask[:, begin_loc:end_loc]
+
+                target_ids = chunk_input_ids.clone()
+                target_ids[:, :-trg_len] = -100
+                target_ids.masked_fill_(chunk_attention_mask == 0, -100)
+
+                with torch.no_grad():
+                    outputs = self.model(chunk_input_ids, attention_mask=chunk_attention_mask)
+
+                shift_logits = outputs.logits[:, :-1, :]
+                shift_labels = target_ids[:, 1:]
+
+                # Cross entropy natively accepts [Batch, Vocab, SeqLen]
+                token_nll = torch.nn.functional.cross_entropy(
+                    shift_logits.transpose(1, 2),
+                    shift_labels,
+                    ignore_index=-100,
+                    reduction="none",
+                )
+                
+                # NLL is now on CPU to avoid hoarding VRAM over many strides
+                token_nll_cpu = token_nll.cpu()
+                shift_labels_cpu = shift_labels.cpu()
+
+                for i in range(batch_size):
+                    valid_mask = shift_labels_cpu[i] != -100
+                    batch_token_log_likelihoods[i].append(-token_nll_cpu[i][valid_mask].float())
+
+                prev_end_loc = end_loc
+                if end_loc == seq_len:
+                    break
+
+            log_likelihoods =[]
             for i in range(batch_size):
-                seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
-
-                prev_end_loc = 0
-                token_log_likelihoods = []
-                for begin_loc in range(0, seq_len, stride):
-                    end_loc = min(begin_loc + self.max_length, seq_len)
-                    trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
-
-                    input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
-                    input_ids = input_ids[:, begin_loc:end_loc]
-                    attention_mask = torch.tensor(
-                        preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                    )
-                    attention_mask = attention_mask[begin_loc:end_loc].unsqueeze(0)
-
-                    target_ids = input_ids.clone()
-                    target_ids[:, :-trg_len] = -100
-                    # padding tokens are excluded from the loss computation
-                    target_ids = target_ids.masked_fill_(attention_mask == 0, -100)
-
-                    with torch.no_grad():
-                        outputs = self.model(input_ids, attention_mask=attention_mask)
-
-                    shift_logits = outputs.logits[:, :-1, :].contiguous()
-                    shift_labels = target_ids[:, 1:].contiguous()
-
-                    valid_mask = shift_labels != -100
-
-                    token_nll = torch.nn.functional.cross_entropy(
-                        shift_logits.float().view(-1, shift_logits.size(-1)),
-                        shift_labels.view(-1),
-                        ignore_index=-100,
-                        reduction="none",
-                    )
-                    token_lps = -token_nll.view(shift_labels.shape)
-                    token_log_likelihoods.append(token_lps[valid_mask].cpu().float())
-
-                    prev_end_loc = end_loc
-                    if end_loc == seq_len:
-                        break
-
-                if not token_log_likelihoods:
+                if not batch_token_log_likelihoods[i]:
                     log_likelihoods.append(np.array([0.0]))
-                    continue
-
-                log_likelihoods.append(torch.cat(token_log_likelihoods).cpu().float().detach().numpy())
+                else:
+                    log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
 
