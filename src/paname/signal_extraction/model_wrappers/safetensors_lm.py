@@ -93,23 +93,24 @@ class VllmSignalExtractor(
         if isinstance(batch, Dataset):
             texts = batch["text"]
         elif isinstance(batch, dict):
-            texts = batch.get("text", [])
+            texts = batch.get("text",[])
         else:
             texts = batch
 
-        texts = [str(e) if str(e) != "" else " " for e in texts]
+        texts =[str(e) if str(e) != "" else " " for e in texts]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
-            tokenizer = self.tokenizer
-            tokenized_prompts = []
-            truncated_texts = []
-
-            for text in texts:
-                token_ids = tokenizer.encode(text, add_special_tokens=False)
-                tokenized_prompts.append(token_ids[: self.model_max_length])
-
-                truncated_texts.append(tokenizer.decode(token_ids))
-
+            # ---------------------------------------------------------
+            # Rust-backed batch processing & correctly applying truncation
+            # ---------------------------------------------------------
+            batch_encodings = self.tokenizer(
+                texts,
+                truncation=True,
+                max_length=self.model_max_length,
+                add_special_tokens=False,
+            )
+            # This cleanly decodes the actually truncated input_ids natively in C/Rust
+            truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])
             return truncated_texts
         else:
             return texts
