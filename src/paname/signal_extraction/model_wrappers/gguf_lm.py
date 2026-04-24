@@ -140,7 +140,7 @@ class GGUFSignalExtractor(
         output = []
         for tokens in tokenized_prompts:
             self.llm.eval(tokens)
-            output.append(self.llm._scores[: len(tokens)])
+            output.append(self.llm._scores[: len(tokens)].copy())
             self.llm.reset()
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
@@ -164,18 +164,23 @@ class GGUFSignalExtractor(
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
-
         causal_probs = []
 
         for tokens in batched_tokenized_prompts:
-            tmp_causal_probs = []
             self.llm.eval(tokens)
+
+            # Keep logits as a NumPy array
             logits = self.llm._scores[: len(tokens)]
-            logprobs = self.llm.logits_to_logprobs(logits).tolist()
+            logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
 
-            tmp_causal_probs = [logprobs[i][token] for (i, token) in enumerate(tokens[1:])]
+            # Use NumPy advanced indexing to fetch exactly the target token logprobs
+            target_tokens = tokens[1:]
+            seq_indices = np.arange(len(target_tokens))
 
-            causal_probs.append(np.asarray(tmp_causal_probs, dtype=float))
+            # This instantly returns a 1D array of shape [len(target_tokens)]
+            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+
+            causal_probs.append(tmp_causal_probs.astype(float))
             self.llm.reset()
 
         return causal_probs
