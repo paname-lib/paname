@@ -5,7 +5,7 @@
 import warnings
 from collections.abc import Callable
 from pathlib import Path
-from typing import Union
+from typing import Literal, Union, overload
 
 import numpy as np
 import onnx
@@ -65,13 +65,33 @@ class ONNXWrapper(
         self.criterion = criterion
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
+        # Cache input names at initialization to avoid pybind11 overhead during inference
+        self._input_names = [i.name for i in self.model_session.get_inputs()]
 
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
         # NOTE: no self.model
 
-    def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
+    # Helper method to safely and efficiently handle memory conversions
+    def _to_numpy(self, val: Union[np.ndarray, torch.Tensor]) -> np.ndarray:
+        if isinstance(val, torch.Tensor):
+            return val.detach().cpu().numpy()
+        return np.asarray(val)  # Zero-copy if already a NumPy array
+
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: Literal[True] = True
+    ) -> ort.InferenceSession: ...
+
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None, load_session: Literal[False]
+    ) -> onnx.ModelProto: ...
+
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True
+    ) -> Union[ort.InferenceSession, onnx.ModelProto]:
         if providers is None:
             providers = ort.get_available_providers()
 
@@ -119,16 +139,14 @@ class ONNXWrapper(
             Logits of the model for each sample in the input batch.
         """
 
-        input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
-        output_names = [i.name for i in self.model_session.get_outputs()]  # type: ignore
+        # Zero-copy conversion where possible
+        x = self.input_process_fn({k: self._to_numpy(batch[k]) for k in self._input_names})
 
-        # process inputs
-        x = self.input_process_fn({k: np.array(batch[k]) for k in input_names})
+        # Ask ONNX Runtime to ONLY compute the target_key.
+        # This completely skips computing hidden_states/attentions/etc. and saves massive memory.
+        [y_hat] = self.model_session.run([self.target_key], x)
 
-        # forward pass
-        outputs = self.model_session.run(None, x)  # type: ignore
-        outputs_dict = dict(zip(output_names, outputs))
-        return np.array(outputs_dict[self.target_key])
+        return np.asarray(y_hat)
 
     def get_loss(self, batch: ONNXBatch) -> ONNXBatchLoss:
         """Compute the loss for each sample in the batch.
@@ -146,21 +164,16 @@ class ONNXWrapper(
             Loss for each sample in the input batch.
         """
 
-        input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
-        output_names = [i.name for i in self.model_session.get_outputs()]  # type: ignore
+        # Zero-copy conversion where possible
+        x = self.input_process_fn({k: self._to_numpy(batch[k]) for k in self._input_names})
 
-        # process inputs
-        x = self.input_process_fn({k: np.array(batch[k]) for k in input_names})
-
-        # process targets
         y = batch[self.target_key]
 
-        # forward pass
-        outputs = self.model_session.run(None, x)  # type: ignore
-        outputs_dict = dict(zip(output_names, outputs))
-        y_hat = outputs_dict[self.target_key]  # Extract the relevant output for the loss computation
+        # Only compute the target_key.
+        [y_hat] = self.model_session.run([self.target_key], x)
 
         y, y_hat = self.output_process_fn(y, y_hat)
-        loss = self.criterion(y_hat, y)  # type: ignore
+        loss = self.criterion(y_hat, y)
 
-        return np.array(loss)
+        # Ensure loss is safely converted to numpy if the criterion returned a tensor
+        return self._to_numpy(loss)
