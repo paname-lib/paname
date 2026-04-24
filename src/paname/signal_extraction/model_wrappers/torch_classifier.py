@@ -94,11 +94,15 @@ class TorchClassifierWrapper(
         """
         x, y = batch
         x, y = x.to(self.device), y.to(self.device)
-        
+
         with torch.no_grad():
             out = self.model(x)
             # Handle cases where the user provided a 'mean' reduction criterion
             if getattr(self.criterion, "reduction", None) != "none":
+                logger.warning(
+                    "self.criterion used, but missing attribute 'reduction'. "
+                    "Criterion modified to output sample-wise signal, as required by Paname."
+                )
                 # Most standard losses (CrossEntropy, MSE, etc) support functional version
                 # If it's a standard class, we use the functional equivalent to force reduction='none'
                 if isinstance(self.criterion, torch.nn.CrossEntropyLoss):
@@ -111,7 +115,7 @@ class TorchClassifierWrapper(
                     losses = torch.stack([self.criterion(o.unsqueeze(0), l.unsqueeze(0)) for o, l in zip(out, y)])
             else:
                 losses = self.criterion(out, y)
-                
+
         return losses.cpu().numpy()
 
     def get_logits(self, batch: TorchBatch) -> TorchBatchLogits:
@@ -158,7 +162,7 @@ class TorchClassifierWrapper(
         x, y = batch
         x, y = x.to(self.device), y.to(self.device)
 
-        # 1. Find the last layer
+        # Find the last layer
         last_layer = None
         for _, module in reversed(list(self.model.named_modules())):
             if isinstance(module, torch.nn.Linear):
@@ -168,7 +172,10 @@ class TorchClassifierWrapper(
 
         # Hook to capture the input to the last layer (x_in)
         input_container = []
-        def hook(m, i, o): input_container.append(i[0])
+
+        def hook(m, i, o):
+            input_container.append(i[0])
+
         handle = last_layer.register_forward_hook(hook)
 
         # Forward pass (only compute logits, but keep graph for autograd)
@@ -184,17 +191,17 @@ class TorchClassifierWrapper(
         else:
             # Re-implementing reduction='none' to get per-sample gradients
             losses = torch.nn.functional.cross_entropy(out, y, reduction="none")
-        
-        # This is the "trick": grad of sum of per-sample losses wrt logits 
-        # gives the vectorized per-sample gradients
-        grad_out = torch.autograd.grad(losses.sum(), out)[0] # Shape: [Batch, Classes]
 
-        # 5. Analytical Per-Sample Gradients using Batched Matrix Multiplication
+        # grad of sum of per-sample losses wrt logits
+        # gives the vectorized per-sample gradients
+        grad_out = torch.autograd.grad(losses.sum(), out)[0]  # Shape: [Batch, Classes]
+
+        # Analytical Per-Sample Gradients using Batched Matrix Multiplication
         # grad_W = grad_out[Batch, Classes, 1] @ x_in[Batch, 1, Hidden]
         grad_w = torch.bmm(grad_out.unsqueeze(2), x_in.unsqueeze(1))
-        
+
         if last_layer.bias is not None:
-            grad_b = grad_out.unsqueeze(2) # Bias grad is just the grad_out
+            grad_b = grad_out.unsqueeze(2)  # Bias grad is just the grad_out
             last_layer_gradients = torch.cat((grad_b, grad_w), dim=2)
         else:
             last_layer_gradients = grad_w

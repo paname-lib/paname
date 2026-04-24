@@ -240,14 +240,10 @@ class HuggingfaceCausalLMWrapper(
 
             shift_logits = logits[:, :-1, :]
             shift_labels = input_ids[:, 1:]
-            shift_mask = attention_mask[:, 1:] 
+            shift_mask = attention_mask[:, 1:]
 
             # Transpose sequence and vocab dimensions (no memory copy needed)
-            token_nll = torch.nn.functional.cross_entropy(
-                shift_logits.transpose(1, 2), 
-                shift_labels, 
-                reduction="none"
-            )
+            token_nll = torch.nn.functional.cross_entropy(shift_logits.transpose(1, 2), shift_labels, reduction="none")
 
             token_log_probs = -token_nll.view(shift_labels.shape)
 
@@ -263,7 +259,7 @@ class HuggingfaceCausalLMWrapper(
 
         else:  # if not truncate : striding
             batch_size = preprocessed_batch["input_ids"].shape[0]
-            
+
             # Send the entire batch to the GPU exactly once
             full_input_ids = torch.as_tensor(preprocessed_batch["input_ids"], device=self.device)
             full_attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"], device=self.device)
@@ -276,7 +272,7 @@ class HuggingfaceCausalLMWrapper(
             for begin_loc in range(0, seq_len, stride):
                 end_loc = min(begin_loc + self.max_length, seq_len)
                 trg_len = end_loc - prev_end_loc
-                
+
                 # Slice across the entire batch natively on the GPU
                 chunk_input_ids = full_input_ids[:, begin_loc:end_loc]
                 chunk_attention_mask = full_attention_mask[:, begin_loc:end_loc]
@@ -298,7 +294,7 @@ class HuggingfaceCausalLMWrapper(
                     ignore_index=-100,
                     reduction="none",
                 )
-                
+
                 # NLL is now on CPU to avoid hoarding VRAM over many strides
                 token_nll_cpu = token_nll.cpu()
                 shift_labels_cpu = shift_labels.cpu()
@@ -311,7 +307,7 @@ class HuggingfaceCausalLMWrapper(
                 if end_loc == seq_len:
                     break
 
-            log_likelihoods =[]
+            log_likelihoods = []
             for i in range(batch_size):
                 if not batch_token_log_likelihoods[i]:
                     log_likelihoods.append(np.array([0.0]))

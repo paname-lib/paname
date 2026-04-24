@@ -154,7 +154,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
     ref_backward_values = compute_last_layer_grads_using_model_backward(
         transformer_non_wrapped_model, transformers_model_wrapper.tokenizer, processed_batch
     )
-    #increase atol due to new gradient estimation optimisation which is not exact
+    # increase atol due to new gradient estimation optimisation which is not exact
     assert np.allclose(batch_loss_gradient[0], ref_backward_values, atol=1e-3), "Gradients computed do not match"
 
 

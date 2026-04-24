@@ -109,10 +109,10 @@ class OpenAICompatibleLLMWrapper(
             self.base_url = url
 
         self.client = OpenAI(base_url=f"{self.base_url}/v1", api_key=api_key or "")
-        
+
         # Initialize a persistent session for custom API routes
         self._req_session = requests.Session()
-        
+
         # check if model available
         try:
             models = self.client.models.list()
@@ -264,11 +264,11 @@ class OpenAICompatibleLLMWrapper(
         prompts : list[str]
             data as list of string
         """
-        batch_list =[str(e) if str(e) != "" else " " for e in batch["text"]]
+        batch_list = [str(e) if str(e) != "" else " " for e in batch["text"]]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
             assert self.model_max_length is not None, "model_max_length is None not possible normally"
-            
+
             # Fire all tokenization API requests concurrently
             with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:
                 tokenized_prompts = list(executor.map(self._tokenize_w_api, batch_list))
@@ -277,29 +277,27 @@ class OpenAICompatibleLLMWrapper(
                 return batch_list
             else:
                 tokens_to_take = self.model_max_length - 1
-                
+
                 # Only call detokenize on the specific prompts that are too long
                 def truncate_and_detokenize(original_text: str, tokens: list[int]) -> str:
-                    if len(tokens) < self.model_max_length: # type: ignore
+                    if len(tokens) < self.model_max_length:  # type: ignore
                         return original_text
                     return self._detokenize_w_api(tokens[:tokens_to_take])
-                
+
                 # Parallelize the detokenization only where needed
                 with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:
                     return list(executor.map(truncate_and_detokenize, batch_list, tokenized_prompts))
 
         elif self.handling_long_prompts == "truncation_w_heuristic":
             assert self.model_max_length is not None, "model_max_length is None not possible normally"
-            pseudo_tokenized_prompts =[self._pseudo_tokenize(p, self.pseudo_token_size) for p in batch_list]
+            pseudo_tokenized_prompts = [self._pseudo_tokenize(p, self.pseudo_token_size) for p in batch_list]
 
             if all(len(tokenized_p) < self.model_max_length for tokenized_p in pseudo_tokenized_prompts):
                 return batch_list
             else:
                 total_size_safety_margin_ratio = 0.05
                 nb_pseudo_tokens_to_take = int(self.model_max_length * (1 - total_size_safety_margin_ratio))
-                return [
-                    "".join(p[:nb_pseudo_tokens_to_take]) for p in pseudo_tokenized_prompts
-                ]
+                return ["".join(p[:nb_pseudo_tokens_to_take]) for p in pseudo_tokenized_prompts]
 
         else:
             return batch_list

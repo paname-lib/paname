@@ -155,14 +155,12 @@ class AbstractHuggingfaceWrapper(
 
         y_hat, y = self._prepare_logits_and_labels(y_hat, y)
 
-        loss_matrix = torch.nn.functional.cross_entropy(
-            y_hat.transpose(1, 2), y, reduction="none", ignore_index=-100
-        )
-        valid_mask = (y != -100)
-        
+        loss_matrix = torch.nn.functional.cross_entropy(y_hat.transpose(1, 2), y, reduction="none", ignore_index=-100)
+        valid_mask = y != -100
+
         # Calculate the mean loss per sequence on the GPU natively
         losses = loss_matrix.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
-        
+
         return losses.float().cpu().numpy()
 
     def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
@@ -223,17 +221,18 @@ class AbstractHuggingfaceWrapper(
         # ---------------------------------------------------------
         # Intercept input to last layer without tracking graph
         # ---------------------------------------------------------
-        hook_inputs =[]
+        hook_inputs = []
+
         def hook(module, input, output):
             hook_inputs.append(input[0].detach())
-            
+
         handle = last_layer.register_forward_hook(hook)
 
         # Run completely without gradients to save VRAM
         with torch.no_grad():
             output = self.model(input_ids=x, attention_mask=attention_mask)
             y_hat = output["logits"].detach()
-            
+
         handle.remove()
         hidden_states = hook_inputs[0]  # Shape: [Batch, SeqLen, HiddenSize]
 
@@ -246,10 +245,10 @@ class AbstractHuggingfaceWrapper(
         loss_matrix = torch.nn.functional.cross_entropy(
             y_hat_shifted.transpose(1, 2), y_shifted, reduction="none", ignore_index=-100
         )
-        valid_mask = (y_shifted != -100)
+        valid_mask = y_shifted != -100
         loss_per_sample = loss_matrix.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
 
-        # Because loss_per_sample[i] is independent, summing them gives 
+        # Because loss_per_sample[i] is independent, summing them gives
         # the exact per-sample gradient wrt the original unshifted logits
         grad_y_hat = torch.autograd.grad(loss_per_sample.sum(), y_hat)[0]
 
@@ -259,7 +258,7 @@ class AbstractHuggingfaceWrapper(
         # grad_y_hat^T (Batch, Vocab, SeqLen) @ hidden_states (Batch, SeqLen, Hidden) -> (Batch, Vocab, Hidden)
         with torch.no_grad():
             grad_W = torch.bmm(grad_y_hat.transpose(1, 2), hidden_states)
-            
+
             if last_layer.bias is not None:
                 grad_b = grad_y_hat.sum(dim=1).unsqueeze(-1)  # Shape: [Batch, Vocab, 1]
                 loss_gradients = torch.cat((grad_b, grad_W), dim=-1)

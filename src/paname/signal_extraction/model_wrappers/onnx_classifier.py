@@ -66,13 +66,13 @@ class ONNXWrapper(
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
         # Cache input names at initialization to avoid pybind11 overhead during inference
-        self._input_names =[i.name for i in self.model_session.get_inputs()]
+        self._input_names = [i.name for i in self.model_session.get_inputs()]
 
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
             warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
 
         # NOTE: no self.model
-    
+
     # Helper method to safely and efficiently handle memory conversions
     def _to_numpy(self, val: Union[np.ndarray, torch.Tensor]) -> np.ndarray:
         if isinstance(val, torch.Tensor):
@@ -133,7 +133,7 @@ class ONNXWrapper(
         # Ask ONNX Runtime to ONLY compute the target_key.
         # This completely skips computing hidden_states/attentions/etc. and saves massive memory.
         [y_hat] = self.model_session.run([self.target_key], x)
-        
+
         return np.asarray(y_hat)
 
     def get_loss(self, batch: ONNXBatch) -> ONNXBatchLoss:

@@ -93,11 +93,11 @@ class VllmSignalExtractor(
         if isinstance(batch, Dataset):
             texts = batch["text"]
         elif isinstance(batch, dict):
-            texts = batch.get("text",[])
+            texts = batch.get("text", [])
         else:
             texts = batch
 
-        texts =[str(e) if str(e) != "" else " " for e in texts]
+        texts = [str(e) if str(e) != "" else " " for e in texts]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
             # ---------------------------------------------------------
