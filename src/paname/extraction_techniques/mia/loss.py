@@ -4,12 +4,14 @@
 
 """Loss-based membership inference attacks."""
 
+from collections.abc import Iterable
 from typing import TypeVar
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
@@ -71,8 +73,16 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: LossModelWrapper):
+    def __init__(
+        self,
+        model_wrapper: LossModelWrapper,
+        signal_extractor: LossExtractor | None = None,
+    ):
         super().__init__(model_wrapper)
+        self._signal_extractor = signal_extractor or LossExtractor()
+
+    def cacheable_signals(self) -> Iterable[SignalExtractor]:
+        return (self._signal_extractor,)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         pass
@@ -97,4 +107,4 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        return -self._model_wrapper.get_loss(batch)
+        return -self._signal_extractor.extract(self._model_wrapper, batch)

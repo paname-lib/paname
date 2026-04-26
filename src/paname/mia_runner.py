@@ -7,8 +7,13 @@ from pathlib import Path
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.io.dataset import MIADataset
 from paname.metrics.mia import MIAResult
 from paname.use_cases.base import PanameUseCase
+
+
+def _any_cacheable_signal(mia_list: list[AbstractMIA]) -> bool:
+    return any(ext.name is not None for mia in mia_list for ext in mia.cacheable_signals())
 
 
 ## Run MIA
@@ -18,6 +23,7 @@ def run_mia_audit(
     use_case: PanameUseCase,
     mia_list: list[AbstractMIA],
     output_dir: Path,
+    precompute_signals: bool = True,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
 
@@ -39,6 +45,29 @@ def run_mia_audit(
     dataset_calibration = use_case.calibration_dataset_factory() if use_case.calibration_dataset_factory else None
     dataloader_builder = use_case.dataloader_builder
     membership_audit = np.array(dataset_audit["membership"])
+
+    # Optional signal precomputation: each MIA may declare cacheable signal
+    # extractors via `cacheable_signals()`. We deduplicate by extractor name,
+    # then run one Dataset.map per signal, attaching it as a column on the
+    # audit dataset. Downstream `extractor.extract(wrapper, batch)` calls
+    # short-circuit when the column is present in the batch. Disabled by
+    # `precompute_signals=False` for debugging.
+    if precompute_signals and mia_list and _any_cacheable_signal(mia_list):
+        if use_case.model_revision is None or use_case.tokenizer_hash is None:
+            # Skip precompute silently: without revision/tokenizer keying, cache
+            # safety can't be guaranteed. Set both on PanameUseCase to opt in.
+            pass
+        else:
+            seed = f"{use_case.target_model_name}|{use_case.model_revision}|{use_case.tokenizer_hash}"
+            seen: set[str] = set()
+            ds = dataset_audit.huggingface_dataset
+            for mia in mia_list:
+                for ext in mia.cacheable_signals():
+                    if ext.name is None or ext.name in seen:
+                        continue
+                    seen.add(ext.name)
+                    ds = ext.precompute(ds, mia._model_wrapper, fingerprint_seed=seed)
+            dataset_audit = MIADataset(ds)
 
     # Run MIAs
     mia_results_dict = {}

@@ -2,12 +2,14 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from collections.abc import Iterable
 from typing import TypeVar
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import SignalExtractor, TokenLogprobsExtractor
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
 
 
@@ -82,9 +84,18 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: CausalProbsModelWrapper, k: int = 10):
+    def __init__(
+        self,
+        model_wrapper: CausalProbsModelWrapper,
+        k: int = 10,
+        signal_extractor: TokenLogprobsExtractor | None = None,
+    ):
         super().__init__(model_wrapper)
         self.k = k
+        self._signal_extractor = signal_extractor or TokenLogprobsExtractor()
+
+    def cacheable_signals(self) -> Iterable[SignalExtractor]:
+        return (self._signal_extractor,)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
@@ -110,7 +121,7 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array of Min-K% scores for the batch.
             Shape: ``(n_samples,)``.
         """
-        causal_probs = self._model_wrapper.get_causal_probs(batch)
+        causal_probs = self._signal_extractor.extract(self._model_wrapper, batch)
         for probs in causal_probs:
             probs.sort()
         # Sort ascending: least likely tokens have the most negative log-likelihood

@@ -49,3 +49,10 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     calibration_dataset_factory: Callable[[], MIADataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
     reference_model_wrapper_factory: Callable[[], ModelWrapperT] | None = None
+
+    # Required when signal precomputation/caching is active for LLM wrappers
+    # (`run_mia_audit(precompute_signals=True)` with a `CausalProbsModelWrapper`).
+    # Both feed the on-disk cache key; missing values raise at precompute time so
+    # that updated weights or tokenizers cannot silently produce stale hits.
+    model_revision: str | None = None
+    tokenizer_hash: str | None = None

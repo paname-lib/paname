@@ -5,12 +5,14 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from typing import Generic, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import SignalExtractor
 
 
 MIAScore = np.ndarray
@@ -32,6 +34,14 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
     def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
+
+    def cacheable_signals(self) -> Iterable[SignalExtractor]:
+        """Signal extractors this MIA wants precomputed-and-cached on the audit dataset.
+
+        Default: none. Override (or return the MIA's own ``self._signal_extractor``)
+        to opt in to the precompute pass driven by ``run_mia_audit``.
+        """
+        return ()
 
     @property
     def is_fitted(self) -> bool:

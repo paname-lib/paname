@@ -16,6 +16,7 @@ from transformers import (
     TrainingArguments,
 )
 
+from paname.io.collate import signal_aware_collate
 from paname.io.dataset import MIADataset
 
 
@@ -72,6 +73,7 @@ def huggingface_dataloader_builder(dataset: MIADataset, batch_size: int = 8) -> 
         batch_size=batch_size,
         shuffle=False,
         drop_last=False,
+        collate_fn=signal_aware_collate,
     )
 
 

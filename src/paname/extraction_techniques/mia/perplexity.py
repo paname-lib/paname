@@ -2,12 +2,14 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from collections.abc import Iterable
 from typing import TypeVar
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import SignalExtractor, TokenLogprobsExtractor
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
 
 
@@ -78,8 +80,16 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: CausalProbsModelWrapper):
+    def __init__(
+        self,
+        model_wrapper: CausalProbsModelWrapper,
+        signal_extractor: TokenLogprobsExtractor | None = None,
+    ):
         super().__init__(model_wrapper)
+        self._signal_extractor = signal_extractor or TokenLogprobsExtractor()
+
+    def cacheable_signals(self) -> Iterable[SignalExtractor]:
+        return (self._signal_extractor,)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
@@ -104,7 +114,9 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
+        causal_probs = np.array(
+            [probs.mean() for probs in self._signal_extractor.extract(self._model_wrapper, batch)]
+        )
         perplexity = np.exp(-causal_probs)
 
         return -perplexity

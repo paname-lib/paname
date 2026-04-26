@@ -2,19 +2,35 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""
-SignalExtractor aims at abstracting away signal extraction for inference techniques.
-SignalExtractor handle the typing of signals to extract from pair model+batch.
-Formatting is delegated in signal_utils.py.
+"""SignalExtractor — extract, cache, and read back model signals.
+
+Each extractor encapsulates a single signal type:
+- ``_compute_live(wrapper, batch)``: pull the signal from a wrapper.
+- ``_to_columns(signals)``: lay it out as HF Dataset columns for on-disk caching.
+- ``_read_cached(batch)``: parse it back from a (collated) cached batch.
+
+``extract`` short-circuits the live computation when the cached column is
+already present in the batch. ``precompute`` runs ``Dataset.map`` once with
+a stable cache key built from a caller-provided ``fingerprint_seed`` and the
+extractor's ``name``.
+
+Extractors with ``name = None`` are non-cacheable (live forward pass every
+call) — that's the legacy behavior preserved for label/logits/gradient
+extractors used by shadow models.
 """
 
+from __future__ import annotations
 
+import hashlib
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 import numpy as np
+import torch
+from datasets import Dataset
 
 from paname.signal_extraction.model_wrappers.base import (
+    CausalProbsModelWrapper,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
@@ -30,43 +46,76 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 
 
 class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
-    """Encapsulates how to extract and format signals from a pair model+batch.
-    Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
-    """
+    """Encapsulates how to extract, cache, and read a single signal."""
+
+    name: str | None = None  # column name in the cached dataset; None = not cacheable
+
+    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> Any:
+        """Return the signal — from the cached column if present, else live."""
+        if self.name is not None and isinstance(batch, dict) and self.name in batch:
+            return self._read_cached(batch)
+        return self._compute_live(model_wrapper, batch)
 
     @abstractmethod
-    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> np.ndarray:
-        """
-        Extracts the signal for a single batch.
+    def _compute_live(self, model_wrapper: ModelWrapperT, batch: BatchT) -> Any: ...
 
-        Parameters
-        ----------
-        model_wrapper:ModelWrapperT
-            Wrapped model.
-        batch : BatchT
-            Data batch.
+    def _to_columns(self, signals: Any) -> dict[str, list]:
+        """Lay a batch's signals out as HF Dataset column updates. Override to enable caching."""
+        raise NotImplementedError(f"{type(self).__name__} does not support caching (no _to_columns).")
 
-        Returns
-        -------
-        np.ndarray
-            Signal on the form of a np.ndarray of shape (batch_size, D)
-        """
+    def _read_cached(self, batch: Any) -> Any:
+        """Parse the signal back from a cached (collated) batch. Override to enable caching."""
+        raise NotImplementedError(f"{type(self).__name__} does not support caching (no _read_cached).")
 
-        pass
+    def precompute(
+        self,
+        dataset: Dataset,
+        model_wrapper: ModelWrapperT,
+        *,
+        fingerprint_seed: str,
+        batch_size: int = 8,
+    ) -> Dataset:
+        """Attach the cached column to ``dataset``. Idempotent across runs."""
+        if self.name is None:
+            return dataset
+        if self.name in dataset.column_names:
+            return dataset
+
+        fp = hashlib.sha256(f"{fingerprint_seed}|{self.name}".encode()).hexdigest()[:16]
+
+        def _map_fn(batch):
+            return self._to_columns(self._compute_live(model_wrapper, batch))
+
+        inner_model = getattr(model_wrapper, "model", None)
+        was_training = getattr(inner_model, "training", False)
+        if inner_model is not None:
+            inner_model.eval()
+        try:
+            with torch.no_grad():
+                return dataset.map(
+                    _map_fn,
+                    batched=True,
+                    batch_size=batch_size,
+                    new_fingerprint=fp,
+                    desc=f"precompute[{self.name}]",
+                )
+        finally:
+            if was_training and inner_model is not None:
+                inner_model.train()
 
 
 ## ---------------------------------------------------------
-## Batch Data
+## Batch Data (not cacheable — pure data accessors)
 ## ---------------------------------------------------------
 
 
 class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
-    def extract(self, model_wrapper: TrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
+    def _compute_live(self, model_wrapper: TrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_true_labels(batch)
 
 
 class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper]):
-    def extract(self, model_wrapper: PredictedLabelModelWrapper, batch: BatchT) -> np.ndarray:
+    def _compute_live(self, model_wrapper: PredictedLabelModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_predicted_labels(batch)
 
 
@@ -76,19 +125,53 @@ class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper
 
 
 class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
-    def extract(self, model_wrapper: LossModelWrapper, batch: BatchT) -> np.ndarray:
-        return model_wrapper.get_loss(batch)
+    name = "loss"
+
+    def _compute_live(self, model_wrapper: LossModelWrapper, batch: BatchT) -> np.ndarray:
+        return np.asarray(model_wrapper.get_loss(batch), dtype=np.float32)
+
+    def _to_columns(self, signals: np.ndarray) -> dict[str, list]:
+        out: dict[str, list] = {}
+        out["loss"] = np.asarray(signals, dtype=np.float32).tolist()
+        return out
+
+    def _read_cached(self, batch: dict) -> np.ndarray:
+        v = batch["loss"]
+        if isinstance(v, torch.Tensor):
+            return v.detach().cpu().float().numpy()
+        return np.asarray(v, dtype=np.float32)
 
 
 class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper]):
-    def extract(self, model_wrapper: LogitsModelWrapper, batch: BatchT) -> np.ndarray:
+    # Caching opt-out: full logits are typically TB-scale for LLMs.
+    def _compute_live(self, model_wrapper: LogitsModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_logits(batch)
 
 
 class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):
-    def extract(self, model_wrapper: LossGradientModelWrapper, batch: BatchT) -> np.ndarray:
+    def _compute_live(self, model_wrapper: LossGradientModelWrapper, batch: BatchT) -> np.ndarray:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
         return model_wrapper.get_loss_gradient_wrt_last_layer(batch)
+
+
+class TokenLogprobsExtractor(SignalExtractor[BatchT, CausalProbsModelWrapper]):
+    """Per-token realised log-probs for causal LMs. Stored as ragged float32 lists."""
+
+    name = "token_logprobs"
+
+    def _compute_live(self, model_wrapper: CausalProbsModelWrapper, batch: BatchT) -> list[np.ndarray]:
+        return model_wrapper.get_causal_probs(batch)
+
+    def _to_columns(self, signals: list[np.ndarray]) -> dict[str, list]:
+        out: dict[str, list] = {}
+        out["token_logprobs"] = [np.asarray(r, dtype=np.float32).tolist() for r in signals]
+        return out
+
+    def _read_cached(self, batch: dict) -> list[np.ndarray]:
+        v = batch["token_logprobs"]
+        # Collated either as list[np.ndarray] (signal_aware_collate) or list[list]
+        # (HF Dataset native batched access).
+        return [np.asarray(row, dtype=np.float32) for row in v]
 
 
 class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
@@ -102,8 +185,10 @@ class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
         batch: BatchT | None = None,
         final_temp: float | None = None,
     ) -> list[str]:
-
         return model_wrapper.generate_text(batch, num_samples, max_new_tokens, initial_temp, final_temp, top_k)
+
+    def _compute_live(self, model_wrapper: TextGenerationWrapper, batch: BatchT) -> list[str]:  # pragma: no cover
+        raise NotImplementedError("Use extract() with generation kwargs.")
 
 
 ## ---------------------------------------------------------
@@ -115,12 +200,8 @@ class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelModelWra
     """Extracts the logits corresponding to the true labels.
     Used for both RMIA & LiRA."""
 
-    def extract(self, model_wrapper: LogitsAndTrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
-
+    def _compute_live(self, model_wrapper: LogitsAndTrueLabelModelWrapper, batch: BatchT) -> np.ndarray:
         logits = model_wrapper.get_logits(batch)  # (batch_size, n_classes)
         labels = model_wrapper.get_true_labels(batch)  # (batch_size,)
-
         batch_indices = np.arange(len(logits))
-        true_class_logits = logits[batch_indices, labels]
-
-        return true_class_logits
+        return logits[batch_indices, labels]
