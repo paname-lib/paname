@@ -10,7 +10,7 @@ import paname.use_cases.pythia_mimir as pythia_mimir_module
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
-from paname.use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+from paname.use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_CC_13_0_8
 from tests.functional.conftest import build_mia_registry
 
 
@@ -30,7 +30,7 @@ def llm_use_case_pythia_mimir(monkeypatch):
     monkeypatch.setattr(pythia_mimir_module, "_N_TRAIN", 8)
     monkeypatch.setattr(pythia_mimir_module, "_N_TEST", 8)
     monkeypatch.setattr(pythia_mimir_module, "_MAX_LENGTH", 32)
-    return PYTHIA_MIMIR_PILE_13_0_8
+    return PYTHIA_MIMIR_PILE_CC_13_0_8
 
 
 @pytest.mark.parametrize(
