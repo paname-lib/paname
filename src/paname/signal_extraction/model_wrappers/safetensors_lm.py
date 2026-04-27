@@ -47,11 +47,17 @@ class VllmSignalExtractor(
         self,
         model_path: str,
         model_max_length: int,
+        tokenizer_name: str | None = None,
         custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
         handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
-        self.llm = LLM(model=model_path)
+
+        if tokenizer_name:
+            self.llm = LLM(model=model_path, tokenizer=tokenizer_name, max_model_len=model_max_length)
+        else:
+            self.llm = LLM(model=model_path, max_model_len=model_max_length)
+
         self.tokenizer = self.llm.get_tokenizer()
 
         if handling_long_prompts in ["truncation_w_tokenizer", "no_handling"]:
@@ -60,14 +66,7 @@ class VllmSignalExtractor(
             raise ValueError("Handling long prompts can only be `truncation_w_tokenizer` or `no_handling`")
 
         self.model_max_length = model_max_length
-        if not model_max_length:
-            logger.warning(
-                (
-                    "No token max len given, can lead to errors if tokens in prompts over model max len. "
-                    "Important for older models with short context length. Falling back to no handling of long prompts."
-                )
-            )
-            self.handling_long_prompts = "no_handling"
+        self.handling_long_prompts = "truncation_w_tokenizer"
 
     def _preprocess_batch(self, batch: VLLMBatch) -> VLLMProcessedBatch:
         """
@@ -99,13 +98,14 @@ class VllmSignalExtractor(
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
             tokenizer = self.tokenizer
-            tokenized_prompts = []
             truncated_texts = []
 
             for text in texts:
                 token_ids = tokenizer.encode(text, add_special_tokens=False)
-                tokenized_prompts.append(token_ids[: self.model_max_length])
 
+                token_ids = token_ids[: self.model_max_length - 1]
+
+                # rebuild safely
                 truncated_texts.append(tokenizer.decode(token_ids))
 
             return truncated_texts
