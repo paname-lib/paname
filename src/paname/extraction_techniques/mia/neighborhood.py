@@ -2,9 +2,12 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import gc
 import json
+from pathlib import Path
 
 import numpy as np
+import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -89,37 +92,41 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     def __init__(
         self,
-        model_wrapper: CausalProbsAndLossLabelModelWrapper,  # for now on LLM only
+        model_wrapper: CausalProbsAndLossLabelModelWrapper,
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
-        path_logs: str | None = None,
+        path_logs: Path | None = None,
     ):
-
         super().__init__(model_wrapper)
         if custom_neighbor_generator is None:
             self._neighbor_generator = TextNeighborGenerator()
         else:
             self._neighbor_generator = custom_neighbor_generator
+
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
-        if self._path_logs:
-            self.all_logs = []
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """
-        No-op for NeighborhoodMIA as it is a reference-free, non-parametric attack.
-        """
+        """No-op for NeighborhoodMIA."""
         pass
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Override to save logs if needed.
-        TODO: Save logs after each batch in case of overload during computing ?"""
-
-        mia_scores = super().compute_mia_score(mia_dataset, dataloader_builder)
+        """
+        Prepares the log file for streaming.
+        Instead of holding logs in RAM, we clear the file here and stream
+        to it in `compute_batch_mia_score` using JSONL (JSON Lines) format.
+        """
         if self._path_logs:
-            with open(self._path_logs, "w") as file:
-                json.dump(self.all_logs, file, indent=4)
-        return mia_scores
+            # Clear the file content at the beginning of the evaluation
+            open(self._path_logs, "w").close()
+
+        # Clean cache
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        # Let the base class handle the batch loop
+        return super().compute_mia_score(mia_dataset, dataloader_builder)
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         r"""
@@ -143,31 +150,47 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
             of membership. Shape: ``(n_samples,)``.
         """
 
-        # compute loss for batches
-        all_batch_difference_losses = []
-        original_text_losses = self._model_wrapper.get_loss(batch)  # type: ignore
+        # Calculate Target LLM Loss for Originals
+        original_losses = self._model_wrapper.get_loss(batch)
+
+        # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
         neighbors = self._neighbor_generator.generate_neighbors(batch)
 
-        for i in range(len(batch["text"])):  # type: ignore
+        # Flatten Neighbors for Maximum GPU Batch Utilization
+        B = len(batch["text"])  # type: ignore
+        N = len(neighbors[0]) if B > 0 else 0
 
-            i_neighbors = neighbors[i]
+        # Flatten all neighbors across the entire batch into a single 1D list
+        flat_neighbors = neighbors.flatten().tolist()
+        flat_neighbor_losses = np.zeros(len(flat_neighbors), dtype=np.float32)
 
-            score_neighbors = np.zeros(len(i_neighbors))
-            for batch_start in range(0, len(i_neighbors), self._neighbors_batch_size):
+        # Process the flattened array in optimal chunk sizes
+        for i in range(0, len(flat_neighbors), self._neighbors_batch_size):
+            chunk_texts = flat_neighbors[i : i + self._neighbors_batch_size]
+            chunk_losses = self._model_wrapper.get_loss({"text": chunk_texts})
+            flat_neighbor_losses[i : i + self._neighbors_batch_size] = chunk_losses
 
-                score_neighbors[batch_start : batch_start + self._neighbors_batch_size] = -self._model_wrapper.get_loss(
-                    {"text": i_neighbors[batch_start : batch_start + self._neighbors_batch_size]}
-                )
+        # Vectorized Math
+        # Reshape the flat losses back into a 2D array: (Batch_Size, Num_Neighbors)
+        neighbor_losses_2d = flat_neighbor_losses.reshape(B, N)
 
-            original_text_score = -original_text_losses[i].item()
+        # Mathematical equation: Mean(Neighbor Loss) - Original Loss
+        mean_neighbor_losses = neighbor_losses_2d.mean(axis=1)
+        batch_scores = mean_neighbor_losses - original_losses
 
-            all_batch_difference_losses.append(original_text_score - score_neighbors.mean().item())
+        # RAM Optimization: Stream Logs to Disk (JSON Lines)
+        if self._path_logs:
+            logs_to_append = []
+            for i in range(B):
+                # Using negative loss to match your original formatting preference
+                log_entry = {f"<original_text>: {batch['text'][i]}": -original_losses[i].item()}  # type: ignore
+                for j in range(N):
+                    log_entry[neighbors[i, j]] = -neighbor_losses_2d[i, j].item()
+                logs_to_append.append(log_entry)
 
-            if self._path_logs:
-                logs = {f"<original_text>: {batch['text'][i]}": original_text_score}  # type: ignore
-                for i_n, n in enumerate(i_neighbors):
-                    logs[n] = score_neighbors[i_n].item()
+            # Append mode ("a"): Writes the batch to disk and frees RAM immediately
+            with open(self._path_logs, "a", encoding="utf-8") as f:
+                for log in logs_to_append:
+                    f.write(json.dumps(log) + "\n")
 
-                self.all_logs.append(logs)
-
-        return np.array(all_batch_difference_losses)
+        return batch_scores
