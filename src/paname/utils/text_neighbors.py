@@ -14,6 +14,10 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
 )
 
 
+# Small epsilon to prevent division by zero
+EPS = 1e-10
+
+
 class TextNeighborGenerator:
     """Neighbors generator using a Masked Language Model to compute the emebeddings and predict tokens close to the
     originals.
@@ -61,7 +65,7 @@ class TextNeighborGenerator:
         self._token_dropout = torch.nn.Dropout(p=token_dropout)
         self._max_tokens_to_mask = max_tokens_to_mask
 
-    def generate_neighbors(self, batch: BatchT) -> np.ndarray:
+    def generate_neighbors(self, batch: BatchT, topk: int = 10) -> np.ndarray:
         """Generates neighbors for a batch of texts using their embeddings.
 
         For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask is set),
@@ -73,6 +77,9 @@ class TextNeighborGenerator:
         batch: BatchT
             The batch of texts to evaluate.
 
+        topk: int, default=10
+            The threshold used for candidate generation
+
         Returns
         -------
         batch_scores : np.ndarray
@@ -81,7 +88,6 @@ class TextNeighborGenerator:
         """
 
         embeddings = self._model_wrapper.get_embeddings(batch)  # type: ignore
-
         highest_scored_texts = []
 
         for text, embed in zip(batch["text"], embeddings):  # type: ignore
@@ -94,70 +100,74 @@ class TextNeighborGenerator:
                 return_tensors="pt",
             ).input_ids.to(self._model_wrapper.device)
 
-            tensor_embed = torch.tensor(embed, device=self._model_wrapper.device).unsqueeze(dim=0)
+            # Clean tensor conversion matching model dtype
+            model_dtype = getattr(self._model_wrapper.model, "dtype", torch.float32)
+            tensor_embed = torch.as_tensor(embed, dtype=model_dtype, device=self._model_wrapper.device).unsqueeze(dim=0)
 
-            # Select which token positions to mask (skip position 0 = [CLS] / special token)
             all_positions = list(range(1, len(text_tokenized[0])))
             if self._max_tokens_to_mask is not None and len(all_positions) > self._max_tokens_to_mask:
                 positions = sorted(random.sample(all_positions, self._max_tokens_to_mask))
             else:
                 positions = all_positions
 
-            # Store tuples of (score, target_token_index, candidate_token_id)
             candidate_scores = []
 
             for batch_start in range(0, len(positions), self._neighbors_batch_size):
                 batch_positions = positions[batch_start : batch_start + self._neighbors_batch_size]
-                batch_size = len(batch_positions)
+                b_size = len(batch_positions)
 
-                tensor_embeddings = torch.empty(
-                    (batch_size, tensor_embed.shape[1], tensor_embed.shape[-1]),
-                    dtype=tensor_embed.dtype,
-                    device=self._model_wrapper.device,
-                )
+                # Vectorized Tensor Assembly
+                tensor_embeddings = tensor_embed.expand(b_size, -1, -1).clone()
+                batch_idx = torch.arange(b_size)
 
-                for i_token, target_token_index in enumerate(batch_positions):
-                    mt = torch.cat(
-                        (
-                            tensor_embed[:, :target_token_index, :],
-                            self._token_dropout(tensor_embed[:, target_token_index, :]).unsqueeze(dim=0),
-                            tensor_embed[:, target_token_index + 1 :, :],
-                        ),
-                        dim=1,
-                    )
-                    tensor_embeddings[i_token] = mt
+                dropped = self._token_dropout(tensor_embeddings[batch_idx, batch_positions, :])
+                tensor_embeddings[batch_idx, batch_positions, :] = dropped
 
-                with torch.no_grad():
-                    token_probs = torch.softmax(
-                        self._model_wrapper.model(inputs_embeds=tensor_embeddings).logits, dim=2
-                    )
+                with torch.inference_mode():
+                    logits = self._model_wrapper.model(inputs_embeds=tensor_embeddings).logits
 
-                for i_token, target_token_index in enumerate(batch_positions):
-                    target_token = text_tokenized[0, target_token_index]
-                    original_prob = token_probs[i_token, target_token_index, target_token]
-                    top_probabilities, top_candidates = torch.topk(token_probs[i_token, target_token_index, :], 10)
+                # Slicing the logits before softmax to save VRAM.
+                target_logits = logits[batch_idx, batch_positions, :]
+                token_probs = torch.softmax(target_logits, dim=-1)
 
-                    for cand, prob in zip(top_candidates, top_probabilities):
-                        if cand != target_token:
-                            score = (prob / (1 - original_prob)).item()
-                            candidate_scores.append((score, target_token_index, cand.item()))
+                # Vectorized Score Calculation
+                target_tokens = text_tokenized[0, batch_positions]  # Shape: (b_size,)
+                original_probs = token_probs[batch_idx, target_tokens]  # Shape: (b_size,)
 
-            # Keep only the top candidates and decode only those
+                top_probabilities, top_candidates = torch.topk(token_probs, topk, dim=-1)
+
+                # Calculate all scores at once (Vectorized math)
+                scores = top_probabilities / (1.0 - original_probs.unsqueeze(1) + EPS)
+
+                # Move to CPU exactly once per chunk
+                scores_np = scores.cpu().numpy()
+                top_candidates_np = top_candidates.cpu().numpy()
+                target_tokens_np = target_tokens.cpu().numpy()
+
+                # Extract valid candidates
+                for i in range(b_size):
+                    for k in range(topk):
+                        cand = top_candidates_np[i, k]
+                        if cand != target_tokens_np[i]:
+                            candidate_scores.append((scores_np[i, k], batch_positions[i], cand))
+
+            # Keep only the top candidates
             candidate_scores.sort(key=lambda x: x[0], reverse=True)
             top_candidates_info = candidate_scores[: self._num_neighbors]
 
-            final_texts = []
-            for _score, target_token_index, cand in top_candidates_info:
-                alt = torch.cat(
-                    (
-                        text_tokenized[:, :target_token_index],
-                        torch.LongTensor([cand]).unsqueeze(0).to(self._model_wrapper.device),
-                        text_tokenized[:, target_token_index + 1 :],
-                    ),
-                    dim=1,
-                )
-                alt_text = self._model_wrapper.tokenizer.batch_decode(alt, skip_special_tokens=True)[0]
-                final_texts.append(alt_text)
+            if top_candidates_info:
+                num_cands = len(top_candidates_info)
+                # Expand the original text tokenization into a 2D batch tensor
+                alt_tensors = text_tokenized.expand(num_cands, -1).clone()
+
+                # Mutate the specific tokens
+                for idx, (_score, target_idx, cand) in enumerate(top_candidates_info):
+                    alt_tensors[idx, target_idx] = cand
+
+                # Decode all sequences concurrently in C/Rust using batch_decode!
+                final_texts = self._model_wrapper.tokenizer.batch_decode(alt_tensors, skip_special_tokens=True)
+            else:
+                final_texts = []
 
             highest_scored_texts.append(final_texts)
 
