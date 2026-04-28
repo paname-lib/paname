@@ -22,11 +22,8 @@ from paname.use_cases.huggingface_text_helpers import (
 
 _SEED = 42
 
-# Which Model
-# model_name = "EleutherAI/pythia-70m"
-_MODEL_NAME = "RomainDarous/Pleias1.2B-FT-PleiasWTOText"
 
-# Which Dataset
+_MODEL_NAME = "peren-gouv/Pleias1.2B-FT-PleiasWTOText"
 _DATASET_NAME = "PleIAs/WTO-Text"
 
 # Preprocessing parameters
