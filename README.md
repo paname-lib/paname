@@ -22,9 +22,12 @@ uv sync
 --extra gguf-llm : installs dependencies to run gguf models via llama.cpp
 --extra vllm-llm : installs dependencies to run safetensors models via vLLM
 
+## Note : Install GPU compatible llama.cpp
+To install a GPU compatible version of llama.cpp, please add the argument CMAKE_ARGS="-DGGML_CUDA=ON".
+
 # Example : install CI and ggud dependencies
 
-uv sync --all-groups --extra gguf-llm
+CMAKE_ARGS="-DGGML_CUDA=ON" uv sync --all-groups --extra gguf-llm
 
 # Check installation by running test
 uv run pytest tests/
