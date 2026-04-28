@@ -52,9 +52,12 @@ class VllmSignalExtractor(
         handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
+        self.model_max_length = model_max_length
 
         if tokenizer_name:
-            self.llm = LLM(model=model_path, tokenizer=tokenizer_name, max_model_len=model_max_length)
+            self.llm = LLM(model=model_path,
+                           tokenizer=tokenizer_name,
+                           max_model_len=model_max_length)
         else:
             self.llm = LLM(model=model_path, max_model_len=model_max_length)
 
@@ -65,7 +68,6 @@ class VllmSignalExtractor(
         else:
             raise ValueError("Handling long prompts can only be `truncation_w_tokenizer` or `no_handling`")
 
-        self.model_max_length = model_max_length
         self.handling_long_prompts = "truncation_w_tokenizer"
 
     def _preprocess_batch(self, batch: VLLMBatch) -> VLLMProcessedBatch:
@@ -97,22 +99,22 @@ class VllmSignalExtractor(
         texts = [str(e) if str(e) != "" else " " for e in texts]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
-            tokenizer = self.tokenizer
             truncated_texts = []
 
-            for text in texts:
-                token_ids = tokenizer.encode(text, add_special_tokens=False)
+            batch_encodings = self.tokenizer(
+                texts,
+                truncation=True,
+                max_length=self.model_max_length - 2, # removing two tokens : the context must encompass the start token added before generation and the generated token
+                add_special_tokens=False,
+            )
 
-                token_ids = token_ids[: self.model_max_length - 1]
-
-                # rebuild safely
-                truncated_texts.append(tokenizer.decode(token_ids))
-
+            truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
             return truncated_texts
+
         else:
             return texts
 
-    def _query_logprobs_inputs(self, prompts: list[str], max_tokens=1, temperature=1.0) -> list[list[float]]:
+    def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
         """
         Get the logprobs of all the predicted token for each input token.
 
@@ -132,7 +134,7 @@ class VllmSignalExtractor(
         logprobs_list :  list[list[float]]
             list of logprobs for all input token for each individual element in the batch
         """
-
+        max_tokens = 1
         params = SamplingParams(max_tokens=max_tokens, prompt_logprobs=1, temperature=temperature)
         outputs = self.llm.generate(prompts, params)
 
