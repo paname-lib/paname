@@ -16,7 +16,7 @@ from paname.use_cases.base import PanameUseCase
 
 def run_mia_audit(
     use_case: PanameUseCase,
-    mia_list: list[AbstractMIA],
+    mia: AbstractMIA,
     output_dir: Path,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
@@ -42,15 +42,16 @@ def run_mia_audit(
 
     # Run MIAs
     mia_results_dict = {}
-    for mia in mia_list:
-        if mia.requires_fitting and dataset_calibration is None:
-            raise ValueError(
-                f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
-            )
-        if dataset_calibration is not None:
-            mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
-        mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
-        mia_results = MIAResult(membership_audit, mia_scores)
-        mia_results_dict[mia.__class__.__name__] = mia_results
+    if mia.requires_fitting and dataset_calibration is None:
+        raise ValueError(
+            f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
+        )
+    if dataset_calibration is not None:
+        mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
+    mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+    mia_results = MIAResult(membership_audit, mia_scores)
+    mia_results_dict[mia.__class__.__name__] = mia_results
+
+        
 
     return mia_results_dict

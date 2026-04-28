@@ -4,7 +4,8 @@
 
 from pathlib import Path
 from typing import Any, Literal, TypeVar
-
+import gc
+import torch
 import tyro
 
 from paname.config import _CACHE_PATH
@@ -28,6 +29,10 @@ from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname.use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from paname.use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
+from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+
 
 
 ModelWrapperT = TypeVar("ModelWrapperT")
@@ -79,6 +84,9 @@ PanameUseCaseName = Literal[
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    "MINISTRAL_FINEWEB_HF",
+    "MINISTRAL_FINEWEB_SAFETENSORS",
+    "MINISTRAL_FINEWEB_GGUF"
 ]
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
@@ -87,8 +95,10 @@ PANAME_USE_CASE_REGISTRY = {
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    "MINISTRAL_FINEWEB_HF": MINISTRAL_FINEWEB_HF,
+    "MINISTRAL_FINEWEB_SAFETENSORS" : MINISTRAL_FINEWEB_SAFETENSORS,
+    "MINISTRAL_FINEWEB_GGUF" : MINISTRAL_FINEWEB_GGUF,
 }
-
 
 ## CLI
 
@@ -134,7 +144,7 @@ def run_mia_cli(
     target_model_name = use_case.target_model_name
 
     # Instanciate all mias
-    mia_list = []
+    mia_results_dict = {}
     for mia_name in mias:
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
@@ -146,9 +156,21 @@ def run_mia_cli(
             run_mia_kwargs["reference_model_wrapper"] = reference_model_wrapper
 
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
-        mia_list.append(mia)
+        single_result = run_mia_audit(
+                    use_case=use_case, 
+                    mia=mia, 
+                    output_dir=output_dir
+                )
 
-    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
+        mia_results_dict.update(single_result)
+
+        del mia
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            torch.cuda.synchronize()
+        
+    
 
     generate_mia_report(
         results=mia_results_dict,
