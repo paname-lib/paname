@@ -1,4 +1,7 @@
-import functools
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
 import random
 
 from datasets import Dataset, load_dataset
@@ -22,9 +25,9 @@ _REFERENCE_MODEL = "QuantFactory/gpt2-GGUF"
 _REFERENCE_FILE_NAME = "gpt2.Q8_0.gguf"
 
 _SEED = 42
-_N_MEMBERS = 1000
-_N_NON_MEMBERS = 1000
-_MAX_LENGTH = 32_000
+_N_MEMBERS = 100
+_N_NON_MEMBERS = 100
+_MAX_LENGTH = 1_024
 _N_BATCHS = 2_048
 _N_THREADS = 1
 
@@ -46,14 +49,12 @@ def _stream_subsample(dataset, n_samples, max_scan=5000):
     return buffer[:n_samples]
 
 
-@functools.lru_cache(maxsize=1)
 def _load_fineweb_members() -> Dataset:
     ds = load_dataset("HuggingFaceFW/fineweb", name="sample-10BT", split="train", streaming=True)
     samples = _stream_subsample(ds, _N_MEMBERS)
     return Dataset.from_dict({"text": [x["text"] for x in samples]})
 
 
-@functools.lru_cache(maxsize=1)
 def _load_fineweb_non_members() -> Dataset:
     ds = load_dataset("HuggingFaceFW/fineweb", name="CC-MAIN-2025-26", split="train", streaming=True)
     samples = _stream_subsample(ds, _N_NON_MEMBERS)

@@ -41,13 +41,6 @@ dependencies = [
     "requests>=2.33.1",
 ]
 
-[tool.uv]
-no-binary-package = ["llama-cpp-python"]
-
-[tool.uv.pip]
-# Change -DGGML_CUDA=on to -DGGML_METAL=on if you are on a Mac.
-config-settings = { "cmake.args" = "-DGGML_CUDA=on" }
-
 [project.optional-dependencies]
 gguf-llm = [
     "llama-cpp-python>=0.3.18",

@@ -1,4 +1,7 @@
-import functools
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
 import random
 
 from datasets import Dataset, load_dataset
@@ -41,14 +44,12 @@ def _stream_subsample(dataset, n_samples, max_scan=5000):
     return buffer[:n_samples]
 
 
-@functools.lru_cache(maxsize=1)
 def _load_fineweb_members() -> Dataset:
     ds = load_dataset("HuggingFaceFW/fineweb", name="sample-10BT", split="train", streaming=True)
     samples = _stream_subsample(ds, _N_MEMBERS)
     return Dataset.from_dict({"text": [x["text"] for x in samples]})
 
 
-@functools.lru_cache(maxsize=1)
 def _load_fineweb_non_members() -> Dataset:
     ds = load_dataset("HuggingFaceFW/fineweb", name="CC-MAIN-2025-26", split="train", streaming=True)
     samples = _stream_subsample(ds, _N_NON_MEMBERS)

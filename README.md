@@ -25,15 +25,40 @@ uv sync
 ## Note : Install GPU compatible llama.cpp
 To install a GPU compatible version of llama.cpp, please add the argument CMAKE_ARGS="-DGGML_CUDA=ON".
 
-# Example : install CI and ggud dependencies
+# Example : install CI and all extra dependencies
+uv sync --all-groups --all-extras
 
-CMAKE_ARGS="-DGGML_CUDA=ON" uv sync --all-groups --extra gguf-llm
+## Installation with CUDA Support
 
-# Check installation by running test
-uv run pytest tests/
-# To run only tests that do not query huggingface
-uv run pytest tests/ -k "not huggingface" 
+To enable GPU acceleration (CUDA) for `llama.cpp`, install the project with the appropriate build flags.
+
+### 1. Install dependencies with CUDA enabled
+
+```bash
+CMAKE_ARGS="-DGGML_CUDA=ON" uv sync --all-groups --all-extras
 ```
+
+### 2. Ensure a clean installation
+
+If CUDA support is not detected, perform a fresh installation to avoid cached or incompatible builds:
+
+```bash
+# Remove the existing virtual environment
+rm -rf .venv
+
+# Clear uv cache
+uv cache clean
+
+# Reinstall with CUDA support
+CMAKE_ARGS="-DGGML_CUDA=ON" uv sync --all-groups --all-extras
+```
+
+### Notes
+
+* Ensure that a compatible CUDA toolkit is installed on your system.
+* `llama.cpp` must be compiled with CUDA support explicitly enabled; prebuilt or cached versions may not include it.
+* If issues persist, verify that your GPU drivers and CUDA environment are correctly configured.
+
 
 
 ## Examples d'utilisation
