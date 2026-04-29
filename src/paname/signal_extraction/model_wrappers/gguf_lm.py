@@ -72,10 +72,11 @@ class GGUFSignalExtractor(
         self.llm = Llama(
             model_path=model_path,
             n_ctx=n_ctx,
-            n_batch=n_batch,
+            n_batch=max(n_batch, n_ctx),
             n_threads=n_threads,
             n_gpu_layers=n_gpu_layers,
             logits_all=True,
+            flash_attn=True,
         )
 
         self.encoding = encoding
@@ -164,23 +165,31 @@ class GGUFSignalExtractor(
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
-        causal_probs = []
+        causal_probs =[]
 
         for tokens in batched_tokenized_prompts:
             self.llm.eval(tokens)
 
-            # Keep logits as a NumPy array
-            logits = self.llm._scores[: len(tokens)]
-            logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
-
-            # Use NumPy advanced indexing to fetch exactly the target token logprobs
+            # Extract raw logits (only up to the token predicting the last target)
+            logits = self.llm._scores[: len(tokens) - 1].copy()
             target_tokens = tokens[1:]
+
+            # Extract only the target logits
             seq_indices = np.arange(len(target_tokens))
+            target_logits = logits[seq_indices, target_tokens]
 
-            # This instantly returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+            # Vectorized numerical log-softmax (Only over axis=-1)
+            logits_maxs = np.amax(logits, axis=-1, keepdims=True)
+            logits_maxs[~np.isfinite(logits_maxs)] = 0  # numerical stability
+            
+            exp_logits = np.exp(logits - logits_maxs)
+            sum_exp = np.sum(exp_logits, axis=-1)
+            log_sum_exp = np.squeeze(logits_maxs, axis=-1) + np.log(sum_exp)
 
+            # Compute causal probs directly
+            tmp_causal_probs = target_logits - log_sum_exp
             causal_probs.append(tmp_causal_probs.astype(float))
+            
             self.llm.reset()
 
         return causal_probs
