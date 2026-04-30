@@ -139,6 +139,9 @@ log_cli_date_format = "%F|%T"
 
 [tool.coverage.run]
 branch = true
+omit = [
+    "*/examples/*",
+]
 
 [tool.coverage.report]
 exclude_also = [
