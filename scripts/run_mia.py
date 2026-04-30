@@ -1,10 +1,11 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText 2025 Pôle d'Expertise de la Régulation Numérique contact@peren.gouv.fr
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier LicenseRef-PanameLicense
 
 from pathlib import Path
 from typing import Any, Literal, TypeVar
-
+import gc
+import torch
 import tyro
 
 from paname.config import _CACHE_PATH
@@ -28,65 +29,75 @@ from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname.use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from paname.use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
+from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 
 
-ModelWrapperT = TypeVar("ModelWrapperT")
+
+ModelWrapperT = TypeVar(ModelWrapperT)
 
 ## Registry
 # Registry of use-cases & MIAs
-# TODO leverage tyro for mia and/or use-cases parameters ?
-# TODO define registry automatically from files ?
+# TODO leverage tyro for mia andor use-cases parameters 
+# TODO define registry automatically from files 
 
 MIAName = Literal[
     # Simple score based attacks
-    "Loss",
+    Loss,
     # Simple score based attacks (LLM only)
-    "Perplexity",
-    "Z-lib",
-    "Min-k-prob",
+    Perplexity,
+    Z-lib,
+    Min-k-prob,
     # Perturbation based
-    "NoiseLabelOnly",
+    NoiseLabelOnly,
     # Attack Model (w Shadow Models)
-    "direct-attack-model",
-    "shadow-attack-model",
+    direct-attack-model,
+    shadow-attack-model,
     # Likelihood test (w Shadow Models)
-    "LiRA",
-    "RMIA",
-    "Neighborhood",
+    LiRA,
+    RMIA,
+    Neighborhood,
     # Reference-based
-    "Reference-based",
+    Reference-based,
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict[str, Any]]]
-MIA_REGISTRY: MiaRegistry = {
-    "Loss": (LossMIA, {}),
-    "Perplexity": (PerplexityMIA, {}),
-    "Z-lib": (ZlibMIA, {}),
-    "Min-k-prob": (MinKProbMIA, {"k": 10}),
-    "NoiseLabelOnly": (NoiseLabelOnlyMIA, {}),
-    "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    "LiRA": (LiRA, {}),
-    "RMIA": (RMIA, {}),
-    "Neighborhood": (NeighborhoodMIA, {}),
-    "Reference-based": (ReferenceBasedMIA, {}),
+MIA_REGISTRY MiaRegistry = {
+    Loss (LossMIA, {}),
+    Perplexity (PerplexityMIA, {}),
+    Z-lib (ZlibMIA, {}),
+    Min-k-prob (MinKProbMIA, {k 10}),
+    NoiseLabelOnly (NoiseLabelOnlyMIA, {}),
+    direct-attack-model (DirectAttackModelMIA, {signal_extractor LogitsExtractor()}),
+    shadow-attack-model (ShadowAttackModelMIA, {signal_extractor LogitsExtractor()}),
+    LiRA (LiRA, {}),
+    RMIA (RMIA, {}),
+    Neighborhood (NeighborhoodMIA, {}),
+    Reference-based (ReferenceBasedMIA, {}),
 }
 
 PanameUseCaseName = Literal[
-    "GPT2_WIKITEXT",
-    "GPT2_IMDB",
-    "SKLEARN_CLASSIFIER_SYNTHETIC",
-    "SKLEARN_REGRESSOR_SYNTHETIC",
-    "TORCH_IMAGE_CLASSIFIER_CIFAR10",
-    "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    GPT2_WIKITEXT,
+    GPT2_IMDB,
+    SKLEARN_CLASSIFIER_SYNTHETIC,
+    SKLEARN_REGRESSOR_SYNTHETIC,
+    TORCH_IMAGE_CLASSIFIER_CIFAR10,
+    ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    MINISTRAL_FINEWEB_HF,
+    MINISTRAL_FINEWEB_SAFETENSORS,
+    MINISTRAL_FINEWEB_GGUF
 ]
 PANAME_USE_CASE_REGISTRY = {
-    "GPT2_WIKITEXT": GPT2_WIKITEXT,
-    "GPT2_IMDB": GPT2_IMDB,
-    "SKLEARN_CLASSIFIER_SYNTHETIC": SKLEARN_CLASSIFIER_SYNTHETIC,
-    "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
-    "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
-    "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    GPT2_WIKITEXT GPT2_WIKITEXT,
+    GPT2_IMDB GPT2_IMDB,
+    SKLEARN_CLASSIFIER_SYNTHETIC SKLEARN_CLASSIFIER_SYNTHETIC,
+    SKLEARN_REGRESSOR_SYNTHETIC SKLEARN_REGRESSOR_SYNTHETIC,
+    TORCH_IMAGE_CLASSIFIER_CIFAR10 TORCH_IMAGE_CLASSIFIER_CIFAR10,
+    ONNX_IMAGE_CLASSIFIER_CIFAR10 ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    MINISTRAL_FINEWEB_HF MINISTRAL_FINEWEB_HF,
+    MINISTRAL_FINEWEB_SAFETENSORS  MINISTRAL_FINEWEB_SAFETENSORS,
+    MINISTRAL_FINEWEB_GGUF  MINISTRAL_FINEWEB_GGUF,
 }
 
 
