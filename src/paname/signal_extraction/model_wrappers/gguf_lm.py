@@ -6,11 +6,12 @@
 Signal Extraction for LLM loaded through GGUF files.
 """
 
+import logging
 from typing import Callable
 
 import numpy as np
 from datasets import Dataset
-from llama_cpp import Llama
+from llama_cpp import Llama, llama_supports_gpu_offload
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LogitsModelWrapper, LossModelWrapper
 
@@ -20,6 +21,8 @@ GGUFBatchLoss = np.ndarray  # 1D array containing the loss of each input sequenc
 GGUFBatchCausalProbs = list[np.ndarray]  # causal logprobs for each input sequence (not padded)
 GGUFTokenizedBatch = list[list[int]]  # token ids per string input sequence(not padded)
 GGUFBatchLogits = list[list[list[float]]]  # list of logits for each input sequence
+
+logger = logging.getLogger(__name__)
 
 
 class GGUFSignalExtractor(
@@ -63,19 +66,25 @@ class GGUFSignalExtractor(
         n_ctx: int,
         n_batch: int,
         n_threads: int,
-        n_gpu_layers: int = -1,
         encoding: str = "utf-8",
         custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = None,
     ):
+        self.gpu_supported = llama_supports_gpu_offload()
+        if not self.gpu_supported:
+            logger.warning("GPU offload not available — falling back to CPU.")
+
         self.custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = custom_preprocess_batch
 
         self.llm = Llama(
             model_path=model_path,
             n_ctx=n_ctx,
             n_batch=n_batch,
+            n_ubatch=n_batch,
             n_threads=n_threads,
-            n_gpu_layers=n_gpu_layers,
+            n_gpu_layers=-1 if self.gpu_supported else 0,
             logits_all=True,
+            flash_attn=True,
+            offload_kqv=True,
         )
 
         self.encoding = encoding
