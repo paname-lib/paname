@@ -36,8 +36,10 @@ class VllmSignalExtractor(
 
     model_path : str
         Path to the model folder where the safetensors are stored.
-    model_max_length : int
+    model_max_length : int, optional
         Maximum number of tokens the model can process.
+        If None, no length check is performed, which may cause errors for inputs exceeding
+        the context size of the model.
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
@@ -46,21 +48,12 @@ class VllmSignalExtractor(
     def __init__(
         self,
         model_path: str,
-        model_max_length: int,
-        tokenizer_name: str | None = None,
+        model_max_length: int | None = None,
         custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
         handling_long_prompts: Literal["truncation_w_tokenizer", "no_handling"] = "truncation_w_tokenizer",
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
-        self.model_max_length = model_max_length
-
-        if tokenizer_name:
-            self.llm = LLM(model=model_path,
-                           tokenizer=tokenizer_name,
-                           max_model_len=model_max_length)
-        else:
-            self.llm = LLM(model=model_path, max_model_len=model_max_length)
-
+        self.llm = LLM(model=model_path)
         self.tokenizer = self.llm.get_tokenizer()
 
         if handling_long_prompts in ["truncation_w_tokenizer", "no_handling"]:
@@ -68,7 +61,15 @@ class VllmSignalExtractor(
         else:
             raise ValueError("Handling long prompts can only be `truncation_w_tokenizer` or `no_handling`")
 
-        self.handling_long_prompts = "truncation_w_tokenizer"
+        self.model_max_length = model_max_length
+        if not model_max_length:
+            logger.warning(
+                (
+                    "No token max len given, can lead to errors if tokens in prompts over model max len. "
+                    "Important for older models with short context length. Falling back to no handling of long prompts."
+                )
+            )
+            self.handling_long_prompts = "no_handling"
 
     def _preprocess_batch(self, batch: VLLMBatch) -> VLLMProcessedBatch:
         """
@@ -99,22 +100,22 @@ class VllmSignalExtractor(
         texts = [str(e) if str(e) != "" else " " for e in texts]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
-            truncated_texts = []
-
+            # ---------------------------------------------------------
+            # Rust-backed batch processing & correctly applying truncation
+            # ---------------------------------------------------------
             batch_encodings = self.tokenizer(
                 texts,
                 truncation=True,
-                max_length=self.model_max_length - 2, # removing two tokens : the context must encompass the start token added before generation and the generated token
+                max_length=self.model_max_length,
                 add_special_tokens=False,
             )
-
+            # This cleanly decodes the actually truncated input_ids natively in C/Rust
             truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
             return truncated_texts
-
         else:
             return texts
 
-    def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
+    def _query_logprobs_inputs(self, prompts: list[str], max_tokens=1, temperature=1.0) -> list[list[float]]:
         """
         Get the logprobs of all the predicted token for each input token.
 
@@ -134,7 +135,7 @@ class VllmSignalExtractor(
         logprobs_list :  list[list[float]]
             list of logprobs for all input token for each individual element in the batch
         """
-        max_tokens = 1
+
         params = SamplingParams(max_tokens=max_tokens, prompt_logprobs=1, temperature=temperature)
         outputs = self.llm.generate(prompts, params)
 
