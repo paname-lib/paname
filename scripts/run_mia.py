@@ -26,6 +26,7 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.pleias1b_wtotext import PLEIAS_WTOTEXT
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -79,6 +80,7 @@ PanameUseCaseName = Literal[
     "SKLEARN_REGRESSOR_SYNTHETIC",
     "TORCH_IMAGE_CLASSIFIER_CIFAR10",
     "ONNX_IMAGE_CLASSIFIER_CIFAR10",
+    "PLEIAS_WTOTEXT",
 ]
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
@@ -87,6 +89,7 @@ PANAME_USE_CASE_REGISTRY = {
     "SKLEARN_REGRESSOR_SYNTHETIC": SKLEARN_REGRESSOR_SYNTHETIC,
     "TORCH_IMAGE_CLASSIFIER_CIFAR10": TORCH_IMAGE_CLASSIFIER_CIFAR10,
     "ONNX_IMAGE_CLASSIFIER_CIFAR10": ONNX_IMAGE_CLASSIFIER_CIFAR10,
+    "PLEIAS_WTOTEXT": PLEIAS_WTOTEXT,
 }
 
 
