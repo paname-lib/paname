@@ -16,22 +16,23 @@ cd paname
 # Dependency installation via uv==0.9.11
 python -m venv .venv
 uv sync
+```
 
-# Optional additional dependencies installations
---all-groups : installs CI dependencies for contributing
---extra gguf-llm : installs dependencies to run gguf models via llama.cpp
---extra vllm-llm : installs dependencies to run safetensors models via vLLM
+### Dépendances optionnelles
+- `--all-groups` : installs CI dependencies for contributing
+- `--extra gguf-llm` : installs dependencies to run gguf models via llama.cpp
+- `--extra vllm-llm` : installs dependencies to run safetensors models via vLLM
 
-# Example : install CI and ggud dependencies
+### Note : Install GPU compatible llama.cpp
+To install a GPU compatible version of llama.cpp,  install the project with the appropriate build flags : 
+`CMAKE_ARGS="-DGGML_CUDA=ON".
 
-uv sync --all-groups --extra gguf-llm
-
-# Check installation by running test
+## Vérifier l'installation
+```bash
 uv run pytest tests/
 # To run only tests that do not query huggingface
 uv run pytest tests/ -k "not huggingface" 
 ```
-
 
 ## Examples d'utilisation
 
