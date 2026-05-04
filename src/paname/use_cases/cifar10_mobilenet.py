@@ -2,6 +2,12 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+"""
+To run :
+uv run python scripts/run_mia.py run-mia --use-case-name TORCH_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
+uv run python scripts/run_mia.py run-mia --use-case-name ONNX_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
+"""
+
 import functools
 import logging
 
