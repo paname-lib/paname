@@ -38,6 +38,8 @@ class VllmSignalExtractor(
         Path to the model folder where the safetensors are stored.
     model_max_length : int
         Maximum number of tokens the model can process.
+    gpu_memory_utilization : float, optional
+        GPU memory allocation percentage
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
@@ -48,15 +50,23 @@ class VllmSignalExtractor(
         model_path: str,
         model_max_length: int,
         tokenizer_name: str | None = None,
+        gpu_memory_utilization: float = 0.7,
         custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.model_max_length = model_max_length
 
         if tokenizer_name:
-            self.llm = LLM(model=model_path, tokenizer=tokenizer_name, max_model_len=model_max_length)
+            self.llm = LLM(
+                model=model_path,
+                tokenizer=tokenizer_name,
+                max_model_len=model_max_length,
+                gpu_memory_utilization=gpu_memory_utilization,
+            )
         else:
-            self.llm = LLM(model=model_path, max_model_len=model_max_length)
+            self.llm = LLM(
+                model=model_path, max_model_len=model_max_length, gpu_memory_utilization=gpu_memory_utilization
+            )
 
         self.tokenizer = self.llm.get_tokenizer()
         self.handling_long_prompts = "truncation_w_tokenizer"  # truncates out of context prompts
