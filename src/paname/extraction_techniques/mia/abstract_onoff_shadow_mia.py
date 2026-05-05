@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
+
+
 """
 Membership Inference Attack Theory: Notes on LiRA & RMIA
 -------------------------------------------------------
@@ -38,7 +40,8 @@ Choice: For simplicity and ease of use, option 3 is used.
 
 import logging
 from abc import ABC, abstractmethod
-from typing import Callable, Generic, TypeVar
+from collections.abc import Callable
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -228,8 +231,9 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
             logger.warning(
                 "Used a ShadowModelPool instantiating (already trained) models locally. "
-                f"Please ensure that the dataset used in LiRA/RMIA (here {self.__class__.__name__}) "
+                "Please ensure that the dataset used in LiRA/RMIA (here %s) "
                 "is EXACTLY the one (same samples, "
                 "same order) as the one used to train the shadow models. "
-                "This ensures consistency between masks and MIA train/test split."
+                "This ensures consistency between masks and MIA train/test split.",
+                self.__class__.__name__,
             )

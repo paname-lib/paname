@@ -82,6 +82,13 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
     --------
     :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
         The uncalibrated version of this attack.
+
+    Notes
+    -----
+    Typically the reference model is a pre-trained model. It may be an open-source alternative, close to the target
+    model (architecture, ...), ideally differing only in the training data used. If it needs to be fitted,
+    we consider this is use-case dependant, and thus outside the scope of Paname.
+    See SPV-MIA for a concrete MIA example (https://arxiv.org/abs/2311.06062).
     """
 
     requires_fitting: bool = False
@@ -93,9 +100,8 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
-        No-op for ReferenceBasedMIA as it typically uses a pre-trained reference model.
+        No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
         """
-        # NOTE: No fitting of the reference_model for now. Could be an extension (see SPV-MIA).
         pass
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:

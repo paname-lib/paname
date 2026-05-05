@@ -56,7 +56,7 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
 
 
 ## ---------------------------------------------------------
-## Batch Data
+## Batch Data (no inference performed)
 ## ---------------------------------------------------------
 
 
@@ -71,13 +71,18 @@ class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper
 
 
 ## ---------------------------------------------------------
-## Raw Signals
+## Raw Signals (1D np array)
 ## ---------------------------------------------------------
 
 
 class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
     def extract(self, model_wrapper: LossModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_loss(batch)
+
+
+## ---------------------------------------------------------
+## Raw Signals (ND np array, N>1)
+## ---------------------------------------------------------
 
 
 class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper]):

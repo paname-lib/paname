@@ -33,10 +33,10 @@ HuggingfaceBatch = Dataset | dict
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
-HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
 class AbstractHuggingfaceWrapper(
+    # Signal access for each child class
     LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
     LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
     LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
@@ -104,7 +104,7 @@ class AbstractHuggingfaceWrapper(
         raise NotImplementedError
 
     # ------------------------------------------------------------------
-    # Hooks for task-specific behaviour
+    # Hooks for task-specific behaviour (MLM vs CLM)
     # ------------------------------------------------------------------
 
     def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -126,7 +126,7 @@ class AbstractHuggingfaceWrapper(
         return torch.tensor(data, device=self.device)
 
     # ------------------------------------------------------------------
-    # Signal extraction
+    # Signal extraction (factorized for child-classes)
     # ------------------------------------------------------------------
 
     def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
@@ -221,8 +221,8 @@ class AbstractHuggingfaceWrapper(
         # Hook to Intercept input to last layer without tracking graph
         hook_inputs = []
 
-        def hook(module, input, output):
-            hook_inputs.append(input[0].detach())
+        def hook(_module, inputs, _output):
+            hook_inputs.append(inputs[0].detach())
 
         handle = last_layer.register_forward_hook(hook)
 

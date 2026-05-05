@@ -8,9 +8,10 @@ import numpy as np
 
 from paname.config import EPSILON
 from paname.signal_extraction.model_wrappers.base import (
-    LogitsAndTrueLabelModelWrapper,
+    LogitsModelWrapper,
     LossModelWrapper,
-    TrueAndPredictedLabelModelWrapper,
+    PredictedLabelModelWrapper,
+    TrueLabelModelWrapper,
 )
 
 
@@ -31,7 +32,9 @@ class SklearnClassifier(Protocol):
     def predict(self, X) -> np.ndarray: ...
 
 
-#### Regression
+## ---------------------------------------------------------
+## Regression
+## ---------------------------------------------------------
 
 
 class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
@@ -58,13 +61,18 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch, BatchLoss]):
         return (y - y_hat) ** 2
 
 
-#### Classification
+## ---------------------------------------------------------
+## Classification
+## ---------------------------------------------------------
 
 
 class ScikitClassifierWrapper(
+    # Available signals
+    LogitsModelWrapper[ScikitBatch, np.ndarray],
     LossModelWrapper[ScikitBatch, BatchLoss],
-    LogitsAndTrueLabelModelWrapper[ScikitBatch, np.ndarray],
-    TrueAndPredictedLabelModelWrapper[ScikitBatch, np.ndarray],
+    # Classifier
+    PredictedLabelModelWrapper[ScikitBatch, np.ndarray],
+    TrueLabelModelWrapper[ScikitBatch, np.ndarray],
 ):
 
     def __init__(self, model: SklearnClassifier):

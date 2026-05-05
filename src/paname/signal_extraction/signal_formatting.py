@@ -7,6 +7,11 @@ import numpy as np
 from paname.config import EPSILON
 
 
+## ---------------------------------------------------------
+## Shadow Model MIA helpers
+## ---------------------------------------------------------
+
+
 def format_shadow_signals(signals: np.ndarray) -> np.ndarray:
     """Flatten shadow pool signals for attack models (binary classifiers).
 
@@ -41,7 +46,9 @@ def format_target_signals(signals: np.ndarray) -> np.ndarray:
     return signals.reshape(batch_size, -1)
 
 
-##### LiRA helpers ####
+## ---------------------------------------------------------
+## LiRA helpers
+## ---------------------------------------------------------
 
 
 def rescale_logits(logits: np.ndarray, labels: np.ndarray) -> np.ndarray:
@@ -142,7 +149,9 @@ def estimate_gaussian_shadow_distribution(
     return mean_score, std_score
 
 
-# ── RMIA helpers ──────────────────────────────────────────────────────────────
+## ---------------------------------------------------------
+## RMIA helpers
+## ---------------------------------------------------------
 
 
 def softmax(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:

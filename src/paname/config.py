@@ -22,6 +22,7 @@ APP_NAME = "paname"
 
 PACKAGE_PATH = Path(__file__).resolve().parent
 SRC_PATH = PACKAGE_PATH.parent
+PANAME_PATH = SRC_PATH.parent
 
 EPSILON = 1e-15
 DIV_EPSILON = 1e-6

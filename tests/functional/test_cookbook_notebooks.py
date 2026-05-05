@@ -4,17 +4,16 @@
 
 import os
 import subprocess
-from pathlib import Path
 
 import pytest
 
+from paname.config import PANAME_PATH
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 
 COMPATIBLE_NOTEBOOKS = [
-    # Not yet for LLMs)
-    "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb",
-    "examples/cookbook/quickstart/3.custom_model.ipynb",
+    # NOTE: Not yet for LLMs (may be too long)
+    PANAME_PATH / "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb",
+    PANAME_PATH / "examples/cookbook/quickstart/3.custom_model.ipynb",
 ]
 
 
@@ -39,7 +38,7 @@ def test_notebook_runs(notebook_path, tmp_path):
             str(tmp_path),
             "--ExecutePreprocessor.timeout=300",
         ],
-        cwd=REPO_ROOT,
+        cwd=PANAME_PATH,
         env=clean_env,
         capture_output=True,
         text=True,

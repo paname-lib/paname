@@ -29,8 +29,6 @@ TextBatchT = TypeVar("TextBatchT", covariant=True)
 ## Single method ModelWrapper Protocols
 ## ---------------------------------------------------------
 
-# TODO regroup TrueLabel and PredictedLabel Model Wrapper ? Since it corresponds to a single case in practice.
-
 
 class TrueLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
     def get_true_labels(self, batch: BatchT) -> BatchLabelT:
@@ -191,7 +189,7 @@ class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
 
 
 ## ---------------------------------------------------------
-## Combined method ModelWrapper Protocols
+## Combined method ModelWrapper Protocols (used for multi-requirements)
 ## ---------------------------------------------------------
 
 ## Classifiers
