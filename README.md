@@ -21,11 +21,12 @@ uv sync
 ### Dépendances optionnelles
 - `--all-groups` : installs CI dependencies for contributing
 - `--extra gguf-llm` : installs dependencies to run gguf models via llama.cpp
-- `--extra vllm-llm` : installs dependencies to run safetensors models via vLLM
+- `--extra vllm-llm` : installs dependencies to run safetensors models via vLLM (⚠️ **ignored** for MacOS users, Apple Silicon / Intel)
 
-### Note : Install GPU compatible llama.cpp
+#### Note : Install GPU compatible llama.cpp
 To install a GPU compatible version of llama.cpp,  install the project with the appropriate build flags : 
 `CMAKE_ARGS="-DGGML_CUDA=ON".
+
 
 ## Vérifier l'installation
 ```bash
@@ -50,7 +51,7 @@ Pour l’instant, trois notebooks expliquent le processus de construction de cas
 
 ### Cas d’usage enregistrés
 
-Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propoee des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
+Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propose des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
 
 Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) en ligne de commande :
 

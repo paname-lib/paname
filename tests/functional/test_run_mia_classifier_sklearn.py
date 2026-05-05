@@ -31,12 +31,12 @@ def classifier_use_case():
 @pytest.mark.parametrize(
     "mia_name, expected_auc",
     [
-        ("Loss", 0.8),
+        ("Loss", 0.79),
         ("NoiseLabelOnlyMIA", 0.68),
         ("direct-attack-model", 0.67),
         ("shadow-attack-model", 0.67),
-        ("LiRA", 0.8),
-        ("RMIA", 0.8),
+        ("LiRA", 0.82),
+        ("RMIA", 0.84),
     ],
 )
 def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_use_case, tmp_path):

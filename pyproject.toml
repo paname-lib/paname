@@ -48,7 +48,7 @@ gguf-llm = [
 ]
 
 vllm-llm = [
-    "vllm>=0.18.0",
+    "vllm>=0.18.0 ; sys_platform != 'darwin'", 
 ]
 
 
