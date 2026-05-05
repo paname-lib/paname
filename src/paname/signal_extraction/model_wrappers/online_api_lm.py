@@ -67,7 +67,6 @@ class OpenAICompatibleLLMWrapper(
             - trunction with the model tokenizer, default and fallback to heuristic if no tokenizer available
             - trunction with heuristic, splits the prompts based on an approximate of char per token (pseudo_token_size)
             - no_handling that may lead to error if model hasn't a long context window
-        TODO just truncation for now but we might implement sliding window, see issue #113
     pseudo_token_size: int
         Heuristic for the number of char per token if necesary (useles if tokenize API),
         3 by default if not tokenize API

@@ -8,14 +8,11 @@ import numpy as np
 import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
 
+from paname.config import EPSILON
 from paname.extraction_techniques.mia.base import BatchT
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
-
-
-# Small epsilon to prevent division by zero
-EPS = 1e-10
 
 
 class TextNeighborGenerator:
@@ -137,7 +134,7 @@ class TextNeighborGenerator:
                 top_probabilities, top_candidates = torch.topk(token_probs, topk, dim=-1)
 
                 # Calculate all scores at once (Vectorized math)
-                scores = top_probabilities / (1.0 - original_probs.unsqueeze(1) + EPS)
+                scores = top_probabilities / (1.0 - original_probs.unsqueeze(1) + EPSILON)
 
                 # Move to CPU exactly once per chunk
                 scores_np = scores.cpu().numpy()

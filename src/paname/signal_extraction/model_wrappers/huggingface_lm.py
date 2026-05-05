@@ -20,20 +20,14 @@ from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
 )
-from paname.signal_extraction.model_wrappers.huggingface_base import (
-    AbstractHuggingfaceWrapper,
-    HuggingfaceBatch,
-    HuggingfaceBatchCausalProbs,
-)
+from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
 
 
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
-
-
-# Helper Class for decaying temperature decoding
+HuggingfaceBatchCausalProbs = list[np.ndarray]
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -57,8 +51,10 @@ class DecayingTemperatureWarper(LogitsProcessor):
         return scores
 
 
+# pylint: disable=duplicate-bases
 class AbstractHuggingfaceLMWrapper(
     AbstractHuggingfaceWrapper,
+    # Additional signal shared by both CLM & MLM that inherit from AbstractHuggingfaceLMWrapper
     EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
 ):
     """Shared base for causal and masked language model wrappers.
@@ -145,8 +141,8 @@ class AbstractHuggingfaceLMWrapper(
 
     def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
         """Mask special tokens in labels before gradient computation."""
-        for id in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
-            y[y == id] = -100
+        for idx in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
+            y[y == idx] = -100
         return y
 
     def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
@@ -170,8 +166,6 @@ class AbstractHuggingfaceLMWrapper(
         preprocessed_batch = self._preprocess(batch)
 
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        # y = preprocessed_batch["labels"].to(self.device)  # type: ignore
-        # attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
 
         with torch.no_grad():
             embeddings = embed_layer(x)
@@ -179,8 +173,10 @@ class AbstractHuggingfaceLMWrapper(
         return embeddings.cpu().detach().numpy()
 
 
+# pylint: disable=duplicate-bases
 class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
+    # Additional signal for causal language model
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
 ):
     """Signal extractor for HuggingFace causal language models.
@@ -213,18 +209,18 @@ class HuggingfaceCausalLMWrapper(
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
-
         Parameters
         ----------
-
         batch : HuggingfaceBatch
             Input batch made of input_ids, labels and attention_mask.
+        truncate : bool
+            If true, truncate the inputs to compute the logprobs signal at once (via tokenizer truncation).
+            If false, striding over the inputs and averaging.
         stride : int, default=512
             Size of the context window, must be less than self.model's context length.
 
         Returns
         -------
-
         causal_probs : HuggingfaceBatchCausalProbs
             List of arrays of token log-likelihoods for each input sample.
         """
@@ -317,6 +313,7 @@ class HuggingfaceCausalLMWrapper(
             return log_likelihoods
 
 
+# pylint: disable=duplicate-bases
 class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
     """Signal extractor for HuggingFace masked language models.
 

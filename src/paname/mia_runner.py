@@ -11,9 +11,6 @@ from paname.metrics.mia import MIAResult
 from paname.use_cases.base import PanameUseCase
 
 
-## Run MIA
-
-
 def run_mia_audit(
     use_case: PanameUseCase,
     mia_list: list[AbstractMIA],
@@ -43,13 +40,21 @@ def run_mia_audit(
     # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
+
+        # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(
                 f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
             )
+
+        # Perform fit_mia if a dataset_calibration is provided
         if dataset_calibration is not None:
             mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
+
+        # Perform inference on the dataset_audit to get a mia (=membership) score for each sample
         mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+
+        # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
 

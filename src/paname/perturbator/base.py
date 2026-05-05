@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Base classes for data perturbation."""
+"""Base classes for data perturbation : BatchT -> BatchT"""
 
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
