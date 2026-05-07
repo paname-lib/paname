@@ -1,11 +1,28 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
 # SPDX-License-Identifier: LicenseRef-PanameLicense
+
+"""
+To run a minimal Perplexity MIA :
+uv run python scripts/run_mia.py run-mia --use-case-name MINISTRAL_FINEWEB_HF --mias Perplexity
+"""
 
 import functools
 import random
 
+import transformers
 from datasets import Dataset, load_dataset
-from transformers import AutoTokenizer, Mistral3ForConditionalGeneration, PreTrainedModel, PreTrainedTokenizer, set_seed
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    Mistral3ForConditionalGeneration,
+    PreTrainedModel,
+    PreTrainedTokenizer,
+    set_seed,
+)
+from transformers.models.auto.configuration_auto import CONFIG_MAPPING
+from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING
+from transformers.models.mistral3.configuration_mistral3 import Mistral3Config
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
@@ -16,6 +33,9 @@ from paname.use_cases.huggingface_text_helpers import (
 )
 
 
+CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config
+MODEL_FOR_CAUSAL_LM_MAPPING.register(Mistral3Config, Mistral3ForConditionalGeneration)  # type: ignore
+
 # =====================
 # CONFIG
 # =====================
@@ -24,8 +44,8 @@ _MODEL_NAME = "mistralai/Ministral-3-3B-Base-2512"
 _REFERENCE_MODEL = "gpt2"
 
 _SEED = 42
-_N_MEMBERS = 100
-_N_NON_MEMBERS = 100
+_N_MEMBERS = 1000
+_N_NON_MEMBERS = 1000
 _MAX_LENGTH = 1_024
 _REFERENCE_MAX_LENGTH = 1_024
 
@@ -102,10 +122,15 @@ def load_causal_language_model_and_tokenizer(
     model_name: str, model_max_length=None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
 
-    model_class = Mistral3ForConditionalGeneration
-    model = model_class.from_pretrained(model_name)
+    transformers.utils.logging.set_verbosity_info()
+
+    print(f"--- Starting to load model: {model_name} ---")
+
+    model = AutoModelForCausalLM.from_pretrained(model_name, dtype="auto", device_map="cuda")
 
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
+
+    print(model, tokenizer)
 
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
