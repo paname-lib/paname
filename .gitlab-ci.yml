@@ -53,7 +53,8 @@ default:
         - $UV_CACHE_DIR
   before_script:
     - *download_uv
-    - "$UV sync --all-extras"
+    # need a venv with cuda extra and llm extras for linting checks (cpu is incompatible with vllm)
+    - "$UV sync"
 
 .check:
   stage: check
@@ -77,11 +78,13 @@ licensing:
 linting:
   extends: .check
   script:
-    - "$UV run isort --check ."
-    - "$UV run black --check ."
-    - "$UV run flake8 ."
-    - "$UV run pyright ."
-    - "$UV run pylint ."
+    - "$UV sync --extra cu126 --extra vllm-llm --extra gguf-llm"
+    - "$UV run --no-sync isort --check ."
+    - "$UV run --no-sync black --check ."
+    - "$UV run --no-sync flake8 ."
+    - "$UV run --no-sync pylint ."
+    - "$UV run --no-sync --with pyright==1.1.408 pyright ." 
+    # pining  version due to <https://github.com/microsoft/pyright/issues/11405> TOCHECK in the future
 
 .test:
   stage: test
@@ -106,9 +109,10 @@ test:
   #     paths:
   #       - $HUGGINGFACE_CACHE_DIR
   script:
-    - "$UV run pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/" 
-    - "$UV run coverage xml"
-    - "$UV run coverage html"
+    - "$UV sync --extra cpu" # test are only done on CPU as CI is cpu only
+    - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/" 
+    - "$UV run --no-sync coverage xml"
+    - "$UV run --no-sync coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
   artifacts:
     paths:

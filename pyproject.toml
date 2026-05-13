@@ -10,7 +10,7 @@ authors = [
   { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
 ]
 license = "LicenseRef-PanameLicense"
-requires-python = ">= 3.11"
+requires-python = ">=3.11"
 
 
 dependencies = [
@@ -27,14 +27,10 @@ dependencies = [
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
     "onnx >= 1.15.0",
-    "onnxruntime >= 1.15.0",
     "onnx2pytorch >= 0.5.3",
     "Levenshtein >= 0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
-    # PyTorch dependencies (cpu source by default cf below)
-    "torch>=2.8.0",
-    "torchvision>=0.23",
     "seaborn>=0.13.2",
     "openai>=2.29.0",
     "onnxscript>=0.6.2",
@@ -43,14 +39,86 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+
+cpu = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime>=1.15.0",
+]
+
+mac = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime>=1.15.0",
+]
+
+cu126 = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime-gpu>=1.15.0",
+]
+
+cu130 = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime-gpu>=1.15.0",
+]
+
 gguf-llm = [
     "llama-cpp-python>=0.3.18",
 ]
 
 vllm-llm = [
-    "vllm>=0.18.0 ; sys_platform != 'darwin'", 
+    "vllm>=0.18.0 ; sys_platform != 'darwin'",
 ]
 
+[tool.uv]
+conflicts = [
+  [
+    { extra = "cpu" },
+    { extra = "mac" },
+    { extra = "cu130" },
+    { extra = "cu126" },
+  ],
+  [ # mac is incompatible with vllm-llm
+    { extra = "mac" },
+    { extra = "vllm-llm" },
+  ],
+  [ # cpu is incompatible with vllm-llm
+    { extra = "cpu" },
+    { extra = "vllm-llm" },
+  ]
+]
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
+]
+
+torchvision = [
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+# mac torch get automatically to the right wheels
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [dependency-groups]
 dev = [
@@ -69,8 +137,6 @@ dev = [
     "furo>=2025.12.19"
 ]
 
-
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -80,8 +146,6 @@ build-backend = "hatchling.build"
 # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
 only-include = ["src/"]
 sources = { "src/" = "" }
-
-
 
 [tool.black]
 line-length = 120
