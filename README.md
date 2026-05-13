@@ -15,18 +15,22 @@ cd paname
 
 # Dependency installation via uv==0.9.11
 python -m venv .venv
-uv sync
 ```
 
-### Dépendances optionnelles
-- `--all-groups` : installs CI dependencies for contributing
-- `--extra gguf-llm` : installs dependencies to run gguf models via llama.cpp
-- `--extra vllm-llm` : installs dependencies to run safetensors models via vLLM (⚠️ **ignored** for MacOS users, Apple Silicon / Intel)
+Comme Paname a recourt à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec l'extra adapté à sa configuration :
+- `uv sync --extra cpu`
+- `uv sync --extra mac` sur macOS
+- `uv sync --extra cu126` si CUDA 12
+- `uv sync --extra cu130` si CUDA 13
 
-#### Note : Install GPU compatible llama.cpp
-To install a GPU compatible version of llama.cpp,  install the project with the appropriate build flags : 
-`CMAKE_ARGS="-DGGML_CUDA=ON".
+Pour installer les dépendances pour contribuer ajouter : `--all-groups`
 
+### Cas particulier des moteurs d'inférence de LLM
+Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
+- `transformers` (repose sur `torch`) qui est installée par défaut 
+- avec des API "OpenAI compatibles", aussi installé par défaut
+- des modèles au format GGUF via llama.cpp : il faut installer manuellement avec `--extra gguf-llm` (pour installer une version GPU compatible de llama.cpp, il faut le _build flag_ `CMAKE_ARGS="-DGGML_CUDA=ON"`)
+- des modèles instanciés via vLLM en "offline inference" (non en API, ⚠️ **indisponible** pour MacOS et pour CPU) : là aussi il faut installer avec `--extra vllm-llm`
 
 ## Vérifier l'installation
 ```bash
