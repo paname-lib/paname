@@ -22,7 +22,7 @@ from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from paname.config import _CACHE_PATH, _HF_CACHE_DIR, _ONNX_CACHE_DIR
+from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchBatch, TorchClassifierWrapper
@@ -68,7 +68,7 @@ class _TorchPreprocessedDataset(TorchDataset):
 
 @functools.lru_cache(maxsize=1)
 def _load_cifar10_train_dataset():
-    return datasets.CIFAR10(root=_CACHE_PATH / "data", train=True, download=True, transform=None)
+    return datasets.CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=True, download=True, transform=None)
 
 
 def _build_member_subset() -> Subset:
@@ -118,7 +118,6 @@ def _build_training_dataloader() -> DataLoader:
 
 
 def _build_audit_dataset() -> MIADataset:
-    _HF_CACHE_DIR.mkdir(exist_ok=True, parents=True)
     audit_subset = _build_audit_subset()
 
     def audit_dataset_generator():
@@ -126,9 +125,7 @@ def _build_audit_dataset() -> MIADataset:
             membership = 1 if idx < _N_MEMBERS else 0
             yield {"x": x, "y": y, "membership": membership}
 
-    arrow_dataset = ArrowDataset.from_generator(
-        audit_dataset_generator, cache_dir=_HF_CACHE_DIR  # type: ignore[arg-type]
-    )
+    arrow_dataset = ArrowDataset.from_generator(audit_dataset_generator)
     return MIADataset(arrow_dataset)
 
 
