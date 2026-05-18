@@ -10,11 +10,9 @@ from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowM
 from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.bert_wnut import BERT_WNUT17
+from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-
-
-# from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 
 
 @pytest.mark.parametrize(
@@ -22,8 +20,8 @@ from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
     [
         (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
         (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
-        # (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
-        # (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
+        (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
+        (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
         (BERT_WNUT17, 0.71),
     ],
     ids=[
@@ -34,8 +32,8 @@ from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
         "sklearn_synthetic",
         "sklearn_regressor_synthetic",
         # Vision
-        # "torch_cifar10",
-        # "onnx_cifar10",
+        "torch_cifar10",
+        "onnx_cifar10",
         # NER
         "bert_wnut17",
     ],

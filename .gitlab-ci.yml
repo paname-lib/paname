@@ -16,11 +16,14 @@ variables:
   # see https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests/2684
   FF_USE_FASTZIP: 1
   CACHE_COMPRESSION_LEVEL: "fastest"
-  # HUGGINGFACE_CACHE_DIR: "$CI_PROJECT_DIR/.cache/huggingface"
+  XDG_CACHE_HOME: "$CI_PROJECT_DIR/.cache" # force userwide cache dir for CIFAR10 dl
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   PIPX_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pipx"
   UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
   UV: "/root/.local/bin/uv"
+  HF_CACHE_DIR: "$CI_PROJECT_DIR/.cache/huggingface"
+  HF_HOME: "$HF_CACHE_DIR" # setting explicitely the cache dir for HF
+  CIFAR10_CACHE_DIR: "$CI_PROJECT_DIR/.cache/paname/data/cifar10"
 
 workflow:
   rules:
@@ -51,6 +54,10 @@ default:
         - $PIP_CACHE_DIR
         - $PIPX_CACHE_DIR
         - $UV_CACHE_DIR
+    - key: test_models_n_datasets
+      paths:
+       - $HF_CACHE_DIR
+       - $CIFAR10_CACHE_DIR
   before_script:
     - *download_uv
     # need a venv with cuda extra and llm extras for linting checks (cpu is incompatible with vllm)
@@ -101,13 +108,6 @@ test:
     - exists:
       - tests/**/test_*.py
       - tests/**/*_test.py
-  # TODO: proposal for caching HF models used for tests
-  # cache:
-  #   - key:
-  #       files:
-  #         - tests/conftest.py # e.g. where we define fixture that loads model
-  #     paths:
-  #       - $HUGGINGFACE_CACHE_DIR
   script:
     - "$UV sync --extra cpu" # test are only done on CPU as CI is cpu only
     - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/" 
