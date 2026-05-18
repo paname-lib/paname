@@ -9,7 +9,15 @@ from typing import Callable
 
 import numpy as np
 from datasets import Dataset
-from vllm import LLM, SamplingParams
+
+
+try:
+    from vllm import LLM, SamplingParams
+except ImportError as e:
+    raise ImportError(
+        "`vllm` is not available, install project with with right extras including `--extra vllm-llm` "
+        "(note that this inference backend is not -yet- available and incompatible with 'mac' and 'cpu')"
+    ) from e
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LossModelWrapper
 

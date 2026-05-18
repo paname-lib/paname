@@ -11,7 +11,14 @@ from typing import Callable
 
 import numpy as np
 from datasets import Dataset
-from llama_cpp import Llama, llama_supports_gpu_offload
+
+
+try:
+    from llama_cpp import Llama, llama_supports_gpu_offload
+except ImportError as e:
+    raise ImportError(
+        "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"
+    ) from e
 
 from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LogitsModelWrapper, LossModelWrapper
 
