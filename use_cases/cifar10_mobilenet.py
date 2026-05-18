@@ -26,7 +26,7 @@ from paname.config import _CACHE_PATH, _HF_CACHE_DIR, _ONNX_CACHE_DIR
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchBatch, TorchClassifierWrapper
-from paname.use_cases.base import PanameUseCase
+from paname.use_case import PanameUseCase
 
 
 logger = logging.getLogger(name="paname")

@@ -8,7 +8,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.metrics.mia import MIAResult
-from paname.use_cases.base import PanameUseCase
+from paname.use_case import PanameUseCase
 
 
 def run_mia_audit(

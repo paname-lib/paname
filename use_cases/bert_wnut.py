@@ -32,7 +32,7 @@ from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_token_classification import (
     HuggingfaceTokenClassificationWrapper,
 )
-from paname.use_cases.base import PanameUseCase
+from paname.use_case import PanameUseCase
 
 
 _MODEL_NAME = "distilbert-base-uncased"

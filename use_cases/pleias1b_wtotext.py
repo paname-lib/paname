@@ -18,8 +18,8 @@ from datasets import load_dataset
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.use_cases.base import PanameUseCase
-from paname.use_cases.huggingface_text_helpers import (
+from paname.use_case import PanameUseCase
+from use_cases.huggingface_text_helpers import (
     build_text_membership_mia_dataset,
     huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,

@@ -34,8 +34,8 @@ from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.use_cases.sklearn_helpers import sklearn_dataloader_builder
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from use_cases.sklearn_helpers import sklearn_dataloader_builder
 
 
 BatchT = TypeVar("BatchT")

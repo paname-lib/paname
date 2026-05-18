@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.use_cases.base import PanameUseCase
+from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 

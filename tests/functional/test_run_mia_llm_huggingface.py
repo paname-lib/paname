@@ -5,11 +5,11 @@
 
 import pytest
 
-import paname.use_cases.gpt2_imdb as gpt2_imdb_module
+import use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
-from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import build_mia_registry
+from use_cases.gpt2_imdb import GPT2_IMDB
 
 
 @pytest.fixture

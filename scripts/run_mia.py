@@ -24,20 +24,20 @@ from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
-from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from paname.use_cases.gpt2_imdb import GPT2_IMDB
-from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from paname.use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from use_cases.gpt2_imdb import GPT2_IMDB
+from use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 try:
-    from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+    from use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 except ImportError:
     MINISTRAL_FINEWEB_GGUF = None
 try:
-    from paname.use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
+    from use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 

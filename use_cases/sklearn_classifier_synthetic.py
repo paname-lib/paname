@@ -13,7 +13,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
+from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
 
 
 _N_SAMPLES = 600

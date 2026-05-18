@@ -9,8 +9,8 @@ from huggingface_hub import hf_hub_download
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.gguf_lm import GGUFSignalExtractor
-from paname.use_cases.base import PanameUseCase
-from paname.use_cases.huggingface_text_helpers import (
+from paname.use_case import PanameUseCase
+from use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
     huggingface_dataloader_builder,
 )
