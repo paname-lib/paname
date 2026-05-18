@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import logging
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 
@@ -26,12 +27,21 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname.use_cases.gpt2_imdb import GPT2_IMDB
 from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 from paname.use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from paname.use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
 from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
+
+try:
+    from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+except ImportError:
+    MINISTRAL_FINEWEB_GGUF = None
+try:
+    from paname.use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
+except ImportError:
+    MINISTRAL_FINEWEB_SAFETENSORS = None
+
+logger = logging.getLogger(name="paname")
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
@@ -86,6 +96,7 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_SAFETENSORS",
     "MINISTRAL_FINEWEB_GGUF",
 ]
+
 PANAME_USE_CASE_REGISTRY = {
     "GPT2_WIKITEXT": GPT2_WIKITEXT,
     "GPT2_IMDB": GPT2_IMDB,
@@ -98,12 +109,19 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
 }
 
+FILTERED_PANAME_USE_CASE_REGISTRY = {}
+
+for k, v in PANAME_USE_CASE_REGISTRY.items():
+    if v is None:
+        logger.warning("Use case '%S' not available due to missing dependency, check install section if needed", k)
+    else:
+        FILTERED_PANAME_USE_CASE_REGISTRY[k] = v
+
+
 ## CLI
-
-
 def list_paname_use_cases() -> None:
     """List all available use cases and exit."""
-    for use_case_name in PANAME_USE_CASE_REGISTRY:
+    for use_case_name in FILTERED_PANAME_USE_CASE_REGISTRY:
         print(use_case_name)
 
 
@@ -125,7 +143,7 @@ def run_mia_cli(
     """
 
     # Load use-case from registered
-    use_case = PANAME_USE_CASE_REGISTRY[use_case_name]
+    use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
     model_wrapper = use_case.model_wrapper_factory()
     shadow_model_pool = None
     reference_model_wrapper = None
