@@ -13,8 +13,8 @@ from transformers import (
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.use_cases.base import PanameUseCase
-from paname.use_cases.huggingface_text_helpers import (
+from paname.use_case import PanameUseCase
+from use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
     finetune_language_model,
     huggingface_dataloader_builder,

@@ -16,8 +16,8 @@ from paname.perturbator.gaussian_perturbation_estimator import (
     SklearnGaussianNoisePerturbator,
 )
 from paname.signal_extraction.extractors import LossExtractor
-from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from tests.functional.conftest import build_mia_registry
+from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 _DEFAULT_STD_RATIO = 0.1

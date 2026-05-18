@@ -35,9 +35,9 @@ from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from paname.use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
-from paname.use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, sklearn_dataloader_builder
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
+from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, sklearn_dataloader_builder
 
 
 RANDOM_STATE = 42
