@@ -6,10 +6,12 @@
 import pytest
 
 import use_cases.gpt2_imdb as gpt2_imdb_module
+import use_cases.pythia_mimir as pythia_mimir_module
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.gpt2_imdb import GPT2_IMDB
+from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 
 
 @pytest.fixture
@@ -20,6 +22,15 @@ def llm_use_case(monkeypatch):
     monkeypatch.setattr(gpt2_imdb_module, "_N_TEST", 8)
     monkeypatch.setattr(gpt2_imdb_module, "_MAX_LENGTH", 32)
     return GPT2_IMDB
+
+
+@pytest.fixture
+def llm_use_case_pythia_mimir(monkeypatch):
+    """Get minimal version of Pythia70m MIMIR for tests."""
+    monkeypatch.setattr(pythia_mimir_module, "_N_TRAIN", 8)
+    monkeypatch.setattr(pythia_mimir_module, "_N_TEST", 8)
+    monkeypatch.setattr(pythia_mimir_module, "_MAX_LENGTH", 32)
+    return PYTHIA_MIMIR_PILE_13_0_8
 
 
 @pytest.mark.parametrize(
@@ -52,6 +63,37 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
 
     # Run Audit for one specific MIA
     mia_results = run_mia_audit(llm_use_case, [mia], tmp_path)
+
+    # Check final auc
+    auc = list(mia_results.values())[0].metrics["AUC"]
+    assert auc == pytest.approx(expected_auc, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    "mia_name, expected_auc",
+    [
+        ("Perplexity", 0.36),
+    ],
+)
+def test_run_mia_pythia(mia_name, expected_auc, llm_use_case_pythia_mimir, tmp_path):
+
+    # Model
+    wrapped_model = llm_use_case_pythia_mimir.model_wrapper_factory()
+
+    # MIA
+    if mia_name == "Reference-based":
+        assert llm_use_case_pythia_mimir.reference_model_wrapper_factory is not None
+        mia_class = ReferenceBasedMIA
+        run_mia_kwargs = {
+            "reference_model_wrapper": llm_use_case_pythia_mimir.reference_model_wrapper_factory(),
+        }
+    else:
+        mia_class, mia_kwargs = build_mia_registry()[mia_name]
+        run_mia_kwargs = mia_kwargs.copy()
+    mia = mia_class(wrapped_model, **run_mia_kwargs)
+
+    # Run Audit for one specific MIA
+    mia_results = run_mia_audit(llm_use_case_pythia_mimir, [mia], tmp_path)
 
     # Check final auc
     auc = list(mia_results.values())[0].metrics["AUC"]

@@ -28,6 +28,7 @@ from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMA
 from use_cases.gpt2_imdb import GPT2_IMDB
 from use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -95,6 +96,7 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_HF",
     "MINISTRAL_FINEWEB_SAFETENSORS",
     "MINISTRAL_FINEWEB_GGUF",
+    "PYTHIA_MIMIR_PILE_13_0_8",
 ]
 
 PANAME_USE_CASE_REGISTRY = {
@@ -107,13 +109,14 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_HF": MINISTRAL_FINEWEB_HF,
     "MINISTRAL_FINEWEB_SAFETENSORS": MINISTRAL_FINEWEB_SAFETENSORS,
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
+    "PYTHIA_MIMIR_PILE_13_0_8": PYTHIA_MIMIR_PILE_13_0_8,
 }
 
 FILTERED_PANAME_USE_CASE_REGISTRY = {}
 
 for k, v in PANAME_USE_CASE_REGISTRY.items():
     if v is None:
-        logger.warning("Use case '%S' not available due to missing dependency, check install section if needed", k)
+        logger.warning("Use case '%s' not available due to missing dependency, check install section if needed", k)
     else:
         FILTERED_PANAME_USE_CASE_REGISTRY[k] = v
 
@@ -134,13 +137,16 @@ def list_mias() -> None:
 
 def run_mia_cli(
     use_case_name: PanameUseCaseName,
-    mias: list[MIAName] = ["Loss"],
+    mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
 ) -> None:
     """
 
     Note: ShadowModelPool should be a singleton
     """
+
+    if mias is None:
+        mias = ["Loss"]
 
     # Load use-case from registered
     use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
