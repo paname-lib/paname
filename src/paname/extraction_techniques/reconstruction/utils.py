@@ -24,6 +24,13 @@ def normalized_l2_distance(x1, x2):
     if x1.shape != x2.shape:
         raise ValueError(f"shape mismatch. input 1 of shape {x1.shape} vs input 2 of shape {x2.shape}")
 
+    # Sanity check that inputs are in [0, 1]
+    lo = min(x1.min(), x2.min())
+    hi = max(x1.max(), x2.max())
+    if not (0 <= lo and hi <= 1):
+        bad_input = "x1" if (x1.min() < 0 or x1.max() > 1) else "x2"
+        raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
+
     if isinstance(x1, torch.Tensor):
         diff = (x1 - x2).float()
         if diff.dim() == 4:
