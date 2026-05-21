@@ -30,7 +30,7 @@ repos:
       - id: pyright
         name: pyright
         language: system
-        entry: "uv run pyright"
+        entry: "uv run pyright ."
         types_or: [python, pyi]
       # pre-push only
       - id: pylint
