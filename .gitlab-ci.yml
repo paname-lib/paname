@@ -90,8 +90,7 @@ linting:
     - "$UV run --no-sync black --check ."
     - "$UV run --no-sync flake8 ."
     - "$UV run --no-sync pylint ."
-    - "$UV run --no-sync --with pyright==1.1.408 pyright ." 
-    # pining  version due to <https://github.com/microsoft/pyright/issues/11405> TOCHECK in the future
+    - "$UV run --no-sync pyright ." 
 
 .test:
   stage: test
