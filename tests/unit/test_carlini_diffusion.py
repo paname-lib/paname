@@ -30,7 +30,7 @@ class TestNormalizedL2DistanceHelper:
             normalized_l2_distance(input1, input2)
 
     def test_raises_valueerror_on_different_input_shapes(self):
-        input1 = np.random.rand(1, 3, 224, 224).astype(np.float32)
+        input1 = np.random.rand(1, 3, 300, 224).astype(np.float32)
         input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
         with pytest.raises(ValueError):
             normalized_l2_distance(input1, input2)
@@ -49,14 +49,20 @@ class TestNormalizedL2DistanceHelper:
     def test_l2_distance_computation_batched_inputs(self):
         input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
         input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        out = normalized_l2_distance(input1, input2)
+        out = normalized_l2_distance(input1, input2, keepdim=True)
         assert isinstance(out, np.ndarray)
-        assert out.shape[0] == 2
+        assert out.shape == (2, 2)
+
+        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(4, 3, 224, 224).astype(np.float32)
+        out = normalized_l2_distance(input1, input2, keepdim=True)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 4)
 
     def test_l2_distance_computation_value(self):
-        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        out = normalized_l2_distance(input1, input2)
+        input1 = np.random.rand(1, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(1, 3, 224, 224).astype(np.float32)
+        out = normalized_l2_distance(input1, input2, keepdim=False)
         distance = input1 - input2
         out_manual = distance.astype(np.float32) ** 2
         out_manual /= 3 * 224 * 224
