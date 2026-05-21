@@ -86,6 +86,12 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
         No-op for PerplexityMIA as it is a reference-free attack.
         """
         pass
+    
+    @staticmethod
+    def compute_mia_score_from_signals(causalprobs_audit_target: np.ndarray):
+        causal_probs = np.array([probs.mean() for probs in causalprobs_audit_target])
+        perplexity = np.exp(-causal_probs)
+        return -perplexity
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         r"""
@@ -104,7 +110,8 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
-        perplexity = np.exp(-causal_probs)
+        
+        # Signal acquisition
+        causalprobs_audit_target = self._model_wrapper.get_causal_probs(batch)
 
-        return -perplexity
+        return self.compute_mia_score_from_signals(causalprobs_audit_target)

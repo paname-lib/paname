@@ -92,6 +92,18 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
         """
         pass
 
+    @staticmethod
+    def compute_mia_score_from_signals(causal_probs, k):
+        for probs in causal_probs:
+            probs.sort()
+        # Sort ascending: least likely tokens have the most negative log-likelihood
+        min_k_probs = np.zeros(len(causal_probs))
+        for i, probs in enumerate(causal_probs):
+            n_kept = max(1, int(len(probs) * k / 100))
+            min_k_probs[i] = probs[:n_kept].mean()
+        return min_k_probs
+    
+    
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         r"""
         Compute the Min-K% Prob score for a batch of sequences.
@@ -110,12 +122,9 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array of Min-K% scores for the batch.
             Shape: ``(n_samples,)``.
         """
+        
+        # Signal acquisition
         causal_probs = self._model_wrapper.get_causal_probs(batch)
-        for probs in causal_probs:
-            probs.sort()
-        # Sort ascending: least likely tokens have the most negative log-likelihood
-        min_k_probs = np.zeros(len(causal_probs))
-        for i, probs in enumerate(causal_probs):
-            n_kept = max(1, int(len(probs) * self.k / 100))
-            min_k_probs[i] = probs[:n_kept].mean()
-        return min_k_probs
+        
+        # Internal logic
+        return self.compute_mia_score_from_signals(causal_probs, self.k)

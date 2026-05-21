@@ -124,6 +124,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
                 flat_generator = itertools.chain.from_iterable(batch_scores_generator)
                 mia_scores = np.fromiter(flat_generator, dtype=np.float32, count=total_count)
         """
+        #TODO kwargs for optional direct signal passing in child classes ?
 
         # MIA must be already fitted if it requires fitting
         if self.requires_fitting and not self.is_fitted:

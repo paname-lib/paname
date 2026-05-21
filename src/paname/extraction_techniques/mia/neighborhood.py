@@ -175,8 +175,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         neighbor_losses_2d = flat_neighbor_losses.reshape(B, N)
 
         # Mathematical equation: Mean(Neighbor Loss) - Original Loss
-        mean_neighbor_losses = neighbor_losses_2d.mean(axis=1)
-        batch_scores = mean_neighbor_losses - original_losses
+        batch_scores = self.compute_mia_score_from_signals(original_losses, neighbor_losses_2d)
 
         # RAM Optimization: Stream Logs to Disk (JSON Lines)
         if self._path_logs:
@@ -194,3 +193,13 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
                     f.write(json.dumps(log) + "\n")
 
         return batch_scores
+
+
+    @staticmethod
+    def compute_mia_score_from_signals(loss_audit_target: np.ndarray, loss_audit_neighbors_target: np.ndarray):
+        
+        """
+        loss_audit_target : (N, 1) 
+        loss_audit_neighbors : (N, N_neighbors) 
+        """
+        return loss_audit_neighbors_target.mean(axis=1) - loss_audit_target

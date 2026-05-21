@@ -76,6 +76,11 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         pass
+        
+    
+    @staticmethod
+    def compute_mia_score_from_signals(loss_audit_target: np.ndarray):
+        return - loss_audit_target    
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -96,5 +101,6 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             A 1D array of MIA scores for the batch.
             Shape: `(n_samples,)`.
         """
+        loss_signal = self._model_wrapper.get_loss(batch)
 
-        return -self._model_wrapper.get_loss(batch)
+        return self.compute_mia_score_from_signals(loss_signal)

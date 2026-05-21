@@ -89,7 +89,16 @@ class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
 
     def compute_batch_mia_score(self, batch: HuggingfaceBatch) -> MIAScore:
         """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""
-        log_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
-        perplexity = np.exp(-log_probs)
-        zlib_score = get_zlib_entropy(batch["text"])
-        return -perplexity / zlib_score  # component-wise division
+        
+        ## Signal acquitision 
+        causal_log_probs = self._model_wrapper.get_causal_probs(batch) 
+        zlib_scores = np.array(get_zlib_entropy(batch["text"])) #TODO remove conversion ?
+        
+        ## Attack logic
+        return self.compute_mia_score_from_signals(causal_log_probs, zlib_scores)
+
+    @staticmethod
+    def compute_mia_score_from_signals(causalprobs_audit_target: list[np.ndarray], zlib_entropy: np.ndarray):
+        log_probs = np.array([probs.mean() for probs in causalprobs_audit_target])
+        perplexity = np.exp(- log_probs)
+        return -perplexity / zlib_entropy  # component-wise division

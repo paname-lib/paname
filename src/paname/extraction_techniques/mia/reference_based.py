@@ -123,9 +123,17 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
         batch_scores : np.ndarray
             A 1D array of MIA scores per input in the batch.
         """
+        
+        required_signals = {"target_loss", "reference_loss"}
 
+        # Signal acquisition
         target_losses = self._model_wrapper.get_loss(batch)
         reference_losses = self.reference_model_wrapper.get_loss(batch)
 
         # Loss difference
-        return reference_losses - target_losses
+        return self.compute_mia_score_from_signals(target_losses, reference_losses)
+
+
+    @staticmethod
+    def compute_mia_score_from_signals(loss_audit_target: np.ndarray, loss_audit_reference: np.ndarray):
+        return loss_audit_reference - loss_audit_target  # component-wise division
