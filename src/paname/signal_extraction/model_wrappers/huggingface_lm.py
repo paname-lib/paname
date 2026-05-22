@@ -17,7 +17,7 @@ from transformers import (
 from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
+    CausalLogProbsModelWrapper,
     EmbeddingsModelWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
@@ -27,7 +27,7 @@ HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
-HuggingfaceBatchCausalProbs = list[np.ndarray]
+HuggingfaceBatchCausalLogProbs = list[np.ndarray]
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -177,12 +177,12 @@ class AbstractHuggingfaceLMWrapper(
 class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
-    CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
+    CausalLogProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalLogProbs],
 ):
     """Signal extractor for HuggingFace causal language models.
 
     Applies the standard causal shift (logits and labels shifted by one position)
-    and provides ``get_causal_probs`` for token-level log-likelihood computation.
+    and provides ``get_causal_logprobs`` for token-level log-likelihood computation.
 
     Parameters
     ----------
@@ -203,9 +203,9 @@ class HuggingfaceCausalLMWrapper(
         """Shift logits and labels by one position for causal prediction."""
         return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
 
-    def get_causal_probs(
+    def get_causal_logprobs(
         self, batch: HuggingfaceBatch, truncate=True, stride: int = 512
-    ) -> HuggingfaceBatchCausalProbs:
+    ) -> HuggingfaceBatchCausalLogProbs:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
@@ -221,7 +221,7 @@ class HuggingfaceCausalLMWrapper(
 
         Returns
         -------
-        causal_probs : HuggingfaceBatchCausalProbs
+        causal_logprobs : HuggingfaceBatchCausalLogProbs
             List of arrays of token log-likelihoods for each input sample.
         """
         preprocessed_batch = self._preprocess(batch)

@@ -20,12 +20,16 @@ except ImportError as e:
         "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    CausalLogProbsModelWrapper,
+    LogitsModelWrapper,
+    LossModelWrapper,
+)
 
 
 GGUFBatch = Dataset | dict  # the batch must contain a "text" column
 GGUFBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
-GGUFBatchCausalProbs = list[np.ndarray]  # causal logprobs for each input sequence (not padded)
+GGUFBatchCausalLogProbs = list[np.ndarray]  # causal logprobs for each input sequence (not padded)
 GGUFTokenizedBatch = list[list[int]]  # token ids per string input sequence(not padded)
 GGUFBatchLogits = list[list[list[float]]]  # list of logits for each input sequence
 
@@ -34,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 class GGUFModelWrapper(
     LossModelWrapper[GGUFBatch, GGUFBatchLoss],
-    CausalProbsModelWrapper[GGUFBatch, GGUFBatchCausalProbs],
+    CausalLogProbsModelWrapper[GGUFBatch, GGUFBatchCausalLogProbs],
     LogitsModelWrapper[GGUFBatch, GGUFBatchLogits],
 ):
     """
@@ -161,7 +165,7 @@ class GGUFModelWrapper(
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
-    def get_causal_probs(self, batch: GGUFBatch) -> GGUFBatchCausalProbs:
+    def get_causal_logprobs(self, batch: GGUFBatch) -> GGUFBatchCausalLogProbs:
         """
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
@@ -175,12 +179,12 @@ class GGUFModelWrapper(
         Returns
         -------
 
-        GGUFBatchCausalProbs
+        GGUFBatchCausalLogProbs
             Loss for each individual sequence in the input batch.
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
-        causal_probs = []
+        causal_logprobs = []
 
         for tokens in batched_tokenized_prompts:
             self.llm.eval(tokens)
@@ -195,12 +199,12 @@ class GGUFModelWrapper(
             seq_indices = np.arange(len(target_tokens))
 
             # This instantly returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+            tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
 
-            causal_probs.append(tmp_causal_probs.astype(float))
+            causal_logprobs.append(tmp_causal_logprobs.astype(float))
             self.llm.reset()
 
-        return causal_probs
+        return causal_logprobs
 
     def get_loss(self, batch: GGUFBatch) -> GGUFBatchLoss:
         """
@@ -216,7 +220,7 @@ class GGUFModelWrapper(
         np.ndarray
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
-        logprobs_inputs = self.get_causal_probs(batch)
+        logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def close(self) -> None:

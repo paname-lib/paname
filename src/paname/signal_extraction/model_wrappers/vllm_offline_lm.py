@@ -19,7 +19,7 @@ except ImportError as e:
         "(note that this inference backend is not -yet- available and incompatible with 'mac' and 'cpu')"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import CausalLogProbsModelWrapper, LossModelWrapper
 
 
 logger = logging.getLogger(name="paname")
@@ -27,12 +27,12 @@ logger = logging.getLogger(name="paname")
 
 VLLMBatch = Dataset | dict
 VLLMBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
-VLLMBatchCausalProbs = list[np.ndarray]  # logprobs for each input sequence (not padded)
+VLLMBatchCausalLogProbs = list[np.ndarray]  # logprobs for each input sequence (not padded)
 VLLMProcessedBatch = list[str]  # processed and truncated input batches
 
 
 class VllmModelWrapper(
-    CausalProbsModelWrapper[VLLMBatch, VLLMBatchCausalProbs],
+    CausalLogProbsModelWrapper[VLLMBatch, VLLMBatchCausalLogProbs],
     LossModelWrapper[VLLMBatch, VLLMBatchLoss],
 ):
     """
@@ -205,7 +205,7 @@ class VllmModelWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
-    def get_causal_probs(self, batch: VLLMBatch) -> VLLMBatchCausalProbs:
+    def get_causal_logprobs(self, batch: VLLMBatch) -> VLLMBatchCausalLogProbs:
         """
         Compute the causal logprobs for each input sequence of the batch
 
@@ -216,7 +216,7 @@ class VllmModelWrapper(
 
         Returns
         -------
-        VLLMBatchCausalProbs
+        VLLMBatchCausalLogProbs
             A list of 1D NumPy arrays of length equal to the token number in the givent str
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))

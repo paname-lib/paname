@@ -11,11 +11,11 @@ import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import CausalProbsAndLossLabelModelWrapper
+from paname.signal_extraction.model_wrappers.base import CausalLogProbsAndLossLabelModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
-class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
+class NeighborhoodMIA(AbstractMIA[CausalLogProbsAndLossLabelModelWrapper, BatchT]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -70,7 +70,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     Parameters
     ----------
-    model_wrapper : CausalProbsAndLossLabelModelWrapper
+    model_wrapper : CausalLogProbsAndLossLabelModelWrapper
         The target LLM wrapper capable of computing sequence-level loss.
     custom_neighbor_generator : TextNeighborGenerator, optional
         The component used to generate perturbations. If ``None``, a default
@@ -92,7 +92,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     def __init__(
         self,
-        model_wrapper: CausalProbsAndLossLabelModelWrapper,
+        model_wrapper: CausalLogProbsAndLossLabelModelWrapper,
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
         path_logs: Path | None = None,

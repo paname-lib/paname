@@ -114,9 +114,9 @@ def test_get_logits(transformers_model_wrapper, transformers_dataset):
     assert len(batch_logits) == 1
 
 
-def test_get_causal_probs_not_available(transformers_model_wrapper):
-    """HuggingfaceMaskedLMWrapper should not expose get_causal_probs."""
-    assert not hasattr(transformers_model_wrapper, "get_causal_probs")
+def test_get_causal_logprobs_not_available(transformers_model_wrapper):
+    """HuggingfaceMaskedLMWrapper should not expose get_causal_logprobs."""
+    assert not hasattr(transformers_model_wrapper, "get_causal_logprobs")
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(

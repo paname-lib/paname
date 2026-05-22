@@ -21,7 +21,7 @@ BatchLogitsT = TypeVar("BatchLogitsT", covariant=True)
 BatchLossGradientT = TypeVar("BatchLossGradientT", covariant=True)
 BatchPerplexityT = TypeVar("BatchPerplexityT", covariant=True)
 BatchEmbeddingsT = TypeVar("BatchEmbeddingsT", covariant=True)
-BatchCausalProbsT = TypeVar("BatchCausalProbsT", covariant=True)
+BatchCausalLogProbsT = TypeVar("BatchCausalLogProbsT", covariant=True)
 
 # Outputs
 TextBatchT = TypeVar("TextBatchT", covariant=True)
@@ -166,11 +166,11 @@ class EmbeddingsModelWrapper(Protocol[BatchT, BatchEmbeddingsT]):
 ## ---------------------------------------------------------
 
 
-class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
-    """Protocol for causal probabilities model wrappers."""
+class CausalLogProbsModelWrapper(Protocol[BatchT, BatchCausalLogProbsT]):
+    """Protocol for causal log probabilities model wrappers."""
 
-    def get_causal_probs(self, batch: BatchT) -> BatchCausalProbsT:
-        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+    def get_causal_logprobs(self, batch: BatchT) -> BatchCausalLogProbsT:
+        """Compute the log probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
         Parameters
@@ -182,8 +182,8 @@ class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
         Returns
         -------
 
-        batch_causal_probs : BatchCausalProbsT
-            Causal probabilities for each input sample.
+        batch_causal_logprobs : BatchCausalLogProbsT
+            Causal log probabilities for each input sample.
         """
         ...
 
@@ -212,12 +212,12 @@ class TrueAndPredictedLabelModelWrapper(
 ## LLMs
 
 
-class CausalProbsAndLossLabelModelWrapper(
-    CausalProbsModelWrapper[BatchT, BatchCausalProbsT],
+class CausalLogProbsAndLossLabelModelWrapper(
+    CausalLogProbsModelWrapper[BatchT, BatchCausalLogProbsT],
     LossModelWrapper[BatchT, BatchLossT],
-    Protocol[BatchT, BatchLossT, BatchCausalProbsT],
+    Protocol[BatchT, BatchLossT, BatchCausalLogProbsT],
 ):
-    """Protocol for models providing access to both causal probabilities and loss."""
+    """Protocol for models providing access to both causal log probabilities and loss."""
 
 
 class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
