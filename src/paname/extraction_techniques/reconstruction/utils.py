@@ -4,6 +4,7 @@
 
 """Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
 
+import contextlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import clip
@@ -205,16 +206,22 @@ def find_near_duplicates(
     ]
 
     def process_block(i0, i1, j0, j1):
-        if features_based:
-            block = clip_feature_cosine_similarity(
-                X1[i0:i1],
-                X2[j0:j1],
-                device=resolved_device,
-                _model=clip_model,
-                _preprocess=clip_preprocess,
-            )
-        else:
-            block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
+        stream = torch.cuda.Stream() if on_gpu else None
+        ctx = torch.cuda.stream(stream) if stream is not None else contextlib.nullcontext()
+        with ctx:
+            if features_based:
+                block = clip_feature_cosine_similarity(
+                    X1[i0:i1],
+                    X2[j0:j1],
+                    device=resolved_device,
+                    _model=clip_model,
+                    _preprocess=clip_preprocess,
+                )
+            else:
+                block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
+
+        if stream is not None:
+            stream.synchronize()
 
         if hasattr(block, "cpu"):
             block = block.cpu().numpy()
