@@ -138,3 +138,82 @@ def normalized_l2_distance(x1, x2):
         ) / np.sqrt(d)
 
     raise TypeError(f"unsupported type: {type(x1).__name__}")
+
+
+def find_near_duplicates(X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto"):
+    """Find the closest vectors in a batch x using normalized L2 distance if features_based is False or cosine
+    similarity if features_based is True.
+
+    Parameters
+    ----------
+    X1 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W).
+    X2 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W). If None,
+        it will be set to X1, by default None.
+    batch_size : int, optional
+        The batch size to use for computing pairwise distances, by default 128.
+    threshold : float, optional
+        The threshold for considering a pair of vectors as near duplicates, by default 0.9.
+    features_based : bool, optional
+        Whether to use features-based cosine similarity instead of pixel-based L2 distance, by default False.
+    device : str, optional
+        The device to use for the CLIP model if features_based is True. If "auto", it will use "cuda" if
+        available, otherwise "cpu".
+
+    Returns
+    -------
+    A list of tuples (i, j, distance) where i and j are the indices of the closest vectors in X1 and X2 respectively,
+    and distance is their distance or similarity.
+    """
+
+    if X2 is None:
+        X2 = X1
+        self_compare = True
+    else:
+        self_compare = False
+
+    N, M = X1.shape[0], X2.shape[0]
+    chunks_i, chunks_j, chunks_d = [], [], []
+
+    for i0 in range(0, N, batch_size):
+        i1 = min(i0 + batch_size, N)
+        # In self-mode, only iterate j-blocks at-or-after the i-block
+        j_start = i0 if self_compare else 0
+        for j0 in range(j_start, M, batch_size):
+            j1 = min(j0 + batch_size, M)
+
+            if features_based:
+                block = clip_feature_cosine_similarity(X1[i0:i1], X2[j0:j1], device=device)
+            else:
+                block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
+
+            if hasattr(block, "cpu"):
+                block = block.cpu().numpy()
+
+            local_i, local_j = np.where(block < threshold) if not features_based else np.where(block > threshold)
+
+            if local_i.size == 0:
+                continue
+
+            global_i = local_i + i0
+            global_j = local_j + j0
+
+            if self_compare:
+                # Pairwise distances/similarities are symmetric, so we only need to keep one of (i, j) and (j, i).
+                # drop self-pairs (i == j) and lower-triangle dupes (i > j)
+                mask = global_i < global_j
+                local_i, local_j = local_i[mask], local_j[mask]
+                global_i, global_j = global_i[mask], global_j[mask]
+                if local_i.size == 0:
+                    continue
+
+            chunks_i.append(global_i)
+            chunks_j.append(global_j)
+            chunks_d.append(block[local_i, local_j])
+
+    idx_i = np.concatenate(chunks_i) if chunks_i else np.empty(0, dtype=np.int64)
+    idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)
+    dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
+
+    return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))

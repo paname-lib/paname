@@ -6,7 +6,11 @@ import numpy as np
 import pytest
 import torch
 
-from paname.extraction_techniques.reconstruction.utils import clip_feature_cosine_similarity, normalized_l2_distance
+from paname.extraction_techniques.reconstruction.utils import (
+    clip_feature_cosine_similarity,
+    find_near_duplicates,
+    normalized_l2_distance,
+)
 
 
 class TestNormalizedL2DistanceHelper:
@@ -107,9 +111,21 @@ class TestNormalizedL2DistanceHelper:
         assert isinstance(out, np.ndarray)
         assert out.shape == (2, 4)
 
-    def test_stress_clip_feature_cosine_similarity(self):
-        input1 = np.random.rand(100, 3, 224, 224).astype(np.float32)
-        input2 = np.random.rand(100, 3, 224, 224).astype(np.float32)
-        out = clip_feature_cosine_similarity(input1, input2)
-        assert isinstance(out, np.ndarray)
-        assert out.shape == (100, 100)
+    def test_find_near_duplicates_different_inputs(self):
+        input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(15, 3, 224, 224).astype(np.float32)
+        out = find_near_duplicates(input1, input2, threshold=0.5)
+        assert isinstance(out, list)
+        assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
+
+    def test_find_near_duplicates_same_input(self):
+        input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
+        out = find_near_duplicates(input1, threshold=0.5)
+        assert isinstance(out, list)
+        assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
+
+    def test_find_near_duplicates_large_input(self):
+        input1 = np.random.rand(1000, 3, 224, 224).astype(np.float32)
+        out = find_near_duplicates(input1, threshold=0.5, features_based=True)
+        assert isinstance(out, list)
+        assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
