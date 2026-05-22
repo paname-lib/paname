@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from paname.extraction_techniques.reconstruction.utils import normalized_l2_distance
+from paname.extraction_techniques.reconstruction.utils import clip_feature_cosine_similarity, normalized_l2_distance
 
 
 class TestNormalizedL2DistanceHelper:
@@ -74,3 +74,42 @@ class TestNormalizedL2DistanceHelper:
         input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
         with pytest.raises(ValueError):
             normalized_l2_distance(input1, input2)
+
+    def test_identical_inputs_have_zero_distance(self):
+        input1 = np.random.rand(3, 224, 224).astype(np.float32)
+        input2 = input1.copy()
+        out = normalized_l2_distance(input1, input2)
+        assert np.isclose(out, 0.0, atol=1e-5)
+
+    def test_distance_is_symmetric(self):
+        input1 = np.random.rand(3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(3, 224, 224).astype(np.float32)
+        out1 = normalized_l2_distance(input1, input2)
+        out2 = normalized_l2_distance(input2, input1)
+        assert np.isclose(out1, out2, atol=1e-5)
+
+    def test_distance_is_non_negative(self):
+        input1 = np.random.rand(3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(3, 224, 224).astype(np.float32)
+        out = normalized_l2_distance(input1, input2)
+        assert (out >= 0).all()
+
+    def test_l2_distance_clip_features(self):
+        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        out = clip_feature_cosine_similarity(input1, input2)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 2)
+
+        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(4, 3, 224, 224).astype(np.float32)
+        out = clip_feature_cosine_similarity(input1, input2)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 4)
+
+    def test_stress_clip_feature_cosine_similarity(self):
+        input1 = np.random.rand(100, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(100, 3, 224, 224).astype(np.float32)
+        out = clip_feature_cosine_similarity(input1, input2)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (100, 100)
