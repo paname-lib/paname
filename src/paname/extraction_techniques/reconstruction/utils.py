@@ -147,7 +147,7 @@ def normalized_l2_distance(x1, x2):
 
 
 def find_near_duplicates(
-    X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto", num_workers=None
+    X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto", num_workers=4
 ):
     """Find the closest vectors in a batch x using normalized L2 distance if features_based is False or cosine
     similarity if features_based is True.
@@ -168,8 +168,8 @@ def find_near_duplicates(
     device : str, optional
         The device to use for the CLIP model if features_based is True. If "auto", it will use "cuda" if
         available, otherwise "cpu".
-    num_workers : int or None, optional
-        Number of threads for parallel block processing. Defaults to 1 for GPU tensors and to 4 for CPU/numpy inputs.
+    num_workers : int
+        Number of threads for parallel block processing. Defaults to 4.
         Set to 1 to disable parallelism explicitly.
 
     Returns
@@ -185,8 +185,7 @@ def find_near_duplicates(
         self_compare = False
 
     on_gpu = isinstance(X1, torch.Tensor) and X1.is_cuda
-    if num_workers is None:
-        num_workers = 4 if not on_gpu else 1  # No benefit from multithreading on GPU due to CUDA serialization
+    stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
 
     # Resolve device and pre-load CLIP once to avoid reloading it per block
     clip_model, clip_preprocess = None, None
@@ -205,8 +204,8 @@ def find_near_duplicates(
         for j0 in range(i0 if self_compare else 0, M, batch_size)
     ]
 
-    def process_block(i0, i1, j0, j1):
-        stream = torch.cuda.Stream() if on_gpu else None
+    def process_block(i0, i1, j0, j1, worker_id=0):
+        stream = stream_pool[worker_id % num_workers] if stream_pool is not None else None
         ctx = torch.cuda.stream(stream) if stream is not None else contextlib.nullcontext()
         with ctx:
             if features_based:
@@ -246,7 +245,10 @@ def find_near_duplicates(
     chunks_i, chunks_j, chunks_d = [], [], []
 
     with ThreadPoolExecutor(max_workers=num_workers) as executor:
-        futures = {executor.submit(process_block, *coords): coords for coords in block_coords}
+        futures = {
+            executor.submit(process_block, *coords, worker_id=i % num_workers): coords
+            for i, coords in enumerate(block_coords)
+        }
         for future in as_completed(futures):
             result = future.result()
             if result is not None:
@@ -260,3 +262,7 @@ def find_near_duplicates(
     dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
 
     return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))
+
+
+# TODO: optimize np.where by filtering and moving only results below threshold to CPU
+# TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU
