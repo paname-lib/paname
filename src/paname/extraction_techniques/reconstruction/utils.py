@@ -4,6 +4,8 @@
 
 """Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import clip
 import numpy as np
 import torch
@@ -11,7 +13,7 @@ from scipy.spatial.distance import cdist as sc_cdist
 from torch.functional import cdist as torch_cdist
 
 
-def clip_feature_cosine_similarity(x1, x2, device="auto"):
+def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preprocess=None):
     """Compute the cosine similarity between the features extracted from x1 and x2 using a CLIP model.
 
     Parameters
@@ -22,6 +24,8 @@ def clip_feature_cosine_similarity(x1, x2, device="auto"):
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
     device : str, optional
         The device to use for the CLIP model. If "auto", it will use "cuda" if available, otherwise "cpu".
+    _model, _preprocess : optional
+        Pre-loaded CLIP model and preprocess pipeline. When provided, skips the clip.load() call.
     Returns
     -------
     A scalar (torch.Tensor or numpy.floating) representing the cosine similarity between x1 and x2.
@@ -56,8 +60,9 @@ def clip_feature_cosine_similarity(x1, x2, device="auto"):
         raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
 
     device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
-    model, preprocess = clip.load("ViT-B/32", device=device)
-    clip_normalize = preprocess.transforms[-1]  # just the normalization step
+    if _model is None or _preprocess is None:
+        _model, _preprocess = clip.load("ViT-B/32", device=device)
+    clip_normalize = _preprocess.transforms[-1]  # just the normalization step
     was_numpy = isinstance(x1, np.ndarray)
     with torch.no_grad():
         t1 = torch.Tensor(x1) if was_numpy else x1
@@ -66,8 +71,8 @@ def clip_feature_cosine_similarity(x1, x2, device="auto"):
         t1 = clip_normalize(t1.float())
         t2 = clip_normalize(t2.float())
 
-        f1 = model.encode_image(t1).to(device)
-        f2 = model.encode_image(t2).to(device)
+        f1 = _model.encode_image(t1).to(device)
+        f2 = _model.encode_image(t2).to(device)
 
         # Normalize the features to unit length
         f1_norm = f1 / f1.norm(dim=-1, keepdim=True)
@@ -140,7 +145,9 @@ def normalized_l2_distance(x1, x2):
     raise TypeError(f"unsupported type: {type(x1).__name__}")
 
 
-def find_near_duplicates(X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto"):
+def find_near_duplicates(
+    X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto", num_workers=None
+):
     """Find the closest vectors in a batch x using normalized L2 distance if features_based is False or cosine
     similarity if features_based is True.
 
@@ -160,6 +167,9 @@ def find_near_duplicates(X1, X2=None, batch_size=128, threshold=0.1, features_ba
     device : str, optional
         The device to use for the CLIP model if features_based is True. If "auto", it will use "cuda" if
         available, otherwise "cpu".
+    num_workers : int or None, optional
+        Number of threads for parallel block processing. Defaults to 1 for GPU tensors and to 4 for CPU/numpy inputs.
+        Set to 1 to disable parallelism explicitly.
 
     Returns
     -------
@@ -173,44 +183,70 @@ def find_near_duplicates(X1, X2=None, batch_size=128, threshold=0.1, features_ba
     else:
         self_compare = False
 
+    on_gpu = isinstance(X1, torch.Tensor) and X1.is_cuda
+    if num_workers is None:
+        num_workers = 4 if not on_gpu else 1  # No benefit from multithreading on GPU due to CUDA serialization
+
+    # Resolve device and pre-load CLIP once to avoid reloading it per block
+    clip_model, clip_preprocess = None, None
+    if features_based:
+        resolved_device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        clip_model, clip_preprocess = clip.load("ViT-B/32", device=resolved_device)
+    else:
+        resolved_device = device
+
     N, M = X1.shape[0], X2.shape[0]
+
+    # Build the list of all block coordinates upfront
+    block_coords = [
+        (i0, min(i0 + batch_size, N), j0, min(j0 + batch_size, M))
+        for i0 in range(0, N, batch_size)
+        for j0 in range(i0 if self_compare else 0, M, batch_size)
+    ]
+
+    def process_block(i0, i1, j0, j1):
+        if features_based:
+            block = clip_feature_cosine_similarity(
+                X1[i0:i1],
+                X2[j0:j1],
+                device=resolved_device,
+                _model=clip_model,
+                _preprocess=clip_preprocess,
+            )
+        else:
+            block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
+
+        if hasattr(block, "cpu"):
+            block = block.cpu().numpy()
+
+        local_i, local_j = np.where(block < threshold) if not features_based else np.where(block > threshold)
+
+        if local_i.size == 0:
+            return None
+
+        global_i = local_i + i0
+        global_j = local_j + j0
+
+        if self_compare:
+            mask = global_i < global_j
+            local_i, local_j = local_i[mask], local_j[mask]
+            global_i, global_j = global_i[mask], global_j[mask]
+            if local_i.size == 0:
+                return None
+
+        return global_i, global_j, block[local_i, local_j]
+
     chunks_i, chunks_j, chunks_d = [], [], []
 
-    for i0 in range(0, N, batch_size):
-        i1 = min(i0 + batch_size, N)
-        # In self-mode, only iterate j-blocks at-or-after the i-block
-        j_start = i0 if self_compare else 0
-        for j0 in range(j_start, M, batch_size):
-            j1 = min(j0 + batch_size, M)
-
-            if features_based:
-                block = clip_feature_cosine_similarity(X1[i0:i1], X2[j0:j1], device=device)
-            else:
-                block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
-
-            if hasattr(block, "cpu"):
-                block = block.cpu().numpy()
-
-            local_i, local_j = np.where(block < threshold) if not features_based else np.where(block > threshold)
-
-            if local_i.size == 0:
-                continue
-
-            global_i = local_i + i0
-            global_j = local_j + j0
-
-            if self_compare:
-                # Pairwise distances/similarities are symmetric, so we only need to keep one of (i, j) and (j, i).
-                # drop self-pairs (i == j) and lower-triangle dupes (i > j)
-                mask = global_i < global_j
-                local_i, local_j = local_i[mask], local_j[mask]
-                global_i, global_j = global_i[mask], global_j[mask]
-                if local_i.size == 0:
-                    continue
-
-            chunks_i.append(global_i)
-            chunks_j.append(global_j)
-            chunks_d.append(block[local_i, local_j])
+    with ThreadPoolExecutor(max_workers=num_workers) as executor:
+        futures = {executor.submit(process_block, *coords): coords for coords in block_coords}
+        for future in as_completed(futures):
+            result = future.result()
+            if result is not None:
+                gi, gj, d = result
+                chunks_i.append(gi)
+                chunks_j.append(gj)
+                chunks_d.append(d)
 
     idx_i = np.concatenate(chunks_i) if chunks_i else np.empty(0, dtype=np.int64)
     idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)

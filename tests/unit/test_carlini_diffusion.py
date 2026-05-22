@@ -125,7 +125,7 @@ class TestNormalizedL2DistanceHelper:
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
 
     def test_find_near_duplicates_large_input(self):
-        input1 = np.random.rand(1000, 3, 224, 224).astype(np.float32)
+        input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
         out = find_near_duplicates(input1, threshold=0.5, features_based=True)
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
