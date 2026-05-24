@@ -10,7 +10,8 @@ import datasets
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.score_mia import ScoreMIA
+from paname.extraction_techniques.mia.scores import perplexity as perplexity_score
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
@@ -78,8 +79,9 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
     ----------
     model_wrapper : TextGenerationWrapper
         The target LLM wrapper capable of text generation and logit extraction.
-    mia_evaluator : type[AbstractMIA], default=PerplexityMIA
-        The class of the MIA strategy used to rank the generated candidates.
+    mia_evaluator : AbstractMIA | None, default=None
+        The MIA instance used to rank generated candidates. Defaults to a
+        :class:`ScoreMIA` wrapping ``scores.perplexity`` on ``model_wrapper``.
     num_samples : int, default=100
         Number of sequences to generate. If a prefix dataset is provided,
         this many continuations are generated *per prefix*.
@@ -109,7 +111,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self,
         model_wrapper: TextGenerationWrapper,
         # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
-        mia_evaluator: type[AbstractMIA] = PerplexityMIA,
+        mia_evaluator: AbstractMIA | None = None,
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -123,7 +125,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         model_wrapper : TextGenerationWrapper
             The target model or model wrapper to generate candidate samples from.
         mia_evaluator : AbstractMIA
-            The MIA strategy (e.g., PerplexityMIA) used to score the generated candidates.
+            The MIA strategy (e.g., ``ScoreMIA(model_wrapper, scores.perplexity)``) used to score the generated candidates.
         num_samples : int, default=100
             If prefix_dataset is provided, the number of continuations to generate *per prefix*.
             If None, the total number of unconditional sequences to generate.
@@ -141,6 +143,8 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
         super().__init__(model_wrapper)
 
+        if mia_evaluator is None:
+            mia_evaluator = ScoreMIA(model_wrapper, score_fn=perplexity_score, name="Perplexity")
         self.mia_evaluator = mia_evaluator
         self.num_samples = num_samples
         self.max_new_tokens = max_new_tokens

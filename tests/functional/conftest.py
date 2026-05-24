@@ -9,17 +9,17 @@ import pytest
 import torch
 from transformers import set_seed
 
+from functools import partial
+
+from paname.extraction_techniques.mia import scores
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
+from paname.extraction_techniques.mia.score_mia import ScoreMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
-from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname.utils.text_neighbors import TextNeighborGenerator
 from use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
@@ -58,12 +58,12 @@ MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict
 def build_mia_registry() -> MiaRegistry:
     """Build registry lazily to avoid heavy model/tokenizer loading at import time."""
     return {
-        # Simple score based attacks
-        "Loss": (LossMIA, {}),
-        # LLM-only score based attacks
-        "Perplexity": (PerplexityMIA, {}),
-        "Z-lib": (ZlibMIA, {}),
-        "Min-k-prob": (MinKProbMIA, {"k": 10}),
+        # Reference-free score-based attacks (one ScoreMIA + score_fn each)
+        "Loss": (ScoreMIA, {"score_fn": scores.loss, "name": "Loss"}),
+        # LLM-only score-based attacks
+        "Perplexity": (ScoreMIA, {"score_fn": scores.perplexity, "name": "Perplexity"}),
+        "Z-lib": (ScoreMIA, {"score_fn": scores.zlib_ratio, "name": "Z-lib"}),
+        "Min-k-prob": (ScoreMIA, {"score_fn": partial(scores.min_k_logprob, k=10), "name": "Min-k-prob"}),
         # LLM-only : user instantiates directly its reference model for now (e.g. open source model sufficiently close
         # to the target model to feel relevant).
         "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),

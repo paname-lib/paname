@@ -34,6 +34,11 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         self._model_wrapper = model_wrapper
 
     @property
+    def name(self) -> str:
+        """Label used as the result key in reports. Override for parametric MIAs."""
+        return self.__class__.__name__
+
+    @property
     def is_fitted(self) -> bool:
         return False
 

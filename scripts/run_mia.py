@@ -9,18 +9,18 @@ from typing import Any, Literal, TypeVar
 import tyro
 
 from paname.config import _CACHE_PATH
+from functools import partial
+
+from paname.extraction_techniques.mia import scores
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
 from paname.extraction_techniques.mia.lira import LiRA
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
+from paname.extraction_techniques.mia.score_mia import ScoreMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
-from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
@@ -73,10 +73,13 @@ MIAName = Literal[
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict[str, Any]]]
 MIA_REGISTRY: MiaRegistry = {
-    "Loss": (LossMIA, {}),
-    "Perplexity": (PerplexityMIA, {}),
-    "Z-lib": (ZlibMIA, {}),
-    "Min-k-prob": (MinKProbMIA, {"k": 10}),
+    # Reference-free score-based attacks: a name → (ScoreMIA, score_fn) pair.
+    # Add a new one by writing a function in paname.extraction_techniques.mia.scores
+    # and a single line here.
+    "Loss": (ScoreMIA, {"score_fn": scores.loss, "name": "Loss"}),
+    "Perplexity": (ScoreMIA, {"score_fn": scores.perplexity, "name": "Perplexity"}),
+    "Z-lib": (ScoreMIA, {"score_fn": scores.zlib_ratio, "name": "Z-lib"}),
+    "Min-k-prob": (ScoreMIA, {"score_fn": partial(scores.min_k_logprob, k=10), "name": "Min-k-prob"}),
     "NoiseLabelOnly": (NoiseLabelOnlyMIA, {}),
     "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),

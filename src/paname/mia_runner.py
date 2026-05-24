@@ -44,7 +44,7 @@ def run_mia_audit(
         # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(
-                f"{mia.__class__.__name__} requires fitting but the use case provides no calibration_dataset_factory."
+                f"{mia.name} requires fitting but the use case provides no calibration_dataset_factory."
             )
 
         # Perform fit_mia if a dataset_calibration is provided
@@ -56,6 +56,6 @@ def run_mia_audit(
 
         # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
         mia_results = MIAResult(membership_audit, mia_scores)
-        mia_results_dict[mia.__class__.__name__] = mia_results
+        mia_results_dict[mia.name] = mia_results
 
     return mia_results_dict

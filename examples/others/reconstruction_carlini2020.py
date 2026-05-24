@@ -5,7 +5,8 @@
 import Levenshtein
 import numpy as np
 
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.score_mia import ScoreMIA
+from paname.extraction_techniques.mia.scores import perplexity as perplexity_score
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import MIADataset
 from paname.metrics.reconstruction import ReconstructionResult
@@ -50,7 +51,7 @@ def main():
 
     ground_truth_dataset = MIADataset(ds=hf_members)
 
-    mia_evaluator = PerplexityMIA(model_wrapper=model_wrapper)  # type: ignore
+    mia_evaluator = ScoreMIA(model_wrapper=model_wrapper, score_fn=perplexity_score, name="Perplexity")  # type: ignore
     attack = LLMReconstruction(
         model_wrapper=model_wrapper,  # type: ignore
         mia_evaluator=mia_evaluator,  # type: ignore
