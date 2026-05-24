@@ -35,7 +35,6 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
     @property
     def name(self) -> str:
-        """Label used as the result key in reports. Override for parametric MIAs."""
         return self.__class__.__name__
 
     @property

@@ -14,11 +14,12 @@ from functools import partial
 from paname.extraction_techniques.mia import scores
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.calibrated_likelihood_mia import CalibratedLikelihoodMIA
+from paname.extraction_techniques.mia.gaussian_calibration import GaussianCalibration
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
+from paname.extraction_techniques.mia.ratio_calibration import RatioCalibration
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.score_mia import ScoreMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.mia_runner import run_mia_audit
@@ -83,8 +84,10 @@ MIA_REGISTRY: MiaRegistry = {
     "NoiseLabelOnly": (NoiseLabelOnlyMIA, {}),
     "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
     "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    "LiRA": (LiRA, {}),
-    "RMIA": (RMIA, {}),
+    # Calibrated-likelihood attacks: one CalibratedLikelihoodMIA + a strategy.
+    # Add a new variant by writing a CalibrationStrategy and one registry line.
+    "LiRA": (CalibratedLikelihoodMIA, {"calibration_strategy": GaussianCalibration(), "name": "LiRA"}),
+    "RMIA": (CalibratedLikelihoodMIA, {"calibration_strategy": RatioCalibration(), "name": "RMIA"}),
     "Neighborhood": (NeighborhoodMIA, {}),
     "Reference-based": (ReferenceBasedMIA, {}),
 }

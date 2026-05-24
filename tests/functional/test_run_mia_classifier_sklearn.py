@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from sklearn.exceptions import NotFittedError
 
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname.extraction_techniques.mia.calibrated_likelihood_mia import CalibratedLikelihoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult
@@ -121,10 +121,12 @@ def test_run_mia_classifier_transductive(mia_name, expected_auc, classifier_use_
 
     # MIA
     mia_class, mia_kwargs = build_mia_registry()[mia_name]
-    assert issubclass(mia_class, AbstractONOFFShadowMIA)
+    assert issubclass(mia_class, CalibratedLikelihoodMIA)
     run_mia_kwargs = mia_kwargs.copy()
     run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
-    run_mia_kwargs["online"] = True
+    # Online mode lives on the calibration strategy; rebuild it with online=True.
+    strategy = run_mia_kwargs["calibration_strategy"]
+    run_mia_kwargs["calibration_strategy"] = type(strategy)(online=True)
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
     dataloader_builder = classifier_use_case.dataloader_builder

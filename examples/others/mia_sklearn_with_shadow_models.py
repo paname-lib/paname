@@ -150,11 +150,14 @@ def main() -> None:
         signal_extractor=LossExtractor(),
     )
 
-    from paname.extraction_techniques.mia.rmia import RMIA
+    from paname.extraction_techniques.mia.calibrated_likelihood_mia import CalibratedLikelihoodMIA
+    from paname.extraction_techniques.mia.ratio_calibration import RatioCalibration
 
-    mia = RMIA(
+    mia = CalibratedLikelihoodMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
+        calibration_strategy=RatioCalibration(),
+        name="RMIA",
     )
 
     # fit the attack on the calibration data, then score the member dataset.

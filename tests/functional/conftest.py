@@ -13,11 +13,12 @@ from functools import partial
 
 from paname.extraction_techniques.mia import scores
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.calibrated_likelihood_mia import CalibratedLikelihoodMIA
+from paname.extraction_techniques.mia.gaussian_calibration import GaussianCalibration
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
+from paname.extraction_techniques.mia.ratio_calibration import RatioCalibration
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.score_mia import ScoreMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.signal_extraction.extractors import LogitsExtractor
@@ -70,9 +71,9 @@ def build_mia_registry() -> MiaRegistry:
         # Attack Model (w Shadow Models)
         "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
         "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-        # Likelihood test (w Shadow Models)
-        "LiRA": (LiRA, {}),
-        "RMIA": (RMIA, {}),
+        # Likelihood test (w Shadow Models) — one CalibratedLikelihoodMIA + strategy each
+        "LiRA": (CalibratedLikelihoodMIA, {"calibration_strategy": GaussianCalibration(), "name": "LiRA"}),
+        "RMIA": (CalibratedLikelihoodMIA, {"calibration_strategy": RatioCalibration(), "name": "RMIA"}),
         # Perturbation based for tensor Data (torch or numpy for now)
         "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
         "Neighborhood": (
