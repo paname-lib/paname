@@ -10,6 +10,7 @@ from typing import TypeVar
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.registry import register_mia
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
@@ -20,6 +21,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
+@register_mia("Reference-based", requires_reference_model=True)
 class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).

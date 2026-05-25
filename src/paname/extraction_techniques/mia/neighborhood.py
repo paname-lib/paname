@@ -10,11 +10,13 @@ import numpy as np
 import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
+from paname.extraction_techniques.mia.registry import register_mia
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import CausalProbsAndLossLabelModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
+@register_mia("Neighborhood")
 class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
     r"""
     Neighborhood-based Membership Inference Attack.

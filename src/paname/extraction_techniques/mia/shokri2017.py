@@ -17,9 +17,10 @@ from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.registry import register_mia
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.extractors import SignalExtractor
+from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor
 from paname.signal_extraction.model_wrappers.base import (
     EmbeddingsModelWrapper,
     LogitsModelWrapper,
@@ -169,6 +170,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
 
 
+@register_mia("shadow-attack-model", requires_shadow_pool=True, signal_extractor=LogitsExtractor())
 class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, BatchT, ShadowAttackModelMIAState]):
     r"""
     Learned Shadow-Model Membership Inference Attack.
@@ -349,6 +351,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         return X, y
 
 
+@register_mia("direct-attack-model", signal_extractor=LogitsExtractor())
 class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, LearnedMIAState]):
     r"""
     Direct Learned Membership Inference Attack.

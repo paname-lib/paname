@@ -7,11 +7,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Generic, TypeVar
 
 import numpy as np
 
+from paname.extraction_techniques.mia import scores
 from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.registry import register_mia
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
@@ -21,6 +24,10 @@ MIAScore = np.ndarray
 ScoreFn = Callable[[ModelWrapperT, BatchT], MIAScore]
 
 
+@register_mia("Loss", score_fn=scores.loss, name="Loss")
+@register_mia("Perplexity", score_fn=scores.perplexity, name="Perplexity")
+@register_mia("Z-lib", score_fn=scores.zlib_ratio, name="Z-lib")
+@register_mia("Min-k-prob", score_fn=partial(scores.min_k_logprob, k=10), name="Min-k-prob")
 class ScoreMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWrapperT, BatchT]):
     r"""Reference-free MIA parameterised by a pure scoring function.
 

@@ -9,6 +9,7 @@ from typing import TypeVar
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.registry import register_mia
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbator.base import PerturbationEstimator
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
@@ -18,6 +19,7 @@ BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
+@register_mia("NoiseLabelOnly")
 class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     r"""
     Label-Only Robustness Membership Inference Attack.
