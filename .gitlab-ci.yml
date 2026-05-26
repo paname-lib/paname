@@ -86,9 +86,8 @@ linting:
   extends: .check
   script:
     - "$UV sync --extra cu126 --extra vllm-llm --extra gguf-llm"
-    - "$UV run --no-sync isort --check ."
-    - "$UV run --no-sync black --check ."
-    - "$UV run --no-sync flake8 ."
+    - "$UV run --no-sync ruff check ."
+    - "$UV run --no-sync ruff format --check ."
     - "$UV run --no-sync pylint ."
     - "$UV run --no-sync pyright ." 
 

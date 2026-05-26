@@ -11,22 +11,16 @@ repos:
   - repo: local
     hooks:
       # pre-commit
-      - id: isort
-        name: isort
+      - id: ruff_check
+        name: ruff_check
         language: system
-        types_or: [python, pyi]
-        entry: "uv run isort --check"
-      - id: black
-        name: black
-        language: system
-        entry: "uv run black --check"
-        require_serial: true
+        entry: "uv run --no-sync ruff check ."
         types_or: [python, pyi, jupyter]
-      - id: flake8
-        name: flake8
+      - id: ruff_format
+        name: ruff_format
         language: system
-        entry: "uv run flake8"
-        types_or: [python, pyi]
+        entry: "uv run --no-sync ruff format --check ."
+        types_or: [python, pyi, jupyter]
       - id: pyright
         name: pyright
         language: system
