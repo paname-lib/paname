@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Protocols for signal extraction capabilities from wrapped models."""
+# pylint: disable=redundant-returns-doc
+# pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
 from typing import Protocol, TypeVar
 
@@ -48,7 +50,6 @@ class TrueLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
         batch_label : BatchLabelT
             Label for each input sample.
         """
-
         ...
 
 
@@ -70,7 +71,6 @@ class PredictedLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
         batch_label : BatchLabelT
             Label for each input sample.
         """
-
         ...
 
 

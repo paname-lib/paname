@@ -10,8 +10,8 @@ from sklearn.datasets import make_regression
 from paname.io import MIADataset
 
 
-@pytest.fixture
-def data_dict():
+@pytest.fixture(name="data_dict")
+def data_dict_fixture():
     regression = make_regression(random_state=42)
     X = regression[0]
     y = regression[1]
@@ -19,8 +19,8 @@ def data_dict():
     return {"X": X, "y": y, "membership": membership}
 
 
-@pytest.fixture
-def data_dict_no_membership():
+@pytest.fixture(name="data_dict_no_membership")
+def data_dict_no_membership_fixture():
     regression = make_regression(random_state=42)
     X = regression[0]
     y = regression[1]

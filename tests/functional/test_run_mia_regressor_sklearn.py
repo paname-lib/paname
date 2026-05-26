@@ -12,8 +12,8 @@ from tests.functional.conftest import build_mia_registry
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
-@pytest.fixture
-def regressor_use_case():
+@pytest.fixture(name="regressor_use_case")
+def regressor_use_cas_fixture():
     return SKLEARN_REGRESSOR_SYNTHETIC
 
 

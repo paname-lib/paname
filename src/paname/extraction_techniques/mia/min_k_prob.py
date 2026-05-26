@@ -90,7 +90,7 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
-        pass
+        ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         r"""

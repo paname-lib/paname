@@ -23,8 +23,8 @@ from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 _DEFAULT_STD_RATIO = 0.1
 
 
-@pytest.fixture
-def classifier_use_case():
+@pytest.fixture(name="classifier_use_case")
+def classifier_use_case_fixture():
     return SKLEARN_CLASSIFIER_SYNTHETIC
 
 

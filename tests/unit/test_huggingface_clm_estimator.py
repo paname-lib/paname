@@ -63,8 +63,8 @@ def compute_last_layer_grads_using_model_backward(
     last_layer = get_model_last_layer(model).requires_grad_(True)
     last_layer.zero_grad()
     out = model(input_ids=batch.input_ids, attention_mask=batch.attention_mask).logits
-    for id in tokenizer.all_special_ids:
-        batch.labels[batch.labels == id] = -100
+    for idx in tokenizer.all_special_ids:
+        batch.labels[batch.labels == idx] = -100
     out = out[..., :-1, :].contiguous()
     batch.labels = batch.labels[..., 1:].contiguous()
     loss = criterion(out[0], batch.labels[0])

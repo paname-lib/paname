@@ -304,8 +304,9 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         )
 
         logger.info(
-            "RMIA fitted: ratio_z calibrated on population dataset "
-            f"({self.shadow_model_pool.n_shadow} shadow models, {len(mia_dataset)} samples)."
+            ("RMIA fitted: ratio_z calibrated on population dataset (n_shadow=%d, n_samples=%d)."),
+            self.shadow_model_pool.n_shadow,
+            len(mia_dataset),
         )
 
     def fit_compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:

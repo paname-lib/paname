@@ -102,7 +102,7 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
         """
         No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
         """
-        pass
+        ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the reference-based MIA score using Loss.

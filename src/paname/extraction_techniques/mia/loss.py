@@ -74,8 +74,7 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
     def __init__(self, model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        pass
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.

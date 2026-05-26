@@ -84,8 +84,7 @@ class ZlibMIA(AbstractMIA[CausalProbsModelWrapper, HuggingfaceBatch]):
     def __init__(self, model_wrapper: CausalProbsModelWrapper):
         super().__init__(model_wrapper)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[HuggingfaceBatch]) -> None:
-        pass
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[HuggingfaceBatch]) -> None: ...
 
     def compute_batch_mia_score(self, batch: HuggingfaceBatch) -> MIAScore:
         """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""

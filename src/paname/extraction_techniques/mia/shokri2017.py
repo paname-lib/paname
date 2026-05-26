@@ -123,9 +123,10 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
             return False
         try:
             check_is_fitted(self._state.binary_classifier)
-            return True
         except NotFittedError:
             return False
+        else:
+            return True
 
     def _instantiate_attack_model(self) -> SklearnClassifier:
         """Clone the attack model blueprint and validate it has fit/predict_proba."""
@@ -457,7 +458,9 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         membership = np.array(mia_dataset["membership"])
         member_ratio = np.mean(membership)
         logger.info(
-            f"Fitting DirectAttackModelMIA with member ratio of {member_ratio:.2f} for {len(membership)} samples."
+            "Fitting DirectAttackModelMIA with member ratio %.2f for %d samples.",
+            member_ratio,
+            len(membership),
         )
         if member_ratio < 0.1 or member_ratio > 0.9:
             raise ValueError(

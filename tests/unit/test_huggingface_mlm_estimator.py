@@ -62,8 +62,8 @@ def compute_last_layer_grads_using_model_backward(
     last_layer.zero_grad()
     out = model(input_ids=batch.input_ids, attention_mask=batch.attention_mask).logits.float()
     labels = batch.labels.clone()
-    for id in tokenizer.all_special_ids + [tokenizer.pad_token_id]:
-        labels[labels == id] = -100
+    for idx in tokenizer.all_special_ids + [tokenizer.pad_token_id]:
+        labels[labels == idx] = -100
 
     loss = criterion(out[0], labels[0])
     loss.backward(retain_graph=False)
@@ -148,7 +148,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
     # Adapt dataset to raw model input for backward pass
     set_seed(42)  # This guarentees that the same tokens will be masked for both the model wrappers
     # and the raw model backward pass
-    processed_batch = transformers_model_wrapper._preprocess(transformers_dataset)
+    processed_batch = transformers_model_wrapper._preprocess(transformers_dataset)  # pylint: disable=protected-access
     processed_batch["attention_mask"] = torch.tensor(processed_batch["attention_mask"])
 
     ref_backward_values = compute_last_layer_grads_using_model_backward(

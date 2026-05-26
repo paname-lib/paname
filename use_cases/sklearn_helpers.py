@@ -148,7 +148,7 @@ def _build_target_model(
         train_score = target_model.score(X_train, y_train)
         test_score = target_model.score(X_test, y_test)
         logger.info(
-            f"Target model trained. Train {metric_name}: {train_score:.3f}, Test {metric_name}: {test_score:.3f}"
+            "Target model trained. Train %s: %.3f, Test %s: %.3f", metric_name, train_score, metric_name, test_score
         )
 
     return target_model
@@ -260,7 +260,7 @@ def build_sklearn_use_case(
             resampling_details=ResamplingDetails(membership_masks=membership_masks),
             model_paths=model_paths,
             model_loader=lambda path: pickle.load(open(path, "rb")),
-            model_wrapper=lambda model: wrapper_class(model),  # type: ignore
+            model_wrapper=wrapper_class,
         )
 
     return PanameUseCase(
