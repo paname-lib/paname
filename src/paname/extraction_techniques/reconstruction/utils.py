@@ -152,7 +152,12 @@ def find_near_duplicates(
     num_workers : int
         Number of threads for parallel block processing. Defaults to 4.
         Set to 1 to disable parallelism explicitly.
-
+    norm_fn : function, optional
+        The function to use for computing distances or similarities between vectors.
+        Only used if features_based is False.
+        It should take two batches of vectors and return a matrix of pairwise distances or similarities.
+        By default, it is set to normalized_l2_distance, but it can be overridden to use a custom distance
+        function if needed.
     Returns
     -------
     A list of tuples (i, j, distance) where i and j are the indices of the closest vectors in X1 and X2 respectively,
@@ -198,7 +203,7 @@ def find_near_duplicates(
                     _preprocess=clip_preprocess,
                 )
             else:
-                block = normalized_l2_distance(X1[i0:i1], X2[j0:j1])
+                block = norm_fn(X1[i0:i1], X2[j0:j1])
 
         if stream is not None:
             stream.synchronize()
