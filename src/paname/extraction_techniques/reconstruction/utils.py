@@ -14,6 +14,34 @@ from scipy.spatial.distance import cdist as sc_cdist
 from torch.functional import cdist as torch_cdist
 
 
+def _check_inputs(x1, x2):
+    if type(x1) is not type(x2):
+        raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
+
+    if x1.ndim == 3:
+        if type(x1) is torch.Tensor:
+            x1 = x1.unsqueeze(0)
+        else:
+            x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
+
+    if x2.ndim == 3:
+        if type(x2) is torch.Tensor:
+            x2 = x2.unsqueeze(0)
+        else:
+            x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
+
+    if x1.shape[-3:] != x2.shape[-3:]:
+        raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
+    # Sanity check that inputs are in [0, 1]
+    lo = min(x1.min(), x2.min())
+    hi = max(x1.max(), x2.max())
+    if not (0 <= lo and hi <= 1):
+        bad_input = "x1" if (x1.min() < 0 or x1.max() > 1) else "x2"
+        raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
+
+    return x1, x2
+
+
 def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preprocess=None):
     """Compute the cosine similarity between the features extracted from x1 and x2 using a CLIP model.
 
@@ -32,30 +60,7 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
     corresponds to the cosine similarity between x1[i] and x2[j].
     """
-    if type(x1) is not type(x2):
-        raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
-
-    if x1.ndim == 3:
-        if type(x1) is torch.Tensor:
-            x1 = x1.unsqueeze(0)
-        else:
-            x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
-
-    if x2.ndim == 3:
-        if type(x2) is torch.Tensor:
-            x2 = x2.unsqueeze(0)
-        else:
-            x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
-
-    if x1.shape[-3:] != x2.shape[-3:]:
-        raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
-
-    # Sanity check that inputs are in [0, 1]
-    lo = min(x1.min(), x2.min())
-    hi = max(x1.max(), x2.max())
-    if not (0 <= lo and hi <= 1):
-        bad_input = "x1" if (x1.min() < 0 or x1.max() > 1) else "x2"
-        raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
+    x1, x2 = _check_inputs(x1, x2)
 
     device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
     if _model is None or _preprocess is None:
@@ -95,30 +100,7 @@ def normalized_l2_distance(x1, x2):
     corresponds to the distance between x1[i] and x2[j].
     """
 
-    if type(x1) is not type(x2):
-        raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
-
-    if x1.ndim == 3:
-        if type(x1) is torch.Tensor:
-            x1 = x1.unsqueeze(0)
-        else:
-            x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
-
-    if x2.ndim == 3:
-        if type(x2) is torch.Tensor:
-            x2 = x2.unsqueeze(0)
-        else:
-            x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
-
-    if x1.shape[-3:] != x2.shape[-3:]:
-        raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
-
-    # Sanity check that inputs are in [0, 1]
-    lo = min(x1.min(), x2.min())
-    hi = max(x1.max(), x2.max())
-    if not (0 <= lo and hi <= 1):
-        bad_input = "x1" if (x1.min() < 0 or x1.max() > 1) else "x2"
-        raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
+    x1, x2 = _check_inputs(x1, x2)
 
     d = int(np.prod(x1.shape[-3:]))
     N = x1.shape[0]
@@ -139,7 +121,14 @@ def normalized_l2_distance(x1, x2):
 
 
 def find_near_duplicates(
-    X1, X2=None, batch_size=128, threshold=0.1, features_based=False, device="auto", num_workers=4
+    X1,
+    X2=None,
+    batch_size=128,
+    threshold=0.1,
+    features_based=False,
+    device="auto",
+    num_workers=4,
+    norm_fn=normalized_l2_distance,
 ):
     """Find the closest vectors in a batch x using normalized L2 distance if features_based is False or cosine
     similarity if features_based is True.
@@ -260,7 +249,7 @@ def find_near_duplicates(
 # TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU
 
 
-def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None):
+def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, parallel=False):
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
 
@@ -275,30 +264,23 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None):
         # TODO: should we enable tuples for non-square patches?
     early_exiting_threshold : float, optional
         If provided, the function will return early if it finds a patch distance above this threshold, by default None.
-
+    parallel : bool, optional
+        Whether to compute patch distances in parallel. If True, the function will use batch processing
+        to compute distances for all patches at once, which can be faster on GPU but may consume more memory.
+        If False, the function will compute distances sequentially for each patch, which can be more memory
+        efficient but slower, by default False.
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
     corresponds to the distance between x1[i] and x2[j].
     """
+    if parallel and early_exiting_threshold is not None:
+        raise ValueError(
+            "parallel and early_exiting_threshold cannot be used together since early exiting relies on "
+            "sequential processing of patches"
+        )
 
-    if type(x1) is not type(x2):
-        raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
-
-    if x1.ndim == 3:
-        if type(x1) is torch.Tensor:
-            x1 = x1.unsqueeze(0)
-        else:
-            x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
-
-    if x2.ndim == 3:
-        if type(x2) is torch.Tensor:
-            x2 = x2.unsqueeze(0)
-        else:
-            x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
-
-    if x1.shape[-3:] != x2.shape[-3:]:
-        raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
+    x1, x2 = _check_inputs(x1, x2)
 
     N, C, H, W = x1.shape
     M = x2.shape[0]
@@ -308,28 +290,41 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None):
 
     nh, nw = H // patch_size, W // patch_size
     p = patch_size
+    patch_dim = C * p * p
 
     if isinstance(x1, np.ndarray) and isinstance(x2, np.ndarray):
+
         x1_p = x1.reshape(N, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
+        if parallel:
+            x1_flat = x1_p.transpose(1, 0, 2, 3, 4)  # (n_patches, N, C, p, p)
+            x2_flat = x2_p.transpose(1, 0, 2, 3, 4)  # (n_patches, M, C, p, p)
+            max_dist = np.max(sc_cdist(x1_flat, x2_flat), axis=0) / (patch_dim**0.5)  # normalized?
 
-        max_dist = np.zeros((N, M), dtype=np.float32)
-        for i in range(nh * nw):
-            patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
-            max_dist = np.maximum(max_dist, patch_dist)
-            if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
-                break
+        else:
+            max_dist = np.zeros((N, M), dtype=np.float32)
+            for i in range(nh * nw):
+                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+                max_dist = np.maximum(max_dist, patch_dist)
+                if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
+                    break
 
     elif isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
         x1_p = x1.reshape(N, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
-
-        max_dist = x1.new_zeros(N, M)
-        for i in range(nh * nw):
-            patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
-            max_dist = max_dist.maximum(patch_dist)
-            if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
-                break
+        patch_dim = C * p * p
+        if parallel:
+            # (n_patches, N, patch_dim) and (n_patches, M, patch_dim)
+            x1_flat = x1_p.reshape(N, nh * nw, patch_dim).permute(1, 0, 2).float()
+            x2_flat = x2_p.reshape(M, nh * nw, patch_dim).permute(1, 0, 2).float()
+            max_dist = torch_cdist(x1_flat, x2_flat).max(dim=0).values / (patch_dim**0.5)
+        else:
+            max_dist = x1.new_zeros(N, M).float()
+            for i in range(nh * nw):
+                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+                max_dist = max_dist.maximum(patch_dist)
+                if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
+                    break
 
     else:
         raise TypeError("patched_l2_distance only supports torch.Tensor or numpy.ndarray inputs")
