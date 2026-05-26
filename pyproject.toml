@@ -124,19 +124,17 @@ explicit = true
 
 [dependency-groups]
 dev = [
-    "flake8 ~=7.3",
-    "black[jupyter] ~=25.1",
     "pylint ~=3.3",
-#     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
+    #     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
     "pytest ~=8.4",
     "pytest-cov ~=6.2",
     "pre-commit ~=4.3",
     "licensecheck >=2025.1",
     "reuse ~=5.0",
     "pyright[nodejs]>=1.1.410",
-    "isort ~=6.0",
     "sphinx >= 9.0.0",
-    "furo>=2025.12.19"
+    "furo>=2025.12.19",
+    "ruff>=0.15.14",
 ]
 
 [build-system]
@@ -148,9 +146,6 @@ build-backend = "hatchling.build"
 # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
 only-include = ["src/", "use_cases/"]
 sources = { "src/" = "" }
-
-[tool.black]
-line-length = 120
 
 [tool.licensecheck]
 format = "ansi"
@@ -164,6 +159,28 @@ ignore_packages = [
     "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
 ]
 ignore_licenses = ["MPL"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "SIM", # simplify
+]
+
+[tool.ruff.lint.isort]
+no-lines-before = ["local-folder"]
+lines-after-imports = 2
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.pylint.main]
 fail-under = 9.0
@@ -226,10 +243,3 @@ exclude_also = [
 # ref: https://github.com/microsoft/pyright/blob/main/docs/configuration.md
 # TODO[squelette]: Uncomment the following line to activate strict type checking (recommended)
 # typeCheckingMode = "strict"
-
-[tool.isort]
-profile = "black"
-line_length = 120
-no_lines_before = ["LOCALFOLDER"]
-skip_gitignore = true
-lines_after_imports = 2

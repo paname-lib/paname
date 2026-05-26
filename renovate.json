@@ -11,10 +11,7 @@
           "enabled": false
       }
   ],
-  "poetry": {
-    "fileMatch": [
-      "(^|/)pyproject\\.toml$"
-    ],
-    "rangeStrategy": "in-range-only"
+  "lockFileMaintenance": {
+    "enabled": true
   }
 }
