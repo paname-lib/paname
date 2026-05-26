@@ -70,7 +70,7 @@ def generate_mia_report(
         random_state=random_state,
         results=results,
     )
-    return report._generate(output_dir=output_dir, filename=filename)
+    return report.generate(output_dir=output_dir, filename=filename)
 
 
 @dataclass
@@ -82,7 +82,7 @@ class _MIAReport:
     random_state: int | None = None
     results: dict[str, MIAResult] = field(default_factory=dict)
 
-    def _generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
+    def generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
 
         logger.info("Generating report")
         output_dir = Path(output_dir)
@@ -95,7 +95,7 @@ class _MIAReport:
         self._write_roc_figure(output_dir / roc_filename)
         self._write_scores_figure(output_dir / scores_filename)
         md_path = self._write_markdown(output_dir / md_filename, roc_filename, scores_filename)
-        logger.info(f"Report generated and saved at {output_dir / md_filename}")
+        logger.info("Report generated and saved at %s", str(output_dir / md_filename))
 
         return md_path
 
@@ -110,8 +110,11 @@ class _MIAReport:
             except FileNotFoundError:
                 logger.warning("Could not retrieve commit hash because git is not installed or not found")
                 return "Could not retrieve"
-            except Exception as e:
-                logger.warning(f"Error attempting to retrieve commit hash: {e}")
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                # we do not want our method to fail here so we catch a broad exception
+                logger.warning(
+                    "Error attempting to retrieve commit hash: %s (%s)", str(e), type(e).__name__, exc_info=True
+                )
                 return "Could not retrieve"
 
         execution_metadata = {
@@ -156,8 +159,8 @@ class _MIAReport:
             auc = result.metrics.get("AUC", float("nan"))
             ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
             ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
-            """sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
-            sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")"""
+            # sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
+            # sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
 
         ax_linear.plot([0, 1], [0, 1], "k--", linewidth=0.8, label="Chance level")
         ax_linear.set_xlabel("False Positive Rate")

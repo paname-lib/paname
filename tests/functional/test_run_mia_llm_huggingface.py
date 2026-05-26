@@ -14,18 +14,18 @@ from use_cases.gpt2_imdb import GPT2_IMDB
 from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 
 
-@pytest.fixture
-def llm_use_case(monkeypatch):
+@pytest.fixture(name="llm_use_case")
+def llm_use_case_fixture(monkeypatch):
     """Get minimal version of GPT2 IMDB for tests."""
-    gpt2_imdb_module._load_imdb_dataset.cache_clear()
+    gpt2_imdb_module._load_imdb_dataset.cache_clear()  # pylint: disable=protected-access
     monkeypatch.setattr(gpt2_imdb_module, "_N_TRAIN", 8)
     monkeypatch.setattr(gpt2_imdb_module, "_N_TEST", 8)
     monkeypatch.setattr(gpt2_imdb_module, "_MAX_LENGTH", 32)
     return GPT2_IMDB
 
 
-@pytest.fixture
-def llm_use_case_pythia_mimir(monkeypatch):
+@pytest.fixture(name="llm_use_case_pythia_mimir")
+def llm_use_case_pythia_mimir_fixture(monkeypatch):
     """Get minimal version of Pythia70m MIMIR for tests."""
     monkeypatch.setattr(pythia_mimir_module, "_N_TRAIN", 8)
     monkeypatch.setattr(pythia_mimir_module, "_N_TEST", 8)

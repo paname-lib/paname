@@ -85,7 +85,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
         """
         No-op for PerplexityMIA as it is a reference-free attack.
         """
-        pass
+        ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         r"""

@@ -51,8 +51,7 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
         np.ndarray
             Signal on the form of a np.ndarray of shape (batch_size, D)
         """
-
-        pass
+        ...
 
 
 ## ---------------------------------------------------------

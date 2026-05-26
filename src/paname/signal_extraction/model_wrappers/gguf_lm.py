@@ -7,7 +7,7 @@ Signal Extraction for LLM loaded through GGUF files.
 """
 
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from datasets import Dataset
@@ -156,8 +156,8 @@ class GGUFSignalExtractor(
         output = []
         for tokens in tokenized_prompts:
             self.llm.eval(tokens)
-            output.append(self.llm._scores[: len(tokens)].copy())
-            self.llm.reset()
+            output.append(self.llm._scores[: len(tokens)].copy())  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
@@ -186,7 +186,8 @@ class GGUFSignalExtractor(
             self.llm.eval(tokens)
 
             # Keep logits as a NumPy array
-            logits = self.llm._scores[: len(tokens)]
+            logits = self.llm._scores[: len(tokens)]  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
             logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
 
             # Use NumPy advanced indexing to fetch exactly the target token logprobs

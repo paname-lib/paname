@@ -108,7 +108,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """No-op for NeighborhoodMIA."""
-        pass
+        ...
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """
@@ -118,7 +118,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         """
         if self._path_logs:
             # Clear the file content at the beginning of the evaluation
-            open(self._path_logs, "w").close()
+            open(self._path_logs, "w", encoding="utf-8").close()
 
         # Clean cache
         gc.collect()

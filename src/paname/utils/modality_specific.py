@@ -26,4 +26,4 @@ def get_zlib_entropy(text_list: list[str]) -> list[int]:
     def compute_entropy(s: str) -> int:
         return len(zlib.compress(s.encode("utf-8")))
 
-    return list(map(compute_entropy, text_list))
+    return [compute_entropy(t) for t in text_list]

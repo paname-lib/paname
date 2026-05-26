@@ -178,7 +178,7 @@ class TorchClassifierWrapper(
         # Hook to capture the input to the last layer (x_in)
         input_container = []
 
-        def hook(m, i, o):
+        def hook(_m, i, _o):
             input_container.append(i[0])
 
         handle = last_layer.register_forward_hook(hook)

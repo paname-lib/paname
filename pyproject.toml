@@ -193,6 +193,7 @@ disable = [
   "R",  # refactor
   "C",  # convention
   "fixme",
+  "unnecessary-ellipsis", # issue with protocols and clearer
 ]
 
 [tool.pytest.ini_options]

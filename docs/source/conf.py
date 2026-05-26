@@ -11,7 +11,7 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "Paname"
-copyright = "2026, ANSSI, CNIL, Inria, PEReN"
+project_copyright = "2026, ANSSI, CNIL, Inria, PEReN"
 author = "ANSSI, CNIL, Inria, PEReN"
 release = "0.1"
 

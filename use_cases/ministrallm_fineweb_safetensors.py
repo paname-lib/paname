@@ -68,7 +68,7 @@ def _load_audit_dataset() -> MIADataset:
 
 
 def load_causal_language_model_and_tokenizer(
-    model_name: str, model_max_length=None
+    # model_name: str, model_max_length=None
 ) -> str:  # tuple[str, PreTrainedTokenizer]:
     """tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
@@ -83,16 +83,16 @@ def load_causal_language_model_and_tokenizer(
 
 def _load_model_wrapper() -> VllmSignalExtractor:
     model = load_causal_language_model_and_tokenizer(
-        _MODEL_NAME,
-        model_max_length=_MAX_LENGTH,
+        # _MODEL_NAME,
+        # model_max_length=_MAX_LENGTH,
     )
     return VllmSignalExtractor(model, _MAX_LENGTH)
 
 
 def _load_reference_model_wrapper() -> VllmSignalExtractor:
     model = load_causal_language_model_and_tokenizer(
-        _REFERENCE_MODEL,
-        model_max_length=_REFERENCE_MAX_LENGTH,
+        # _REFERENCE_MODEL,
+        # model_max_length=_REFERENCE_MAX_LENGTH,
     )
     return VllmSignalExtractor(model, _REFERENCE_MAX_LENGTH)
 

@@ -54,7 +54,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
         """
-        pass
+        ...
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
