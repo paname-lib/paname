@@ -8,7 +8,7 @@ from datasets import Dataset, load_dataset
 from huggingface_hub import hf_hub_download
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFSignalExtractor
+from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
 from paname.use_case import PanameUseCase
 from use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
@@ -79,18 +79,16 @@ def load_causal_language_model_and_tokenizer(model_name: str, file_name: str) ->
     return model_path
 
 
-def _load_model_wrapper() -> GGUFSignalExtractor:
+def _load_model_wrapper() -> GGUFModelWrapper:
     model_path = load_causal_language_model_and_tokenizer(_MODEL_NAME, _FILE_NAME)
 
-    return GGUFSignalExtractor(model_path=model_path, n_ctx=_MAX_LENGTH, n_batch=_N_BATCHS, n_threads=_N_THREADS)
+    return GGUFModelWrapper(model_path=model_path, n_ctx=_MAX_LENGTH, n_batch=_N_BATCHS, n_threads=_N_THREADS)
 
 
-def _load_reference_model_wrapper() -> GGUFSignalExtractor:
+def _load_reference_model_wrapper() -> GGUFModelWrapper:
     model_path = load_causal_language_model_and_tokenizer(_REFERENCE_MODEL, _REFERENCE_FILE_NAME)
 
-    return GGUFSignalExtractor(
-        model_path=model_path, n_ctx=_REFERENCE_MAX_LENGTH, n_batch=_N_BATCHS, n_threads=_N_THREADS
-    )
+    return GGUFModelWrapper(model_path=model_path, n_ctx=_REFERENCE_MAX_LENGTH, n_batch=_N_BATCHS, n_threads=_N_THREADS)
 
 
 # =====================

@@ -32,7 +32,7 @@ GGUFBatchLogits = list[list[list[float]]]  # list of logits for each input seque
 logger = logging.getLogger(__name__)
 
 
-class GGUFSignalExtractor(
+class GGUFModelWrapper(
     LossModelWrapper[GGUFBatch, GGUFBatchLoss],
     CausalProbsModelWrapper[GGUFBatch, GGUFBatchCausalProbs],
     LogitsModelWrapper[GGUFBatch, GGUFBatchLogits],

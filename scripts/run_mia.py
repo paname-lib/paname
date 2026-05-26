@@ -38,7 +38,7 @@ try:
 except ImportError:
     MINISTRAL_FINEWEB_GGUF = None
 try:
-    from use_cases.ministrallm_fineweb_safetensors import MINISTRAL_FINEWEB_SAFETENSORS
+    from use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 

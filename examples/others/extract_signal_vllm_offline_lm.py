@@ -13,7 +13,7 @@ from datasets import Dataset
 from huggingface_hub import snapshot_download
 
 from paname.config import env_config
-from paname.signal_extraction.model_wrappers.safetensors_lm import VllmSignalExtractor
+from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     safetensor_path = snapshot_download(repo_id="HuggingFaceTB/SmolLM2-135M")
 
     # Instantiating GGUF Signal Extractor
-    signal_extractor = VllmSignalExtractor(model_path=safetensor_path, model_max_length=512)
+    signal_extractor = VllmModelWrapper(model_path=safetensor_path, model_max_length=512)
 
     ########################### RUN _preprocess_batch #############################
     def get_preprocessed_batch(signal_extractor, batch):
