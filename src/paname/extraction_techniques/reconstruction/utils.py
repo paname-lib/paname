@@ -260,7 +260,7 @@ def find_near_duplicates(
 # TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU
 
 
-def patched_l2_distance(x1, x2):
+def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None):
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
 
@@ -270,9 +270,68 @@ def patched_l2_distance(x1, x2):
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
     x2 :
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+    patch_size : int, optional
+        The size of the patches to split the image into, by default 128.
+        # TODO: should we enable tuples for non-square patches?
+    early_exiting_threshold : float, optional
+        If provided, the function will return early if it finds a patch distance above this threshold, by default None.
 
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
     corresponds to the distance between x1[i] and x2[j].
     """
+
+    if type(x1) is not type(x2):
+        raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
+
+    if x1.ndim == 3:
+        if type(x1) is torch.Tensor:
+            x1 = x1.unsqueeze(0)
+        else:
+            x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
+
+    if x2.ndim == 3:
+        if type(x2) is torch.Tensor:
+            x2 = x2.unsqueeze(0)
+        else:
+            x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
+
+    if x1.shape[-3:] != x2.shape[-3:]:
+        raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
+
+    N, C, H, W = x1.shape
+    M = x2.shape[0]
+
+    if H % patch_size or W % patch_size:
+        raise ValueError(f"image dimensions {H}x{W} are not divisible by patch_size {patch_size}")
+
+    nh, nw = H // patch_size, W // patch_size
+    p = patch_size
+
+    if isinstance(x1, np.ndarray) and isinstance(x2, np.ndarray):
+        x1_p = x1.reshape(N, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
+        x2_p = x2.reshape(M, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
+
+        max_dist = np.zeros((N, M), dtype=np.float32)
+        for i in range(nh * nw):
+            patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+            max_dist = np.maximum(max_dist, patch_dist)
+            if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
+                break
+
+    elif isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
+        x1_p = x1.reshape(N, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
+        x2_p = x2.reshape(M, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
+
+        max_dist = x1.new_zeros(N, M)
+        for i in range(nh * nw):
+            patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+            max_dist = max_dist.maximum(patch_dist)
+            if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
+                break
+
+    else:
+        raise TypeError("patched_l2_distance only supports torch.Tensor or numpy.ndarray inputs")
+
+    return max_dist
