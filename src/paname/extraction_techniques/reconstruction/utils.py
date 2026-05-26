@@ -29,9 +29,6 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
         Pre-loaded CLIP model and preprocess pipeline. When provided, skips the clip.load() call.
     Returns
     -------
-    A scalar (torch.Tensor or numpy.floating) representing the cosine similarity between x1 and x2.
-    If the inputs are not batched.
-    A 1D tensor or array of shape (B1,) or (B2,) if one of the inputs is batched.
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
     corresponds to the cosine similarity between x1[i] and x2[j].
     """
@@ -94,13 +91,8 @@ def normalized_l2_distance(x1, x2):
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
     Returns
     -------
-    A scalar (torch.Tensor or numpy.floating) representing the normalized L2 distance between x1 and x2.
-    If the inputs are  not batched or keepdim=False.
-
-    A 1D tensor or array of shape (B1,) or (B2,) if one of the inputs is batched and keepdim=True.
-
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
-    corresponds to the distance between x1[i] and x2[j] if keepdim=True.
+    corresponds to the distance between x1[i] and x2[j].
     """
 
     if type(x1) is not type(x2):
@@ -266,3 +258,21 @@ def find_near_duplicates(
 
 # TODO: optimize np.where by filtering and moving only results below threshold to CPU
 # TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU
+
+
+def patched_l2_distance(x1, x2):
+    """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
+    patches and compute the L2 distance between corresponding patches, then select the maximum distance.
+
+    Parameters
+    ----------
+    x1 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
+    x2 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+
+    Returns
+    -------
+    A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
+    corresponds to the distance between x1[i] and x2[j].
+    """
