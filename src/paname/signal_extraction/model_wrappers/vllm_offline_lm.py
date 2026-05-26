@@ -31,7 +31,7 @@ VLLMBatchCausalProbs = list[np.ndarray]  # logprobs for each input sequence (not
 VLLMProcessedBatch = list[str]  # processed and truncated input batches
 
 
-class VllmSignalExtractor(
+class VllmModelWrapper(
     CausalProbsModelWrapper[VLLMBatch, VLLMBatchCausalProbs],
     LossModelWrapper[VLLMBatch, VLLMBatchLoss],
 ):

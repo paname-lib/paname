@@ -8,7 +8,7 @@ from datasets import Dataset, load_dataset
 from huggingface_hub import snapshot_download
 
 from paname.io.dataset import MIADataset
-from paname.signal_extraction.model_wrappers.safetensors_lm import VllmSignalExtractor
+from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper
 from paname.use_case import PanameUseCase
 from use_cases.huggingface_text_helpers import (
     build_membership_mia_dataset,
@@ -81,20 +81,20 @@ def load_causal_language_model_and_tokenizer(
     return safetensor_path  # , tokenizer
 
 
-def _load_model_wrapper() -> VllmSignalExtractor:
+def _load_model_wrapper() -> VllmModelWrapper:
     model = load_causal_language_model_and_tokenizer(
         _MODEL_NAME,
         model_max_length=_MAX_LENGTH,
     )
-    return VllmSignalExtractor(model, _MAX_LENGTH)
+    return VllmModelWrapper(model, _MAX_LENGTH)
 
 
-def _load_reference_model_wrapper() -> VllmSignalExtractor:
+def _load_reference_model_wrapper() -> VllmModelWrapper:
     model = load_causal_language_model_and_tokenizer(
         _REFERENCE_MODEL,
         model_max_length=_REFERENCE_MAX_LENGTH,
     )
-    return VllmSignalExtractor(model, _REFERENCE_MAX_LENGTH)
+    return VllmModelWrapper(model, _REFERENCE_MAX_LENGTH)
 
 
 # =====================

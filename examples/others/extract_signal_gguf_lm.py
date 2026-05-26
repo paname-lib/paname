@@ -13,7 +13,7 @@ from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
 from paname.config import env_config
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFSignalExtractor
+from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     )
 
     # Instantiating GGUF Signal Extractor
-    signal_extractor = GGUFSignalExtractor(model_path=model_path, n_ctx=512, n_batch=32, n_threads=2)
+    signal_extractor = GGUFModelWrapper(model_path=model_path, n_ctx=512, n_batch=32, n_threads=2)
 
     ########################### RUN _preprocess_batch #############################
     def get_preprocessed_batch(signal_extractor, batch):
