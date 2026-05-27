@@ -223,6 +223,7 @@ def find_near_duplicates(
     device="auto",
     num_workers=4,
     norm_fn=normalized_l2_distance,
+    similarity_based=False,
     **kwargs,
 ):
     """Find the closest vectors in a batch x using normalized L2 distance or cosine similarity.
@@ -248,9 +249,12 @@ def find_near_duplicates(
         It should take two batches of vectors and return a matrix of pairwise distances or similarities.
         By default, it is set to normalized_l2_distance, but it can be overridden to use a custom distance
         function if needed (e.g., clip_feature_cosine_similarity for feature-based near duplicate detection).
-        If norm_fn is a similarity function (like clip_feature_cosine_similarity),
-        please ensure the threshold is applied as a lower bound.
-        # TODO: we could add a flag to indicate whether norm_fn is a distance or similarity function to avoid confusion.
+        If norm_fn is a similarity function (like clip_feature_cosine_similarity), please ensure to
+        set similarity_based=True.
+    similarity_based : bool, optional
+        Whether the norm_fn is a similarity function (like clip_feature_cosine_similarity) or a distance function.
+        If True, pairs with similarity above the threshold will be considered near duplicates. If False, pairs
+        with distance below the threshold will be considered near duplicates. By default False.
     **kwargs :
         Additional keyword arguments to pass to norm_fn. Includes patch_size and early_exiting_threshold for
         patched_l2_distance, and _model and _preprocess for clip_feature_cosine_similarity.
@@ -298,11 +302,7 @@ def find_near_duplicates(
         if hasattr(block, "cpu"):
             block = block.cpu().numpy()
 
-        local_i, local_j = (
-            np.where(block < threshold)
-            if norm_fn is not clip_feature_cosine_similarity
-            else np.where(block > threshold)
-        )
+        local_i, local_j = np.where(block < threshold) if not similarity_based else np.where(block > threshold)
 
         if local_i.size == 0:
             return None
