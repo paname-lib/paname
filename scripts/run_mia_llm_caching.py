@@ -230,8 +230,8 @@ if __name__ == "__main__":
             logger.info("Computing target_causal_probs_audit...")
             signal_sequence_buffer: list[np.ndarray] = []
             for batch in dataloader_builder(dataset_audit):
-                signal_sequence_buffer.append(target_wrapper.get_causal_probs(batch))
-            signals["target_causal_probs_audit"] = np.concatenate(signal_sequence_buffer)
+                signal_sequence_buffer.extend(target_wrapper.get_causal_probs(batch))
+            signals["target_causal_probs_audit"] = signal_sequence_buffer
 
         del target_wrapper  # free target weights before loading reference
 
