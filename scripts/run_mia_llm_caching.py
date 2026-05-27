@@ -168,7 +168,7 @@ if __name__ == "__main__":
         "fn": f"{TextNeighborGenerator.__module__}.{TextNeighborGenerator.__qualname__}",
         "params": {
             "model_name": "bert-base-uncased",
-            "num_neighbors": 100,
+            "num_neighbors": 10,
             "token_dropout": 0.7,
             "neighbors_batch_size": 25,
             "max_tokens_to_mask": 32,
@@ -221,12 +221,15 @@ if __name__ == "__main__":
                 neighbors_batch_size=neighbor_spec["params"]["neighbors_batch_size"],
                 max_tokens_to_mask=neighbor_spec["params"]["max_tokens_to_mask"],
             )
+            logger.info("Neighbor MLM device: %s", neighbor_generator._model_wrapper.device)
             # Run in the main process (no `num_proc`): `num_proc=1` still spawns a
             # worker pool, and forking after CUDA init breaks (`Cannot re-initialize
-            # CUDA in forked subprocess`).
+            # CUDA in forked subprocess`). batch_size=32 keeps the progress bar moving
+            # — without it, HF defaults to 1000 (one batch for the whole dataset).
             ds_hf = ds_hf.map(
                 lambda b: {"neighbors": neighbor_generator.generate_neighbors(b).tolist()},
                 batched=True,
+                batch_size=32,
             )
             del neighbor_generator
             _release_model("neighbor-MLM")
