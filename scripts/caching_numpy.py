@@ -82,7 +82,7 @@ class CacheVersionMismatch(RuntimeError):
 
 # ------------------- Protocol ------------------- #
 
-
+#TODO delete cache that is too old ? Or command that show to user which size and where it is ?
 class SignalCacheBackend(Protocol):
     """Protocol saving and loading MIA signals.
 

@@ -105,7 +105,7 @@ if __name__ == "__main__":
     threat_model_path = use_case_cache_dir / "threat_model.json"
 
     # Caching initialization
-    from .caching_numpy import NumpyCacheBackend, SignalCachingKey
+    from caching_numpy import NumpyCacheBackend, SignalCachingKey
 
     cache_backend = NumpyCacheBackend(root_dir=use_case_cache_dir)
 
