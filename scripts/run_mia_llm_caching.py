@@ -221,10 +221,12 @@ if __name__ == "__main__":
                 neighbors_batch_size=neighbor_spec["params"]["neighbors_batch_size"],
                 max_tokens_to_mask=neighbor_spec["params"]["max_tokens_to_mask"],
             )
+            # Run in the main process (no `num_proc`): `num_proc=1` still spawns a
+            # worker pool, and forking after CUDA init breaks (`Cannot re-initialize
+            # CUDA in forked subprocess`).
             ds_hf = ds_hf.map(
                 lambda b: {"neighbors": neighbor_generator.generate_neighbors(b).tolist()},
                 batched=True,
-                num_proc=1,  # TextNeighborGenerator holds a GPU model; don't fork it
             )
             del neighbor_generator
             _release_model("neighbor-MLM")
