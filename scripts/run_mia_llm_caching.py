@@ -2,41 +2,36 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import gc
 import json
 import logging
-from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, TypeVar
 
 import numpy as np
-import tyro
+import torch
 
 from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
-from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
-from paname.mia_runner import run_mia_audit
-from paname.reporting.report import generate_mia_report
-from paname.signal_extraction.extractors import LogitsExtractor, LossExtractor
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.signal_extraction.extractors import LossExtractor
 from use_cases.gpt2_imdb import GPT2_IMDB
-from use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
-from .caching_utils import *
 
 logger = logging.getLogger(name="paname")
+
+
+def _release_model(name: str) -> None:
+    """Drop refs and reclaim GPU memory so the next model can load."""
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    logger.info(f"Released {name} model resources.")
+
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
@@ -90,7 +85,6 @@ LLM_MIA_REGISTRY: MiaRegistry = {
 mia_names = ["Loss", "Perplexity", "Z-lib", "Min-k-prob", "Reference-based"]  # ,# "Neighborhood"]
 
 
-
 if __name__ == "__main__":
 
     # ------------------- Initialisation ------------------- #
@@ -106,12 +100,19 @@ if __name__ == "__main__":
     dataloader_builder = use_case.dataloader_builder
     membership_audit = np.array(dataset_audit["membership"])
 
-    cache_dir = _CACHE_PATH / "signals" / use_case_name / "audit"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    target_loss_audit_path = cache_dir / "target_loss_audit.npy"
-    reference_loss_audit_path = cache_dir / "reference_loss_audit.npy"
-    target_causal_probs_audit_path = cache_dir / "target_causal_probs_audit.npz"
-    threat_model_path = cache_dir / "threat_model.json"
+    use_case_cache_dir = _CACHE_PATH / "signals" / use_case_name
+    # Threat Model
+    threat_model_path = use_case_cache_dir / "threat_model.json"
+
+    # Caching initialization
+    from .caching_numpy import NumpyCacheBackend, SignalCachingKey
+
+    cache_backend = NumpyCacheBackend(root_dir=use_case_cache_dir)
+
+    # target_loss_audit_path = use_case_cache_dir / "target_loss_audit.npy"
+    # reference_loss_audit_path = use_case_cache_dir / "reference_loss_audit.npy"
+    # target_causal_probs_audit_path = cache_dir / "target_causal_probs_audit.npz"
+    # threat_model_path = cache_dir / "threat_model.json"
 
     # ------------------- Instantiate MIAs ------------------- #
 
@@ -131,6 +132,7 @@ if __name__ == "__main__":
 
     # ------------------- Threat model (manual) ------------------- #
     # TODO: derive signal requirements automatically from each MIA class.
+    # TODO will do later add more infos
     threat_model: dict[str, Any] = {
         "use_case_name": use_case_name,
         "datasets": ("audit",),  # NOTE : no calib dataset recquired here
@@ -143,32 +145,28 @@ if __name__ == "__main__":
         },
     }
 
-    """ TODO will do later add more infos
-    threat_model["n_samples"] = int(len(target_loss_audit))
-    threat_model["signals"]["target_loss_audit"]["shape"] = list(target_loss_audit.shape)
-    threat_model["signals"]["reference_loss_audit"]["shape"] = list(reference_loss_audit.shape)
-    threat_model["signals"]["target_causal_probs_audit"]["n_sequences"] = len(target_causal_probs_audit)
-    """
-
     threat_model_path.write_text(json.dumps(threat_model, indent=2))
 
     # ------------------- CACHING ------------------- #
 
     # ------------------- 1: Load already-cached signals if found ------------------- #
-    signals: dict[str, Any] = {}
-    if target_loss_audit_path.exists():
-        logger.info("Loading target_loss_audit from cache.")
-        signals["target_loss_audit"] = _load_tensor(target_loss_audit_path)
-    if target_causal_probs_audit_path.exists():
-        logger.info("Loading target_causal_probs_audit from cache.")
-        signals["target_causal_probs_audit"] = _load_sequence(target_causal_probs_audit_path)
-    if reference_loss_audit_path.exists():
-        logger.info("Loading reference_loss_audit from cache.")
-        signals["reference_loss_audit"] = _load_tensor(reference_loss_audit_path)
 
-    # ------------------- 2: Compute missing signals ------------------- #
+    target_loss_key = SignalCachingKey(signal="loss_audit", model_fp="target", dataset_fp="audit")
+    reference_loss_key = SignalCachingKey(signal="loss_audit", model_fp="reference", dataset_fp="audit")
+    target_causal_probs_key = SignalCachingKey(signal="causal_probs_audit", model_fp="target", dataset_fp="audit")
+
+    signals: dict[SignalCachingKey, Any] = {}
+    for key in (target_loss_key, reference_loss_key):
+        if cache_backend.has(key):
+            signals[key] = cache_backend.load_tensor(key)
+            logger.info(f"Loaded {key.filename()} from cache.")
+    if cache_backend.has(target_causal_probs_key):
+        signals[target_causal_probs_key] = cache_backend.load_sequence(target_causal_probs_key)
+        logger.info(f"Loaded {target_causal_probs_key.filename()} from cache.")
+
+    # ------------------- 2: Compute missing signals + save to cache ------------------- #
     # Target-model signals — instantiate the target wrapper only if anything is missing.
-    need_target = ("target_loss_audit" not in signals) or ("target_causal_probs_audit" not in signals)
+    need_target = (target_loss_key not in signals) or (target_causal_probs_key not in signals)
     if need_target:
         logger.info("Target signal cache miss — loading target model wrapper.")
 
@@ -176,25 +174,30 @@ if __name__ == "__main__":
         target_wrapper = use_case.model_wrapper_factory()
 
         # target_loss_audit
-        if "target_loss_audit" not in signals:
+        if target_loss_key not in signals:
             logger.info("Computing target_loss_audit...")
             signal_tensor_buffer = []
             for batch in dataloader_builder(dataset_audit):
                 signal_tensor_buffer.append(LossExtractor().extract(target_wrapper, batch))
-            signals["target_loss_audit"] = np.concatenate(signal_tensor_buffer)
+            signals[target_loss_key] = np.concatenate(signal_tensor_buffer)
+            cache_backend.save_tensor(target_loss_key, signals[target_loss_key])
 
         # target_causal_probs_audit
-        if "target_causal_probs_audit" not in signals:
+        if target_causal_probs_key not in signals:
             logger.info("Computing target_causal_probs_audit...")
             signal_sequence_buffer: list[np.ndarray] = []
             for batch in dataloader_builder(dataset_audit):
-                signal_sequence_buffer.extend(target_wrapper.get_causal_probs(batch))
-            signals["target_causal_probs_audit"] = signal_sequence_buffer
+                signal_sequence_buffer.extend(
+                    np.asarray(a, dtype=np.float32) for a in target_wrapper.get_causal_probs(batch)
+                )
+            signals[target_causal_probs_key] = signal_sequence_buffer
+            cache_backend.save_sequence(target_causal_probs_key, signal_sequence_buffer, dtype=np.dtype(np.float32))
 
-        del target_wrapper  # free target weights before loading reference
+        del target_wrapper
+        _release_model("target")
 
     # Reference-model signals — instantiate the reference wrapper only on cache miss.
-    if "reference_loss_audit" not in signals:
+    if reference_loss_key not in signals:
         logger.info("Reference signal cache miss — loading reference model wrapper.")
 
         ## Reference Model loading (TODO use a context manager ?)
@@ -203,12 +206,14 @@ if __name__ == "__main__":
         signal_tensor_buffer = []
         for batch in dataloader_builder(dataset_audit):
             signal_tensor_buffer.append(LossExtractor().extract(ref_wrapper, batch))
-        signals["reference_loss_audit"] = np.concatenate(signal_tensor_buffer)
+        signals[reference_loss_key] = np.concatenate(signal_tensor_buffer)
+        cache_backend.save_tensor(reference_loss_key, signals[reference_loss_key])
         del ref_wrapper
+        _release_model("reference")
 
-    target_loss_audit = signals["target_loss_audit"]
-    target_causal_probs_audit = signals["target_causal_probs_audit"]
-    reference_loss_audit = signals["reference_loss_audit"]
+    target_loss_audit = signals[target_loss_key]
+    target_causal_probs_audit = signals[target_causal_probs_key]
+    reference_loss_audit = signals[reference_loss_key]
 
     """
     # Add Zlib #TODO too long
@@ -219,14 +224,6 @@ if __name__ == "__main__":
         zlib_entropy.append(zlib_entropy)
     zlib_entropy = np.concatenate(zlib_entropy)
     """
-
-    # ------------------- 3: Save computed signals to disk ------------------- #
-    if not target_loss_audit_path.exists():
-        _save_tensor(target_loss_audit_path, target_loss_audit)
-    if not target_causal_probs_audit_path.exists():
-        _save_sequence(target_causal_probs_audit_path, target_causal_probs_audit)
-    if not reference_loss_audit_path.exists():
-        _save_tensor(reference_loss_audit_path, reference_loss_audit)
 
     # ------------------- Run MIA ------------------- #
 
@@ -250,8 +247,6 @@ if __name__ == "__main__":
     # neighbor_mia_scores = neighbor_mia.compute_mia_score_from_signals(causalprobs_audit_target=target_causal_probs_audit, loss_audit_neighbors_target=target_loss_audit_neighbors)
 
     # Report ...
-
-
 
     """ 
     Example : Loss MIA
