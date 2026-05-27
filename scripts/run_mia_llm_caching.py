@@ -111,7 +111,8 @@ mia_names = ["Loss", "Perplexity", "Z-lib", "Min-k-prob", "Reference-based"]  # 
 
 def _save_tensor(path: Path, arr: np.ndarray) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
-    np.save(tmp, arr.astype(np.float32))
+    with open(tmp, "wb") as f:
+        np.save(f, arr.astype(np.float32), allow_pickle=False)
     tmp.replace(path)
 
 
@@ -123,7 +124,8 @@ def _save_sequence(path: Path, arrays: list[np.ndarray]) -> None:
     flat = np.concatenate(arrays).astype(np.float32)
     offsets = np.cumsum([0] + [len(a) for a in arrays]).astype(np.int64)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    np.savez(tmp, flat=flat, offsets=offsets)
+    with open(tmp, "wb") as f:
+        np.savez(f, flat=flat, offsets=offsets)
     tmp.replace(path)
 
 
