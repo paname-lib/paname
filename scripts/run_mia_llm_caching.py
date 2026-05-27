@@ -34,6 +34,7 @@ from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
+from .caching_utils import *
 
 logger = logging.getLogger(name="paname")
 
@@ -88,51 +89,6 @@ LLM_MIA_REGISTRY: MiaRegistry = {
 
 mia_names = ["Loss", "Perplexity", "Z-lib", "Min-k-prob", "Reference-based"]  # ,# "Neighborhood"]
 
-
-# ------------------- Cache helpers ------------------- #
-# Two signal types are supported:
-#   - "tensor"   : np.ndarray with fixed per-sample shape (e.g. Loss is (N,), Logits is (N, C))
-#                  stored as .npy
-#   - "sequence" : list[np.ndarray] with variable per-sample length (e.g. CausalLogProbs)
-#                  stored as .npz with a flat array + offsets sidecar
-#
-# Signal naming convention:
-#   <model>_<signal>_<dataset>[_<dataset_option>]
-#   where <model> in {target, reference, ...}, <signal> in {loss, causal_probs, ...},
-#         <dataset> in {audit, calibration, ...}, optional <dataset_option> e.g. "neighbors".
-#
-# Layout:
-#   <_CACHE_PATH>/signals/<use_case_name>/audit/
-#     target_loss_audit.npy           -- tensor (float32)
-#     reference_loss_audit.npy        -- tensor (float32)
-#     target_causal_probs_audit.npz   -- sequence: flat (float32), offsets (int64)
-#     threat_model.json               -- declared MIAs + required signals
-
-
-def _save_tensor(path: Path, arr: np.ndarray) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "wb") as f:
-        np.save(f, arr.astype(np.float32), allow_pickle=False)
-    tmp.replace(path)
-
-
-def _load_tensor(path: Path) -> np.ndarray:
-    return np.load(path)
-
-
-def _save_sequence(path: Path, arrays: list[np.ndarray]) -> None:
-    flat = np.concatenate(arrays).astype(np.float32)
-    offsets = np.cumsum([0] + [len(a) for a in arrays]).astype(np.int64)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "wb") as f:
-        np.savez(f, flat=flat, offsets=offsets)
-    tmp.replace(path)
-
-
-def _load_sequence(path: Path) -> list[np.ndarray]:
-    z = np.load(path)
-    flat, offsets = z["flat"], z["offsets"]
-    return [flat[offsets[i] : offsets[i + 1]] for i in range(len(offsets) - 1)]
 
 
 if __name__ == "__main__":
@@ -198,7 +154,7 @@ if __name__ == "__main__":
 
     # ------------------- CACHING ------------------- #
 
-    # ------------------- 1: Load already-cached signals ------------------- #
+    # ------------------- 1: Load already-cached signals if found ------------------- #
     signals: dict[str, Any] = {}
     if target_loss_audit_path.exists():
         logger.info("Loading target_loss_audit from cache.")
@@ -294,6 +250,8 @@ if __name__ == "__main__":
     # neighbor_mia_scores = neighbor_mia.compute_mia_score_from_signals(causalprobs_audit_target=target_causal_probs_audit, loss_audit_neighbors_target=target_loss_audit_neighbors)
 
     # Report ...
+
+
 
     """ 
     Example : Loss MIA
