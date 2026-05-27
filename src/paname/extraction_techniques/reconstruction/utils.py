@@ -5,27 +5,33 @@
 """Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
 
 import contextlib
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Optional, Union, cast
 
 import clip
 import numpy as np
 import torch
 from scipy.spatial.distance import cdist as sc_cdist
 from torch.functional import cdist as torch_cdist
+from torchvision.transforms import Compose
 
 
-def _check_inputs(x1, x2):
+BatchT = Union[torch.Tensor, np.ndarray]
+
+
+def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
     if type(x1) is not type(x2):
         raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
 
     if x1.ndim == 3:
-        if type(x1) is torch.Tensor:
+        if isinstance(x1, torch.Tensor):
             x1 = x1.unsqueeze(0)
         else:
             x1 = x1.reshape(-1, *x1.shape).astype(np.float32, copy=False)
 
     if x2.ndim == 3:
-        if type(x2) is torch.Tensor:
+        if isinstance(x2, torch.Tensor):
             x2 = x2.unsqueeze(0)
         else:
             x2 = x2.reshape(-1, *x2.shape).astype(np.float32, copy=False)
@@ -42,7 +48,13 @@ def _check_inputs(x1, x2):
     return x1, x2
 
 
-def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preprocess=None):
+def clip_feature_cosine_similarity(
+    x1: BatchT,
+    x2: BatchT,
+    device: str = "auto",
+    _model: Optional[torch.nn.Module] = None,
+    _preprocess: Optional[Compose] = None,
+) -> BatchT:
     """Compute the cosine similarity between the features extracted from x1 and x2 using a CLIP model.
 
     Parameters
@@ -66,26 +78,25 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
     if _model is None or _preprocess is None:
         _model, _preprocess = clip.load("ViT-B/32", device=_device)
     clip_normalize = _preprocess.transforms[-1]  # just the normalization step
-    was_numpy = isinstance(x1, np.ndarray)
     with torch.no_grad():
-        t1 = torch.Tensor(x1) if was_numpy else x1
-        t2 = torch.Tensor(x2) if was_numpy else x2
+        t1 = torch.Tensor(x1) if isinstance(x1, np.ndarray) else x1
+        t2 = torch.Tensor(x2) if isinstance(x2, np.ndarray) else x2
 
         t1 = clip_normalize(t1.float())
         t2 = clip_normalize(t2.float())
 
-        f1 = _model.encode_image(t1).to(_device)
-        f2 = _model.encode_image(t2).to(_device)
+        f1 = _model.encode_image(t1).to(_device)  # type: ignore
+        f2 = _model.encode_image(t2).to(_device)  # type: ignore
 
         # Normalize the features to unit length
         f1_norm = f1 / f1.norm(dim=-1, keepdim=True)
         f2_norm = f2 / f2.norm(dim=-1, keepdim=True)
 
         # Compute cosine similarity using matrix multiplication
-        return (f1_norm @ f2_norm.T).cpu().numpy() if was_numpy else (f1_norm @ f2_norm.T)
+        return (f1_norm @ f2_norm.T).cpu().numpy() if isinstance(x1, np.ndarray) else (f1_norm @ f2_norm.T)
 
 
-def normalized_l2_distance(x1, x2, device="auto"):
+def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str = "auto") -> BatchT:
     """Compute the normalized L2 distance between two vectors.
 
     Parameters
@@ -109,7 +120,7 @@ def normalized_l2_distance(x1, x2, device="auto"):
     N = x1.shape[0]
     M = x2.shape[0]
 
-    if isinstance(x1, torch.Tensor):
+    if isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
         # Use torch.cdist to compute pairwise distances between batches for efficiency
         _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
         x1 = x1.to(_device)
@@ -126,7 +137,14 @@ def normalized_l2_distance(x1, x2, device="auto"):
     raise TypeError(f"unsupported type: {type(x1).__name__}")
 
 
-def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, parallel=False, device="auto"):
+def patched_l2_distance(
+    x1: BatchT,
+    x2: BatchT,
+    patch_size: int = 128,
+    early_exiting_threshold: Optional[float] = None,
+    parallel: bool = False,
+    device: str = "auto",
+) -> BatchT:
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
 
@@ -205,7 +223,7 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, pa
             max_dist = x1.new_zeros(N, M).float()
             for i in range(nh * nw):
                 patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
-                max_dist = max_dist.maximum(patch_dist)
+                max_dist = max_dist.maximum(cast(torch.Tensor, patch_dist))
                 if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
                     break
 
@@ -216,16 +234,16 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, pa
 
 
 def find_near_duplicates(
-    X1,
-    X2=None,
-    batch_size=128,
-    threshold=0.1,
-    device="auto",
-    num_workers=4,
-    norm_fn=normalized_l2_distance,
-    similarity_based=False,
+    X1: BatchT,
+    X2: Optional[BatchT] = None,
+    batch_size: int = 128,
+    threshold: float = 0.1,
+    device: str = "auto",
+    num_workers: int = 4,
+    norm_fn: Callable = normalized_l2_distance,
+    similarity_based: bool = False,
     **kwargs,
-):
+) -> list[tuple[int, int, float]]:
     """Find the closest vectors in a batch x using normalized L2 distance or cosine similarity.
 
     Parameters

@@ -99,19 +99,6 @@ class TestNormalizedL2DistanceHelper:
         out = normalized_l2_distance(input1, input2)
         assert (out >= 0).all()
 
-    def test_l2_distance_clip_features(self):
-        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        out = clip_feature_cosine_similarity(input1, input2)
-        assert isinstance(out, np.ndarray)
-        assert out.shape == (2, 2)
-
-        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
-        input2 = np.random.rand(4, 3, 224, 224).astype(np.float32)
-        out = clip_feature_cosine_similarity(input1, input2)
-        assert isinstance(out, np.ndarray)
-        assert out.shape == (2, 4)
-
     def test_find_near_duplicates_different_inputs(self):
         input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
         input2 = np.random.rand(15, 3, 224, 224).astype(np.float32)
@@ -125,7 +112,22 @@ class TestNormalizedL2DistanceHelper:
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
 
-    def test_find_near_duplicates_large_input(self):
+
+class TestClipDistanceHelper:
+    def test_clip_features_distance_shape(self):
+        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        out = clip_feature_cosine_similarity(input1, input2)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 2)
+
+        input1 = np.random.rand(2, 3, 224, 224).astype(np.float32)
+        input2 = np.random.rand(4, 3, 224, 224).astype(np.float32)
+        out = clip_feature_cosine_similarity(input1, input2)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 4)
+
+    def test_find_near_duplicates_output_format(self):
         input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
         out = find_near_duplicates(input1, threshold=0.5, norm_fn=clip_feature_cosine_similarity)
         assert isinstance(out, list)
