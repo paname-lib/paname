@@ -62,9 +62,9 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
     """
     x1, x2 = _check_inputs(x1, x2)
 
-    device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+    _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
     if _model is None or _preprocess is None:
-        _model, _preprocess = clip.load("ViT-B/32", device=device)
+        _model, _preprocess = clip.load("ViT-B/32", device=_device)
     clip_normalize = _preprocess.transforms[-1]  # just the normalization step
     was_numpy = isinstance(x1, np.ndarray)
     with torch.no_grad():
@@ -74,8 +74,8 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
         t1 = clip_normalize(t1.float())
         t2 = clip_normalize(t2.float())
 
-        f1 = _model.encode_image(t1).to(device)
-        f2 = _model.encode_image(t2).to(device)
+        f1 = _model.encode_image(t1).to(_device)
+        f2 = _model.encode_image(t2).to(_device)
 
         # Normalize the features to unit length
         f1_norm = f1 / f1.norm(dim=-1, keepdim=True)
@@ -85,7 +85,7 @@ def clip_feature_cosine_similarity(x1, x2, device="auto", _model=None, _preproce
         return (f1_norm @ f2_norm.T).cpu().numpy() if was_numpy else (f1_norm @ f2_norm.T)
 
 
-def normalized_l2_distance(x1, x2):
+def normalized_l2_distance(x1, x2, device="auto"):
     """Compute the normalized L2 distance between two vectors.
 
     Parameters
@@ -94,6 +94,9 @@ def normalized_l2_distance(x1, x2):
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
     x2 :
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+    device : str, optional
+        The device to use for computation if inputs are torch.Tensor.
+        If "auto", it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
@@ -108,6 +111,9 @@ def normalized_l2_distance(x1, x2):
 
     if isinstance(x1, torch.Tensor):
         # Use torch.cdist to compute pairwise distances between batches for efficiency
+        _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        x1 = x1.to(_device)
+        x2 = x2.to(_device)
         return torch_cdist(x1.reshape(N, d).float(), x2.reshape(M, d).float(), p=2) / (d**0.5)
 
     if isinstance(x1, np.ndarray) and isinstance(x2, np.ndarray):
@@ -120,141 +126,7 @@ def normalized_l2_distance(x1, x2):
     raise TypeError(f"unsupported type: {type(x1).__name__}")
 
 
-def find_near_duplicates(
-    X1,
-    X2=None,
-    batch_size=128,
-    threshold=0.1,
-    features_based=False,
-    device="auto",
-    num_workers=4,
-    norm_fn=normalized_l2_distance,
-):
-    """Find the closest vectors in a batch x using normalized L2 distance if features_based is False or cosine
-    similarity if features_based is True.
-
-    Parameters
-    ----------
-    X1 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W).
-    X2 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W). If None,
-        it will be set to X1, by default None.
-    batch_size : int, optional
-        The batch size to use for computing pairwise distances, by default 128.
-    threshold : float, optional
-        The threshold for considering a pair of vectors as near duplicates, by default 0.9.
-    features_based : bool, optional
-        Whether to use features-based cosine similarity instead of pixel-based L2 distance, by default False.
-    device : str, optional
-        The device to use for the CLIP model if features_based is True. If "auto", it will use "cuda" if
-        available, otherwise "cpu".
-    num_workers : int
-        Number of threads for parallel block processing. Defaults to 4.
-        Set to 1 to disable parallelism explicitly.
-    norm_fn : function, optional
-        The function to use for computing distances or similarities between vectors.
-        Only used if features_based is False.
-        It should take two batches of vectors and return a matrix of pairwise distances or similarities.
-        By default, it is set to normalized_l2_distance, but it can be overridden to use a custom distance
-        function if needed.
-    Returns
-    -------
-    A list of tuples (i, j, distance) where i and j are the indices of the closest vectors in X1 and X2 respectively,
-    and distance is their distance or similarity.
-    """
-
-    if X2 is None:
-        X2 = X1
-        self_compare = True
-    else:
-        self_compare = False
-
-    on_gpu = isinstance(X1, torch.Tensor) and X1.is_cuda
-    stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
-
-    # Resolve device and pre-load CLIP once to avoid reloading it per block
-    clip_model, clip_preprocess = None, None
-    if features_based:
-        resolved_device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
-        clip_model, clip_preprocess = clip.load("ViT-B/32", device=resolved_device)
-    else:
-        resolved_device = device
-
-    N, M = X1.shape[0], X2.shape[0]
-
-    # Build the list of all block coordinates upfront
-    block_coords = [
-        (i0, min(i0 + batch_size, N), j0, min(j0 + batch_size, M))
-        for i0 in range(0, N, batch_size)
-        for j0 in range(i0 if self_compare else 0, M, batch_size)
-    ]
-
-    def process_block(i0, i1, j0, j1, worker_id=0):
-        stream = stream_pool[worker_id % num_workers] if stream_pool is not None else None
-        ctx = torch.cuda.stream(stream) if stream is not None else contextlib.nullcontext()
-        with ctx:
-            if features_based:
-                block = clip_feature_cosine_similarity(
-                    X1[i0:i1],
-                    X2[j0:j1],
-                    device=resolved_device,
-                    _model=clip_model,
-                    _preprocess=clip_preprocess,
-                )
-            else:
-                block = norm_fn(X1[i0:i1], X2[j0:j1])
-
-        if stream is not None:
-            stream.synchronize()
-
-        if hasattr(block, "cpu"):
-            block = block.cpu().numpy()
-
-        local_i, local_j = np.where(block < threshold) if not features_based else np.where(block > threshold)
-
-        if local_i.size == 0:
-            return None
-
-        global_i = local_i + i0
-        global_j = local_j + j0
-
-        if self_compare:
-            mask = global_i < global_j
-            local_i, local_j = local_i[mask], local_j[mask]
-            global_i, global_j = global_i[mask], global_j[mask]
-            if local_i.size == 0:
-                return None
-
-        return global_i, global_j, block[local_i, local_j]
-
-    chunks_i, chunks_j, chunks_d = [], [], []
-
-    with ThreadPoolExecutor(max_workers=num_workers) as executor:
-        futures = {
-            executor.submit(process_block, *coords, worker_id=i % num_workers): coords
-            for i, coords in enumerate(block_coords)
-        }
-        for future in as_completed(futures):
-            result = future.result()
-            if result is not None:
-                gi, gj, d = result
-                chunks_i.append(gi)
-                chunks_j.append(gj)
-                chunks_d.append(d)
-
-    idx_i = np.concatenate(chunks_i) if chunks_i else np.empty(0, dtype=np.int64)
-    idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)
-    dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
-
-    return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))
-
-
-# TODO: optimize np.where by filtering and moving only results below threshold to CPU
-# TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU
-
-
-def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, parallel=False):
+def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, parallel=False, device="auto"):
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
 
@@ -274,6 +146,9 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, pa
         to compute distances for all patches at once, which can be faster on GPU but may consume more memory.
         If False, the function will compute distances sequentially for each patch, which can be more memory
         efficient but slower, by default False.
+    device : str, optional
+        The device to use for computation if inputs are torch.Tensor.
+        If "auto", it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
@@ -315,6 +190,9 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, pa
                     break
 
     elif isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
+        _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        x1 = x1.to(_device)
+        x2 = x2.to(_device)
         x1_p = x1.reshape(N, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
         patch_dim = C * p * p
@@ -335,3 +213,133 @@ def patched_l2_distance(x1, x2, patch_size=128, early_exiting_threshold=None, pa
         raise TypeError("patched_l2_distance only supports torch.Tensor or numpy.ndarray inputs")
 
     return max_dist
+
+
+def find_near_duplicates(
+    X1,
+    X2=None,
+    batch_size=128,
+    threshold=0.1,
+    device="auto",
+    num_workers=4,
+    norm_fn=normalized_l2_distance,
+    **kwargs,
+):
+    """Find the closest vectors in a batch x using normalized L2 distance or cosine similarity.
+
+    Parameters
+    ----------
+    X1 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W).
+    X2 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W). If None,
+        it will be set to X1, by default None.
+    batch_size : int, optional
+        The batch size to use for computing pairwise distances, by default 128.
+    threshold : float, optional
+        The threshold for considering a pair of vectors as near duplicates, by default 0.9.
+    device : str, optional
+        If "auto", it will use "cuda" if available, otherwise "cpu".
+    num_workers : int
+        Number of threads for parallel block processing. Defaults to 4.
+        Set to 1 to disable parallelism explicitly.
+    norm_fn : function, optional
+        The function to use for computing distances or similarities between vectors.
+        It should take two batches of vectors and return a matrix of pairwise distances or similarities.
+        By default, it is set to normalized_l2_distance, but it can be overridden to use a custom distance
+        function if needed (e.g., clip_feature_cosine_similarity for feature-based near duplicate detection).
+        If norm_fn is a similarity function (like clip_feature_cosine_similarity),
+        please ensure the threshold is applied as a lower bound.
+        # TODO: we could add a flag to indicate whether norm_fn is a distance or similarity function to avoid confusion.
+    **kwargs :
+        Additional keyword arguments to pass to norm_fn. Includes patch_size and early_exiting_threshold for
+        patched_l2_distance, and _model and _preprocess for clip_feature_cosine_similarity.
+    Returns
+    -------
+    A list of tuples (i, j, distance) where i and j are the indices of the closest vectors in X1 and X2 respectively,
+    and distance is their distance or similarity.
+    """
+
+    if X2 is None:
+        X2 = X1
+        self_compare = True
+    else:
+        self_compare = False
+
+    on_gpu = isinstance(X1, torch.Tensor) and device != "cpu" and torch.cuda.is_available()
+    stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
+
+    # Resolve device and pre-load CLIP once to avoid reloading it per block
+    clip_model, clip_preprocess = kwargs.get("_model"), kwargs.get("_preprocess")
+    _device = device if on_gpu else "cpu"
+
+    if norm_fn is clip_feature_cosine_similarity and (clip_model is None or clip_preprocess is None):
+        clip_model, clip_preprocess = clip.load("ViT-B/32", device=_device)
+        kwargs.update({"_model": clip_model, "_preprocess": clip_preprocess})
+
+    N, M = X1.shape[0], X2.shape[0]
+
+    # Build the list of all block coordinates upfront
+    block_coords = [
+        (i0, min(i0 + batch_size, N), j0, min(j0 + batch_size, M))
+        for i0 in range(0, N, batch_size)
+        for j0 in range(i0 if self_compare else 0, M, batch_size)
+    ]
+
+    def process_block(i0, i1, j0, j1, worker_id=0):
+        stream = stream_pool[worker_id % num_workers] if stream_pool is not None else None
+        ctx = torch.cuda.stream(stream) if stream is not None else contextlib.nullcontext()
+        with ctx:
+            block = norm_fn(X1[i0:i1], X2[j0:j1], device=_device, **kwargs)
+
+        if stream is not None:
+            stream.synchronize()
+
+        if hasattr(block, "cpu"):
+            block = block.cpu().numpy()
+
+        local_i, local_j = (
+            np.where(block < threshold)
+            if norm_fn is not clip_feature_cosine_similarity
+            else np.where(block > threshold)
+        )
+
+        if local_i.size == 0:
+            return None
+
+        global_i = local_i + i0
+        global_j = local_j + j0
+
+        if self_compare:
+            mask = global_i < global_j
+            local_i, local_j = local_i[mask], local_j[mask]
+            global_i, global_j = global_i[mask], global_j[mask]
+            if local_i.size == 0:
+                return None
+
+        return global_i, global_j, block[local_i, local_j]
+
+    chunks_i, chunks_j, chunks_d = [], [], []
+
+    with ThreadPoolExecutor(max_workers=num_workers) as executor:
+        futures = {
+            executor.submit(process_block, *coords, worker_id=i % num_workers): coords
+            for i, coords in enumerate(block_coords)
+        }
+        for future in as_completed(futures):
+            result = future.result()
+            if result is not None:
+                gi, gj, d = result
+                chunks_i.append(gi)
+                chunks_j.append(gj)
+                chunks_d.append(d)
+
+    idx_i = np.concatenate(chunks_i) if chunks_i else np.empty(0, dtype=np.int64)
+    idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)
+    dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
+
+    return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))
+
+
+# TODO: optimize np.where by filtering and moving only results below threshold to CPU
+# TODO: add multi-GPU support by assigning different blocks to different devices and moving only results to CPU

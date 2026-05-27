@@ -127,7 +127,7 @@ class TestNormalizedL2DistanceHelper:
 
     def test_find_near_duplicates_large_input(self):
         input1 = np.random.rand(10, 3, 224, 224).astype(np.float32)
-        out = find_near_duplicates(input1, threshold=0.5, features_based=True)
+        out = find_near_duplicates(input1, threshold=0.5, norm_fn=clip_feature_cosine_similarity)
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
 
@@ -234,13 +234,13 @@ class TestPatchedL2DistanceHelper:
     def test_find_near_duplicates_different_inputs(self):
         input1 = np.random.rand(10, 3, 256, 256).astype(np.float32)
         input2 = np.random.rand(15, 3, 256, 256).astype(np.float32)
-        out = find_near_duplicates(input1, input2, threshold=0.5, features_based=False, norm_fn=patched_l2_distance)
+        out = find_near_duplicates(input1, input2, threshold=0.5, norm_fn=patched_l2_distance)
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
 
     def test_find_near_duplicates_same_input(self):
         input1 = np.random.rand(10, 3, 256, 256).astype(np.float32)
-        out = find_near_duplicates(input1, threshold=0.5, features_based=False, norm_fn=patched_l2_distance)
+        out = find_near_duplicates(input1, threshold=0.5, norm_fn=patched_l2_distance)
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
         assert len(out) > 10  # at least the 10 identical pairs (i, i) should be found
