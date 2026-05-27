@@ -28,6 +28,7 @@ dependencies = [
     "pydantic-settings>=2.12.0",
     "onnx >= 1.15.0",
     "onnx2pytorch >= 0.5.3",
+    "clip @ git+https://github.com/openai/CLIP.git",
     "Levenshtein >= 0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
@@ -140,6 +141,9 @@ dev = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 # needed to include all packages under src/ in wheel (but without src/ prefix)
