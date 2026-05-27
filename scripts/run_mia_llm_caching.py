@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import zlib as _zlib
+from pathlib import Path
 from typing import Any, TypeVar
 
 import numpy as np
@@ -20,6 +21,8 @@ from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
+from paname.metrics.mia import MIAResult
+from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from use_cases.gpt2_imdb import GPT2_IMDB
 
@@ -250,7 +253,24 @@ if __name__ == "__main__":
     )
     # neighbor_mia_scores = neighbor_mia.compute_mia_score_from_signals(causalprobs_audit_target=target_causal_probs_audit, loss_audit_neighbors_target=target_loss_audit_neighbors)
 
-    # Report ...
+    # ------------------- Report ------------------- #
+
+    mia_results_dict: dict[str, MIAResult] = {
+        loss_mia.__class__.__name__: MIAResult(membership_audit, loss_mia_scores),
+        perplexity_mia.__class__.__name__: MIAResult(membership_audit, perplexity_mia_scores),
+        minkprobs_mia.__class__.__name__: MIAResult(membership_audit, minkprobs_mia_scores),
+        zlib_mia.__class__.__name__: MIAResult(membership_audit, zlib_mia_scores),
+        reference_mia.__class__.__name__: MIAResult(membership_audit, reference_mia_scores),
+    }
+
+    output_dir = Path("output/reports/cli") / use_case_name
+    output_dir.mkdir(parents=True, exist_ok=True)
+    generate_mia_report(
+        results=mia_results_dict,
+        output_dir=output_dir,
+        title=f"MIA Report — run {use_case_name} with mias {', '.join(mia_names)}",
+        target_model_name=getattr(use_case, "target_model_name", None),
+    )
 
     """ 
     Example : Loss MIA
