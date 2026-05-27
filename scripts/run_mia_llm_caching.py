@@ -5,6 +5,8 @@
 import gc
 import json
 import logging
+import os
+import zlib as _zlib
 from typing import Any, TypeVar
 
 import numpy as np
@@ -215,15 +217,15 @@ if __name__ == "__main__":
     target_causal_probs_audit = signals[target_causal_probs_key]
     reference_loss_audit = signals[reference_loss_key]
 
-    """
-    # Add Zlib #TODO too long
-    from paname.utils.modality_specific import get_zlib_entropy
-    zlib_entropy = []
-    for batch in dataloader_builder(dataset_audit):
-        batch_zlib_entropy = np.array(get_zlib_entropy(batch["text"]))
-        zlib_entropy.append(zlib_entropy)
-    zlib_entropy = np.concatenate(zlib_entropy)
-    """
+        # ------------------- Other required information (per-batch before) ------------------- #
+
+    # Zlib entropy — dataset-only signal, computed via HF map (parallel + auto-cached on disk).
+    dataset_audit = dataset_audit.huggingface_dataset.map(
+        lambda b: {"zlib_entropy": [len(_zlib.compress(t.encode("utf-8"))) for t in b["text"]]},
+        batched=True,
+        num_proc=max(1, (os.cpu_count() or 1) // 2),
+    )
+    zlib_entropy_audit = np.asarray(dataset_audit["zlib_entropy"], dtype=np.float32)
 
     # ------------------- Run MIA ------------------- #
 
@@ -240,7 +242,9 @@ if __name__ == "__main__":
     minkprobs_mia_scores = minkprobs_mia.compute_mia_score_from_signals(
         causal_probs=target_causal_probs_audit, k=minkprobs_mia.k
     )  # TODO either static, then additional parameters must be fed (as done here), or non-static
-    # zlib_mia_scores = zlib_mia.compute_mia_score_from_signals(causalprobs_audit_target=target_causal_probs_audit)
+    zlib_mia_scores = zlib_mia.compute_mia_score_from_signals(
+        causalprobs_audit_target=target_causal_probs_audit, zlib_entropy=zlib_entropy_audit
+    )
     reference_mia_scores = reference_mia.compute_mia_score_from_signals(
         loss_audit_target=target_loss_audit, loss_audit_reference=reference_loss_audit
     )
