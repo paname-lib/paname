@@ -12,7 +12,7 @@ import json
 import logging.config
 from pathlib import Path
 
-from platformdirs import user_cache_dir, user_data_dir, user_log_dir
+from platformdirs import user_cache_dir, user_data_dir
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
@@ -28,7 +28,7 @@ EPSILON = 1e-15
 DIV_EPSILON = 1e-6
 
 # Use platformdir
-_LOGS_PATH = Path(user_log_dir(APP_NAME))
+_LOGS_PATH = PANAME_PATH / "logs"
 _CACHE_PATH = Path(user_cache_dir(APP_NAME))
 _HF_CACHE_DIR = _CACHE_PATH / "hf_cache"
 _ONNX_CACHE_DIR = _CACHE_PATH / "onnx_cache"
