@@ -14,6 +14,7 @@ from datasets import Dataset
 BatchT = TypeVar("BatchT")
 BatchT_co = TypeVar("BatchT_co", covariant=True)
 BatchT_contra = TypeVar("BatchT_contra", contravariant=True)
+ImageBatchT = TypeVar("ImageBatchT", covariant=True)
 
 TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
