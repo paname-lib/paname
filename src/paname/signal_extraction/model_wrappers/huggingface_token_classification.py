@@ -13,9 +13,9 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
+from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_base import (
     AbstractHuggingfaceWrapper,
-    HuggingfaceBatch,
 )
 
 
@@ -51,13 +51,13 @@ class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForTokenClassification(self.tokenizer)
 
-    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
+    def _preprocess_batch(self, batch: TextBatch) -> BatchEncoding:
         """Tokenize pre-split words and align NER labels to subtokens.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             A batch containing ``tokens`` (list[list[str]]) and ``ner_tags``
             (list[list[int]]).
 
