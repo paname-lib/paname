@@ -20,7 +20,7 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
+    ActualCausalLogProbsWrapper,
     LossModelWrapper,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -32,7 +32,7 @@ logger = logging.getLogger(name="paname")
 
 
 class VllmModelWrapper(
-    CausalProbsModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
     LossModelWrapper[TextBatch],
 ):
     """
@@ -205,7 +205,7 @@ class VllmModelWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
-    def get_causal_probs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Compute the causal logprobs for each input sequence of the batch
 
@@ -217,7 +217,7 @@ class VllmModelWrapper(
         Returns
         -------
         RaggedArraySignalBatch
-            A list of 1D NumPy arrays of length equal to the token number in the givent str
+            A list of 1D NumPy arrays of length equal to the token number in the given str
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 

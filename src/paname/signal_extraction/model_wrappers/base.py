@@ -168,11 +168,11 @@ class EmbeddingsModelWrapper(Protocol[BatchT]):
 ## ---------------------------------------------------------
 
 
-class CausalProbsModelWrapper(Protocol[BatchT]):
-    """Protocol for causal probabilities model wrappers."""
+class ActualCausalLogProbsWrapper(Protocol[BatchT]):
+    """Protocol for actual token log probabilities model wrappers."""
 
-    def get_causal_probs(self, batch: BatchT) -> RaggedArraySignalBatch:
-        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+    def get_causal_logprobs(self, batch: BatchT) -> RaggedArraySignalBatch:
+        """Compute the log probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
         Parameters
@@ -238,12 +238,12 @@ class TrueAndPredictedLabelModelWrapper(
 ## LLMs
 
 
-class CausalProbsAndLossLabelModelWrapper(
-    CausalProbsModelWrapper[BatchT],
+class ActualCausalLogProbsAndLossModelWrapper(
+    ActualCausalLogProbsWrapper[BatchT],
     LossModelWrapper[BatchT],
     Protocol[BatchT],
 ):
-    """Protocol for models providing access to both causal probabilities and loss."""
+    """Protocol for models providing access to both actual tokens logprobabilities and loss."""
 
 
 class TextGenerationWrapper(Protocol[BatchT]):

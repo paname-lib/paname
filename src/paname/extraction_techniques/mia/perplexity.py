@@ -8,14 +8,14 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
 
 
-class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
+class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -65,7 +65,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     Parameters
     ----------
-    model_wrapper : CausalProbsModelWrapper
+    model_wrapper : ActualCausalLogProbsWrapper
         The model wrapper capable of extracting causal (next-token) log-probabilities.
 
     See Also
@@ -78,7 +78,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: CausalProbsModelWrapper):
+    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
         super().__init__(model_wrapper)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -104,7 +104,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
+        causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_logprobs(batch)])
         perplexity = np.exp(-causal_probs)
 
         return -perplexity

@@ -44,12 +44,12 @@ if __name__ == "__main__":
     # Note : this function is not supposed to be called by the user.
     # A custom preprocessing function can be used.
 
-    ########################### RUN get_causal_probs #######################
-    def get_causal_probs(signal_extractor, batch):
-        causal_probs = signal_extractor.get_causal_probs(batch)
-        print("\nFor each input sequence, causal logprobs for each token : \n", causal_probs)
+    ########################### RUN get_causal_logprobs #######################
+    def get_causal_logprobs(signal_extractor, batch):
+        causal_logprobs = signal_extractor.get_causal_logprobs(batch)
+        print("\nFor each input sequence, causal logprobs for each token : \n", causal_logprobs)
 
-    get_causal_probs(signal_extractor, full_dataset)
+    get_causal_logprobs(signal_extractor, full_dataset)
 
     ########################### RUN get_loss ###############################
     def get_loss(signal_extractor, batch):
