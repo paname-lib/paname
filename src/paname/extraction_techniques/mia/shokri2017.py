@@ -98,7 +98,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
         AbstractMIA.__init__(self, model_wrapper)
-        self.signal_extractor = signal_extractor
+        self._signal_extractor = signal_extractor
 
         # Check it predicts probability
         if attack_model_blueprint is not None:
@@ -296,7 +296,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         ## Signals
 
         # Compute shadow signals
-        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_extractor)
+        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._signal_extractor)
 
         # Prepare Training Data for the binary classifier
         X_train, y_train = self._prepare_shadow_binary_classification_dataset(shadow_signals)
@@ -308,7 +308,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         self._state = ShadowAttackModelMIAState(
             binary_classifier=attack_model_to_train,
             shadow_model_pool=self.shadow_model_pool,
-            signal_extractor=self.signal_extractor,
+            signal_extractor=self._signal_extractor,
         )
 
     def _prepare_shadow_binary_classification_dataset(
@@ -470,7 +470,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         # Compute target model signals
         target_model_signals = []
         for batch in dataloader_builder(mia_dataset):
-            signals = self.signal_extractor.extract(self._model_wrapper, batch)
+            signals = self._signal_extractor.extract(self._model_wrapper, batch)
             target_model_signals.append(signals)
         target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)
 
@@ -483,5 +483,5 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         # Store the result in fitted state (_state not to None indicate MIA has been fitted)
         self._state = LearnedMIAState(
             binary_classifier=attack_model_to_train,
-            signal_extractor=self.signal_extractor,
+            signal_extractor=self._signal_extractor,
         )
