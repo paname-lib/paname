@@ -16,7 +16,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore, ModelWrapperT
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
@@ -31,9 +31,6 @@ from paname.signal_extraction.signal_formatting import format_shadow_signals, fo
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
-ModelWrapperT = TypeVar("ModelWrapperT")
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT

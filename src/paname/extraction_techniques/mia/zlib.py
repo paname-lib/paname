@@ -3,20 +3,15 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import numpy as np
-from datasets import Dataset
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.utils.modality_specific import get_zlib_entropy
 
 
-MIAScore = np.ndarray
-HuggingfaceBatch = Dataset | dict
-
-
-class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, HuggingfaceBatch]):
+class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     r"""
     Zlib-compressed Perplexity Membership Inference Attack.
 
@@ -86,9 +81,9 @@ class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, HuggingfaceBatch]):
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[HuggingfaceBatch]) -> None: ...
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None: ...
 
-    def compute_batch_mia_score(self, batch: HuggingfaceBatch) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""
         causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
         log_probs = np.array([probs.mean() for probs in causal_logprobs])

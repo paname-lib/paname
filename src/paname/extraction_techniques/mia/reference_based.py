@@ -5,20 +5,14 @@
 """Reference-based Membership Inference Attack using Loss."""
 
 import logging
-from typing import TypeVar
 
-import numpy as np
-
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 
 class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):

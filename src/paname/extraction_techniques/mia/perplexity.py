@@ -2,21 +2,15 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import TypeVar
-
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 
 
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
-
-
-class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
+class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -83,13 +77,13 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
         No-op for PerplexityMIA as it is a reference-free attack.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the negative perplexity for a batch of sequences.
 
@@ -97,7 +91,7 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             The batch of sequences to evaluate.
 
         Returns
