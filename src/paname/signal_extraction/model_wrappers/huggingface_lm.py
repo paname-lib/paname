@@ -17,8 +17,8 @@ from transformers import (
 from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
     ArraySignalBatch,
-    CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
     RaggedArraySignalBatch,
     TextBatch,
@@ -178,12 +178,12 @@ class AbstractHuggingfaceLMWrapper(
 class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
-    CausalProbsModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
     Applies the standard causal shift (logits and labels shifted by one position)
-    and provides ``get_causal_probs`` for token-level log-likelihood computation.
+    and provides ``get_causal_logprobs`` for token-level log-likelihood computation.
 
     Parameters
     ----------
@@ -204,7 +204,7 @@ class HuggingfaceCausalLMWrapper(
         """Shift logits and labels by one position for causal prediction."""
         return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
 
-    def get_causal_probs(self, batch: TextBatch, truncate: bool = True, stride: int = 512) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(self, batch: TextBatch, truncate: bool = True, stride: int = 512) -> RaggedArraySignalBatch:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
@@ -220,7 +220,7 @@ class HuggingfaceCausalLMWrapper(
 
         Returns
         -------
-        causal_probs : RaggedArraySignalBatch
+        causal_logprobs : RaggedArraySignalBatch
             List of arrays of token log-likelihoods for each input sample.
         """
         preprocessed_batch = self._preprocess(batch)

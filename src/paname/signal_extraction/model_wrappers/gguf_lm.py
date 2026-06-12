@@ -21,8 +21,8 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
-    CausalProbsModelWrapper,
     LossModelWrapper,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 class GGUFModelWrapper(
     LossModelWrapper[TextBatch],
-    CausalProbsModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
 ):
     """
@@ -162,7 +162,7 @@ class GGUFModelWrapper(
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
-    def get_causal_probs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
@@ -181,7 +181,7 @@ class GGUFModelWrapper(
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
-        causal_probs = []
+        causal_logprobs = []
 
         for tokens in batched_tokenized_prompts:
             self.llm.eval(tokens)
@@ -196,12 +196,12 @@ class GGUFModelWrapper(
             seq_indices = np.arange(len(target_tokens))
 
             # This instantly returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+            tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
 
-            causal_probs.append(tmp_causal_probs.astype(float))
+            causal_logprobs.append(tmp_causal_logprobs.astype(float))
             self.llm.reset()
 
-        return causal_probs
+        return causal_logprobs
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
@@ -217,7 +217,7 @@ class GGUFModelWrapper(
         np.ndarray
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
-        logprobs_inputs = self.get_causal_probs(batch)
+        logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def close(self) -> None:

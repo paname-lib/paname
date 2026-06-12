@@ -357,7 +357,7 @@ class TestQueryAPI:
             model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
         )
         with pytest.raises(NotImplementedError):
-            wrapper.get_all_causal_probs({"text": ["paname", "membership inference"]})
+            wrapper.get_all_causal_logprobs({"text": ["paname", "membership inference"]})
 
     def test_query_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(
