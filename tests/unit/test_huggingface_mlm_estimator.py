@@ -15,7 +15,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_base import HuggingfaceBatch
+from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceMaskedLMWrapper
 
 
@@ -95,7 +95,7 @@ def fixture_transformer_non_wrapped_model():
     return model
 
 
-def test_get_loss(transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: HuggingfaceBatch):
+def test_get_loss(transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: TextBatch):
     """
     Check constant behavior of get_loss function of HuggingfaceMaskedLMWrapper.
     """
@@ -120,7 +120,7 @@ def test_get_causal_probs_not_available(transformers_model_wrapper):
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: HuggingfaceBatch
+    transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: TextBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -137,7 +137,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 def test_get_loss_gradient_wrt_last_layer_values(
     transformers_model_wrapper: HuggingfaceMaskedLMWrapper,
     transformer_non_wrapped_model: PreTrainedModel,
-    transformers_dataset: HuggingfaceBatch,
+    transformers_dataset: TextBatch,
 ):
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
