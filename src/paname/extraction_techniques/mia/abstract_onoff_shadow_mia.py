@@ -98,6 +98,8 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         super().__init__(model_wrapper, shadow_model_pool)
         self.online = online
         self._state = None
+        self._logits_extractor = LogitsExtractor()
+        self._true_labels_extractor = TrueLabelExtractor()
 
     @property
     def is_fitted(self) -> bool:
@@ -173,11 +175,9 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
 
         """
-        logits_extractor = LogitsExtractor()
-        true_labels_extractor = TrueLabelExtractor()
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, true_labels_extractor)
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, logits_extractor)
-        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, logits_extractor)
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
 
         target_signal = logits_transform(target_logits, labels)
         shadow_signals = np.stack(
