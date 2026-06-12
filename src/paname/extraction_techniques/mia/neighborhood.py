@@ -11,6 +11,7 @@ import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
@@ -105,6 +106,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
 
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
+        self._loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """No-op for NeighborhoodMIA."""
@@ -151,7 +153,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         """
 
         # Calculate Target LLM Loss for Originals
-        original_losses = self._model_wrapper.get_loss(batch)
+        original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
 
         # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
         neighbors = self._neighbor_generator.generate_neighbors(batch)
@@ -167,7 +169,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         # Process the flattened array in optimal chunk sizes
         for i in range(0, len(flat_neighbors), self._neighbors_batch_size):
             chunk_texts = flat_neighbors[i : i + self._neighbors_batch_size]
-            chunk_losses = self._model_wrapper.get_loss({"text": chunk_texts})
+            chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
             flat_neighbor_losses[i : i + self._neighbors_batch_size] = chunk_losses
 
         # Vectorized Math
