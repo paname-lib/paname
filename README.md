@@ -22,6 +22,7 @@ Comme Paname a recourt à des bibliothèques ayant des implémentations spécifi
 - `uv sync --extra mac` sur macOS
 - `uv sync --extra cu126` si CUDA 12
 - `uv sync --extra cu130` si CUDA 13
+- `uv sync --extra diffusion` si tests sur des modèles de diffusion
 
 Pour installer les dépendances pour contribuer ajouter : `--all-groups`
 

@@ -1710,6 +1710,12 @@ wheels = [
 ]
 
 [[package]]
+name = "diffuser"
+version = "0.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f7/c0/9b53b6ea75b8fa45fe50ff2d0ad3ec61110dd9533f1f35f67d17cad0a79f/diffuser-0.0.1.tar.gz", hash = "sha256:7c4c50a5ec4b66f4080ad5f39d95b946e57230012f139e93b05131582da2cfa3", size = 1635, upload-time = "2021-08-14T13:32:49.592Z" }
+
+[[package]]
 name = "dill"
 version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
@@ -5163,6 +5169,9 @@ cu130 = [
     { name = "torchvision", version = "0.26.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-6-paname-cu130') or (sys_platform == 'linux' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (sys_platform == 'win32' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra != 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
     { name = "torchvision", version = "0.26.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-6-paname-cu130') or (sys_platform == 'win32' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
 ]
+diffusion = [
+    { name = "diffuser" },
+]
 gguf-llm = [
     { name = "llama-cpp-python" },
 ]
@@ -5196,6 +5205,7 @@ dev = [
 requires-dist = [
     { name = "accelerate", specifier = ">=1.12.0" },
     { name = "datasets", specifier = ">=4.4.1" },
+    { name = "diffuser", marker = "extra == 'diffusion'" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "levenshtein", specifier = ">=0.27.3" },
     { name = "llama-cpp-python", marker = "extra == 'gguf-llm'", specifier = ">=0.3.18" },
@@ -5237,7 +5247,7 @@ requires-dist = [
     { name = "tyro", specifier = ">=1.0.11" },
     { name = "vllm", marker = "sys_platform != 'darwin' and extra == 'vllm-llm'", specifier = ">=0.18.0" },
 ]
-provides-extras = ["cpu", "mac", "cu126", "cu130", "gguf-llm", "vllm-llm"]
+provides-extras = ["cpu", "mac", "cu126", "cu130", "gguf-llm", "vllm-llm", "diffusion"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -19,6 +19,7 @@ from transformers.generation.logits_process import LogitsProcessor
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
+    TextGenerationWrapper
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
 
@@ -28,6 +29,7 @@ HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
+TextBatch = List[str]
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -178,6 +180,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
+    TextGenerationWrapper[HuggingfaceBatch,TextBatch]
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -311,6 +314,108 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+    
+    def generate_text(
+        self,
+        batch: Optional[HuggingfaceBatch] = None,
+        num_samples: int = 1,
+        max_new_tokens: int = 50,
+        initial_temp: float = 1.0,
+        final_temp: Optional[float] = None,
+        top_k: int = 40,
+    ) -> TextBatch:
+        if final_temp is None:
+            final_temp = initial_temp
+
+        use_decaying_temp = initial_temp != final_temp
+
+        original_padding_side = self.tokenizer.padding_side
+        self.tokenizer.padding_side = "left"
+
+        # Fix 1: Ensure BOTH pad_token_id and pad_token are set for Fast Tokenizers
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
+        if self.tokenizer.pad_token is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+
+        try:
+            if batch is not None:
+                texts = batch["text"]
+                if not isinstance(texts, list):
+                    texts = list(texts)
+
+                # Fix 2: Fallback for broken custom model configs where max_length might be 0
+                max_len = getattr(self.tokenizer, "model_max_length", 1024)
+                if max_len is None or max_len <= 0 or max_len > 1_000_000:
+                    max_len = 1024
+
+                inputs = self.tokenizer(
+                    texts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=max_len,
+                )
+            else:
+                prompt = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
+                inputs = self.tokenizer(prompt, return_tensors="pt")
+
+            input_ids = inputs["input_ids"].to(self.device)
+            attention_mask = inputs["attention_mask"].to(self.device)
+
+            # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
+            # and insert a BOS token so `.generate` doesn't crash.
+            if input_ids.shape[1] == 0:
+                bos_id = (
+                    self.tokenizer.bos_token_id
+                    if self.tokenizer.bos_token_id is not None
+                    else self.tokenizer.eos_token_id
+                )
+                if bos_id is None:
+                    bos_id = 0
+                input_ids = torch.full((input_ids.shape[0], 1), bos_id, dtype=torch.long, device=self.device)
+                attention_mask = torch.ones_like(input_ids)
+
+        finally:
+            self.tokenizer.padding_side = original_padding_side
+
+        processors = LogitsProcessorList()
+        if use_decaying_temp:
+            processors.append(DecayingTemperatureWarper(initial_temp, final_temp, max_steps=max_new_tokens))
+            hf_temperature = 1.0
+        else:
+            hf_temperature = initial_temp
+
+        do_sample = hf_temperature > 0 or use_decaying_temp
+
+        gen_kwargs = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "max_new_tokens": max_new_tokens,
+            "do_sample": do_sample,
+            "num_return_sequences": num_samples,
+            "pad_token_id": self.tokenizer.pad_token_id,
+            "eos_token_id": self.tokenizer.eos_token_id,
+            "use_cache": True,
+        }
+
+        if do_sample:
+            gen_kwargs["top_k"] = top_k
+            gen_kwargs["temperature"] = hf_temperature
+
+        if len(processors) > 0:
+            gen_kwargs["logits_processor"] = processors
+
+        with torch.no_grad():
+            outputs = self.model.generate(**gen_kwargs)
+
+        prompt_length = input_ids.shape[1]
+        generated_tokens = outputs[:, prompt_length:]
+
+        generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
+
+        return generated_texts
+
 
 
 # pylint: disable=duplicate-bases
