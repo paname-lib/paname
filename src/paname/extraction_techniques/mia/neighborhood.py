@@ -9,14 +9,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
-class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, BatchT]):
+class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextBatch]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -108,11 +108,11 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         self._path_logs = path_logs
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """No-op for NeighborhoodMIA."""
         ...
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
         """
         Prepares the log file for streaming.
         Instead of holding logs in RAM, we clear the file here and stream
@@ -130,7 +130,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         # Let the base class handle the batch loop
         return super().compute_mia_score(mia_dataset, dataloader_builder)
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Neighborhood MIA score for a batch of sequences.
 
@@ -142,7 +142,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             A batch of text data.
 
         Returns

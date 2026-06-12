@@ -41,12 +41,12 @@ Choice: For simplicity and ease of use, option 3 is used.
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import MIAScore
+from paname.extraction_techniques.mia.base import BatchT, MIAScore
 from paname.extraction_techniques.mia.shadow_models.base import Signal
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
@@ -55,8 +55,6 @@ from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModel
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
 
 
 class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, BatchT], ABC, Generic[BatchT]):

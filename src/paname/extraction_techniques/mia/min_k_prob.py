@@ -2,21 +2,15 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import TypeVar
-
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 
 
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
-
-
-class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
+class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -88,13 +82,13 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
         self.k = k
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Min-K% Prob score for a batch of sequences.
 
@@ -103,7 +97,7 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             The batch of data to evaluate.
 
         Returns

@@ -4,14 +4,9 @@
 
 
 from abc import ABC
-from typing import TypeVar
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, ModelWrapperT
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-
-
-BatchT = TypeVar("BatchT")
-ModelWrapperT = TypeVar("ModelWrapperT")
 
 
 class AbstractShadowMIA(AbstractMIA[ModelWrapperT, BatchT], ABC):
