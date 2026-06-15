@@ -332,7 +332,7 @@ class HuggingfaceCausalLMWrapper(
         original_padding_side = self.tokenizer.padding_side
         self.tokenizer.padding_side = "left"
 
-        # Fix 1: Ensure BOTH pad_token_id and pad_token are set for Fast Tokenizers
+        # Ensure BOTH pad_token_id and pad_token are set for Fast Tokenizers
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
         if self.tokenizer.pad_token is None:
