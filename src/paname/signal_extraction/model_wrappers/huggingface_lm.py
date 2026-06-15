@@ -366,13 +366,14 @@ class HuggingfaceCausalLMWrapper(
             # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
             # and insert a BOS token so `.generate` doesn't crash.
             if input_ids.shape[1] == 0:
-                bos_id = (
-                    self.tokenizer.bos_token_id
-                    if self.tokenizer.bos_token_id is not None
-                    else self.tokenizer.eos_token_id
-                )
-                if bos_id is None:
-                    bos_id = 0
+# Try BOS token first
+if self.tokenizer.bos_token_id is not None:
+    bos_id = self.tokenizer.bos_token_id
+# Fall back to EOS token
+elif self.tokenizer.eos_token_id is not None:
+    bos_id = self.tokenizer.eos_token_id
+else:
+    bos_id = 0
                 input_ids = torch.full((input_ids.shape[0], 1), bos_id, dtype=torch.long, device=self.device)
                 attention_mask = torch.ones_like(input_ids)
 
