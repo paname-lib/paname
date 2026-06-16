@@ -156,3 +156,9 @@ def test_get_causal_probs(transformers_model_wrapper, transformers_dataset):
 
     assert pytest.approx(151605, rel=0.01) == perplexity.mean()
     assert perplexity.size == 1
+
+
+def test_generate_text_from_scratch(transformers_model_wrapper):
+    generated_text = transformers_model_wrapper.generate_text(batch=None, num_samples=8, max_new_tokens=50)
+    assert len(generated_text) == 8
+    assert all(len(sample) > 50 for sample in generated_text)

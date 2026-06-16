@@ -10,6 +10,7 @@ from collections.abc import Callable
 import numpy as np
 from datasets import Dataset
 
+
 try:
     from vllm import LLM, SamplingParams
 except ImportError as e:
@@ -23,6 +24,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
 )
+
 
 logger = logging.getLogger(name="paname")
 

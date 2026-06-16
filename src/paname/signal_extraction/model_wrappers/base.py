@@ -260,6 +260,7 @@ class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
         """
         ...
 
+
 class ImageGenerationWrapper(Protocol[BatchT, ImageBatchT]):
 
     def generate_images(
@@ -286,7 +287,7 @@ class ImageGenerationWrapper(Protocol[BatchT, ImageBatchT]):
         num_inference_steps : int, default=30
             The number of denoising steps used in the diffusion process.
         guidance_scale : float, default=7.0
-            Classifier-free guidance scale. Higher values force the model to follow 
+            Classifier-free guidance scale. Higher values force the model to follow
             the prompt more strictly at the potential cost of image diversity.
         height : int | None, default=None
             The height of the generated image(s) in pixels. If None, uses the model's default.

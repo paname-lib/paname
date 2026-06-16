@@ -4,6 +4,7 @@
 
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
+import logging
 from collections.abc import Callable
 
 import numpy as np
@@ -14,12 +15,12 @@ from transformers import (
     PreTrainedModel,
     PreTrainedTokenizer,
 )
-from transformers.generation.logits_process import LogitsProcessor
+from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
-    TextGenerationWrapper
+    TextGenerationWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
 
@@ -29,7 +30,9 @@ HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
-TextBatch = List[str]
+TextBatch = list[str]
+
+logger = logging.getLogger(name="paname")
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -180,7 +183,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
-    TextGenerationWrapper[HuggingfaceBatch,TextBatch]
+    TextGenerationWrapper[HuggingfaceBatch, TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -314,25 +317,21 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
-    
+
     def generate_text(
         self,
-        batch: Optional[HuggingfaceBatch] = None,
+        batch: HuggingfaceBatch | None = None,
         num_samples: int = 1,
         max_new_tokens: int = 50,
         initial_temp: float = 1.0,
-        final_temp: Optional[float] = None,
+        final_temp: float | None = None,
         top_k: int = 40,
     ) -> TextBatch:
-        if final_temp is None:
-            final_temp = initial_temp
-
-        use_decaying_temp = initial_temp != final_temp
 
         original_padding_side = self.tokenizer.padding_side
         self.tokenizer.padding_side = "left"
 
-        # Ensure BOTH pad_token_id and pad_token are set for Fast Tokenizers
+        # Ensure BOTH pad_token_id and pad_token are not None for Fast Tokenizers
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
         if self.tokenizer.pad_token is None:
@@ -344,10 +343,13 @@ class HuggingfaceCausalLMWrapper(
                 if not isinstance(texts, list):
                     texts = list(texts)
 
-                # Fix 2: Fallback for broken custom model configs where max_length might be 0
+                # If broken custom model configs where max_length might be 0/None/too big
                 max_len = getattr(self.tokenizer, "model_max_length", 1024)
                 if max_len is None or max_len <= 0 or max_len > 1_000_000:
                     max_len = 1024
+                    logger.warning(
+                        f"Detected broken model max_len. Fallback to setting max_len to {max_len} during generation."
+                    )
 
                 inputs = self.tokenizer(
                     texts,
@@ -357,30 +359,36 @@ class HuggingfaceCausalLMWrapper(
                     max_length=max_len,
                 )
             else:
-                prompt = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
+                prompt = str(self.tokenizer.bos_token) if self.tokenizer.bos_token is not None else ""
                 inputs = self.tokenizer(prompt, return_tensors="pt")
 
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
 
-            # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
-            # and insert a BOS token so `.generate` doesn't crash.
+            # If empty input tensors
             if input_ids.shape[1] == 0:
-# Try BOS token first
-if self.tokenizer.bos_token_id is not None:
-    bos_id = self.tokenizer.bos_token_id
-# Fall back to EOS token
-elif self.tokenizer.eos_token_id is not None:
-    bos_id = self.tokenizer.eos_token_id
-else:
-    bos_id = 0
+                # Try BOS token first
+                if self.tokenizer.bos_token_id is not None:
+                    bos_id = self.tokenizer.bos_token_id
+                # Fall back to EOS token
+                elif self.tokenizer.eos_token_id is not None:
+                    bos_id = self.tokenizer.eos_token_id
+                else:
+                    bos_id = 0
+
                 input_ids = torch.full((input_ids.shape[0], 1), bos_id, dtype=torch.long, device=self.device)
                 attention_mask = torch.ones_like(input_ids)
 
         finally:
             self.tokenizer.padding_side = original_padding_side
 
+        # --- Handle temperature decay ----
+        if final_temp is None:
+            final_temp = initial_temp
+        use_decaying_temp = initial_temp != final_temp
+
         processors = LogitsProcessorList()
+
         if use_decaying_temp:
             processors.append(DecayingTemperatureWarper(initial_temp, final_temp, max_steps=max_new_tokens))
             hf_temperature = 1.0
@@ -408,7 +416,8 @@ else:
             gen_kwargs["logits_processor"] = processors
 
         with torch.no_grad():
-            outputs = self.model.generate(**gen_kwargs)
+            # TODO use GenerationConfig instead ? But GenerationConfig does not handle logits processor ...
+            outputs = self.model.generate(**gen_kwargs)  # type: ignore
 
         prompt_length = input_ids.shape[1]
         generated_tokens = outputs[:, prompt_length:]
@@ -416,7 +425,6 @@ else:
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
         return generated_texts
-
 
 
 # pylint: disable=duplicate-bases
