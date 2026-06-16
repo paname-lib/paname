@@ -12,10 +12,8 @@ Subclasses must implement ``_preprocess_batch`` and may override
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
-import numpy as np
 import torch
 import torch.nn as nn
-from datasets import Dataset
 from transformers import (
     BatchEncoding,
     PreTrainedModel,
@@ -23,23 +21,19 @@ from transformers import (
 )
 
 from paname.signal_extraction.model_wrappers.base import (
+    ArraySignalBatch,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
+    ScalarSignalBatch,
+    TextBatch,
 )
 
 
-HuggingfaceBatch = Dataset | dict
-HuggingfaceBatchLoss = np.ndarray
-HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchLossGradient = np.ndarray
-
-
 class AbstractHuggingfaceWrapper(
-    # Signal access for each child class
-    LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
-    LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
-    LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
+    LossModelWrapper[TextBatch],
+    LogitsModelWrapper[TextBatch],
+    LossGradientModelWrapper[TextBatch],
     ABC,
 ):
     """Abstract base for all HuggingFace model wrappers.
@@ -79,13 +73,13 @@ class AbstractHuggingfaceWrapper(
     # Preprocessing
     # ------------------------------------------------------------------
 
-    def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
+    def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Dispatch to custom or default preprocessing.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Raw input batch.
 
         Returns
@@ -99,7 +93,7 @@ class AbstractHuggingfaceWrapper(
         return self._preprocess_batch(batch)
 
     @abstractmethod
-    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
+    def _preprocess_batch(self, batch: TextBatch) -> BatchEncoding:
         """Task-specific default preprocessing. Must be implemented by subclasses."""
         raise NotImplementedError
 
@@ -129,19 +123,19 @@ class AbstractHuggingfaceWrapper(
     # Signal extraction (factorized for child-classes)
     # ------------------------------------------------------------------
 
-    def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """Compute per-sample cross-entropy loss.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Input batch.
 
         Returns
         -------
 
-        losses : HuggingfaceBatchLoss
+        losses : BatchValueSignal
             Loss for each sequence in the batch.
         """
         preprocessed = self._preprocess(batch)
@@ -155,27 +149,29 @@ class AbstractHuggingfaceWrapper(
 
         y_hat, y = self._prepare_logits_and_labels(y_hat, y)
 
-        loss_matrix = torch.nn.functional.cross_entropy(y_hat.transpose(1, 2), y, reduction="none", ignore_index=-100)
+        per_token_cross_entropy = torch.nn.functional.cross_entropy(
+            y_hat.transpose(1, 2), y, reduction="none", ignore_index=-100
+        )
         valid_mask = y != -100
 
         # Calculate the mean loss per sequence on the GPU natively
-        losses = loss_matrix.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
+        losses = per_token_cross_entropy.sum(dim=1) / valid_mask.sum(dim=1).clamp(min=1)
 
         return losses.float().cpu().numpy()
 
-    def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
+    def get_logits(self, batch: TextBatch) -> ArraySignalBatch:
         """Compute per-token logits.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Input batch.
 
         Returns
         -------
 
-        logits : HuggingfaceBatchLogits
+        logits : BatchArraySignal
             Model logits for each token in the batch.
         """
         preprocessed = self._preprocess(batch)
@@ -186,20 +182,20 @@ class AbstractHuggingfaceWrapper(
             output = self.model(input_ids=x, attention_mask=attention_mask)
         return output["logits"].float().cpu().detach().numpy()
 
-    def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
+    def get_loss_gradient_wrt_last_layer(self, batch: TextBatch) -> ArraySignalBatch:
         """Compute the gradient of the loss w.r.t. the model's last layer.
         Assumes last layer is linear.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Input batch.
 
         Returns
         -------
 
-        loss_gradients : HuggingfaceBatchLossGradient
+        loss_gradients : ArraySignalBatch
             [bias, weights]-concatenated gradients for each sample in the batch.
         """
 

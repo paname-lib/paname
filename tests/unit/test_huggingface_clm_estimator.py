@@ -15,7 +15,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_base import HuggingfaceBatch
+from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 
 
@@ -107,7 +107,7 @@ def test_get_logits(transformers_model_wrapper, transformers_dataset):
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_model_wrapper: HuggingfaceCausalLMWrapper, transformers_dataset: HuggingfaceBatch
+    transformers_model_wrapper: HuggingfaceCausalLMWrapper, transformers_dataset: TextBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -120,7 +120,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 
 def test_get_loss_gradient_wrt_last_layer_values(
     transformers_model_wrapper: HuggingfaceCausalLMWrapper,
-    transformers_dataset: HuggingfaceBatch,
+    transformers_dataset: TextBatch,
 ):
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
@@ -147,14 +147,14 @@ def test_get_loss_gradient_wrt_last_layer_values(
 # TODO do we have to test the types of torch_model_wrapper.get_loss(batch) ??
 
 
-def test_get_causal_probs(transformers_model_wrapper, transformers_dataset):
+def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):
     """
-    Check constant behavior of get_causal_probs function of HuggingfaceCausalLMWrapper.
+    Check constant behavior of get_causal_logprobs function of HuggingfaceCausalLMWrapper.
     """
-    causal_probs = transformers_model_wrapper.get_causal_probs(transformers_dataset)
-    perplexity = np.exp(-np.array(causal_probs).mean(axis=-1))
+    causal_logprobs = transformers_model_wrapper.get_causal_logprobs(transformers_dataset)
+    perplexity = np.exp(-np.array(causal_logprobs).mean(axis=-1))
 
-    assert pytest.approx(151605, rel=0.01) == perplexity.mean()
+    assert pytest.approx(151605, abs=5) == perplexity.mean()
     assert perplexity.size == 1
 
 

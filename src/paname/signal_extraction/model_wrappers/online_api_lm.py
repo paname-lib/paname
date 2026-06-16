@@ -10,27 +10,21 @@ from typing import Literal
 
 import numpy as np
 import requests
-from datasets import Dataset
 from openai import OpenAI
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
+    ActualCausalLogProbsWrapper,
     LossModelWrapper,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
 )
 
 
 logger = logging.getLogger(name="paname")
 
-LLMAPIBatch = Dataset | dict
-LLMAPIBatchLosses = np.ndarray
-LLMAPIBatchCausalProbs = list[np.ndarray]
-LLMAPIBatchAllCausalProbs = list[np.ndarray]  # list of 2D numpy array
 
-
-class OpenAICompatibleLLMWrapper(
-    LossModelWrapper[LLMAPIBatch, LLMAPIBatchLosses],
-    CausalProbsModelWrapper[LLMAPIBatch, LLMAPIBatchCausalProbs],
-):
+class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogProbsWrapper[TextBatch]):
     """
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
     with the OpenAI specification.
@@ -247,14 +241,14 @@ class OpenAICompatibleLLMWrapper(
         else:
             return response.json()["prompt"]
 
-    def _preprocess_batch(self, batch: LLMAPIBatch) -> list[str]:
-        """Turn LLMAPIBatch into a list of str to send to API.
+    def _preprocess_batch(self, batch: TextBatch) -> list[str]:
+        """Turn TextBatch into an ingestible list of str to send to API.
         For too long text (given the max model length), apply a specific solution to handle (only truncation for now)
 
         Parameters
         ----------
 
-        batch : LLMAPIBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
@@ -328,13 +322,13 @@ class OpenAICompatibleLLMWrapper(
             )  # removing the first none value (as None for logprobs of the first token of the prompt)
         return result
 
-    def get_loss(self, batch: LLMAPIBatch) -> LLMAPIBatchLosses:
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
         Compute the loss
 
         Parameters
         ----------
-        batch : LLMAPIBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
@@ -345,13 +339,13 @@ class OpenAICompatibleLLMWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
-    def get_causal_probs(self, batch: LLMAPIBatch) -> LLMAPIBatchCausalProbs:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
-        Compute the causal probs for each element in the batch
+        Compute the causal logprobs for each element in the batch
 
         Parameters
         ----------
-        batch : LLMAPIBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
@@ -363,13 +357,13 @@ class OpenAICompatibleLLMWrapper(
 
         return [np.array(loprob, dtype=float) for loprob in logprobs_inputs]
 
-    def get_all_causal_probs(self, prompts: list[str]) -> LLMAPIBatchAllCausalProbs:
+    def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         For now not implemented as we have no downstream tasks.
         As API do not like to send all the logprobs (huge JSON with a lot of boilerplate),
         we thought of different options to implement it :
             - return the n top tokens logprobs for each input token (so the logprobs and list of ids)
-            - return an full matrix with many default values (either very negative or the min logprob in the top n)
-                and only the first n highest logprobs
+            - return an full causal probs array with many default values
+            (either very negative or the min logprob in the top n) and only the first n highest logprobs
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")

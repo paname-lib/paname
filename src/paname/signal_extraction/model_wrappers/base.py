@@ -6,35 +6,40 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
-from typing import Protocol, TypeVar
+from typing import Any, Protocol, TypeAlias, TypeVar
+
+import numpy as np
+import numpy.typing as npt
+from datasets import Dataset
 
 
-# Data
 BatchT = TypeVar("BatchT", contravariant=True)
+TextBatch = Dataset | dict[str, Any]
 
-# Both Data & Model Signal
-BatchLabelT = TypeVar("BatchLabelT", covariant=True)  # predicted or true
+LabelSignalBatch: TypeAlias = npt.NDArray[np.integer]
+# shape: (batch,); one label (as int) per batch element
 
-# Model Signal
-BatchLossT = TypeVar("BatchLossT", covariant=True)
-BatchLogitsT = TypeVar("BatchLogitsT", covariant=True)
-BatchLossGradientT = TypeVar("BatchLossGradientT", covariant=True)
-BatchPerplexityT = TypeVar("BatchPerplexityT", covariant=True)
-BatchEmbeddingsT = TypeVar("BatchEmbeddingsT", covariant=True)
-BatchCausalProbsT = TypeVar("BatchCausalProbsT", covariant=True)
+ScalarSignalBatch: TypeAlias = npt.NDArray[np.floating]
+# shape: (batch,); one value per batch element
+
+ArraySignalBatch: TypeAlias = npt.NDArray[np.floating]
+# shape: (batch, *signal_shape); each element is a fixed-shape ndarray of arbitrary dimensionality
+
+RaggedArraySignalBatch: TypeAlias = list[npt.NDArray[np.floating]]
+# len: batch; element i shape: (*signal_shape_i,)
+
 
 # Outputs
 TextBatchT = TypeVar("TextBatchT", covariant=True)
 ImageBatchT = TypeVar("ImageBatchT", covariant=True)
-
 
 ## ---------------------------------------------------------
 ## Single method ModelWrapper Protocols
 ## ---------------------------------------------------------
 
 
-class TrueLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
-    def get_true_labels(self, batch: BatchT) -> BatchLabelT:
+class TrueLabelModelWrapper(Protocol[BatchT]):
+    def get_true_labels(self, batch: BatchT) -> LabelSignalBatch:
         """Extract true labels per sample of the batch.
 
         Data-only, no need for model inference. Classifier only.
@@ -48,14 +53,14 @@ class TrueLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
         Returns
         -------
 
-        batch_label : BatchLabelT
+        LabelSignalBatch
             Label for each input sample.
         """
         ...
 
 
-class PredictedLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
-    def get_predicted_labels(self, batch: BatchT) -> BatchLabelT:
+class PredictedLabelModelWrapper(Protocol[BatchT]):
+    def get_predicted_labels(self, batch: BatchT) -> LabelSignalBatch:
         """Extract predicted labels per sample of the batch.
 
         Data-only. Classifier only.
@@ -69,16 +74,16 @@ class PredictedLabelModelWrapper(Protocol[BatchT, BatchLabelT]):
         Returns
         -------
 
-        batch_label : BatchLabelT
+        LabelSignalBatch
             Label for each input sample.
         """
         ...
 
 
-class LossModelWrapper(Protocol[BatchT, BatchLossT]):
+class LossModelWrapper(Protocol[BatchT]):
     """Protocol for loss model wrappers."""
 
-    def get_loss(self, batch: BatchT) -> BatchLossT:
+    def get_loss(self, batch: BatchT) -> ScalarSignalBatch:
         """Compute the loss for each sample in the batch.
 
         The result is a 1D array (e.g. ensure reduction=None for torch).
@@ -93,16 +98,16 @@ class LossModelWrapper(Protocol[BatchT, BatchLossT]):
         Returns
         -------
 
-        batch_loss : BatchLossT
+        ScalarSignalBatch
             Loss for each input sample.
         """
         ...
 
 
-class LogitsModelWrapper(Protocol[BatchT, BatchLogitsT]):
+class LogitsModelWrapper(Protocol[BatchT]):
     """Protocol for logits model wrappers."""
 
-    def get_logits(self, batch: BatchT) -> BatchLogitsT:
+    def get_logits(self, batch: BatchT) -> ArraySignalBatch:
         """Compute logits for each sample in the batch.
 
         Parameters
@@ -114,16 +119,16 @@ class LogitsModelWrapper(Protocol[BatchT, BatchLogitsT]):
         Returns
         -------
 
-        batch_logits : BatchLogitsT
+        ArraySignalBatch
             Logits for each input sample.
         """
         ...
 
 
-class LossGradientModelWrapper(Protocol[BatchT, BatchLossGradientT]):
+class LossGradientModelWrapper(Protocol[BatchT]):
     """Protocol for loss gradient model wrappers."""
 
-    def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> BatchLossGradientT:
+    def get_loss_gradient_wrt_last_layer(self, batch: BatchT) -> ArraySignalBatch:
         """Compute the gradient of the loss w.r.t. the last layer for each sample in the batch.
 
         Parameters
@@ -135,16 +140,16 @@ class LossGradientModelWrapper(Protocol[BatchT, BatchLossGradientT]):
         Returns
         -------
 
-        batch_loss_gradient : BatchLossGradientT
+        ArraySignalBatch
             Loss gradient for each input sample.
         """
         ...
 
 
-class EmbeddingsModelWrapper(Protocol[BatchT, BatchEmbeddingsT]):
+class EmbeddingsModelWrapper(Protocol[BatchT]):
     """Protocol for embeddings model wrappers."""
 
-    def get_embeddings(self, batch: BatchT) -> BatchEmbeddingsT:
+    def get_embeddings(self, batch: BatchT) -> ArraySignalBatch:
         """Compute embeddings for each token of each sample in the batch.
 
         Parameters
@@ -156,7 +161,7 @@ class EmbeddingsModelWrapper(Protocol[BatchT, BatchEmbeddingsT]):
         Returns
         -------
 
-        batch_embeddings : BatchEmbeddingsT
+        ArraySignalBatch
             Embeddings for each input sample.
         """
         ...
@@ -167,11 +172,11 @@ class EmbeddingsModelWrapper(Protocol[BatchT, BatchEmbeddingsT]):
 ## ---------------------------------------------------------
 
 
-class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
-    """Protocol for causal probabilities model wrappers."""
+class ActualCausalLogProbsWrapper(Protocol[BatchT]):
+    """Protocol for actual token log probabilities model wrappers."""
 
-    def get_causal_probs(self, batch: BatchT) -> BatchCausalProbsT:
-        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+    def get_causal_logprobs(self, batch: BatchT) -> RaggedArraySignalBatch:
+        """Compute the log probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
         Parameters
@@ -183,8 +188,30 @@ class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
         Returns
         -------
 
-        batch_causal_probs : BatchCausalProbsT
+        RaggedArraySignalBatch
             Causal probabilities for each input sample.
+        """
+        ...
+
+
+class CausalLogitsModelWrapper(Protocol[BatchT]):
+    """Protocol for causal logits model wrappers."""
+
+    def get_causal_logits(self, batch: BatchT) -> RaggedArraySignalBatch:
+        """Compute the logits of each token in a sequence given its previous context, for each sequence in the
+        batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        RaggedArraySignalBatch
+            Causal logits for each input sample.
         """
         ...
 
@@ -197,15 +224,17 @@ class CausalProbsModelWrapper(Protocol[BatchT, BatchCausalProbsT]):
 
 
 class LogitsAndTrueLabelModelWrapper(
-    LogitsModelWrapper[BatchT, BatchLabelT], TrueLabelModelWrapper[BatchT, BatchLabelT], Protocol[BatchT, BatchLabelT]
+    LogitsModelWrapper[BatchT],
+    TrueLabelModelWrapper[BatchT],
+    Protocol[BatchT],
 ):
     """Protocol for models providing access to both logits and ground truth labels."""
 
 
 class TrueAndPredictedLabelModelWrapper(
-    TrueLabelModelWrapper[BatchT, BatchLabelT],
-    PredictedLabelModelWrapper[BatchT, BatchLabelT],
-    Protocol[BatchT, BatchLabelT],
+    TrueLabelModelWrapper[BatchT],
+    PredictedLabelModelWrapper[BatchT],
+    Protocol[BatchT],
 ):
     """Protocol for models providing access to both predicted labels and ground truth labels."""
 
@@ -213,15 +242,15 @@ class TrueAndPredictedLabelModelWrapper(
 ## LLMs
 
 
-class CausalProbsAndLossLabelModelWrapper(
-    CausalProbsModelWrapper[BatchT, BatchCausalProbsT],
-    LossModelWrapper[BatchT, BatchLossT],
-    Protocol[BatchT, BatchLossT, BatchCausalProbsT],
+class ActualCausalLogProbsAndLossModelWrapper(
+    ActualCausalLogProbsWrapper[BatchT],
+    LossModelWrapper[BatchT],
+    Protocol[BatchT],
 ):
-    """Protocol for models providing access to both causal probabilities and loss."""
+    """Protocol for models providing access to both actual tokens logprobabilities and loss."""
 
 
-class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
+class TextGenerationWrapper(Protocol[BatchT]):
 
     def generate_text(
         self,
@@ -231,7 +260,7 @@ class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
         initial_temp: float,
         final_temp: float | None,
         top_k: int,
-    ) -> TextBatchT:
+    ) -> list[str]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
         Supports both fixed and decaying temperature sampling.
@@ -255,7 +284,7 @@ class TextGenerationWrapper(Protocol[BatchT, TextBatchT]):
 
         Returns
         -------
-        generated_texts : List[str]
+        generated_texts : list[str]
             The generated text continuations (excluding the provided prefixes).
         """
         ...

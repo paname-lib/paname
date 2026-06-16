@@ -21,19 +21,15 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
-    LogitsModelWrapper,
+    ActualCausalLogProbsWrapper,
+    CausalLogitsModelWrapper,
     LossModelWrapper,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
     TextGenerationWrapper,
 )
 
-
-GGUFBatch = Dataset | dict  # the batch must contain a "text" column
-GGUFBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
-GGUFBatchCausalProbs = list[np.ndarray]  # causal logprobs for each input sequence (not padded)
-GGUFTokenizedBatch = list[list[int]]  # token ids per string input sequence (not padded)
-GGUFBatchLogits = list[list[list[float]]]  # list of logits for each input sequence
-GGUFTextBatch = list[str]  # generated text continuations
 
 logger = logging.getLogger(__name__)
 
@@ -67,10 +63,11 @@ class DecayingTemperatureLogitsProcessor:
 
 
 class GGUFModelWrapper(
-    LossModelWrapper[GGUFBatch, GGUFBatchLoss],
-    CausalProbsModelWrapper[GGUFBatch, GGUFBatchCausalProbs],
-    LogitsModelWrapper[GGUFBatch, GGUFBatchLogits],
-    TextGenerationWrapper[GGUFBatch, GGUFTextBatch],
+    LossModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    CausalLogitsModelWrapper[TextBatch],
+    TextGenerationWrapper[TextBatch],
+    
 ):
     """
     Signal extractor for GGUF-based language models.
@@ -109,13 +106,13 @@ class GGUFModelWrapper(
         n_batch: int,
         n_threads: int,
         encoding: str = "utf-8",
-        custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = None,
+        custom_preprocess_batch: Callable[[TextBatch], list[list[int]]] | None = None,
     ):
         self.gpu_supported = llama_supports_gpu_offload()
         if not self.gpu_supported:
             logger.warning("GPU offload not available — falling back to CPU.")
 
-        self.custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = custom_preprocess_batch
+        self.custom_preprocess_batch = custom_preprocess_batch
 
         self.llm = Llama(
             model_path=model_path,
@@ -131,7 +128,7 @@ class GGUFModelWrapper(
 
         self.encoding = encoding
 
-    def _preprocess_batch(self, batch: GGUFBatch) -> GGUFTokenizedBatch:
+    def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
         """
         Preprocessing function that transforms a batch of texts into
         a list of tokenized input sequences.
@@ -140,12 +137,13 @@ class GGUFModelWrapper(
 
         Parameters
         ----------
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` key.
 
         Returns
         -------
-        GGUFTokenizedBatch
+
+        list[list[int]]
             List of tokenized inputs.
         """
         if self.custom_preprocess_batch:
@@ -169,18 +167,20 @@ class GGUFModelWrapper(
 
         return tokenized_prompts
 
-    def get_logits(self, batch: GGUFBatch) -> GGUFBatchLogits:
+    def get_causal_logits(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Standardized access to the logits. Truncates the inputs to the context size.
 
         Parameters
         ----------
-        batch : GGUFBatch
+
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
-        GGUFBatchLogits
+
+        RaggedArraySignalBatch
             Logits of each tokenized input sequence of the batch.
         """
         tokenized_prompts = self._preprocess_batch(batch)
@@ -192,23 +192,25 @@ class GGUFModelWrapper(
 
         return output
 
-    def get_causal_probs(self, batch: GGUFBatch) -> GGUFBatchCausalProbs:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
 
         Parameters
         ----------
-        batch : GGUFBatch
+
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
-        GGUFBatchCausalProbs
+
+        RaggedArraySignalBatch
             Loss for each individual sequence in the input batch.
         """
         batched_tokenized_prompts = self._preprocess_batch(batch)
-        causal_probs = []
+        causal_logprobs = []
 
         for tokens in batched_tokenized_prompts:
             self.llm.eval(tokens)
@@ -222,21 +224,21 @@ class GGUFModelWrapper(
             target_tokens = tokens[1:]
             seq_indices = np.arange(len(target_tokens))
 
-            # This returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+            # This instantly returns a 1D array of shape [len(target_tokens)]
+            tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
 
-            causal_probs.append(tmp_causal_probs.astype(float))
+            causal_logprobs.append(tmp_causal_logprobs.astype(float))
             self.llm.reset()
 
-        return causal_probs
+        return causal_logprobs
 
-    def get_loss(self, batch: GGUFBatch) -> GGUFBatchLoss:
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
         Compute the loss.
 
         Parameters
         ----------
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
@@ -244,18 +246,18 @@ class GGUFModelWrapper(
         np.ndarray
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
-        logprobs_inputs = self.get_causal_probs(batch)
+        logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def generate_text(
         self,
-        batch: GGUFBatch | None = None,
+        batch: list[list[int]] | None = None,
         num_samples: int = 1,
         max_new_tokens: int = 50,
         initial_temp: float = 1.0,
         final_temp: float | None = None,
         top_k: int = 40,
-    ) -> GGUFTextBatch:
+    ) -> list[str]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
         Supports both fixed and decaying temperature sampling.
@@ -279,7 +281,7 @@ class GGUFModelWrapper(
 
         Returns
         -------
-        generated_texts : GGUFTextBatch
+        generated_texts : list[str]
             The generated text continuations (excluding the provided prefixes).
         """
         if final_temp is None:
@@ -330,7 +332,7 @@ class GGUFModelWrapper(
                     logits_processor=processors,
                     echo=False,  # Excludes the prompt prefix from the output string natively
                 )
-                generated_texts.append(completion["choices"][0]["text"])
+                generated_texts.append(str(completion["choices"][0]["text"]))
 
         return generated_texts
 

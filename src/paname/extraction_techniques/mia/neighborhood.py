@@ -9,13 +9,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import CausalProbsAndLossLabelModelWrapper
+from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
-class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
+class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextBatch]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -70,7 +71,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     Parameters
     ----------
-    model_wrapper : CausalProbsAndLossLabelModelWrapper
+    model_wrapper : ActualCausalLogprobsAndLossModelWrapper
         The target LLM wrapper capable of computing sequence-level loss.
     custom_neighbor_generator : TextNeighborGenerator, optional
         The component used to generate perturbations. If ``None``, a default
@@ -92,7 +93,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
     def __init__(
         self,
-        model_wrapper: CausalProbsAndLossLabelModelWrapper,
+        model_wrapper: ActualCausalLogProbsAndLossModelWrapper,
         custom_neighbor_generator: TextNeighborGenerator | None = None,
         neighbors_batch_size: int = 25,
         path_logs: Path | None = None,
@@ -105,12 +106,13 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
+        self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """No-op for NeighborhoodMIA."""
         ...
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
         """
         Prepares the log file for streaming.
         Instead of holding logs in RAM, we clear the file here and stream
@@ -128,7 +130,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         # Let the base class handle the batch loop
         return super().compute_mia_score(mia_dataset, dataloader_builder)
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Neighborhood MIA score for a batch of sequences.
 
@@ -140,7 +142,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             A batch of text data.
 
         Returns
@@ -151,7 +153,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         """
 
         # Calculate Target LLM Loss for Originals
-        original_losses = self._model_wrapper.get_loss(batch)
+        original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
 
         # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
         neighbors = self._neighbor_generator.generate_neighbors(batch)
@@ -167,7 +169,7 @@ class NeighborhoodMIA(AbstractMIA[CausalProbsAndLossLabelModelWrapper, BatchT]):
         # Process the flattened array in optimal chunk sizes
         for i in range(0, len(flat_neighbors), self._neighbors_batch_size):
             chunk_texts = flat_neighbors[i : i + self._neighbors_batch_size]
-            chunk_losses = self._model_wrapper.get_loss({"text": chunk_texts})
+            chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
             flat_neighbor_losses[i : i + self._neighbors_batch_size] = chunk_losses
 
         # Vectorized Math

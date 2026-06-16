@@ -5,29 +5,31 @@
 import warnings
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal, Union, overload
+from typing import Literal, TypeAlias, Union, overload
 
 import numpy as np
 import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ArraySignalBatch,
+    LogitsModelWrapper,
+    LossModelWrapper,
+    ScalarSignalBatch,
+)
 
 
-ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
-ONNXBatchLoss = np.ndarray
-ONNXBatchLogits = np.ndarray
-ONNXBatchLossGradient = np.ndarray
-ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
+ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
+ONNXModelLike = str | Path | onnx.ModelProto | ort.InferenceSession
 
 DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
 DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))
 
 
 class ONNXWrapper(
-    LossModelWrapper[ONNXBatch, ONNXBatchLoss],
-    LogitsModelWrapper[ONNXBatch, ONNXBatchLogits],
+    LossModelWrapper[ONNXBatch],
+    LogitsModelWrapper[ONNXBatch],
 ):
     """Standardized access to signal extractors for ONNX models.
 
@@ -123,7 +125,7 @@ class ONNXWrapper(
         else:
             raise TypeError("Expected an onnxruntime.InferenceSession, an onnx.ModelProto, or a path to an ONNX file")
 
-    def get_logits(self, batch: ONNXBatch) -> ONNXBatchLogits:
+    def get_logits(self, batch: ONNXBatch) -> ArraySignalBatch:
         """Compute logits for each sample in the batch.
 
         Parameters
@@ -135,7 +137,7 @@ class ONNXWrapper(
         Returns
         -------
 
-        logits : ONNXBatchLogits
+        logits : ArraySignalBatch
             Logits of the model for each sample in the input batch.
         """
 
@@ -148,7 +150,7 @@ class ONNXWrapper(
 
         return np.asarray(y_hat)
 
-    def get_loss(self, batch: ONNXBatch) -> ONNXBatchLoss:
+    def get_loss(self, batch: ONNXBatch) -> ScalarSignalBatch:
         """Compute the loss for each sample in the batch.
 
         Parameters
@@ -160,7 +162,7 @@ class ONNXWrapper(
         Returns
         -------
 
-        loss : ONNXBatchLoss
+        loss : ScalarSignalBatch
             Loss for each sample in the input batch.
         """
 

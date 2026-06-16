@@ -2,20 +2,15 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import TypeVar
-
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
+from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 
 
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
-
-
-class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
+class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -68,7 +63,7 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     Parameters
     ----------
-    model_wrapper : CausalProbsModelWrapper
+    model_wrapper : ActualCausalLogProbsWrapper
         The model wrapper capable of extracting causal (next-token) probabilities.
     k : int, default=10
         The percentage of tokens with the lowest probabilities to consider
@@ -82,17 +77,18 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: CausalProbsModelWrapper, k: int = 10):
+    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper, k: int = 10):
         super().__init__(model_wrapper)
         self.k = k
+        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Min-K% Prob score for a batch of sequences.
 
@@ -101,7 +97,7 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             The batch of data to evaluate.
 
         Returns
@@ -110,7 +106,7 @@ class MinKProbMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array of Min-K% scores for the batch.
             Shape: ``(n_samples,)``.
         """
-        causal_probs = self._model_wrapper.get_causal_probs(batch)
+        causal_probs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
         for probs in causal_probs:
             probs.sort()
         # Sort ascending: least likely tokens have the most negative log-likelihood

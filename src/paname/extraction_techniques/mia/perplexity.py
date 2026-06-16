@@ -2,20 +2,15 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import TypeVar
-
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore, TextBatch
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper
+from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 
 
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
-
-
-class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
+class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -65,7 +60,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     Parameters
     ----------
-    model_wrapper : CausalProbsModelWrapper
+    model_wrapper : ActualCausalLogProbsWrapper
         The model wrapper capable of extracting causal (next-token) log-probabilities.
 
     See Also
@@ -78,16 +73,17 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: CausalProbsModelWrapper):
+    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
         super().__init__(model_wrapper)
+        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
         No-op for PerplexityMIA as it is a reference-free attack.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the negative perplexity for a batch of sequences.
 
@@ -95,7 +91,7 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
 
         Parameters
         ----------
-        batch : BatchT
+        batch : TextBatch
             The batch of sequences to evaluate.
 
         Returns
@@ -104,7 +100,8 @@ class PerplexityMIA(AbstractMIA[CausalProbsModelWrapper, BatchT]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_probs = np.array([probs.mean() for probs in self._model_wrapper.get_causal_probs(batch)])
+        causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+        causal_probs = np.array([probs.mean() for probs in causal_logprobs])
         perplexity = np.exp(-causal_probs)
 
         return -perplexity

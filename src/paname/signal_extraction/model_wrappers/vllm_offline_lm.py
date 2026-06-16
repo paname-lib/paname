@@ -20,9 +20,12 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
+    ActualCausalLogProbsWrapper,
     LossModelWrapper,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
     TextGenerationWrapper,
+    TextBatch,
 )
 
 
@@ -33,13 +36,12 @@ VLLMBatch = Dataset | dict
 VLLMBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
 VLLMBatchCausalProbs = list[np.ndarray]  # logprobs for each input sequence (not padded)
 VLLMProcessedBatch = list[str]  # processed and truncated input batches
-VLLMTextBatch = list[str]  # generated text continuations
 
 
 class VllmModelWrapper(
-    CausalProbsModelWrapper[VLLMBatch, VLLMBatchCausalProbs],
-    LossModelWrapper[VLLMBatch, VLLMBatchLoss],
-    TextGenerationWrapper[VLLMBatch, VLLMTextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    LossModelWrapper[TextBatch],
+    TextGenerationWrapper[TextBatch],
 ):
     """
     Signal extractor for vLLM instantiated language models with safetensors weights.
@@ -64,7 +66,7 @@ class VllmModelWrapper(
         model_max_length: int,
         tokenizer_name: str | None = None,
         gpu_memory_utilization: float = 0.7,
-        custom_preprocess_batch: Callable[[VLLMBatch], VLLMProcessedBatch] | None = None,
+        custom_preprocess_batch: Callable[[TextBatch], list[str]] | None = None,
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.model_max_length = model_max_length
@@ -84,19 +86,19 @@ class VllmModelWrapper(
         self.tokenizer = self.llm.get_tokenizer()
         self.handling_long_prompts = "truncation_w_tokenizer"  # truncates out of context prompts
 
-    def _preprocess_batch(self, batch: VLLMBatch) -> VLLMProcessedBatch:
+    def _preprocess_batch(self, batch: TextBatch) -> list[str]:
         """
         Convert a batch of inputs into a list of strings compatible with the model,
         with optional truncation to the maximum context length.
 
         Parameters
         ----------
-        batch : VLLMBatch
+        batch : TextBatch
             Input data.
 
         Returns
         -------
-        VLLMProcessedBatch
+        list[str]
             List of processed (and possibly truncated) strings.
         """
         if self.custom_preprocess_batch:
@@ -185,35 +187,35 @@ class VllmModelWrapper(
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
-    def get_loss(self, batch: VLLMBatch) -> VLLMBatchLoss:
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
         Compute the loss of a batch of input sequences.
 
         Parameters
         ----------
-        batch : VLLMBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
-        np.ndarray
+        ScalarSignalBatch
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
-    def get_causal_probs(self, batch: VLLMBatch) -> VLLMBatchCausalProbs:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Compute the causal logprobs for each input sequence of the batch.
 
         Parameters
         ----------
-        batch : VLLMBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
-        VLLMBatchCausalProbs
+        RaggedArraySignalBatch
             A list of 1D NumPy arrays of length equal to the token number in the given str
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
@@ -227,7 +229,7 @@ class VllmModelWrapper(
         initial_temp: float = 1.0,
         final_temp: float | None = None,
         top_k: int = 40,
-    ) -> VLLMTextBatch:
+    ) -> list[str]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
         Supports fixed temperature sampling.
@@ -251,7 +253,7 @@ class VllmModelWrapper(
 
         Returns
         -------
-        generated_texts : VLLMTextBatch
+        generated_texts : list[str]
             The generated text continuations (excluding the provided prefixes).
         """
         if final_temp is not None and initial_temp != final_temp:
@@ -286,8 +288,9 @@ class VllmModelWrapper(
 
         return generated_texts
 
-    def get_all_logprobs(self, prompts: list[str]) -> None:
+    def get_all_logprobs(self, batch: TextBatch) -> None:
         """
-        Not implemented yet.
+        Not implemented as no downstream use for all logprobs/logits at once.
+        Prefer causalprobs wrapper if prob of actual outputed token is enough for downstream tasks.
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented yet.")

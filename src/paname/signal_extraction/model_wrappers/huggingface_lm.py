@@ -18,19 +18,14 @@ from transformers import (
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
-    CausalProbsModelWrapper,
+    ActualCausalLogProbsWrapper,
+    ArraySignalBatch,
     EmbeddingsModelWrapper,
+    RaggedArraySignalBatch,
+    TextBatch,
     TextGenerationWrapper,
 )
-from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
-
-
-HuggingfaceBatchLoss = np.ndarray
-HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchLossGradient = np.ndarray
-HuggingfaceBatchEmbeddings = np.ndarray
-HuggingfaceBatchCausalProbs = list[np.ndarray]
-TextBatch = list[str]
+from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 
 logger = logging.getLogger(name="paname")
 
@@ -60,7 +55,7 @@ class DecayingTemperatureWarper(LogitsProcessor):
 class AbstractHuggingfaceLMWrapper(
     AbstractHuggingfaceWrapper,
     # Additional signal shared by both CLM & MLM that inherit from AbstractHuggingfaceLMWrapper
-    EmbeddingsModelWrapper[HuggingfaceBatch, HuggingfaceBatchEmbeddings],
+    EmbeddingsModelWrapper[TextBatch],
 ):
     """Shared base for causal and masked language model wrappers.
 
@@ -97,13 +92,13 @@ class AbstractHuggingfaceLMWrapper(
 
         self.max_length = min(max_length, self.tokenizer.model_max_length)
 
-    def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
+    def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             A batch containing a `text` key.
 
         Returns
@@ -117,13 +112,13 @@ class AbstractHuggingfaceLMWrapper(
         else:
             return self._preprocess_batch(batch)
 
-    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
+    def _preprocess_batch(self, batch: TextBatch) -> BatchEncoding:
         """Tokenize a batch of texts and apply the language-modeling data collator.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             A batch containing a ``text`` key.
 
         Returns
@@ -150,14 +145,19 @@ class AbstractHuggingfaceLMWrapper(
             y[y == idx] = -100
         return y
 
-    def get_embeddings(self, batch: HuggingfaceBatch) -> HuggingfaceBatchEmbeddings:
+    def get_embeddings(self, batch: TextBatch) -> ArraySignalBatch:
         """
         Standardized access to the embeddings.
 
-        :param batch: a batch containing a `text` column
-        :type batch: HuggingfaceBatch
-        :return: embedding of the model for each token in the input batch
-        :rtype: HuggingfaceBatchEmbeddings
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+        ArraySignalBatch
+            Embedding of the model for each token in the input batch.
         """
 
         embed_layer = None
@@ -182,13 +182,13 @@ class AbstractHuggingfaceLMWrapper(
 class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
-    CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
-    TextGenerationWrapper[HuggingfaceBatch, TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    TextGenerationWrapper[TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
     Applies the standard causal shift (logits and labels shifted by one position)
-    and provides ``get_causal_probs`` for token-level log-likelihood computation.
+    and provides ``get_causal_logprobs`` for token-level log-likelihood computation.
 
     Parameters
     ----------
@@ -209,15 +209,13 @@ class HuggingfaceCausalLMWrapper(
         """Shift logits and labels by one position for causal prediction."""
         return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
 
-    def get_causal_probs(
-        self, batch: HuggingfaceBatch, truncate=True, stride: int = 512
-    ) -> HuggingfaceBatchCausalProbs:
+    def get_causal_logprobs(self, batch: TextBatch, truncate: bool = True, stride: int = 512) -> RaggedArraySignalBatch:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
 
         Parameters
         ----------
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Input batch made of input_ids, labels and attention_mask.
         truncate : bool
             If true, truncate the inputs to compute the logprobs signal at once (via tokenizer truncation).
@@ -227,7 +225,7 @@ class HuggingfaceCausalLMWrapper(
 
         Returns
         -------
-        causal_probs : HuggingfaceBatchCausalProbs
+        causal_logprobs : RaggedArraySignalBatch
             List of arrays of token log-likelihoods for each input sample.
         """
         preprocessed_batch = self._preprocess(batch)
