@@ -15,6 +15,7 @@ from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractO
 from paname.extraction_techniques.mia.base import MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.signal_extraction.signal_formatting import compute_expected_prob, get_confidences
 
@@ -123,6 +124,16 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     :class:`~paname.extraction_techniques.mia.lira.LiRA` :
         A related parametric shadow-model attack.
     """
+
+    # Raw (cacheable) signals only: the softmax/temperature confidence transform is
+    # applied inside compute_mia_score_from_signals. Same declaration as LiRA, so cached
+    # raw logits and labels are shared between both attacks. The model role (target model
+    # vs each model of the shadow pool, stacked on axis 0) is encoded in the key name.
+    signal_requirements = {
+        "target_logits": LogitsExtractor(),
+        "shadow_logits": LogitsExtractor(),
+        "labels": TrueLabelExtractor(),
+    }
 
     def __init__(
         self,
@@ -246,18 +257,81 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         """Return the logits transform callable for RMIA signal acquisition."""
         return partial(get_confidences, temperature=self.temperature)
 
-    def _compute_ratios(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT], mask: np.ndarray | None
+    def _compute_ratios_from_signals(
+        self,
+        target_logits: np.ndarray,
+        shadow_logits: np.ndarray,
+        labels: np.ndarray,
+        mask: np.ndarray | None,
     ) -> np.ndarray:
-        """Helper to acquire signals and compute likelihood ratios."""
-        target_probs, shadow_probs, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, self._confidences_transform()
+        """Compute likelihood ratios from pre-computed raw signals.
+
+        Logits are first turned into true-class confidences (softmax with
+        temperature), then divided by the marginal estimated from shadow models.
+
+        Parameters
+        ----------
+        target_logits : np.ndarray
+            Raw logits from the target model. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : np.ndarray
+            Raw logits from shadow models. Shape: ``(n_shadow, n_samples, n_classes)``.
+        labels : np.ndarray
+            True class labels. Shape: ``(n_samples,)``.
+        mask : np.ndarray or None
+            Boolean mask selecting which shadow models contribute per sample.
+            Shape: ``(n_shadow, n_samples)``. If None, all models are used.
+
+        Returns
+        -------
+        np.ndarray
+            Likelihood ratios per sample. Shape: ``(n_samples,)``.
+        """
+        confidences_transform = self._confidences_transform()
+        target_probs = confidences_transform(target_logits, labels)
+        shadow_probs = np.stack(
+            [confidences_transform(shadow_logits[i], labels) for i in range(shadow_logits.shape[0])]
         )
 
         pr_x = self._compute_marginal(shadow_probs, mask=mask)
         ratio = target_probs / (pr_x + self.epsilon)
 
         return ratio
+
+    def _compute_ratios(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT], mask: np.ndarray | None
+    ) -> np.ndarray:
+        """Helper to acquire raw signals and compute likelihood ratios."""
+        target_logits, shadow_logits, labels = self._acquire_raw_signals(mia_dataset, dataloader_builder)
+        return self._compute_ratios_from_signals(target_logits, shadow_logits, labels, mask=mask)
+
+    def compute_mia_score_from_signals(
+        self,
+        target_logits: np.ndarray,
+        shadow_logits: np.ndarray,
+        labels: np.ndarray,
+    ) -> MIAScore:
+        """Compute RMIA score from pre-computed raw signals (offline, non-transductive).
+
+        Requires the MIA to be fitted (``ratio_z`` calibrated on the population
+        dataset by ``fit_mia``). All shadow models are treated as OUT, as in
+        ``compute_mia_score``.
+
+        Parameters
+        ----------
+        target_logits : np.ndarray
+            Raw logits from the target model on audit samples. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : np.ndarray
+            Raw logits from shadow models on audit samples. Shape: ``(n_shadow, n_samples, n_classes)``.
+        labels : np.ndarray
+            True class labels of audit samples. Shape: ``(n_samples,)``.
+
+        Returns
+        -------
+        MIAScore
+            Membership inference scores. Shape: ``(n_samples,)``.
+        """
+        ratio_x = self._compute_ratios_from_signals(target_logits, shadow_logits, labels, mask=None)
+        return self._score_ratios(ratio_x, self.state.ratio_z)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Calibrate ``ratio_z`` on the population dataset.
@@ -409,15 +483,9 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
                 "Please use fit_compute_mia_score() instead (transductive case)."
             )
 
-        # Get ratio_z from state (calibrated on population dataset)
-        ratio_z = self.state.ratio_z
-
-        # Compute ratio_x on audit data
-        # Offline case only : all shadow models assumed to be OUT
+        # Acquire raw signals on audit data and score against fitted ratio_z.
+        # Offline case only: all shadow models assumed to be OUT
         # So no membership mask filtering when computing pr_x
-        ratio_x = self._compute_ratios(mia_dataset, dataloader_builder, mask=None)
+        target_logits, shadow_logits, labels = self._acquire_raw_signals(mia_dataset, dataloader_builder)
 
-        # Score against fitted ratio_z
-        score_mia = self._score_ratios(ratio_x, ratio_z)
-
-        return score_mia
+        return self.compute_mia_score_from_signals(target_logits, shadow_logits, labels)

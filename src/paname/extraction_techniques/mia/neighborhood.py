@@ -91,6 +91,12 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
 
     requires_fitting: bool = False
 
+    # Same extractor applied to different datasets: the audited samples for original_loss,
+    # the generated neighbors of each sample for neighbor_losses. The dataset role is
+    # encoded in the key name for now (a runner precomputing neighbor_losses must use the
+    # same neighbor generator).
+    signal_requirements = {"original_loss": LossExtractor(), "neighbor_losses": LossExtractor()}
+
     def __init__(
         self,
         model_wrapper: ActualCausalLogProbsAndLossModelWrapper,
@@ -111,6 +117,26 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """No-op for NeighborhoodMIA."""
         ...
+
+    @staticmethod
+    def compute_mia_score_from_signals(original_loss: np.ndarray, neighbor_losses: np.ndarray) -> MIAScore:
+        """Compute the Neighborhood MIA score from precomputed losses.
+
+        Parameters
+        ----------
+        original_loss : np.ndarray
+            Loss of the target model on the audited samples. Shape: ``(n_samples,)``.
+        neighbor_losses : np.ndarray
+            Loss of the target model on the generated neighbors of each sample.
+            Shape: ``(n_samples, n_neighbors)``.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (mean neighbor loss minus original loss).
+            Shape: ``(n_samples,)``.
+        """
+        return neighbor_losses.mean(axis=1) - original_loss
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
         """
@@ -177,8 +203,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         neighbor_losses_2d = flat_neighbor_losses.reshape(B, N)
 
         # Mathematical equation: Mean(Neighbor Loss) - Original Loss
-        mean_neighbor_losses = neighbor_losses_2d.mean(axis=1)
-        batch_scores = mean_neighbor_losses - original_losses
+        batch_scores = self.compute_mia_score_from_signals(original_losses, neighbor_losses_2d)
 
         # RAM Optimization: Stream Logs to Disk (JSON Lines)
         if self._path_logs:

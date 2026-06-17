@@ -15,6 +15,7 @@ from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractO
 from paname.extraction_techniques.mia.base import MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
 
@@ -118,6 +119,16 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         The base class for shadow-model based attacks.
     """
 
+    # Raw (cacheable) signals only: rescaling is a cheap transform applied inside
+    # compute_mia_score_from_signals. target_logits and shadow_logits share the same
+    # extractor applied to different models (target model vs each model of the shadow
+    # pool, stacked on axis 0): the model role is encoded in the key name for now.
+    signal_requirements = {
+        "target_logits": LogitsExtractor(),
+        "shadow_logits": LogitsExtractor(),
+        "labels": TrueLabelExtractor(),
+    }
+
     def __init__(
         self,
         model_wrapper: LogitsAndTrueLabelModelWrapper,
@@ -180,23 +191,31 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
         self._state = LiRAState(shadow_model_pool=self.shadow_model_pool)
 
-    def _compute_lira_score(
+    def compute_mia_score_from_signals(
         self,
-        target_rescaled_logits: np.ndarray,
-        shadow_rescaled_logits: np.ndarray,
-        out_mask: np.ndarray | None,
+        target_logits: np.ndarray,
+        shadow_logits: np.ndarray,
+        labels: np.ndarray,
+        out_mask: np.ndarray | None = None,
     ) -> MIAScore:
-        """Compute LiRA score from pre-computed signals via Gaussian estimation.
+        """Compute LiRA score from pre-computed raw signals.
+
+        Logits are first rescaled to ``log(p_true) - log(p_wrong)``, then scored
+        via Gaussian estimation of the shadow distribution.
 
         Parameters
         ----------
-        target_rescaled_logits : np.ndarray
-            Rescaled logits from the target model. Shape: ``(n_samples,)``.
-        shadow_rescaled_logits : np.ndarray
-            Rescaled logits from shadow models. Shape: ``(n_shadow, n_samples)``.
-        out_mask : np.ndarray or None
+        target_logits : np.ndarray
+            Raw logits from the target model. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : np.ndarray
+            Raw logits from shadow models. Shape: ``(n_shadow, n_samples, n_classes)``.
+        labels : np.ndarray
+            True class labels. Shape: ``(n_samples,)``.
+        out_mask : np.ndarray or None, optional
             Boolean mask selecting OUT shadow models per sample.
-            Shape: ``(n_shadow, n_samples)``. If None, all models are treated as OUT.
+            Shape: ``(n_shadow, n_samples)``. If None (default, offline case),
+            all models are treated as OUT. Not a signal: this is shadow pool
+            metadata, only needed in the transductive online case.
 
         Returns
         -------
@@ -208,6 +227,11 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
+        target_rescaled_logits = rescale_logits(target_logits, labels)
+        shadow_rescaled_logits = np.stack(
+            [rescale_logits(shadow_logits[i], labels) for i in range(shadow_logits.shape[0])]
+        )
+
         if self.online and out_mask is not None:
             # Online: 2-sided test, IN vs OUT
             mean_in, std_in = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=~out_mask)
@@ -267,13 +291,11 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
                 "Use fit_compute_mia_score() for the transductive case."
             )
 
-        # Acquire signals & rescale
-        target_rescaled_logits, shadow_rescaled_logits, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, rescale_logits
-        )
+        # Acquire raw signals (rescaling happens in compute_mia_score_from_signals)
+        target_logits, shadow_logits, labels = self._acquire_raw_signals(mia_dataset, dataloader_builder)
 
         # All shadow models assumed to be OUT in offline case => no membership mask filtering
-        return self._compute_lira_score(target_rescaled_logits, shadow_rescaled_logits, out_mask=None)
+        return self.compute_mia_score_from_signals(target_logits, shadow_logits, labels, out_mask=None)
 
     def fit_compute_mia_score(
         self,
@@ -305,9 +327,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
         out_mask = ~self.shadow_model_pool.resampling_details.membership_masks_array
 
-        # Acquire signals & rescale
-        target_rescaled_logits, shadow_rescaled_logits, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, rescale_logits
-        )
+        # Acquire raw signals (rescaling happens in compute_mia_score_from_signals)
+        target_logits, shadow_logits, labels = self._acquire_raw_signals(mia_dataset, dataloader_builder)
 
-        return self._compute_lira_score(target_rescaled_logits, shadow_rescaled_logits, out_mask=out_mask)
+        return self.compute_mia_score_from_signals(target_logits, shadow_logits, labels, out_mask=out_mask)

@@ -71,6 +71,13 @@ class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper
         return model_wrapper.get_predicted_labels(batch)
 
 
+class TextExtractor(SignalExtractor[BatchT, object]):
+    """Extracts the raw text column from the batch (no inference performed)."""
+
+    def extract(self, model_wrapper: object, batch: BatchT) -> list[str]:  # type: ignore
+        return batch["text"]  # type: ignore[index]
+
+
 ## ---------------------------------------------------------
 ## Raw Signals (1D np array)
 ## ---------------------------------------------------------

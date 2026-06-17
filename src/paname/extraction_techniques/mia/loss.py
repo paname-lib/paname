@@ -72,11 +72,30 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: LossModelWrapper):
-        super().__init__(model_wrapper)
-        self._loss_extractor = LossExtractor()
+    signal_requirements = {"loss": LossExtractor()}
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
+
+    @staticmethod
+    def compute_mia_score_from_signals(loss: np.ndarray) -> MIAScore:
+        """Compute the MIA score from a precomputed loss signal.
+
+        Parameters
+        ----------
+
+        loss : np.ndarray
+            Loss of the target model on the audited samples, as extracted by
+            :class:`~paname.signal_extraction.extractors.LossExtractor`.
+            Shape: `(n_samples,)`.
+
+        Returns
+        -------
+
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (negated loss). Shape: `(n_samples,)`.
+        """
+
+        return -loss
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -98,5 +117,5 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        loss_batch = self._loss_extractor.extract(self._model_wrapper, batch)
-        return -loss_batch
+        loss_batch = self.signal_requirements["loss"].extract(self._model_wrapper, batch)
+        return self.compute_mia_score_from_signals(loss_batch)

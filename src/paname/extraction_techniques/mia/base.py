@@ -5,12 +5,16 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
+
+
+if TYPE_CHECKING:
+    from paname.signal_extraction.extractors import SignalExtractor
 
 
 MIAScore = np.ndarray
@@ -29,6 +33,11 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     """
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
+
+    # Signals this MIA consumes, keyed by the parameter names of compute_mia_score_from_signals.
+    # MIAs that declare their requirements here can be scored from precomputed signals
+    # (mia.compute_mia_score_from_signals(**signals)) without access to the model wrapper.
+    signal_requirements: dict[str, "SignalExtractor"] = {}
 
     def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper

@@ -100,6 +100,10 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         AbstractMIA.__init__(self, model_wrapper)
         self._signal_extractor = signal_extractor
 
+        # Instance-level (not class-level as in signal-only MIAs) because the signal
+        # consumed by the attack model is chosen by the user at construction time.
+        self.signal_requirements = {"target_signals": signal_extractor}
+
         # Check it predicts probability
         if attack_model_blueprint is not None:
             if not hasattr(attack_model_blueprint, "predict_proba"):
@@ -144,6 +148,30 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         raise NotImplementedError
 
+    def compute_mia_score_from_signals(self, target_signals: np.ndarray) -> MIAScore:
+        """Compute MIA scores from precomputed target model signals.
+
+        Requires the MIA to be fitted (the binary classifier is part of the fitted state).
+
+        Parameters
+        ----------
+
+        target_signals : np.ndarray
+            Signals of the target model on the audited samples, as extracted by
+            the ``signal_extractor`` provided at construction (see ``signal_requirements``).
+            Shape: `(n_samples, *features)`.
+
+        Returns
+        -------
+
+        mia_scores : np.ndarray
+            A 1D array of membership probabilities. Shape: `(n_samples,)`.
+        """
+
+        X_target = format_target_signals(target_signals)
+
+        return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute MIA scores for a single batch.
 
@@ -164,10 +192,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         # Run inference
         signals = self.state.signal_extractor.extract(self._model_wrapper, batch)
 
-        # Format
-        X_target = format_target_signals(signals)
-
-        return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
+        return self.compute_mia_score_from_signals(signals)
 
 
 class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, BatchT, ShadowAttackModelMIAState]):
