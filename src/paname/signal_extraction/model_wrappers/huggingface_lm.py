@@ -320,7 +320,7 @@ class HuggingfaceCausalLMWrapper(
 
     def generate_text(
         self,
-        batch: HuggingfaceBatch | None = None,
+        batch: TextBatch | None = None,
         num_samples: int = 1,
         max_new_tokens: int = 50,
         initial_temp: float = 1.0,
