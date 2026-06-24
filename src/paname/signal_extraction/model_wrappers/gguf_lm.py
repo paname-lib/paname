@@ -67,11 +67,11 @@ class GGUFModelWrapper(
     ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
     TextGenerationWrapper[TextBatch],
-    
 ):
     """
     Signal extractor for GGUF-based language models.
 
+    Provides access to logits, causal log-probabilities, loss, and generation
     Provides access to logits, causal log-probabilities, loss, and generation
     for a batch of input prompts using a llama.cpp backend.
 
@@ -312,6 +312,13 @@ class GGUFModelWrapper(
         for prompt in prompts:
             for _ in range(num_samples):
                 if use_decaying_temp:
+                    processors = LogitsProcessorList(
+                        [
+                            DecayingTemperatureLogitsProcessor(
+                                initial_temp=initial_temp, final_temp=final_temp, max_steps=max_new_tokens
+                            )
+                        ]
+                    )
                     processors = LogitsProcessorList(
                         [
                             DecayingTemperatureLogitsProcessor(

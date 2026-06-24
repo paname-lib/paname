@@ -24,8 +24,8 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
-    TextGenerationWrapper,
     TextBatch,
+    TextGenerationWrapper,
 )
 
 

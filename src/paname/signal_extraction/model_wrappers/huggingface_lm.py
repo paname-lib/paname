@@ -12,10 +12,11 @@ import torch
 from transformers import (
     BatchEncoding,
     DataCollatorForLanguageModeling,
+    LogitsProcessorList,
     PreTrainedModel,
     PreTrainedTokenizer,
 )
-from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
+from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
@@ -26,6 +27,7 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
+
 
 logger = logging.getLogger(name="paname")
 
@@ -341,9 +343,14 @@ class HuggingfaceCausalLMWrapper(
                 if not isinstance(texts, list):
                     texts = list(texts)
 
-                # If broken custom model configs where max_length might be 0/None/too big
+                # Fallback for broken custom model configs where max_length might be 0
                 max_len = getattr(self.tokenizer, "model_max_length", 1024)
                 if max_len is None or max_len <= 0 or max_len > 1_000_000:
+                    logger.warning(
+                        "Tokenizer 'model_max_length' is invalid or missing (detected: %s). "
+                        "Falling back to 1024 to prevent runtime errors.",
+                        max_len,
+                    )
                     max_len = 1024
                     logger.warning(
                         f"Detected broken model max_len. Fallback to setting max_len to {max_len} during generation."
@@ -363,7 +370,8 @@ class HuggingfaceCausalLMWrapper(
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
 
-            # If empty input tensors
+            # Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
+            # and insert a BOS token so `.generate` doesn't crash.
             if input_ids.shape[1] == 0:
                 # Try BOS token first
                 if self.tokenizer.bos_token_id is not None:
