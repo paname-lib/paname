@@ -4,13 +4,16 @@
 
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
+import logging
 from collections.abc import Callable
+from typing import Optional
 
 import numpy as np
 import torch
 from transformers import (
     BatchEncoding,
     DataCollatorForLanguageModeling,
+    LogitsProcessorList,
     PreTrainedModel,
     PreTrainedTokenizer,
 )
@@ -19,17 +22,19 @@ from transformers.generation.logits_process import LogitsProcessor
 from paname.signal_extraction.model_wrappers.base import (
     CausalProbsModelWrapper,
     EmbeddingsModelWrapper,
-    TextGenerationWrapper
+    TextGenerationWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper, HuggingfaceBatch
 
+
+logger = logging.getLogger(__name__)
 
 HuggingfaceBatchLoss = np.ndarray
 HuggingfaceBatchLogits = np.ndarray
 HuggingfaceBatchLossGradient = np.ndarray
 HuggingfaceBatchEmbeddings = np.ndarray
 HuggingfaceBatchCausalProbs = list[np.ndarray]
-TextBatch = List[str]
+TextBatch = list[str]
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -180,7 +185,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     CausalProbsModelWrapper[HuggingfaceBatch, HuggingfaceBatchCausalProbs],
-    TextGenerationWrapper[HuggingfaceBatch,TextBatch]
+    TextGenerationWrapper[HuggingfaceBatch, TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -314,7 +319,7 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
-    
+
     def generate_text(
         self,
         batch: Optional[HuggingfaceBatch] = None,
@@ -344,9 +349,14 @@ class HuggingfaceCausalLMWrapper(
                 if not isinstance(texts, list):
                     texts = list(texts)
 
-                # Fix 2: Fallback for broken custom model configs where max_length might be 0
+                # Fallback for broken custom model configs where max_length might be 0
                 max_len = getattr(self.tokenizer, "model_max_length", 1024)
                 if max_len is None or max_len <= 0 or max_len > 1_000_000:
+                    logger.warning(
+                        "Tokenizer 'model_max_length' is invalid or missing (detected: %s). "
+                        "Falling back to 1024 to prevent runtime errors.",
+                        max_len,
+                    )
                     max_len = 1024
 
                 inputs = self.tokenizer(
@@ -363,7 +373,7 @@ class HuggingfaceCausalLMWrapper(
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
 
-            # Fix 3: Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
+            # Catch (batch_size, 0) tensors (e.g., from completely empty reviews)
             # and insert a BOS token so `.generate` doesn't crash.
             if input_ids.shape[1] == 0:
                 bos_id = (
@@ -415,7 +425,6 @@ class HuggingfaceCausalLMWrapper(
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
         return generated_texts
-
 
 
 # pylint: disable=duplicate-bases

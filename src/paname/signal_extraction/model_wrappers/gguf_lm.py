@@ -12,8 +12,9 @@ from collections.abc import Callable
 import numpy as np
 from datasets import Dataset
 
+
 try:
-    from llama_cpp import Llama, llama_supports_gpu_offload, LogitsProcessorList
+    from llama_cpp import Llama, LogitsProcessorList, llama_supports_gpu_offload
 except ImportError as e:
     raise ImportError(
         "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"
@@ -25,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
 )
+
 
 GGUFBatch = Dataset | dict  # the batch must contain a "text" column
 GGUFBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
@@ -73,7 +75,7 @@ class GGUFModelWrapper(
     """
     Signal extractor for GGUF-based language models.
 
-    Provides access to logits, causal log-probabilities, loss, and generation 
+    Provides access to logits, causal log-probabilities, loss, and generation
     for a batch of input prompts using a llama.cpp backend.
 
     Parameters
@@ -308,13 +310,13 @@ class GGUFModelWrapper(
         for prompt in prompts:
             for _ in range(num_samples):
                 if use_decaying_temp:
-                    processors = LogitsProcessorList([
-                        DecayingTemperatureLogitsProcessor(
-                            initial_temp=initial_temp,
-                            final_temp=final_temp,
-                            max_steps=max_new_tokens
-                        )
-                    ])
+                    processors = LogitsProcessorList(
+                        [
+                            DecayingTemperatureLogitsProcessor(
+                                initial_temp=initial_temp, final_temp=final_temp, max_steps=max_new_tokens
+                            )
+                        ]
+                    )
                 else:
                     processors = None
 
