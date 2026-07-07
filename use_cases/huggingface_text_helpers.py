@@ -40,7 +40,7 @@ def load_tokenizer(model_name: str, model_max_length=None, model=None) -> PreTra
 
 
 def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
-    imdb_dataset = load_dataset("imdb")
+    imdb_dataset = load_dataset("stanfordnlp/imdb")
     imdb_dataset.set_format(columns=["text"])  # type: ignore
     return DatasetDict(
         {

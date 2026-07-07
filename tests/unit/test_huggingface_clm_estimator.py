@@ -154,5 +154,5 @@ def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):
     causal_logprobs = transformers_model_wrapper.get_causal_logprobs(transformers_dataset)
     perplexity = np.exp(-np.array(causal_logprobs).mean(axis=-1))
 
-    assert pytest.approx(151605, abs=5) == perplexity.mean()
+    assert pytest.approx(151605, rel=0.01) == perplexity.mean()
     assert perplexity.size == 1

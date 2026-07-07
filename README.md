@@ -23,6 +23,14 @@ Comme Paname a recourt à des bibliothèques ayant des implémentations spécifi
 - `uv sync --extra cu126` si CUDA 12
 - `uv sync --extra cu130` si CUDA 13
 
+N. B. : Veillez a bien lancer les commandes suivantes avec l'extra spécifique à son installation en lançant :
+```bash
+uv run --extra cu130 ...
+``
+En effet `uv` a tendance à ne pas consider comme la même version les wheels GPU et CPU 
+(e.g `Installed version does not match resolved version for torchvision: 0.26.0+cu130 vs. 0.26.0`) 
+et réinstalle la version CPU même si `sync` avec extra
+
 Pour installer les dépendances pour contribuer ajouter : `--all-groups`
 
 ### Cas particulier des moteurs d'inférence de LLM
@@ -34,9 +42,9 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ## Vérifier l'installation
 ```bash
-uv run pytest tests/
-# To run only tests that do not query huggingface
-uv run pytest tests/ -k "not huggingface" 
+uv run pytest tests/ # ne pas oublier l'extra si besoin --extra cu130
+
+uv run pytest tests/ -k "not huggingface" # pour run uniquement les tests qui ne font pas recours à huggingface
 ```
 
 ## Examples d'utilisation
