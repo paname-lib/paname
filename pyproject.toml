@@ -36,6 +36,8 @@ dependencies = [
     "onnxscript>=0.6.2",
     "pandas>=2.3.3",
     "requests>=2.33.1",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
 ]
 
 [project.optional-dependencies]
