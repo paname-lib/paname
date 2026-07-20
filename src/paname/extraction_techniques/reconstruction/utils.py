@@ -21,6 +21,28 @@ BatchT = Union[torch.Tensor, np.ndarray]
 
 
 def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
+    """Validate and normalize a pair of image batches before a distance/similarity computation.
+
+    Ensures x1 and x2 are the same type (both torch.Tensor or both numpy.ndarray), adds a batch
+    dimension if either input is unbatched (ndim == 3), checks that their shapes match and checks
+    that all values lie in [0, 1].
+
+    Parameters
+    ----------
+    x1 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W).
+    x2 :
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W).
+    Returns
+    -------
+    The (x1, x2) pair, batched if needed.
+    Raises
+    ------
+    TypeError
+        If x1 and x2 are not the same type.
+    ValueError
+        If x1 and x2 have mismatched (C, H, W) shapes, or if either contains values outside [0, 1].
+    """
     if type(x1) is not type(x2):
         raise TypeError(f"both inputs must be the same type, got " f"{type(x1).__name__} and {type(x2).__name__}")
 
@@ -38,6 +60,7 @@ def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
 
     if x1.shape[-3:] != x2.shape[-3:]:
         raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
+    
     # Sanity check that inputs are in [0, 1]
     lo = min(x1.min(), x2.min())
     hi = max(x1.max(), x2.max())
@@ -60,9 +83,9 @@ def clip_feature_cosine_similarity(
     Parameters
     ----------
     x1 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if batched.
     x2 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     device : str, optional
         The device to use for the CLIP model. If "auto", it will use "cuda" if available, otherwise "cpu".
     _model, _preprocess : optional
@@ -79,14 +102,14 @@ def clip_feature_cosine_similarity(
         _model, _preprocess = clip.load("ViT-B/32", device=_device)
     clip_normalize = _preprocess.transforms[-1]  # just the normalization step
     with torch.no_grad():
-        t1 = torch.Tensor(x1) if isinstance(x1, np.ndarray) else x1
-        t2 = torch.Tensor(x2) if isinstance(x2, np.ndarray) else x2
+        t1 = torch.Tensor(x1).to(_device) if isinstance(x1, np.ndarray) else x1.to(_device)
+        t2 = torch.Tensor(x2).to(_device) if isinstance(x2, np.ndarray) else x2.to(_device)
 
         t1 = clip_normalize(t1.float())
         t2 = clip_normalize(t2.float())
 
-        f1 = _model.encode_image(t1).to(_device)  # type: ignore
-        f2 = _model.encode_image(t2).to(_device)  # type: ignore
+        f1 = _model.encode_image(t1)  # type: ignore
+        f2 = _model.encode_image(t2)  # type: ignore
 
         # Normalize the features to unit length
         f1_norm = f1 / f1.norm(dim=-1, keepdim=True)
@@ -102,9 +125,9 @@ def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str = "auto") -> Batc
     Parameters
     ----------
     x1 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if batched.
     x2 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     device : str, optional
         The device to use for computation if inputs are torch.Tensor.
         If "auto", it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
@@ -151,9 +174,9 @@ def patched_l2_distance(
     Parameters
     ----------
     x1 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if batched.
     x2 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if bathched.
+        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     patch_size : int, optional
         The size of the patches to split the image into, by default 128.
         # TODO: should we enable tuples for non-square patches?
