@@ -18,6 +18,16 @@ from torchvision.transforms import Compose
 
 
 BatchT = Union[torch.Tensor, np.ndarray]
+DeviceT = Union[str, torch.device]
+
+
+def _resolve_device(device: DeviceT) -> torch.device:
+    """Resolve a device argument into a torch.device, turning "auto" into cuda or cpu."""
+    if isinstance(device, torch.device):
+        return device
+    if device == "auto":
+        return torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    return torch.device(device)
 
 
 def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
@@ -74,7 +84,7 @@ def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
 def clip_feature_cosine_similarity(
     x1: BatchT,
     x2: BatchT,
-    device: str = "auto",
+    device: DeviceT = "auto",
     _model: Optional[torch.nn.Module] = None,
     _preprocess: Optional[Compose] = None,
 ) -> BatchT:
@@ -97,7 +107,7 @@ def clip_feature_cosine_similarity(
     """
     x1, x2 = _check_inputs(x1, x2)
 
-    _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+    _device = _resolve_device(device)
     if _model is None or _preprocess is None:
         _model, _preprocess = clip.load("ViT-B/32", device=_device)
     clip_normalize = _preprocess.transforms[-1]  # just the normalization step
@@ -119,7 +129,7 @@ def clip_feature_cosine_similarity(
         return (f1_norm @ f2_norm.T).cpu().numpy() if isinstance(x1, np.ndarray) else (f1_norm @ f2_norm.T)
 
 
-def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str = "auto") -> BatchT:
+def normalized_l2_distance(x1: BatchT, x2: BatchT, device: DeviceT = "auto") -> BatchT:
     """Compute the normalized L2 distance between two vectors.
 
     Parameters
@@ -145,7 +155,7 @@ def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str = "auto") -> Batc
 
     if isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
         # Use torch.cdist to compute pairwise distances between batches for efficiency
-        _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        _device = _resolve_device(device)
         x1 = x1.to(_device)
         x2 = x2.to(_device)
         return torch_cdist(x1.reshape(N, d).float(), x2.reshape(M, d).float(), p=2) / (d**0.5)
@@ -166,7 +176,7 @@ def patched_l2_distance(
     patch_size: int = 128,
     early_exiting_threshold: Optional[float] = None,
     parallel: bool = False,
-    device: str = "auto",
+    device: DeviceT = "auto",
 ) -> BatchT:
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
@@ -218,8 +228,9 @@ def patched_l2_distance(
         x1_p = x1.reshape(N, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
         if parallel:
-            x1_flat = x1_p.transpose(1, 0, 2, 3, 4)  # (n_patches, N, C, p, p)
-            x2_flat = x2_p.transpose(1, 0, 2, 3, 4)  # (n_patches, M, C, p, p)
+            x1_flat = x1_p.reshape(N, nh * nw, patch_dim).transpose(1, 0, 2)
+            x2_flat = x2_p.reshape(M, nh * nw, patch_dim).transpose(1, 0, 2)
+
             max_dist = np.max(sc_cdist(x1_flat, x2_flat), axis=0) / (patch_dim**0.5)  # normalized?
 
         else:
@@ -231,12 +242,12 @@ def patched_l2_distance(
                     break
 
     elif isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
-        _device = device if device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+        _device = _resolve_device(device)
         x1 = x1.to(_device)
         x2 = x2.to(_device)
         x1_p = x1.reshape(N, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
-        patch_dim = C * p * p
+
         if parallel:
             # (n_patches, N, patch_dim) and (n_patches, M, patch_dim)
             x1_flat = x1_p.reshape(N, nh * nw, patch_dim).permute(1, 0, 2).float()
@@ -261,7 +272,7 @@ def find_near_duplicates(
     X2: Optional[BatchT] = None,
     batch_size: int = 128,
     threshold: float = 0.1,
-    device: str = "auto",
+    device: DeviceT = "auto",
     num_workers: int = 4,
     norm_fn: Callable = normalized_l2_distance,
     similarity_based: bool = False,
