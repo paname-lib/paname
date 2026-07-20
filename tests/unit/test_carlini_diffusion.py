@@ -246,3 +246,25 @@ class TestPatchedL2DistanceHelper:
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
         assert len(out) > 10  # at least the 10 identical pairs (i, i) should be found
+
+    def test_numpy_parallel_matches_sequential(self):
+        rng = np.random.default_rng(0)
+        x1 = rng.random((2, 3, 8, 8), dtype=np.float64).astype(np.float32)
+        x2 = rng.random((3, 3, 8, 8), dtype=np.float64).astype(np.float32)
+        sequential = patched_l2_distance(x1, x2, patch_size=4, parallel=False)
+        parallel = patched_l2_distance(x1, x2, patch_size=4, parallel=True)
+        assert isinstance(sequential, np.ndarray)
+        assert isinstance(parallel, np.ndarray)
+        assert sequential.shape == (2, 3)
+        assert parallel.shape == (2, 3)
+        np.testing.assert_allclose(parallel, sequential, rtol=1e-4, atol=1e-5)
+    
+    def test_torch_parallel_matches_sequential(self):
+        torch.manual_seed(0)
+        x1 = torch.rand(2, 3, 8, 8)
+        x2 = torch.rand(3, 3, 8, 8)
+        sequential = patched_l2_distance(x1, x2, patch_size=4, parallel=False, device="cpu")
+        parallel = patched_l2_distance(x1, x2, patch_size=4, parallel=True, device="cpu")
+        assert sequential.shape == (2, 3)
+        assert parallel.shape == (2, 3)
+        torch.testing.assert_close(parallel, sequential, rtol=1e-4, atol=1e-5)
