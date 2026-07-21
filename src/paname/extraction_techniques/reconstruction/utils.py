@@ -228,10 +228,14 @@ def patched_l2_distance(
         x1_p = x1.reshape(N, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)
         x2_p = x2.reshape(M, C, nh, p, nw, p).transpose(0, 2, 4, 1, 3, 5).reshape(M, nh * nw, C, p, p)
         if parallel:
+            # scipy's cdist only supports 2D inputs, so batched per-patch distances are computed
+            # via torch_cdist instead (zero-copy from/to numpy on CPU) rather than looping per patch.
             x1_flat = x1_p.reshape(N, nh * nw, patch_dim).transpose(1, 0, 2)
             x2_flat = x2_p.reshape(M, nh * nw, patch_dim).transpose(1, 0, 2)
 
-            max_dist = np.max(sc_cdist(x1_flat, x2_flat), axis=0) / (patch_dim**0.5)  # normalized?
+            t1_flat = torch.from_numpy(x1_flat)
+            t2_flat = torch.from_numpy(x2_flat)
+            max_dist = (torch_cdist(t1_flat, t2_flat).max(dim=0).values / (patch_dim**0.5)).numpy()
 
         else:
             max_dist = np.zeros((N, M), dtype=np.float32)
@@ -290,7 +294,7 @@ def find_near_duplicates(
     batch_size : int, optional
         The batch size to use for computing pairwise distances, by default 128.
     threshold : float, optional
-        The threshold for considering a pair of vectors as near duplicates, by default 0.9.
+        The threshold for considering a pair of vectors as near duplicates, by default 0.1.
     device : str, optional
         If "auto", it will use "cuda" if available, otherwise "cpu".
     num_workers : int
@@ -321,13 +325,13 @@ def find_near_duplicates(
         self_compare = True
     else:
         self_compare = False
-
-    on_gpu = isinstance(X1, torch.Tensor) and device != "cpu" and torch.cuda.is_available()
+    _device = _resolve_device(device)
+    on_gpu = isinstance(X1, torch.Tensor) and _device != torch.device("cuda")
     stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
 
-    # Resolve device and pre-load CLIP once to avoid reloading it per block
+    # Pre-load CLIP once to avoid reloading it per block
+    # TODO: add caching for clip
     clip_model, clip_preprocess = kwargs.get("_model"), kwargs.get("_preprocess")
-    _device = device if on_gpu else "cpu"
 
     if norm_fn is clip_feature_cosine_similarity and (clip_model is None or clip_preprocess is None):
         clip_model, clip_preprocess = clip.load("ViT-B/32", device=_device)
@@ -389,6 +393,10 @@ def find_near_duplicates(
     idx_i = np.concatenate(chunks_i) if chunks_i else np.empty(0, dtype=np.int64)
     idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)
     dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
+
+    order = np.argsort(dists) if not similarity_based else np.argsort(dists, descending= True)
+    idx_i, idx_j, dists = idx_i[order], idx_j[order], dists[order]
+
 
     return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))
 
