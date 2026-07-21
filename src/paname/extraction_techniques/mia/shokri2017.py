@@ -162,6 +162,15 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         signals = self.state.signal_extractor.extract(self._model_wrapper, batch)
 
         # Format
+        if not isinstance(signals, np.ndarray):
+            raise TypeError(
+                (
+                    "Signal is not a numpy array, this attack only works with\n"
+                    "- ScalarSignalBatch (loss...)\n"
+                    "- ArraySignalBatch (logits, gradients wrt last layer ...)\n"
+                    "- LabelSignalBatch (with labels as integers)"
+                )
+            )
         X_target = format_target_signals(signals)
 
         return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
