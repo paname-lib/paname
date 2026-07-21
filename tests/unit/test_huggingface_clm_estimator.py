@@ -62,7 +62,7 @@ def compute_last_layer_grads_using_model_backward(
 ):
 
     if criterion is None:
-        criterion = (torch.nn.CrossEntropyLoss(ignore_index=-100),)
+        criterion = torch.nn.CrossEntropyLoss(ignore_index=-100)
 
     model.eval()  # Set model to evaluation mode
     last_layer = get_model_last_layer(model).requires_grad_(True)
@@ -71,8 +71,8 @@ def compute_last_layer_grads_using_model_backward(
     for idx in tokenizer.all_special_ids:
         batch.labels[batch.labels == idx] = -100
     out = out[..., :-1, :].contiguous()
-    batch.labels = batch.labels[..., 1:].contiguous()
-    loss = criterion(out[0], batch.labels[0])
+    labels_shifted = batch.labels[..., 1:].contiguous()
+    loss = criterion(out[0], labels_shifted[0])
     loss.backward(retain_graph=True)
     return last_layer.weight.grad.float().detach().clone().numpy()  # type: ignore
 

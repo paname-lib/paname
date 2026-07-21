@@ -57,7 +57,7 @@ def compute_last_layer_grads_using_model_backward(
 ):
 
     if criterion is None:
-        torch.nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
+        criterion = torch.nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
 
     model.eval()
     last_layer = get_model_last_layer(model)
