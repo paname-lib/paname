@@ -23,7 +23,7 @@ def lp_distance(
         Must be the same type or dtype compatible and identical in shape.
     norm: int | float | str
         Accepted norms are:
-            `l2` or 2 for Euclidian distance.
+            `l2` or 2 for Euclidean distance.
             `linf`, np.inf or math.inf for Tchebychev distance.
     batched: bool
         If distance should be batched (computed per sample) or reduced (inputs are not batches).
@@ -52,6 +52,8 @@ def lp_distance(
     # TODO: enable computing the distance between a batch and only one vector?
     if x.shape != y.shape:
         raise ValueError(f"x and y must have the same shape, got {x.shape} vs {y.shape}.")
+    
+    assert x.dtype == y.dtype, f"dtype mismatch: {x.dtype} vs {y.dtype}"
 
     if norm in ["l2", "L2", 2]:
         norm_str = "l2"
