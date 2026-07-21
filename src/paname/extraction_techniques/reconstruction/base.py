@@ -5,16 +5,10 @@
 """ "Base classes for reconstruction attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
-
-import numpy as np
+from typing import Generic
 
 from paname.io.dataset import MIADataset
-
-
-ReconstructionScore = np.ndarray
-BatchT = TypeVar("BatchT")
-ModelWrapperT = TypeVar("ModelWrapperT")
+from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
 class AbstractReconstruction(ABC, Generic[BatchT]):

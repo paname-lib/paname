@@ -18,12 +18,10 @@ from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
-    ArraySignalBatch,
     EmbeddingsModelWrapper,
-    RaggedArraySignalBatch,
-    TextBatch,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
+from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
 
 class DecayingTemperatureWarper(LogitsProcessor):

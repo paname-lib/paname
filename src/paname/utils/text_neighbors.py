@@ -9,10 +9,10 @@ import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.base import BatchT
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
+from paname.typing import BatchT
 
 
 class TextNeighborGenerator:

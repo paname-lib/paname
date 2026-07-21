@@ -7,9 +7,6 @@
 import numpy as np
 
 
-MIAScore = np.ndarray
-
-
 def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> list[list[int]]:
     """Resample so that each sample is in exactly half of the shadow model training sets.
 

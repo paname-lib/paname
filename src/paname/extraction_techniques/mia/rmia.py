@@ -12,11 +12,11 @@ from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.base import BatchT, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.signal_extraction.signal_formatting import compute_expected_prob, get_confidences
+from paname.typing import BatchT, MIAScore
 
 
 logger = logging.getLogger(name="paname")

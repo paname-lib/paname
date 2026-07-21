@@ -13,10 +13,10 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_base import (
     AbstractHuggingfaceWrapper,
 )
+from paname.typing import TextBatch
 
 
 class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):

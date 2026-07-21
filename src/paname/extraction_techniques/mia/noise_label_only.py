@@ -6,11 +6,12 @@
 
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbator.base import PerturbationEstimator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
+from paname.typing import BatchT, MIAScore
 
 
 class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):

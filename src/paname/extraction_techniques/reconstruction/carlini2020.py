@@ -4,20 +4,14 @@
 
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
-from typing import TypeVar
-
 import datasets
-import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
-
-
-BatchT = TypeVar("BatchT")
-ReconstructionScore = np.ndarray
+from paname.typing import BatchT, ReconstructionScore
 
 
 class LLMReconstruction(AbstractReconstruction[BatchT]):

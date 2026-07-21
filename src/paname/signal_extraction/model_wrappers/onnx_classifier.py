@@ -13,15 +13,13 @@ import onnxruntime as ort
 import torch
 
 from paname.signal_extraction.model_wrappers.base import (
-    ArraySignalBatch,
     LogitsModelWrapper,
     LossModelWrapper,
-    ScalarSignalBatch,
 )
+from paname.typing import ArraySignalBatch, ONNXBatch, ScalarSignalBatch
 
 
-ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
-ONNXModelLike = str | Path | onnx.ModelProto | ort.InferenceSession
+ONNXModelLike: TypeAlias = str | Path | onnx.ModelProto | ort.InferenceSession
 
 DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
 DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))

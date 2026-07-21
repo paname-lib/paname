@@ -24,10 +24,8 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
     LossModelWrapper,
-    RaggedArraySignalBatch,
-    ScalarSignalBatch,
-    TextBatch,
 )
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(__name__)

@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import random
-from collections.abc import Sequence
 
 import numpy as np
 import pytest
@@ -11,10 +10,9 @@ import torch
 import torchvision
 
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
+from paname.typing import TorchBatch
 
 
-TorchBatch = tuple[torch.Tensor, torch.Tensor]
-TorchBatchLoss = Sequence[float]
 TorchModel = torch.nn.Module
 
 DEVICE = "cpu"

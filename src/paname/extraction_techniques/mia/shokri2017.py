@@ -16,7 +16,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore, ModelWrapperT
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
@@ -28,6 +28,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
+from paname.typing import BatchT, MIAScore, ModelWrapperT
 
 
 logger = logging.getLogger(name="paname")

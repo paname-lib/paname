@@ -19,9 +19,8 @@ except ImportError as e:
         "(note that this inference backend is not -yet- available and incompatible with 'mac' and 'cpu')"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import (
-    ActualCausalLogProbsWrapper,
-    LossModelWrapper,
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
+from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,
     TextBatch,

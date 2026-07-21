@@ -2,23 +2,18 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import Protocol, TypeAlias, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 
 from paname.config import EPSILON
 from paname.signal_extraction.model_wrappers.base import (
-    ArraySignalBatch,
-    LabelSignalBatch,
     LogitsModelWrapper,
     LossModelWrapper,
     PredictedLabelModelWrapper,
-    ScalarSignalBatch,
     TrueLabelModelWrapper,
 )
-
-
-ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
+from paname.typing import ArraySignalBatch, LabelSignalBatch, ScalarSignalBatch, ScikitBatch
 
 
 @runtime_checkable

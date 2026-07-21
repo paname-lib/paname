@@ -10,31 +10,31 @@ Formatting is delegated in signal_utils.py.
 
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
-    ArraySignalBatch,
-    BatchT,
     EmbeddingsModelWrapper,
-    LabelSignalBatch,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
     PredictedLabelModelWrapper,
+    TextGenerationWrapper,
+    TrueLabelModelWrapper,
+)
+from paname.typing import (
+    ArraySignalBatch,
+    BatchT,
+    LabelSignalBatch,
+    ModelWrapperT,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
     SignalBatch,
     TextBatch,
-    TextGenerationWrapper,
-    TrueLabelModelWrapper,
 )
-
-
-ModelWrapperT = TypeVar("ModelWrapperT")
 
 
 class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):

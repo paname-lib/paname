@@ -5,10 +5,9 @@
 """Base classes for data perturbation : BatchT -> BatchT"""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic
 
-
-BatchT = TypeVar("BatchT")
+from paname.typing import BatchT
 
 
 class PerturbationEstimator(ABC, Generic[BatchT]):
