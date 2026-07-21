@@ -169,7 +169,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         n_samples = x_adv.shape[0]
         n_queries = 0
 
-        x_tield_best = x_adv.clone() if is_torch else x_adv.copy()
+        x_tilde_best = x_adv.clone() if is_torch else x_adv.copy()
         current_eps = epsilon.clone() if is_torch else epsilon.copy()  # type: ignore
 
         # success_mask keeps track of samples that found a valid point
@@ -180,16 +180,16 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
 
         for _ in range(max_iter):
 
-            x_tield = self._clip(x_adv + current_eps * update, self.clip_min, self.clip_max)
-            is_adv = phi(x_tield)
+            x_tilde = self._clip(x_adv + current_eps * update, self.clip_min, self.clip_max)
+            is_adv = phi(x_tilde)
             n_queries += n_samples
             update_mask = is_adv & ~success_mask
 
             if is_torch:
                 mask_expanded = update_mask.view(-1, 1, 1, 1)
-                x_tield_best = torch.where(mask_expanded, x_tield, x_tield_best)  # type: ignore
+                x_tilde_best = torch.where(mask_expanded, x_tilde, x_tilde_best)  # type: ignore
             else:
-                x_tield_best[update_mask] = x_tield[update_mask]  # type: ignore
+                x_tilde_best[update_mask] = x_tilde[update_mask]  # type: ignore
 
             success_mask = success_mask | is_adv
             if success_mask.all():
@@ -202,7 +202,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
             if max_e < 1e-12:
                 break
 
-        return x_tield_best, success_mask, n_queries
+        return x_tilde_best, success_mask, n_queries
 
     def _phi_fn_builder(
         self, orig_label: Union[torch.Tensor, np.ndarray], target_label: Optional[Union[int, torch.Tensor, np.ndarray]]
@@ -215,7 +215,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
             def phi_fn(X_adv):
                 obj_function = self.model.get_predicted_labels((X_adv, None)) == target_label
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.tensor(obj_function, dtype=torch.bool, device=self.device)
+                    return torch.as_tensor(obj_function, dtype=torch.bool, device=self.device)
                 else:
                     return obj_function
 
@@ -224,7 +224,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
             def phi_fn(X_adv):
                 obj_function = self.model.get_predicted_labels((X_adv, None)) != orig_label
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.tensor(obj_function, dtype=torch.bool, device=self.device)
+                    return torch.as_tensor(obj_function, dtype=torch.bool, device=self.device)
                 else:
                     return obj_function
 
@@ -235,6 +235,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         x_adv: Union[np.ndarray, torch.Tensor],
         x_orig: Union[np.ndarray, torch.Tensor],
         phi: Callable,
+        binary_tolerance=1e-5,
     ) -> tuple[Union[np.ndarray, torch.Tensor], int]:
         """Find the decision boundary along the segment between x_orig and x_adv for a batch of images.
 
@@ -269,10 +270,15 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
             lo = np.zeros((batch_size, 1, 1, 1))
             hi = np.ones((batch_size, 1, 1, 1))
 
-        for _ in range(
-            self.n_binary_search_steps
-        ):  # TODO: replace by a threshold condition as in the paper to avoid unnecessary iterations
-            # for samples that are already close to the boundary
+        for _ in range(self.n_binary_search_steps):
+            if is_torch:
+                diff_max = (hi - lo).max()
+            else:
+                diff_max = np.max(hi - lo)
+
+            if diff_max < binary_tolerance:
+                break
+
             mid = (lo + hi) / 2.0
 
             # Project the entire batch to their midpoints

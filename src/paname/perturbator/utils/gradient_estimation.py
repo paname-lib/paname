@@ -99,8 +99,8 @@ def get_gradient_estimate_wrt_input(
     decisions = decisions.float().reshape(N, num_evals)
 
     if use_baseline:
-        phi_tield = decisions.mean(dim=1, keepdim=True)
-        weights = decisions - phi_tield
+        phi_tilde = decisions.mean(dim=1, keepdim=True)
+        weights = decisions - phi_tilde
         raw_flat = (weights.unsqueeze(-1) * U).sum(dim=1) / (num_evals - 1)
     else:
         raw_flat = (decisions.unsqueeze(-1) * U).sum(dim=1) / num_evals

@@ -52,7 +52,7 @@ def lp_distance(
     # TODO: enable computing the distance between a batch and only one vector?
     if x.shape != y.shape:
         raise ValueError(f"x and y must have the same shape, got {x.shape} vs {y.shape}.")
-    
+
     assert x.dtype == y.dtype, f"dtype mismatch: {x.dtype} vs {y.dtype}"
 
     if norm in ["l2", "L2", 2]:

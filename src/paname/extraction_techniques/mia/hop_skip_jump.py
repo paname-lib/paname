@@ -68,7 +68,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
             for i, pred in enumerate(preds):
                 c = pred.item()
                 if c not in class_to_seed:
-                    class_to_seed[c] = x[i : i + 1]
+                    class_to_seed[c] = x[i : i + 1].copy() if isinstance(x, np.ndarray) else x[i : i + 1].clone()
             if len(class_to_seed) == self.n_classes:
                 break
 
