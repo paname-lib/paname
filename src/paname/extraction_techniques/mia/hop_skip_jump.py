@@ -135,6 +135,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, Batch]):
                     x_seed=cand["x_adv"],
                     target_label=cand["class"],
                     t_start=t,
+                    skip_final_search=(t < self.n_iter),
                 )
                 cand["x_adv"] = x_adv
                 cand["dist"] = lp_distance(x_adv, x, norm=self.norm, batched=False)

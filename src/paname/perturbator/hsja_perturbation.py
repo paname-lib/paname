@@ -299,6 +299,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         x_seed: Optional[Union[np.ndarray, torch.Tensor]] = None,
         target_label: Optional[Union[int, torch.Tensor, np.ndarray]] = None,
         t_start: int = 1,
+        skip_final_search=False,
         **kwargs,
     ) -> tuple[Batch, BatchMask]:
         """Computes HopSkipJump adversarial version for each sample in the batch.
@@ -390,7 +391,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
                 clip_max=self.clip_max,
             )
 
-            # n_queries += num_evals * len(x_adv)
+            n_queries += num_evals * len(x_adv)
 
             update = direction_l2 if self._norm_str == "l2" else direction_linf
 
@@ -419,8 +420,8 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
                 assert isinstance(x_tilde, np.ndarray)
                 assert isinstance(x_adv, np.ndarray)
                 x_adv = np.where(mask_exp, x_tilde, x_adv)
-
-        x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
-        # n_queries += bs_q
+        if not skip_final_search:
+            x_adv, bs_q = self._binary_search(x_adv, x_orig, phi)
+            n_queries += bs_q
 
         return (x_adv, None), phi(x_adv)  # type: ignore
