@@ -63,10 +63,7 @@ def build_mimir_membership_dataset(
                     break
 
                 row = json.loads(line)
-                if isinstance(row, dict):
-                    text_content = row.get("text", str(row))
-                else:
-                    text_content = str(row)
+                text_content = row.get("text", str(row)) if isinstance(row, dict) else str(row)
                 yield {"text": text_content, "membership": 1}
 
         # Process Non-members (Label: 0 - Target's Test Data)
@@ -77,10 +74,7 @@ def build_mimir_membership_dataset(
                     break
 
                 row = json.loads(line)
-                if isinstance(row, dict):
-                    text_content = row.get("text", str(row))
-                else:
-                    text_content = str(row)
+                text_content = row.get("text", str(row)) if isinstance(row, dict) else str(row)
                 yield {"text": text_content, "membership": 0}
 
     print("Compiling Hugging Face Dataset...")

@@ -190,7 +190,7 @@ class _MIAReport:
         n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 4), squeeze=False)
 
-        for ax, (name, result) in zip(axes[0], self.results.items()):
+        for ax, (name, result) in zip(axes[0], self.results.items(), strict=True):
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
             label_names = np.where(labels == 1, "Member", "Non-Member")

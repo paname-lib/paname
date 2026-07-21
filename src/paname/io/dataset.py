@@ -163,13 +163,12 @@ def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT]) -> None:
         )
 
     # Check for shuffle (PyTorch DataLoader only)
-    if hasattr(dataloader, "sampler"):
-        if isinstance(dataloader.sampler, RandomSampler):  # type: ignore
-            raise ValueError(
-                "Non-deterministic dataloader detected:\n- "
-                "DataLoader uses shuffle=True (RandomSampler). "
-                "This causes label misalignment in MIA."
-            )
+    if hasattr(dataloader, "sampler") and isinstance(dataloader.sampler, RandomSampler):  # type: ignore
+        raise ValueError(
+            "Non-deterministic dataloader detected:\n- "
+            "DataLoader uses shuffle=True (RandomSampler). "
+            "This causes label misalignment in MIA."
+        )
 
     # Check for drop_last (Pytorch Dataloader only)
     if getattr(dataloader, "drop_last", False):

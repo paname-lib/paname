@@ -87,7 +87,7 @@ class TextNeighborGenerator:
         embeddings = self._model_wrapper.get_embeddings(batch)  # type: ignore
         highest_scored_texts = []
 
-        for text, embed in zip(batch["text"], embeddings):  # type: ignore
+        for text, embed in zip(batch["text"], embeddings, strict=True):  # type: ignore
             text_tokenized = self._model_wrapper.tokenizer(
                 text,
                 padding=True,

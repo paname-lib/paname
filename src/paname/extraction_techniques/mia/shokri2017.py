@@ -101,9 +101,8 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         self._signal_extractor = signal_extractor
 
         # Check it predicts probability
-        if attack_model_blueprint is not None:
-            if not hasattr(attack_model_blueprint, "predict_proba"):
-                raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        if attack_model_blueprint is not None and not hasattr(attack_model_blueprint, "predict_proba"):
+            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
 
         # Possibly Fitted  Attributes
         self._state: StateT | None = None

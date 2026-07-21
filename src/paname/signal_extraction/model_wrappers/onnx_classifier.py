@@ -23,8 +23,13 @@ from paname.signal_extraction.model_wrappers.base import (
 ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 ONNXModelLike = str | Path | onnx.ModelProto | ort.InferenceSession
 
-DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
-DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))
+
+def DEFAULT_INPUT_PROCESS(input_dict):
+    return input_dict
+
+
+def DEFAULT_OUTPUT_PROCESS(y, y_hat):
+    return (torch.from_numpy(y), torch.from_numpy(y_hat))
 
 
 class ONNXWrapper(
@@ -58,10 +63,14 @@ class ONNXWrapper(
         model: ONNXModelLike,
         providers: list[str] | None = None,
         target_key: str = "output",
-        criterion: Callable = torch.nn.CrossEntropyLoss(reduction="none"),
+        criterion: torch.nn.Module | None = None,
         input_process_fn: Callable = DEFAULT_INPUT_PROCESS,
         output_process_fn: Callable = DEFAULT_OUTPUT_PROCESS,
     ):
+
+        if criterion is None:
+            criterion = torch.nn.CrossEntropyLoss(reduction="none")
+
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
         self.criterion = criterion
@@ -71,7 +80,11 @@ class ONNXWrapper(
         self._input_names = [i.name for i in self.model_session.get_inputs()]
 
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
-            warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
+            warnings.warn(
+                "Using default processing functions. Please specify custom functions if needed.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         # NOTE: no self.model
 

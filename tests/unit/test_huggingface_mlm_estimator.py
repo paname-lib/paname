@@ -11,6 +11,7 @@ from datasets import Dataset
 from transformers import (
     AutoModelForMaskedLM,
     AutoTokenizer,
+    BatchEncoding,
     PreTrainedModel,
     PreTrainedTokenizer,
 )
@@ -49,8 +50,15 @@ def get_model_last_layer(model: torch.nn.Module) -> torch.nn.Module:
 
 
 def compute_last_layer_grads_using_model_backward(
-    model, tokenizer, batch, criterion=torch.nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
+    model: torch.nn.Module,
+    tokenizer: PreTrainedTokenizer,
+    batch: BatchEncoding,
+    criterion: torch.nn.Module | None = None,
 ):
+
+    if criterion is None:
+        torch.nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
+
     model.eval()
     last_layer = get_model_last_layer(model)
 

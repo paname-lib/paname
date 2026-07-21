@@ -39,8 +39,11 @@ def get_model_last_layer(model: TorchModel):
 
 
 def compute_last_layer_grads_using_autograd(
-    model, x: torch.Tensor, y: torch.Tensor, criterion: torch.nn.Module = torch.nn.CrossEntropyLoss(reduction="none")
+    model, x: torch.Tensor, y: torch.Tensor, criterion: torch.nn.Module | None = None
 ):
+
+    if criterion is None:
+        criterion = torch.nn.CrossEntropyLoss(reduction="none")
 
     last_layer = get_model_last_layer(model)
 
@@ -120,7 +123,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
 
     batch_loss_gradient = torch_model_wrapper.get_loss_gradient_wrt_last_layer(torch_batch)
     x, y = torch_batch
-    for i, (x_i, y_i) in enumerate(zip(x, y)):
+    for i, (x_i, y_i) in enumerate(zip(x, y, strict=True)):
         ref_autograd_values = compute_last_layer_grads_using_autograd(torch_non_wrapped_model, x_i, y_i)
         assert np.allclose(batch_loss_gradient[i], ref_autograd_values, atol=1e-5), (
             f"Gradients computed on {i}-th sample do not match"

@@ -152,7 +152,7 @@ class VllmModelWrapper(
             if output.prompt_logprobs is not None:
                 current_logprobs = []
                 if output.prompt_token_ids and output.prompt_logprobs is not None:
-                    for token_id, lp in zip(output.prompt_token_ids[1:], output.prompt_logprobs[1:]):
+                    for token_id, lp in zip(output.prompt_token_ids[1:], output.prompt_logprobs[1:], strict=True):
                         if lp is not None and token_id in lp:
                             current_logprobs.append(lp[token_id].logprob)
 

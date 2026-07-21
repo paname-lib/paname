@@ -115,7 +115,12 @@ class TorchClassifierWrapper(
                 else:
                     # Fallback: This is slower but preserves compatibility with custom criteria
                     # if they don't support reduction='none'
-                    losses = torch.stack([self.criterion(o.unsqueeze(0), l.unsqueeze(0)) for o, l in zip(out, y)])
+                    losses = torch.stack(
+                        [
+                            self.criterion(out_sample.unsqueeze(0), y_sample.unsqueeze(0))
+                            for out_sample, y_sample in zip(out, y, strict=True)
+                        ]
+                    )
             else:
                 losses = self.criterion(out, y)
 
