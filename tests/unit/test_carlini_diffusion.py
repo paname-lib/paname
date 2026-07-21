@@ -258,7 +258,7 @@ class TestPatchedL2DistanceHelper:
         assert sequential.shape == (2, 3)
         assert parallel.shape == (2, 3)
         np.testing.assert_allclose(parallel, sequential, rtol=1e-4, atol=1e-5)
-    
+
     def test_torch_parallel_matches_sequential(self):
         torch.manual_seed(0)
         x1 = torch.rand(2, 3, 8, 8)
