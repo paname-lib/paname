@@ -16,9 +16,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from torch.utils.data import Dataset as TorchDataset
-from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 

@@ -8,7 +8,6 @@ SignalExtractor handle the typing of signals to extract from pair model+batch.
 Formatting is delegated in signal_utils.py.
 """
 
-
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 

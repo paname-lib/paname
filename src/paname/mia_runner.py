@@ -40,7 +40,6 @@ def run_mia_audit(
     # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
-
         # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(

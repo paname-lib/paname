@@ -33,7 +33,10 @@ from paname.signal_extraction.signal_formatting import format_shadow_signals, fo
 logger = logging.getLogger(name="paname")
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
-    n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
+    n_estimators=50,
+    max_depth=3,
+    class_weight="balanced",
+    random_state=42,  # Balance IN/OUT
 )
 
 
@@ -110,7 +113,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
     def state(self) -> StateT:
         if self._state is None:
             raise NotFittedError(
-                f"Fitted state of class {type(self).__name__} is None. " "MIA probably has not been fitted."
+                f"Fitted state of class {type(self).__name__} is None. MIA probably has not been fitted."
             )
         return self._state
 

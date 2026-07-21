@@ -5,7 +5,7 @@
 import warnings
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal, TypeAlias, Union, overload
+from typing import Literal, TypeAlias, overload
 
 import numpy as np
 import onnx
@@ -76,7 +76,7 @@ class ONNXWrapper(
         # NOTE: no self.model
 
     # Helper method to safely and efficiently handle memory conversions
-    def _to_numpy(self, val: Union[np.ndarray, torch.Tensor]) -> np.ndarray:
+    def _to_numpy(self, val: np.ndarray | torch.Tensor) -> np.ndarray:
         if isinstance(val, torch.Tensor):
             return val.detach().cpu().numpy()
         return np.asarray(val)  # Zero-copy if already a NumPy array
@@ -93,7 +93,7 @@ class ONNXWrapper(
 
     def _load_model(
         self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True
-    ) -> Union[ort.InferenceSession, onnx.ModelProto]:
+    ) -> ort.InferenceSession | onnx.ModelProto:
         if providers is None:
             providers = ort.get_available_providers()
 

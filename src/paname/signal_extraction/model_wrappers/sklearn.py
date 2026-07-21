@@ -76,7 +76,6 @@ class ScikitClassifierWrapper(
     PredictedLabelModelWrapper[ScikitBatch],
     TrueLabelModelWrapper[ScikitBatch],
 ):
-
     def __init__(self, model: SklearnClassifier):
         self.model = model
 

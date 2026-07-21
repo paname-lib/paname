@@ -141,7 +141,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         """
         if self._state is None:
             raise NotFittedError(
-                f"Fitted state of class {LiRAState.__name__} is None. " "MIA probably has not been fitted."
+                f"Fitted state of class {LiRAState.__name__} is None. MIA probably has not been fitted."
             )
         return self._state
 

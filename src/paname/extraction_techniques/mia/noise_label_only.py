@@ -125,7 +125,6 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
 
         correct_counts = np.zeros_like(true_labels, dtype=int)
         for _ in range(self.n_queries):
-
             # Create Gaussian noise
             perturbed_batch = self.perturbation_estimator.perturb(batch)
 

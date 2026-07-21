@@ -159,8 +159,7 @@ def run_mia_cli(
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
-                f"Use case {use_case_name} does not define a reference model, "
-                "so it cannot run the Reference-based MIA."
+                f"Use case {use_case_name} does not define a reference model, so it cannot run the Reference-based MIA."
             )
         reference_model_wrapper = use_case.reference_model_wrapper_factory()
     target_model_name = use_case.target_model_name

@@ -104,9 +104,9 @@ def test_get_loss_gradient_wrt_last_layer_shape(torch_model_wrapper: TorchClassi
     batch_loss_gradient = torch_model_wrapper.get_loss_gradient_wrt_last_layer(torch_batch)
 
     assert len(batch_loss_gradient) == torch_batch[0].shape[0], "Gradients first dimension should match the batch size"
-    assert (
-        batch_loss_gradient.shape[1] == 1000 and batch_loss_gradient.shape[-1] == 513
-    ), "Gradient dimensions do not match the last layer's dimensions"
+    assert batch_loss_gradient.shape[1] == 1000 and batch_loss_gradient.shape[-1] == 513, (
+        "Gradient dimensions do not match the last layer's dimensions"
+    )
 
 
 def test_get_loss_gradient_wrt_last_layer_values(
@@ -122,6 +122,6 @@ def test_get_loss_gradient_wrt_last_layer_values(
     x, y = torch_batch
     for i, (x_i, y_i) in enumerate(zip(x, y)):
         ref_autograd_values = compute_last_layer_grads_using_autograd(torch_non_wrapped_model, x_i, y_i)
-        assert np.allclose(
-            batch_loss_gradient[i], ref_autograd_values, atol=1e-5
-        ), f"Gradients computed on {i}-th sample do not match"
+        assert np.allclose(batch_loss_gradient[i], ref_autograd_values, atol=1e-5), (
+            f"Gradients computed on {i}-th sample do not match"
+        )

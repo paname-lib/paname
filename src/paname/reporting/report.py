@@ -128,7 +128,7 @@ class _MIAReport:
                 membership = next(iter(results.values())).results["membership"]
                 n_members = sum(membership)
                 n_non_members = len(membership) - n_members
-                return f"{len(membership)} samples ({n_members} members / " f"{n_non_members} non-members)"
+                return f"{len(membership)} samples ({n_members} members / {n_non_members} non-members)"
             else:
                 return "Unknown"
 

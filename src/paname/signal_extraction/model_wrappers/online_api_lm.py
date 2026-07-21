@@ -121,10 +121,8 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         # backend check
         if self.backend == "llama.cpp":
             logger.error(
-                (
-                    "llama.cpp doesn't implement full compatibility with OpenAI specs regarding logprobs and echo "
-                    "using it should lead to errors, try to use vllm backend (CPU version exists if no CUDA device)"
-                )
+                "llama.cpp doesn't implement full compatibility with OpenAI specs regarding logprobs and echo "
+                "using it should lead to errors, try to use vllm backend (CPU version exists if no CUDA device)"
             )
         elif self.backend != "vllm":
             logger.warning(
@@ -137,11 +135,9 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
 
         if not model_max_length:
             logger.warning(
-                (
-                    "No token max len given, can lead to errors if tokens in prompts over model max len. "
-                    "Important for older models with short context length. Check API or model config to know. "
-                    "Falling back to no handling of long prompts."
-                )
+                "No token max len given, can lead to errors if tokens in prompts over model max len. "
+                "Important for older models with short context length. Check API or model config to know. "
+                "Falling back to no handling of long prompts."
             )
             self.handling_long_prompts = "no_handling"
 

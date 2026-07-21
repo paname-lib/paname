@@ -56,7 +56,7 @@ def build_mimir_membership_dataset(
 
     def data_generator():
         # Process Members (Label: 1 - Target's Train Data)
-        with open(member_path, "r", encoding="utf-8") as f:
+        with open(member_path, encoding="utf-8") as f:
             for i, line in enumerate(f):
                 # SHORT-CIRCUIT: Stop reading if we hit the limit
                 if n_members is not None and i >= n_members:
@@ -70,7 +70,7 @@ def build_mimir_membership_dataset(
                 yield {"text": text_content, "membership": 1}
 
         # Process Non-members (Label: 0 - Target's Test Data)
-        with open(nonmember_path, "r", encoding="utf-8") as f:
+        with open(nonmember_path, encoding="utf-8") as f:
             for i, line in enumerate(f):
                 # SHORT-CIRCUIT: Stop reading if we hit the limit
                 if n_nonmembers is not None and i >= n_nonmembers:

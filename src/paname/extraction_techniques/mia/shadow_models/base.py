@@ -6,11 +6,10 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal, TypeVar
+from typing import Literal, Self, TypeVar
 
 import numpy as np
 from pydantic import BaseModel, field_validator, model_validator
-from typing_extensions import Self
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import SignalExtractor
@@ -88,7 +87,7 @@ class ResamplingDetails(BaseModel):
         for i, mask in enumerate(masks):
             if len(mask) != expected_size:
                 raise ValueError(
-                    f"Mask {i} has {len(mask)} elements, " f"expected same size ({expected_size}) as first mask. "
+                    f"Mask {i} has {len(mask)} elements, expected same size ({expected_size}) as first mask. "
                 )
 
         return masks
@@ -218,8 +217,7 @@ class AbstractShadowModelPool(ABC):
         # Check size
         if len(dataset) != self.population_dataset_size:
             raise ValueError(
-                f"Dataset size mismatch: ShadowPool expects {self.population_dataset_size} samples, "
-                f"got {len(dataset)}."
+                f"Dataset size mismatch: ShadowPool expects {self.population_dataset_size} samples, got {len(dataset)}."
             )
 
     @abstractmethod
@@ -297,7 +295,6 @@ class AbstractShadowModelPool(ABC):
 
         shadow_signals = []
         for i in range(self.n_shadow):
-
             # Dataloader (re-instanciated because could be a 1-time generator)
             dataloader = dataloader_factory(dataset)
 
