@@ -260,7 +260,7 @@ def patched_l2_distance(
         else:
             max_dist = x1.new_zeros(N, M).float()
             for i in range(nh * nw):
-                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :], device=_device)
                 max_dist = max_dist.maximum(cast(torch.Tensor, patch_dist))
                 if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
                     break
@@ -394,7 +394,7 @@ def find_near_duplicates(
     idx_j = np.concatenate(chunks_j) if chunks_j else np.empty(0, dtype=np.int64)
     dists = np.concatenate(chunks_d) if chunks_d else np.empty(0, dtype=np.float32)
 
-    order = np.argsort(dists) if not similarity_based else np.argsort(dists, descending=True)
+    order = np.argsort(dists) if not similarity_based else np.argsort(-dists)
     idx_i, idx_j, dists = idx_i[order], idx_j[order], dists[order]
 
     return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))

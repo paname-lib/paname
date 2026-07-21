@@ -133,6 +133,34 @@ class TestClipDistanceHelper:
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
 
+    def test_cpu_tensors_work_with_auto_device_on_cuda_machine(self):
+        input1 = torch.rand(2, 3, 224, 224)  # deliberately left on CPU
+        input2 = torch.rand(3, 3, 224, 224)  # deliberately left on CPU
+
+        out = clip_feature_cosine_similarity(input1, input2, device="auto")
+
+        assert out.shape == (2, 3)
+        assert not torch.isnan(out).any()
+
+    def test_cuda_inputs_produce_valid_similarity_matrix(self):
+        input1 = torch.rand(2, 3, 224, 224, device="cuda")
+        input2 = torch.rand(3, 3, 224, 224, device="cuda")
+
+        out = clip_feature_cosine_similarity(input1, input2, device="cuda")
+
+        assert out.shape == (2, 3)
+        assert not torch.isnan(out).any()
+
+    def test_non_224_input_is_resized_and_produces_valid_output(self):
+        input1 = np.random.rand(2, 3, 96, 96).astype(np.float32)
+        input2 = np.random.rand(2, 3, 96, 96).astype(np.float32)
+
+        out = clip_feature_cosine_similarity(input1, input2, device="cpu")
+
+        assert isinstance(out, np.ndarray)
+        assert out.shape == (2, 2)
+        assert not np.isnan(out).any()
+
 
 class TestPatchedL2DistanceHelper:
 
@@ -251,8 +279,10 @@ class TestPatchedL2DistanceHelper:
         rng = np.random.default_rng(0)
         x1 = rng.random((2, 3, 8, 8), dtype=np.float64).astype(np.float32)
         x2 = rng.random((3, 3, 8, 8), dtype=np.float64).astype(np.float32)
+
         sequential = patched_l2_distance(x1, x2, patch_size=4, parallel=False)
         parallel = patched_l2_distance(x1, x2, patch_size=4, parallel=True)
+
         assert isinstance(sequential, np.ndarray)
         assert isinstance(parallel, np.ndarray)
         assert sequential.shape == (2, 3)
@@ -263,8 +293,37 @@ class TestPatchedL2DistanceHelper:
         torch.manual_seed(0)
         x1 = torch.rand(2, 3, 8, 8)
         x2 = torch.rand(3, 3, 8, 8)
-        sequential = patched_l2_distance(x1, x2, patch_size=4, parallel=False)
-        parallel = patched_l2_distance(x1, x2, patch_size=4, parallel=True)
+
+        sequential = patched_l2_distance(x1, x2, patch_size=4, parallel=False, device="cpu")
+        parallel = patched_l2_distance(x1, x2, patch_size=4, parallel=True, device="cpu")
+
         assert sequential.shape == (2, 3)
         assert parallel.shape == (2, 3)
         torch.testing.assert_close(parallel, sequential, rtol=1e-4, atol=1e-5)
+
+    def test_auto_device_resolves_for_clip_preload_on_cuda(self):
+        x1 = torch.rand(4, 3, 224, 224, device="cuda")
+
+        out = find_near_duplicates(
+            x1,
+            norm_fn=clip_feature_cosine_similarity,
+            similarity_based=True,
+            threshold=0.99,  # high threshold, we only care that it runs
+            batch_size=2,
+        )
+
+        assert isinstance(out, list)
+
+    def test_explicit_cuda_device_works_for_clip_preload(self):
+        x1 = torch.rand(4, 3, 224, 224, device="cuda")
+
+        out = find_near_duplicates(
+            x1,
+            norm_fn=clip_feature_cosine_similarity,
+            similarity_based=True,
+            threshold=0.99,
+            batch_size=2,
+            device="cuda",
+        )
+
+        assert isinstance(out, list)
