@@ -28,6 +28,7 @@ ArraySignalBatch: TypeAlias = npt.NDArray[np.floating]
 RaggedArraySignalBatch: TypeAlias = list[npt.NDArray[np.floating]]
 # len: batch; element i shape: (*signal_shape_i,)
 
+SignalBatch: TypeAlias = LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch
 
 ## ---------------------------------------------------------
 ## Single method ModelWrapper Protocols
