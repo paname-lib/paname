@@ -70,16 +70,12 @@ def get_gradient_estimate_wrt_input(
     feature_shape = x_boundary.shape[1:]  # (C, H, W) if images
     d = x_boundary[0].numel()
 
-    if delta is not None:
-        delta_n = torch.full((N,), float(delta), dtype=dtype, device=device)
-
     dist_n = lp_distance(x_boundary, x_orig, norm, batched=True).to(dtype)  # type: ignore
 
-    if norm in ["l2", 2]:
-        # delta_n = np.sqrt(d) * theta * dist_post_update : theta = gamma * d^(-q-1), q = 1- 1/p
-        delta_n = 10.0 * gamma * dist_n / d
-    elif norm in ["linf", np.inf]:
-        delta_n = gamma * dist_n / d
+    if delta is not None:
+        delta_n = torch.full((N,), float(delta), dtype=dtype, device=device)
+    elif norm in ["l2", 2, "linf", np.inf]:
+        delta_n = gamma * dist_n / d # adapted from Eq 15
 
     # Sample `num_evals' unit vectors per sample (B samples)
     U_flat = torch.randn(N * num_evals, d, device=device, dtype=dtype)
