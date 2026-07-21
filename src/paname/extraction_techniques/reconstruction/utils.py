@@ -7,6 +7,7 @@
 import contextlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import lru_cache
 from typing import Optional, Union, cast
 
 import clip
@@ -20,6 +21,11 @@ from torchvision.transforms import Compose
 
 BatchT = Union[torch.Tensor, np.ndarray]
 DeviceT = Union[str, torch.device]
+
+
+@lru_cache
+def _load_clip_model(model, device):
+    return clip.load(model, device=device)
 
 
 def _resolve_device(device: DeviceT) -> torch.device:
@@ -112,7 +118,7 @@ def clip_feature_cosine_similarity(
 
     _device = _resolve_device(device)
     if _model is None or _preprocess is None:
-        _model, _preprocess = clip.load("ViT-B/32", device=_device)
+        _model, _preprocess = _load_clip_model("ViT-B/32", _device)
     clip_normalize = _preprocess.transforms[-1]  # just the normalization step
     with torch.no_grad():
         t1 = torch.Tensor(x1).to(_device) if isinstance(x1, np.ndarray) else x1.to(_device)
@@ -336,11 +342,10 @@ def find_near_duplicates(
     stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
 
     # Pre-load CLIP once to avoid reloading it per block
-    # TODO: add caching for clip
     clip_model, clip_preprocess = kwargs.get("_model"), kwargs.get("_preprocess")
 
     if norm_fn is clip_feature_cosine_similarity and (clip_model is None or clip_preprocess is None):
-        clip_model, clip_preprocess = clip.load("ViT-B/32", device=_device)
+        clip_model, clip_preprocess = _load_clip_model("ViT-B/32", _device)
         kwargs.update({"_model": clip_model, "_preprocess": clip_preprocess})
 
     N, M = X1.shape[0], X2.shape[0]
