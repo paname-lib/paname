@@ -12,6 +12,7 @@ from typing import Optional, Union, cast
 import clip
 import numpy as np
 import torch
+import torch.nn.functional as F
 from scipy.spatial.distance import cdist as sc_cdist
 from torch.functional import cdist as torch_cdist
 from torchvision.transforms import Compose
@@ -94,8 +95,10 @@ def clip_feature_cosine_similarity(
     ----------
     x1 :
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W) if batched.
+        Resized to (224, 224) internally before being fed to the CLIP model.
     x2 :
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
+        Resized to (224, 224) internally before being fed to the CLIP model.
     device : str, optional
         The device to use for the CLIP model. If "auto", it will use "cuda" if available, otherwise "cpu".
     _model, _preprocess : optional
@@ -115,8 +118,11 @@ def clip_feature_cosine_similarity(
         t1 = torch.Tensor(x1).to(_device) if isinstance(x1, np.ndarray) else x1.to(_device)
         t2 = torch.Tensor(x2).to(_device) if isinstance(x2, np.ndarray) else x2.to(_device)
 
-        t1 = clip_normalize(t1.float())
-        t2 = clip_normalize(t2.float())
+        t1 = F.interpolate(t1.float(), size=(224, 224), mode="bicubic", align_corners=False)
+        t2 = F.interpolate(t2.float(), size=(224, 224), mode="bicubic", align_corners=False)
+
+        t1 = clip_normalize(t1)
+        t2 = clip_normalize(t2)
 
         f1 = _model.encode_image(t1)  # type: ignore
         f2 = _model.encode_image(t2)  # type: ignore
