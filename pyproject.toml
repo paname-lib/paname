@@ -173,6 +173,7 @@ select = [
     "UP",  # pyupgrade
     "SIM", # simplify
 ]
+per-file-ignores = { "*.ipynb" = ["F821"] }
 
 [tool.ruff.lint.isort]
 no-lines-before = ["local-folder"]
