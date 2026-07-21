@@ -6,12 +6,10 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
-from typing import Protocol, TypeAlias
+from typing import Protocol
 
 from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
 
-
-SignalBatch: TypeAlias = LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch
 
 ## ---------------------------------------------------------
 ## Single method ModelWrapper Protocols

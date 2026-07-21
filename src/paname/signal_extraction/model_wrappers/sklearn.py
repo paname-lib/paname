@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from typing import Protocol, runtime_checkable
+from typing import Protocol, Self, runtime_checkable
 
 import numpy as np
 
@@ -18,15 +18,15 @@ from paname.typing import ArraySignalBatch, LabelSignalBatch, ScalarSignalBatch,
 
 @runtime_checkable
 class SklearnRegressor(Protocol):
-    def fit(self, X, y): ...
-    def predict(self, X) -> np.ndarray: ...
+    def fit(self, X: np.ndarray, y: np.ndarray) -> Self: ...
+    def predict(self, X: np.ndarray) -> np.ndarray: ...
 
 
 @runtime_checkable
 class SklearnClassifier(Protocol):
-    def fit(self, X, y): ...
-    def predict_proba(self, X) -> np.ndarray: ...
-    def predict(self, X) -> np.ndarray: ...
+    def fit(self, X: np.ndarray, y: np.ndarray) -> Self: ...
+    def predict_proba(self, X: np.ndarray) -> np.ndarray | list[np.ndarray]: ...
+    def predict(self, X: np.ndarray) -> np.ndarray: ...
 
 
 ## ---------------------------------------------------------
@@ -79,6 +79,10 @@ class ScikitClassifierWrapper(
         """Per-sample negative log-likelihood of true labels"""
         x, y = batch
         proba = self.model.predict_proba(x)
+
+        if isinstance(proba, list):
+            raise ValueError("Multi-output classifiers are not supported.")
+
         true_class_proba = proba[np.arange(len(y)), y.astype(int)]
 
         batch_loss = -np.log(np.clip(true_class_proba, EPSILON, None))
