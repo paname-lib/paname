@@ -36,6 +36,8 @@ dependencies = [
     "onnxscript>=0.6.2",
     "pandas>=2.3.3",
     "requests>=2.33.1",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
 ]
 
 [project.optional-dependencies]
@@ -129,7 +131,7 @@ dev = [
     "pre-commit ~=4.3",
     "licensecheck >=2025.1",
     "reuse ~=5.0",
-    "pyright[nodejs]==1.1.408",  # pining  version due to <https://github.com/microsoft/pyright/issues/11405> TOCHECK in the future
+    "pyright[nodejs]>=1.1.410",
     "sphinx >= 9.0.0",
     "furo>=2025.12.19",
     "ruff>=0.15.14",
@@ -210,6 +212,7 @@ disable = [
   "R",  # refactor
   "C",  # convention
   "fixme",
+  "unnecessary-ellipsis", # issue with protocols and clearer
 ]
 
 [tool.pytest.ini_options]

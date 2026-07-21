@@ -78,7 +78,7 @@ class ExtractionTechniqueResults(ABC):
         json_preprocessed_results : dict
             Raw extraction technique results represented using JSON-serializable types.
         """
-        pass
+        ...
 
     @abstractmethod
     def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
@@ -89,7 +89,7 @@ class ExtractionTechniqueResults(ABC):
         file_path : str, default=``"results.csv"``
             Path to the output file.
         """
-        pass
+        ...
 
     def __str__(self: Self) -> str:
         """Returns a plaintext table containing the computed metrics.

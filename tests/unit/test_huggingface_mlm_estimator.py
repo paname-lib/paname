@@ -15,7 +15,7 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_base import HuggingfaceBatch
+from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceMaskedLMWrapper
 
 
@@ -62,8 +62,8 @@ def compute_last_layer_grads_using_model_backward(
     last_layer.zero_grad()
     out = model(input_ids=batch.input_ids, attention_mask=batch.attention_mask).logits.float()
     labels = batch.labels.clone()
-    for id in tokenizer.all_special_ids + [tokenizer.pad_token_id]:
-        labels[labels == id] = -100
+    for idx in tokenizer.all_special_ids + [tokenizer.pad_token_id]:
+        labels[labels == idx] = -100
 
     loss = criterion(out[0], labels[0])
     loss.backward(retain_graph=False)
@@ -95,7 +95,7 @@ def fixture_transformer_non_wrapped_model():
     return model
 
 
-def test_get_loss(transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: HuggingfaceBatch):
+def test_get_loss(transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: TextBatch):
     """
     Check constant behavior of get_loss function of HuggingfaceMaskedLMWrapper.
     """
@@ -114,13 +114,13 @@ def test_get_logits(transformers_model_wrapper, transformers_dataset):
     assert len(batch_logits) == 1
 
 
-def test_get_causal_probs_not_available(transformers_model_wrapper):
-    """HuggingfaceMaskedLMWrapper should not expose get_causal_probs."""
-    assert not hasattr(transformers_model_wrapper, "get_causal_probs")
+def test_get_causal_logprobs_not_available(transformers_model_wrapper):
+    """HuggingfaceMaskedLMWrapper should not expose get_causal_logprobs."""
+    assert not hasattr(transformers_model_wrapper, "get_causal_logprobs")
 
 
 def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: HuggingfaceBatch
+    transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: TextBatch
 ):
     """
     Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
@@ -137,7 +137,7 @@ def test_get_loss_gradient_wrt_last_layer_shape(
 def test_get_loss_gradient_wrt_last_layer_values(
     transformers_model_wrapper: HuggingfaceMaskedLMWrapper,
     transformer_non_wrapped_model: PreTrainedModel,
-    transformers_dataset: HuggingfaceBatch,
+    transformers_dataset: TextBatch,
 ):
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
@@ -148,7 +148,7 @@ def test_get_loss_gradient_wrt_last_layer_values(
     # Adapt dataset to raw model input for backward pass
     set_seed(42)  # This guarentees that the same tokens will be masked for both the model wrappers
     # and the raw model backward pass
-    processed_batch = transformers_model_wrapper._preprocess(transformers_dataset)
+    processed_batch = transformers_model_wrapper._preprocess(transformers_dataset)  # pylint: disable=protected-access
     processed_batch["attention_mask"] = torch.tensor(processed_batch["attention_mask"])
 
     ref_backward_values = compute_last_layer_grads_using_model_backward(

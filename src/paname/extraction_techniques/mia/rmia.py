@@ -5,14 +5,14 @@
 import logging
 from dataclasses import dataclass
 from functools import partial
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.base import MIAScore
+from paname.extraction_techniques.mia.base import BatchT, MIAScore
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
@@ -20,8 +20,6 @@ from paname.signal_extraction.signal_formatting import compute_expected_prob, ge
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
 
 
 @dataclass
@@ -304,8 +302,9 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         )
 
         logger.info(
-            "RMIA fitted: ratio_z calibrated on population dataset "
-            f"({self.shadow_model_pool.n_shadow} shadow models, {len(mia_dataset)} samples)."
+            ("RMIA fitted: ratio_z calibrated on population dataset (n_shadow=%d, n_samples=%d)."),
+            self.shadow_model_pool.n_shadow,
+            len(mia_dataset),
         )
 
     def fit_compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:

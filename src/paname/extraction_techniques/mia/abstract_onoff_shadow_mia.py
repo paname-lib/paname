@@ -41,12 +41,12 @@ Choice: For simplicity and ease of use, option 3 is used.
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import MIAScore
+from paname.extraction_techniques.mia.base import BatchT, MIAScore
 from paname.extraction_techniques.mia.shadow_models.base import Signal
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
@@ -55,8 +55,6 @@ from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModel
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
 
 
 class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, BatchT], ABC, Generic[BatchT]):
@@ -98,6 +96,8 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         super().__init__(model_wrapper, shadow_model_pool)
         self.online = online
         self._state = None
+        self._logits_extractor = LogitsExtractor()
+        self._true_labels_extractor = TrueLabelExtractor()
 
     @property
     def is_fitted(self) -> bool:
@@ -173,11 +173,9 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
 
         """
-        logits_extractor = LogitsExtractor()
-        true_labels_extractor = TrueLabelExtractor()
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, true_labels_extractor)
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, logits_extractor)
-        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, logits_extractor)
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
 
         target_signal = logits_transform(target_logits, labels)
         shadow_signals = np.stack(

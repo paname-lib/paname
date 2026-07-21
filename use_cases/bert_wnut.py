@@ -54,7 +54,7 @@ def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrai
 @functools.lru_cache(maxsize=1)
 def _load_wnut17_dataset() -> DatasetDict:
     set_seed(_SEED)
-    raw = load_dataset("wnut_17", revision="refs/convert/parquet")
+    raw = load_dataset("leondz/wnut_17", revision="refs/convert/parquet")
     raw.set_format(columns=["tokens", "ner_tags"])  # type: ignore
     return DatasetDict(
         {

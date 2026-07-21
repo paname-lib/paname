@@ -59,6 +59,7 @@ class MIAResult(ExtractionTechniqueResults):
     """
 
     def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
+        super().__init__()
         if metrics is None:
             metrics = DEFAULT_METRICS
         self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}

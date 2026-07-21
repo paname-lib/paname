@@ -33,7 +33,7 @@ from use_cases.huggingface_text_helpers import (
 )
 
 
-CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config
+CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config  # pylint: disable=protected-access
 MODEL_FOR_CAUSAL_LM_MAPPING.register(Mistral3Config, Mistral3ForConditionalGeneration)  # type: ignore
 
 # =====================

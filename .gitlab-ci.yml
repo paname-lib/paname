@@ -108,7 +108,7 @@ test:
       - tests/**/*_test.py
   script:
     - "$UV sync --extra cpu" # test are only done on CPU as CI is cpu only
-    - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/" 
+    - "$UV run --no-sync pytest -k 'not huggingface and not cifar10' --cov=paname --junitxml=report.xml tests/"  # TODO remove cifar ignore when repo is fixed
     - "$UV run --no-sync coverage xml"
     - "$UV run --no-sync coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'

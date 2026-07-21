@@ -5,17 +5,20 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic, TypeAlias, TypeVar
 
 import numpy as np
+from datasets import Dataset
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
-MIAScore = np.ndarray
 BatchT = TypeVar("BatchT")
+TextBatch: TypeAlias = Dataset | dict  # "text" entry expected
+# TODO make this type more specific and more unified,
 ModelWrapperT = TypeVar("ModelWrapperT")
+MIAScore: TypeAlias = np.ndarray
 
 
 class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
@@ -54,7 +57,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
         """
-        pass
+        ...
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:

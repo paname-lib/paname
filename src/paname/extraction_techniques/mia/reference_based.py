@@ -5,19 +5,14 @@
 """Reference-based Membership Inference Attack using Loss."""
 
 import logging
-from typing import TypeVar
 
-import numpy as np
-
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 
 class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
@@ -97,12 +92,13 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
         super().__init__(model_wrapper)
         logger.warning("You instantiated a second model wrapper, for LLMs it can sometimes lead to OOM errors")
         self.reference_model_wrapper = reference_model_wrapper
+        self._loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
         No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
         """
-        pass
+        ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the reference-based MIA score using Loss.
@@ -124,8 +120,8 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
             A 1D array of MIA scores per input in the batch.
         """
 
-        target_losses = self._model_wrapper.get_loss(batch)
-        reference_losses = self.reference_model_wrapper.get_loss(batch)
+        target_losses = self._loss_extractor.extract(self._model_wrapper, batch)
+        reference_losses = self._loss_extractor.extract(self.reference_model_wrapper, batch)
 
         # Loss difference
         return reference_losses - target_losses

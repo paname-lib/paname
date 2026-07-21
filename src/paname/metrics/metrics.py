@@ -82,7 +82,7 @@ def tpr_at_fpr(labels: Iterable[bool], predictions: Iterable[float], fpr: float 
     if fpr < 0 or fpr > 1:
         raise ValueError(f"FPR should be between 0 and 1; got {fpr}")
 
-    fprs, tprs, thresholds = roc_curve(labels, predictions, pos_label=1)
+    fprs, tprs, _thresholds = roc_curve(labels, predictions, pos_label=1)
     return float(tprs[fprs <= fpr][-1])
 
 

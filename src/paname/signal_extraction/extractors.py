@@ -15,11 +15,13 @@ from typing import Generic, TypeVar
 import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
     PredictedLabelModelWrapper,
+    RaggedArraySignalBatch,
     TextGenerationWrapper,
     TrueLabelModelWrapper,
 )
@@ -51,8 +53,7 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
         np.ndarray
             Signal on the form of a np.ndarray of shape (batch_size, D)
         """
-
-        pass
+        ...
 
 
 ## ---------------------------------------------------------
@@ -88,6 +89,16 @@ class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
 class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper]):
     def extract(self, model_wrapper: LogitsModelWrapper, batch: BatchT) -> np.ndarray:
         return model_wrapper.get_logits(batch)
+
+
+class ActualCausalLogProbsExtractor(SignalExtractor[BatchT, ActualCausalLogProbsWrapper]):
+    """Extracts per-token causal (next-token) log-probabilities for each sequence in the batch.
+    The result is ragged: one 1D array per sequence, as sequences have different lengths."""
+
+    def extract(  # type: ignore
+        self, model_wrapper: ActualCausalLogProbsWrapper, batch: BatchT
+    ) -> RaggedArraySignalBatch:
+        return model_wrapper.get_causal_logprobs(batch)
 
 
 class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):

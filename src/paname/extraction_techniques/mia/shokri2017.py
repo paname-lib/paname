@@ -16,7 +16,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore, ModelWrapperT
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
@@ -31,9 +31,6 @@ from paname.signal_extraction.signal_formatting import format_shadow_signals, fo
 
 
 logger = logging.getLogger(name="paname")
-
-BatchT = TypeVar("BatchT")
-ModelWrapperT = TypeVar("ModelWrapperT")
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
@@ -98,7 +95,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
         AbstractMIA.__init__(self, model_wrapper)
-        self.signal_extractor = signal_extractor
+        self._signal_extractor = signal_extractor
 
         # Check it predicts probability
         if attack_model_blueprint is not None:
@@ -123,9 +120,10 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
             return False
         try:
             check_is_fitted(self._state.binary_classifier)
-            return True
         except NotFittedError:
             return False
+        else:
+            return True
 
     def _instantiate_attack_model(self) -> SklearnClassifier:
         """Clone the attack model blueprint and validate it has fit/predict_proba."""
@@ -295,7 +293,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         ## Signals
 
         # Compute shadow signals
-        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self.signal_extractor)
+        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._signal_extractor)
 
         # Prepare Training Data for the binary classifier
         X_train, y_train = self._prepare_shadow_binary_classification_dataset(shadow_signals)
@@ -307,7 +305,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         self._state = ShadowAttackModelMIAState(
             binary_classifier=attack_model_to_train,
             shadow_model_pool=self.shadow_model_pool,
-            signal_extractor=self.signal_extractor,
+            signal_extractor=self._signal_extractor,
         )
 
     def _prepare_shadow_binary_classification_dataset(
@@ -457,7 +455,9 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         membership = np.array(mia_dataset["membership"])
         member_ratio = np.mean(membership)
         logger.info(
-            f"Fitting DirectAttackModelMIA with member ratio of {member_ratio:.2f} for {len(membership)} samples."
+            "Fitting DirectAttackModelMIA with member ratio %.2f for %d samples.",
+            member_ratio,
+            len(membership),
         )
         if member_ratio < 0.1 or member_ratio > 0.9:
             raise ValueError(
@@ -467,7 +467,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         # Compute target model signals
         target_model_signals = []
         for batch in dataloader_builder(mia_dataset):
-            signals = self.signal_extractor.extract(self._model_wrapper, batch)
+            signals = self._signal_extractor.extract(self._model_wrapper, batch)
             target_model_signals.append(signals)
         target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)
 
@@ -480,5 +480,5 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         # Store the result in fitted state (_state not to None indicate MIA has been fitted)
         self._state = LearnedMIAState(
             binary_classifier=attack_model_to_train,
-            signal_extractor=self.signal_extractor,
+            signal_extractor=self._signal_extractor,
         )

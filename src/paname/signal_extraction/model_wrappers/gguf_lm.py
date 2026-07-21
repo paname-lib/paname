@@ -7,7 +7,7 @@ Signal Extraction for LLM loaded through GGUF files.
 """
 
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from datasets import Dataset
@@ -20,22 +20,23 @@ except ImportError as e:
         "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import CausalProbsModelWrapper, LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    CausalLogitsModelWrapper,
+    LossModelWrapper,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+)
 
-
-GGUFBatch = Dataset | dict  # the batch must contain a "text" column
-GGUFBatchLoss = np.ndarray  # 1D array containing the loss of each input sequence
-GGUFBatchCausalProbs = list[np.ndarray]  # causal logprobs for each input sequence (not padded)
-GGUFTokenizedBatch = list[list[int]]  # token ids per string input sequence(not padded)
-GGUFBatchLogits = list[list[list[float]]]  # list of logits for each input sequence
 
 logger = logging.getLogger(__name__)
 
 
 class GGUFModelWrapper(
-    LossModelWrapper[GGUFBatch, GGUFBatchLoss],
-    CausalProbsModelWrapper[GGUFBatch, GGUFBatchCausalProbs],
-    LogitsModelWrapper[GGUFBatch, GGUFBatchLogits],
+    LossModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    CausalLogitsModelWrapper[TextBatch],
 ):
     """
     Signal extractor for GGUF-based language models.
@@ -74,13 +75,13 @@ class GGUFModelWrapper(
         n_batch: int,
         n_threads: int,
         encoding: str = "utf-8",
-        custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = None,
+        custom_preprocess_batch: Callable[[TextBatch], list[list[int]]] | None = None,
     ):
         self.gpu_supported = llama_supports_gpu_offload()
         if not self.gpu_supported:
             logger.warning("GPU offload not available — falling back to CPU.")
 
-        self.custom_preprocess_batch: Callable[[GGUFBatch], GGUFTokenizedBatch] | None = custom_preprocess_batch
+        self.custom_preprocess_batch = custom_preprocess_batch
 
         self.llm = Llama(
             model_path=model_path,
@@ -96,22 +97,22 @@ class GGUFModelWrapper(
 
         self.encoding = encoding
 
-    def _preprocess_batch(self, batch: GGUFBatch) -> GGUFTokenizedBatch:
+    def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
         """
         Preprocessing function that transforms a batch of texts into
-        a list of tokenized input sequenes.
+        a list of tokenized input sequences.
         If text input exceeds the context size, the input sequence is truncated.
         No padding is applied to the tokenized input sequences.
 
         Parameters
         ----------
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` key.
 
         Returns
         -------
 
-        GGUFTokenizedBatch
+        list[list[int]]
             List of tokenized inputs.
         """
         if self.custom_preprocess_batch:
@@ -135,20 +136,20 @@ class GGUFModelWrapper(
 
         return tokenized_prompts
 
-    def get_logits(self, batch: GGUFBatch) -> GGUFBatchLogits:
+    def get_causal_logits(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Standardized access to the logits. Truncates the inputs to the context size.
 
         Parameters
         ----------
 
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
 
-        GGUFBatchLogits
+        RaggedArraySignalBatch
             Logits of each tokenized input sequence of the batch.
         """
         tokenized_prompts = self._preprocess_batch(batch)
@@ -156,12 +157,12 @@ class GGUFModelWrapper(
         output = []
         for tokens in tokenized_prompts:
             self.llm.eval(tokens)
-            output.append(self.llm._scores[: len(tokens)].copy())
-            self.llm.reset()
+            output.append(self.llm._scores[: len(tokens)].copy())  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
-    def get_causal_probs(self, batch: GGUFBatch) -> GGUFBatchCausalProbs:
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
@@ -169,24 +170,25 @@ class GGUFModelWrapper(
         Parameters
         ----------
 
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
 
-        GGUFBatchCausalProbs
+        RaggedArraySignalBatch
             Loss for each individual sequence in the input batch.
         """
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
-        causal_probs = []
+        causal_logprobs = []
 
         for tokens in batched_tokenized_prompts:
             self.llm.eval(tokens)
 
             # Keep logits as a NumPy array
-            logits = self.llm._scores[: len(tokens)]
+            logits = self.llm._scores[: len(tokens)]  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
             logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
 
             # Use NumPy advanced indexing to fetch exactly the target token logprobs
@@ -194,20 +196,20 @@ class GGUFModelWrapper(
             seq_indices = np.arange(len(target_tokens))
 
             # This instantly returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_probs = logprobs[seq_indices, target_tokens]
+            tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
 
-            causal_probs.append(tmp_causal_probs.astype(float))
+            causal_logprobs.append(tmp_causal_logprobs.astype(float))
             self.llm.reset()
 
-        return causal_probs
+        return causal_logprobs
 
-    def get_loss(self, batch: GGUFBatch) -> GGUFBatchLoss:
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
         Compute the loss
 
         Parameters
         ----------
-        batch : GGUFBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
@@ -215,7 +217,7 @@ class GGUFModelWrapper(
         np.ndarray
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
-        logprobs_inputs = self.get_causal_probs(batch)
+        logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
     def close(self) -> None:

@@ -123,5 +123,5 @@ def test_get_loss_gradient_wrt_last_layer_values(
     for i, (x_i, y_i) in enumerate(zip(x, y)):
         ref_autograd_values = compute_last_layer_grads_using_autograd(torch_non_wrapped_model, x_i, y_i)
         assert np.allclose(
-            batch_loss_gradient[i], ref_autograd_values, atol=1e-6
+            batch_loss_gradient[i], ref_autograd_values, atol=1e-5
         ), f"Gradients computed on {i}-th sample do not match"

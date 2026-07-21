@@ -74,6 +74,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         scores: Iterable[float],
         metrics: dict | None = None,
     ):
+        super().__init__()
         if metrics is None:
             metrics = DEFAULT_METRICS
 

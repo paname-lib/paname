@@ -185,7 +185,7 @@ def run_mia_cli(
     generate_mia_report(
         results=mia_results_dict,
         output_dir=output_dir,
-        title=f"MIA Report — run {use_case_name} with mias {', '.join(mias) }",
+        title=f"MIA Report — run {use_case_name} with mias {', '.join(mias)}",
         target_model_name=target_model_name,
     )
 

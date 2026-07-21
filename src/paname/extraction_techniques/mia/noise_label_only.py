@@ -4,18 +4,13 @@
 
 """Label-only MIAs based on resistance of label to random noise."""
 
-from typing import TypeVar
-
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbator.base import PerturbationEstimator
+from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
-
-
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 
 class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
@@ -98,9 +93,10 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         super().__init__(model_wrapper)
         self.perturbation_estimator = perturbation_estimator
         self.n_queries = n_queries
+        self._true_label_extractor = TrueLabelExtractor()
+        self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        pass
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -125,7 +121,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         """
 
         # Get true labels once
-        true_labels = self._model_wrapper.get_true_labels(batch)
+        true_labels = self._true_label_extractor.extract(self._model_wrapper, batch)
 
         correct_counts = np.zeros_like(true_labels, dtype=int)
         for _ in range(self.n_queries):
@@ -134,7 +130,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
             perturbed_batch = self.perturbation_estimator.perturb(batch)
 
             # Predict labels on perturbed batch
-            predicted_labels = self._model_wrapper.get_predicted_labels(perturbed_batch)
+            predicted_labels = self._predicted_label_extractor.extract(self._model_wrapper, perturbed_batch)
 
             # Increment correct_counts to estimate robustness
             correct_counts += predicted_labels == true_labels

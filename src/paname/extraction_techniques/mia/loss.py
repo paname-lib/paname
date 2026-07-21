@@ -4,17 +4,11 @@
 
 """Loss-based membership inference attacks."""
 
-from typing import TypeVar
 
-import numpy as np
-
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-
-
-BatchT = TypeVar("BatchT")
-MIAScore = np.ndarray
 
 
 class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
@@ -73,9 +67,9 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     def __init__(self, model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)
+        self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        pass
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
@@ -97,4 +91,5 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        return -self._model_wrapper.get_loss(batch)
+        loss_batch = self._loss_extractor.extract(self._model_wrapper, batch)
+        return -loss_batch

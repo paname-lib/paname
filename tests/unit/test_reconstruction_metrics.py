@@ -24,8 +24,8 @@ def make_mia_dataset(n_samples: int, membership: list[int]) -> MIADataset:
     return MIADataset(ds=ds)
 
 
-@pytest.fixture
-def dummy_dataloader_builder():
+@pytest.fixture(name="dummy_dataloader_builder")
+def dummy_dataloader_builder_fixture():
     """Returns a deterministic dataloader builder (PyTorch)."""
 
     def _build(dataset: MIADataset) -> DataLoader:
@@ -46,7 +46,7 @@ def dummy_dataloader_builder():
 
 
 @pytest.fixture(name="reconstruction_datasets")
-def fixture_reconstruction_datasets():
+def reconstruction_datasets_fixture():
     reconstructed = make_mia_dataset(n_samples=4, membership=[0] * 4)
     ground_truth = make_mia_dataset(n_samples=3, membership=[1] * 3)
     return reconstructed, ground_truth
