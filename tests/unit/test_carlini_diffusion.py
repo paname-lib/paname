@@ -139,6 +139,7 @@ class TestClipDistanceHelper:
 
         out = clip_feature_cosine_similarity(input1, input2, device="auto")
 
+        assert isinstance(out, torch.Tensor)
         assert out.shape == (2, 3)
         assert not torch.isnan(out).any()
 
@@ -148,6 +149,7 @@ class TestClipDistanceHelper:
 
         out = clip_feature_cosine_similarity(input1, input2, device="cuda")
 
+        assert isinstance(out, torch.Tensor)
         assert out.shape == (2, 3)
         assert not torch.isnan(out).any()
 
