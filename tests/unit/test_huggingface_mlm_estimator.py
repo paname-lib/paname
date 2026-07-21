@@ -15,8 +15,8 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import TextBatch
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceMaskedLMWrapper
+from paname.typing import TextBatch
 
 
 DEVICE = "cpu"

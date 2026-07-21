@@ -12,13 +12,8 @@ import numpy as np
 import requests
 from openai import OpenAI
 
-from paname.signal_extraction.model_wrappers.base import (
-    ActualCausalLogProbsWrapper,
-    LossModelWrapper,
-    RaggedArraySignalBatch,
-    ScalarSignalBatch,
-    TextBatch,
-)
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")

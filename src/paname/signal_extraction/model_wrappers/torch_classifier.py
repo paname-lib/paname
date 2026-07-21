@@ -5,7 +5,6 @@
 """Signal extraction for PyTorch classifiers."""
 
 import logging
-from typing import TypeAlias
 
 import torch
 
@@ -18,11 +17,10 @@ from paname.signal_extraction.model_wrappers.base import (
     ScalarSignalBatch,
     TrueAndPredictedLabelModelWrapper,
 )
+from paname.typing import TorchBatch
 
 
 logger = logging.getLogger(name="paname")
-
-TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 
 
 class TorchClassifierWrapper(

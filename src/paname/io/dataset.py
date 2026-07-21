@@ -13,13 +13,14 @@ deterministic data loading.
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 import datasets
 
+from paname.typing import BatchT_co
+
 
 logger = logging.getLogger(name="paname")
-BatchT = TypeVar("BatchT", covariant=True)
 
 
 @dataclass
@@ -103,7 +104,7 @@ class MIADataset:
         return self.ds[item]
 
 
-class DataloaderBuilder(Protocol[BatchT]):
+class DataloaderBuilder(Protocol[BatchT_co]):
     """
     Protocol for functions that create dataloaders from MIADataset.
 
@@ -114,7 +115,7 @@ class DataloaderBuilder(Protocol[BatchT]):
         raise_if_non_deterministic_dataloader can be used for this purpose.
     """
 
-    def __call__(self, dataset: MIADataset) -> Iterable[BatchT]:
+    def __call__(self, dataset: MIADataset) -> Iterable[BatchT_co]:
         """Create a dataloader from the given dataset.
 
         Parameters
@@ -132,7 +133,7 @@ class DataloaderBuilder(Protocol[BatchT]):
         ...
 
 
-def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT]) -> None:
+def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT_co]) -> None:
     """Check if a dataloader appears to be non-deterministic.
 
     This function verifies that the dataloader is compatible with MIA requirements

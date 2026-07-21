@@ -20,14 +20,8 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import (
-    ArraySignalBatch,
-    LogitsModelWrapper,
-    LossGradientModelWrapper,
-    LossModelWrapper,
-    ScalarSignalBatch,
-    TextBatch,
-)
+from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
+from paname.typing import ArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 class AbstractHuggingfaceWrapper(

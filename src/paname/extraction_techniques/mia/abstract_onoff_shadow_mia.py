@@ -46,12 +46,12 @@ from typing import Generic
 import numpy as np
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import BatchT, MIAScore
 from paname.extraction_techniques.mia.shadow_models.base import Signal
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
+from paname.typing import BatchT, MIAScore
 
 
 logger = logging.getLogger(name="paname")

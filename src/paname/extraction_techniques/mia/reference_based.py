@@ -6,10 +6,11 @@
 
 import logging
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
+from paname.typing import BatchT, MIAScore
 
 
 logger = logging.getLogger(name="paname")

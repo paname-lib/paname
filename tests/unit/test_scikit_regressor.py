@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-from collections.abc import Sequence
-
 import numpy as np
 import pytest
 from datasets import Dataset as ArrowDataset
@@ -14,10 +12,6 @@ from sklearn.ensemble import RandomForestRegressor
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from use_cases.sklearn_helpers import sklearn_dataloader_builder
-
-
-ScikitBatch = tuple[np.ndarray, np.ndarray]
-BatchLoss = Sequence[float]
 
 
 def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:

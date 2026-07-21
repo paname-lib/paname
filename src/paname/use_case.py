@@ -5,14 +5,11 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic, TypeVar
+from typing import Generic
 
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
-
-
-ModelWrapperT = TypeVar("ModelWrapperT")
-BatchT = TypeVar("BatchT")
+from paname.typing import BatchT, ModelWrapperT
 
 
 ShadowModelPoolFactory = Callable[[MIADataset, Path], LocalModelShadowModelPool]

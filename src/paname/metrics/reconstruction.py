@@ -6,16 +6,14 @@
 
 import csv
 from collections.abc import Callable, Iterable
-from typing import Generic, Self, TypeVar
+from typing import Generic, Self
 
 import numpy as np
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import roc_auc, tpr_at_fpr
-
-
-BatchT = TypeVar("BatchT")
+from paname.typing import BatchT
 
 
 DEFAULT_METRICS = {
