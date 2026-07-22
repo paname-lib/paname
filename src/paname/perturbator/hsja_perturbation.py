@@ -324,7 +324,8 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         t_start: int, optional
             Starting iteration for the attack, default is 1. Can be used to resume an attack
         **kwargs
-            Additional arguments that can be used by the perturbator.
+            Additional arguments that can be used by the perturbator, including `max_batch_size' to avoid
+            OOM issues.
         Returns
         -------
         perturbated_batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
@@ -395,6 +396,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
                 norm=self._norm_str,
                 clip_min=self.clip_min,
                 clip_max=self.clip_max,
+                max_batch_size=kwargs.get("max_batch_size",256)
             )
 
             n_queries += num_evals * len(x_adv)

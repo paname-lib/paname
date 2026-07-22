@@ -24,7 +24,8 @@ def get_gradient_estimate_wrt_input(
     use_baseline: bool = True,
     clip_min: Optional[float] = None,
     clip_max: Optional[float] = None,
-    max_batch_size = 256,
+    max_batch_size: int = 256,
+    seed: Optional[int] = None,
 ):
 
     # TODO: extend the function to cover other input types (eg. np arrays)
@@ -56,7 +57,9 @@ def get_gradient_estimate_wrt_input(
             baseline to reduce variance of the estimator.
         clip_min: Optional lower bound for clipping perturbed samples before querying ``phi``.
         clip_max: Optional upper bound for clipping perturbed samples before querying ``phi``.
-        max_batch_size: default 256, enables batching the evaluation to prevent GPU OOM
+        max_batch_size: default 256, enables batching the evaluation to prevent GPU OOM.
+        seed: Optional seed for the random directions. When ``None`` (default), a
+            random seed is drawn automatically.
 
     Returns:
         A tuple ``(raw_norms, direction_l2, direction_linf)`` where:
@@ -79,36 +82,57 @@ def get_gradient_estimate_wrt_input(
     elif norm in ["l2", 2, "linf", np.inf]:
         delta_n = gamma * dist_n / d # adapted from Eq 15
 
-    # Sample `num_evals' unit vectors per sample (B samples)
-    U_flat = torch.randn(N * num_evals, d, device=device, dtype=dtype)
-    u_norms = torch.linalg.norm(U_flat, dim=1, keepdim=True)
-    U_flat = U_flat / (u_norms + 1e-12)
-    U = U_flat.reshape(N, num_evals, d)
+    # Sample `num_evals' unit vectors per sample (N*num_evals total), chunked so that
+    # neither the full direction tensor `U` nor the full perturbed-input tensor `X`
+    # is ever materialized at once.
+    total = N * num_evals
+    x_flat = x_boundary.reshape(N, d)
 
-    x_flat = x_boundary.reshape(N, 1, d)
-    delta_exp = delta_n.reshape(N, 1, 1)  # type: ignore
-    X_flat = x_flat + delta_exp * U
+    # control randomness independently of the global random state
+    base_seed = seed if seed is not None else torch.Generator(device=device).seed()
+    gen = torch.Generator(device=device)
 
-    X_batch = X_flat.reshape(N * num_evals, *feature_shape)  # (N*B, C, H, W) if images
-    if clip_min is not None or clip_max is not None:
-        X_batch = torch.clamp(X_batch, clip_min, clip_max)
-
+    # Pass 1: query phi chunk by chunk, keeping only the decisions tensor.
     decisions_list = []
-    
-    for chunk_start in range(0, N * num_evals, max_batch_size):
-        chunk = X_batch[chunk_start : chunk_start + max_batch_size]
-        decisions_list.append(phi(chunk))
-        
-    decisions = torch.cat(decisions_list)
-    decisions = decisions.float().reshape(N, num_evals)
+    for chunk_start in range(0, total, max_batch_size):
+        chunk_end = min(chunk_start + max_batch_size, total)
 
+        gen.manual_seed(base_seed + chunk_start)
+        u_chunk = torch.randn(chunk_end - chunk_start, d, device=device, dtype=dtype, generator=gen)
+        u_chunk = u_chunk / (torch.linalg.norm(u_chunk, dim=1, keepdim=True) + 1e-12)
+
+        sample_idx = torch.arange(chunk_start, chunk_end, device=device) // num_evals
+        x_chunk = x_flat[sample_idx]
+        delta_chunk = delta_n[sample_idx].reshape(-1, 1)  # type: ignore
+
+        x_perturbed = (x_chunk + delta_chunk * u_chunk).reshape(-1, *feature_shape)
+        if clip_min is not None or clip_max is not None:
+            x_perturbed = torch.clamp(x_perturbed, clip_min, clip_max)
+
+        decisions_list.append(phi(x_perturbed))
+
+    decisions = torch.cat(decisions_list).float().reshape(N, num_evals)
 
     if use_baseline:
         phi_tilde = decisions.mean(dim=1, keepdim=True)
         weights = decisions - phi_tilde
-        raw_flat = (weights.unsqueeze(-1) * U).sum(dim=1) / (num_evals - 1)
     else:
-        raw_flat = (decisions.unsqueeze(-1) * U).sum(dim=1) / num_evals
+        weights = decisions
+    weights_flat = weights.reshape(total)
+
+    raw_flat = torch.zeros(N, d, device=device, dtype=dtype)
+    for chunk_start in range(0, total, max_batch_size):
+        chunk_end = min(chunk_start + max_batch_size, total)
+
+        gen.manual_seed(base_seed + chunk_start) # generate same U vectors as previous loop
+        u_chunk = torch.randn(chunk_end - chunk_start, d, device=device, dtype=dtype, generator=gen)
+        u_chunk = u_chunk / (torch.linalg.norm(u_chunk, dim=1, keepdim=True) + 1e-12)
+
+        sample_idx = torch.arange(chunk_start, chunk_end, device=device) // num_evals
+        w_chunk = weights_flat[chunk_start:chunk_end].unsqueeze(-1)
+        raw_flat.index_add_(0, sample_idx, w_chunk * u_chunk)
+
+    raw_flat = raw_flat / (num_evals - 1 if use_baseline else num_evals)
 
     raw = raw_flat.reshape(N, *feature_shape)
 
