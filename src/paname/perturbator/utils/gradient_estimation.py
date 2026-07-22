@@ -24,6 +24,7 @@ def get_gradient_estimate_wrt_input(
     use_baseline: bool = True,
     clip_min: Optional[float] = None,
     clip_max: Optional[float] = None,
+    max_batch_size = 256,
 ):
 
     # TODO: extend the function to cover other input types (eg. np arrays)
@@ -55,6 +56,7 @@ def get_gradient_estimate_wrt_input(
             baseline to reduce variance of the estimator.
         clip_min: Optional lower bound for clipping perturbed samples before querying ``phi``.
         clip_max: Optional upper bound for clipping perturbed samples before querying ``phi``.
+        max_batch_size: default 256, enables batching the evaluation to prevent GPU OOM
 
     Returns:
         A tuple ``(raw_norms, direction_l2, direction_linf)`` where:
@@ -86,13 +88,20 @@ def get_gradient_estimate_wrt_input(
     x_flat = x_boundary.reshape(N, 1, d)
     delta_exp = delta_n.reshape(N, 1, 1)  # type: ignore
     X_flat = x_flat + delta_exp * U
-    X_batch = X_flat.reshape(N * num_evals, *feature_shape)  # (N*B, C, H, W) if images
 
+    X_batch = X_flat.reshape(N * num_evals, *feature_shape)  # (N*B, C, H, W) if images
     if clip_min is not None or clip_max is not None:
         X_batch = torch.clamp(X_batch, clip_min, clip_max)
 
-    decisions = phi(X_batch)
+    decisions_list = []
+    
+    for chunk_start in range(0, N * num_evals, max_batch_size):
+        chunk = X_batch[chunk_start : chunk_start + max_batch_size]
+        decisions_list.append(phi(chunk))
+        
+    decisions = torch.cat(decisions_list)
     decisions = decisions.float().reshape(N, num_evals)
+
 
     if use_baseline:
         phi_tilde = decisions.mean(dim=1, keepdim=True)
