@@ -14,6 +14,12 @@ from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelMo
 from paname.typing import BatchT, MIAScore
 
 
+# Concretely-typed singletons: shared between signal_requirements (declarative contract) and
+# compute_batch_mia_score (live path), so .extract() keeps its precise return type.
+_TRUE_LABEL_EXTRACTOR = TrueLabelExtractor()
+_PREDICTED_LABEL_EXTRACTOR = PredictedLabelExtractor()
+
+
 class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     r"""
     Label-Only Robustness Membership Inference Attack.
@@ -85,6 +91,14 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
+    # perturbed_predicted_labels are the predicted labels on n_queries perturbed copies of the
+    # audited samples (stacked on axis 0): the dataset role is encoded in the key name for now
+    # (a runner precomputing them must use the same perturbation_estimator).
+    signal_requirements = {
+        "true_labels": _TRUE_LABEL_EXTRACTOR,
+        "perturbed_predicted_labels": _PREDICTED_LABEL_EXTRACTOR,
+    }
+
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
@@ -94,18 +108,35 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         super().__init__(model_wrapper)
         self.perturbation_estimator = perturbation_estimator
         self.n_queries = n_queries
-        self._true_label_extractor = TrueLabelExtractor()
-        self._predicted_label_extractor = PredictedLabelExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
+    @staticmethod
+    def compute_mia_score_from_signals(true_labels: np.ndarray, perturbed_predicted_labels: np.ndarray) -> MIAScore:
+        """Compute the label-only robustness score from precomputed labels.
+
+        The score is the empirical robustness of the predicted label under perturbation:
+        the fraction of perturbed copies whose predicted label still matches the true label.
+        The intuition is that training points are more robust than non-members.
+        Reference: https://arxiv.org/pdf/2007.14321
+
+        Parameters
+        ----------
+        true_labels : np.ndarray
+            True labels of the audited samples. Shape: ``(n_samples,)``.
+        perturbed_predicted_labels : np.ndarray
+            Predicted labels of the target model on perturbed copies of the samples.
+            Shape: ``(n_queries, n_samples)``.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of empirical robustness scores in ``[0, 1]``. Shape: ``(n_samples,)``.
+        """
+        return (perturbed_predicted_labels == true_labels).mean(axis=0)
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
-
-        The MIA score is defined as the empirical robustness of the predicted label
-        under centered gaussian noise.
-        The intuition is that training points are more robust than non-members.
-        Reference : https://arxiv.org/pdf/2007.14321
 
         Parameters
         ----------
@@ -122,18 +153,14 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         """
 
         # Get true labels once
-        true_labels = self._true_label_extractor.extract(self._model_wrapper, batch)
+        true_labels = _TRUE_LABEL_EXTRACTOR.extract(self._model_wrapper, batch)
 
-        correct_counts = np.zeros_like(true_labels, dtype=int)
-        for _ in range(self.n_queries):
+        # Predict labels on n_queries perturbed copies of the batch
+        perturbed_predicted_labels = np.stack(
+            [
+                _PREDICTED_LABEL_EXTRACTOR.extract(self._model_wrapper, self.perturbation_estimator.perturb(batch))
+                for _ in range(self.n_queries)
+            ]
+        )
 
-            # Create Gaussian noise
-            perturbed_batch = self.perturbation_estimator.perturb(batch)
-
-            # Predict labels on perturbed batch
-            predicted_labels = self._predicted_label_extractor.extract(self._model_wrapper, perturbed_batch)
-
-            # Increment correct_counts to estimate robustness
-            correct_counts += predicted_labels == true_labels
-
-        return correct_counts / self.n_queries
+        return self.compute_mia_score_from_signals(true_labels, perturbed_predicted_labels)

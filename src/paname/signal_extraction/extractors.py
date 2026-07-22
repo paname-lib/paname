@@ -72,6 +72,17 @@ class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper
         return model_wrapper.get_predicted_labels(batch)
 
 
+class TextExtractor(SignalExtractor[BatchT, object]):
+    """Extracts the raw text column from the batch (no inference performed).
+
+    A raw, cacheable signal used by text-modality MIAs (e.g. Zlib) that need the
+    source text alongside model outputs. The model wrapper is unused."""
+
+    def extract(self, model_wrapper: object, batch: BatchT) -> list[str]:  # type: ignore[override]
+        del model_wrapper  # unused: raw text is read straight from the batch, no inference needed
+        return batch["text"]  # type: ignore[index]
+
+
 class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
     def extract(self, model_wrapper: LossModelWrapper[BatchT], batch: BatchT) -> ScalarSignalBatch:
         return model_wrapper.get_loss(batch)

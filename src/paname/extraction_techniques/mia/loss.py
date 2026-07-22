@@ -9,7 +9,12 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import BatchT, MIAScore, ScalarSignalBatch
+
+
+# Concretely-typed singleton: referenced both in signal_requirements (declarative contract) and
+# in compute_batch_mia_score (live path), so .extract() keeps its precise return type.
+_LOSS_EXTRACTOR = LossExtractor()
 
 
 class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
@@ -66,17 +71,36 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: LossModelWrapper):
-        super().__init__(model_wrapper)
-        self._loss_extractor = LossExtractor()
+    signal_requirements = {"loss": _LOSS_EXTRACTOR}
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
+    @staticmethod
+    def compute_mia_score_from_signals(loss: ScalarSignalBatch) -> MIAScore:
+        """Compute the MIA score from a precomputed loss signal.
+
+        The MIA score is the opposite of the loss, so that higher scores indicate a
+        higher likelihood of membership.
+
+        Parameters
+        ----------
+
+        loss : ScalarSignalBatch
+            Loss of the target model on the audited samples, as extracted by
+            :class:`~paname.signal_extraction.extractors.LossExtractor`.
+            Shape: `(n_samples,)`.
+
+        Returns
+        -------
+
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (negated loss). Shape: `(n_samples,)`.
+        """
+
+        return -loss
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.
-
-        The MIA score is defined as the opposite of the loss, so that higher scores
-        indicate a higher likelihood of membership.
 
         Parameters
         ----------
@@ -92,5 +116,5 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        loss_batch = self._loss_extractor.extract(self._model_wrapper, batch)
-        return -loss_batch
+        loss_batch = _LOSS_EXTRACTOR.extract(self._model_wrapper, batch)
+        return self.compute_mia_score_from_signals(loss_batch)

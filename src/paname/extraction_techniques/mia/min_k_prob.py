@@ -8,7 +8,12 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, RaggedArraySignalBatch, TextBatch
+
+
+# Concretely-typed singleton: shared between signal_requirements (declarative contract) and
+# compute_batch_mia_score (live path), so .extract() keeps its precise return type.
+_CAUSAL_LOGPROBS_EXTRACTOR = ActualCausalLogProbsExtractor()
 
 
 class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
@@ -78,10 +83,11 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
 
     requires_fitting: bool = False
 
+    signal_requirements = {"causal_logprobs": _CAUSAL_LOGPROBS_EXTRACTOR}
+
     def __init__(self, model_wrapper: ActualCausalLogProbsWrapper, k: int = 10):
         super().__init__(model_wrapper)
         self.k = k
-        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
@@ -89,12 +95,36 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         """
         ...
 
+    def compute_mia_score_from_signals(self, causal_logprobs: RaggedArraySignalBatch) -> MIAScore:
+        r"""Compute the Min-K% Prob score from precomputed causal log-probabilities.
+
+        For each sequence, the tokens are sorted by probability, and the mean of
+        the $k\%$ least likely tokens is returned.
+
+        Parameters
+        ----------
+        causal_logprobs : RaggedArraySignalBatch
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
+
+        Returns
+        -------
+        min_k_probs : np.ndarray
+            A 1D array of Min-K% scores. Shape: ``(n_samples,)``.
+        """
+        # Sort ascending: least likely tokens have the most negative log-likelihood.
+        # np.sort copies: precomputed signals are caller-owned (possibly cached) and must not be mutated.
+        min_k_probs = np.zeros(len(causal_logprobs))
+        for i, logprobs in enumerate(causal_logprobs):
+            sorted_logprobs = np.sort(logprobs)
+            n_kept = max(1, int(len(sorted_logprobs) * self.k / 100))
+            min_k_probs[i] = sorted_logprobs[:n_kept].mean()
+        return min_k_probs
+
     def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Min-K% Prob score for a batch of sequences.
-
-        For each sequence in the batch, the tokens are sorted by probability,
-        and the mean of the $k\%$ least likely tokens is returned.
 
         Parameters
         ----------
@@ -107,12 +137,5 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
             A 1D array of Min-K% scores for the batch.
             Shape: ``(n_samples,)``.
         """
-        causal_probs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        for probs in causal_probs:
-            probs.sort()
-        # Sort ascending: least likely tokens have the most negative log-likelihood
-        min_k_probs = np.zeros(len(causal_probs))
-        for i, probs in enumerate(causal_probs):
-            n_kept = max(1, int(len(probs) * self.k / 100))
-            min_k_probs[i] = probs[:n_kept].mean()
-        return min_k_probs
+        causal_logprobs = _CAUSAL_LOGPROBS_EXTRACTOR.extract(self._model_wrapper, batch)
+        return self.compute_mia_score_from_signals(causal_logprobs)

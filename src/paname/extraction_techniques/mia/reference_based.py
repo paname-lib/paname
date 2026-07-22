@@ -10,10 +10,14 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import BatchT, MIAScore, ScalarSignalBatch
 
 
 logger = logging.getLogger(name="paname")
+
+# Concretely-typed singleton: shared between signal_requirements (declarative contract) and
+# compute_batch_mia_score (live path), so .extract() keeps its precise return type.
+_LOSS_EXTRACTOR = LossExtractor()
 
 
 class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
@@ -89,11 +93,14 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
+    # Same extractor applied to two different models: the audited target model for target_loss,
+    # the reference model for reference_loss. The model role is encoded in the key name for now.
+    signal_requirements = {"target_loss": _LOSS_EXTRACTOR, "reference_loss": _LOSS_EXTRACTOR}
+
     def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)
         logger.warning("You instantiated a second model wrapper, for LLMs it can sometimes lead to OOM errors")
         self.reference_model_wrapper = reference_model_wrapper
-        self._loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
@@ -101,14 +108,30 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
         """
         ...
 
+    @staticmethod
+    def compute_mia_score_from_signals(target_loss: ScalarSignalBatch, reference_loss: ScalarSignalBatch) -> MIAScore:
+        """Compute the reference-based MIA score from precomputed losses.
+
+        The MIA score per sample is ``Loss(Reference) - Loss(Target)``. Members are expected
+        to have a lower loss on the target model than on the reference model, yielding a high
+        positive MIA score.
+
+        Parameters
+        ----------
+        target_loss : ScalarSignalBatch
+            Loss of the audited target model on the audited samples. Shape: ``(n_samples,)``.
+        reference_loss : ScalarSignalBatch
+            Loss of the reference model on the same samples. Shape: ``(n_samples,)``.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (loss difference). Shape: ``(n_samples,)``.
+        """
+        return reference_loss - target_loss
+
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the reference-based MIA score using Loss.
-
-        The MIA score per sample is the difference:
-            MIA_score = Loss(Reference) - Loss(Target)
-
-        Members are expected to have a lower loss on the target model than on
-        the reference model, yielding a high positive MIA score.
 
         Parameters
         ----------
@@ -121,8 +144,7 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
             A 1D array of MIA scores per input in the batch.
         """
 
-        target_losses = self._loss_extractor.extract(self._model_wrapper, batch)
-        reference_losses = self._loss_extractor.extract(self.reference_model_wrapper, batch)
+        target_losses = _LOSS_EXTRACTOR.extract(self._model_wrapper, batch)
+        reference_losses = _LOSS_EXTRACTOR.extract(self.reference_model_wrapper, batch)
 
-        # Loss difference
-        return reference_losses - target_losses
+        return self.compute_mia_score_from_signals(target_losses, reference_losses)

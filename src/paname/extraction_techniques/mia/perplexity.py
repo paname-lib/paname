@@ -8,7 +8,12 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, RaggedArraySignalBatch, TextBatch
+
+
+# Concretely-typed singleton: shared between signal_requirements (declarative contract) and
+# compute_batch_mia_score (live path), so .extract() keeps its precise return type.
+_CAUSAL_LOGPROBS_EXTRACTOR = ActualCausalLogProbsExtractor()
 
 
 class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
@@ -74,9 +79,7 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
-        super().__init__(model_wrapper)
-        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
+    signal_requirements = {"causal_logprobs": _CAUSAL_LOGPROBS_EXTRACTOR}
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
@@ -84,11 +87,32 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         """
         ...
 
+    @staticmethod
+    def compute_mia_score_from_signals(causal_logprobs: RaggedArraySignalBatch) -> MIAScore:
+        r"""Compute the MIA score from precomputed causal log-probabilities.
+
+        The score is calculated as :math:`-\exp(-\text{mean}(\log P))`.
+
+        Parameters
+        ----------
+        causal_logprobs : RaggedArraySignalBatch
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (negated perplexity). Shape: ``(n_samples,)``.
+        """
+        mean_logprobs = np.array([logprobs.mean() for logprobs in causal_logprobs])
+        perplexity = np.exp(-mean_logprobs)
+
+        return -perplexity
+
     def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the negative perplexity for a batch of sequences.
-
-        The score is calculated as :math:`-\exp(-\text{mean}(\log P))`.
 
         Parameters
         ----------
@@ -101,8 +125,5 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        causal_probs = np.array([probs.mean() for probs in causal_logprobs])
-        perplexity = np.exp(-causal_probs)
-
-        return -perplexity
+        causal_logprobs = _CAUSAL_LOGPROBS_EXTRACTOR.extract(self._model_wrapper, batch)
+        return self.compute_mia_score_from_signals(causal_logprobs)
