@@ -213,20 +213,27 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
         if self.targeted:
 
             def phi_fn(X_adv):
-                obj_function = self.model.get_predicted_labels((X_adv, None)) == target_label
+                preds = self.model.get_predicted_labels((X_adv, None))
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.as_tensor(obj_function, dtype=torch.bool, device=self.device)
+                    # get_predicted_labels may return a CPU numpy array regardless of X_adv's
+                    # device (e.g. TorchClassifierWrapper), so cast both sides onto self.device
+                    # before comparing instead of letting the comparison mix devices.
+                    preds = torch.as_tensor(preds, device=self.device)
+                    target = torch.as_tensor(target_label, device=self.device)
+                    return (preds == target).bool()
                 else:
-                    return obj_function
+                    return preds == target_label
 
         else:
 
             def phi_fn(X_adv):
-                obj_function = self.model.get_predicted_labels((X_adv, None)) != orig_label
+                preds = self.model.get_predicted_labels((X_adv, None))
                 if isinstance(X_adv, torch.Tensor):
-                    return torch.as_tensor(obj_function, dtype=torch.bool, device=self.device)
+                    preds = torch.as_tensor(preds, device=self.device)
+                    orig = torch.as_tensor(orig_label, device=self.device)
+                    return (preds != orig).bool()
                 else:
-                    return obj_function
+                    return preds != orig_label
 
         return phi_fn
 
@@ -317,8 +324,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
             The first tensor contains the features; the second tensor contains the labels.
             Note that the labels are not used here.
         x_seed: Union[np.ndarray, torch.Tensor], optional
-            Starting point for the attack, required if attack setting is targeted.
-            If None, it is initialized as the original image.
+            Starting point for the attack. Currently, one single seed is supported.
         target_label: int or torch.Tensor or np.ndarray, optional
             Target label for the attack, required if attack setting is targeted.
         t_start: int, optional
