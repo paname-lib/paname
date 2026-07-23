@@ -80,7 +80,7 @@ def get_gradient_estimate_wrt_input(
     if delta is not None:
         delta_n = torch.full((N,), float(delta), dtype=dtype, device=device)
     elif norm in ["l2", 2, "linf", np.inf]:
-        delta_n = gamma * dist_n / d # adapted from Eq 15
+        delta_n = gamma * dist_n / d  # adapted from Eq 15
 
     # Sample `num_evals' unit vectors per sample (N*num_evals total), chunked so that
     # neither the full direction tensor `U` nor the full perturbed-input tensor `X`
@@ -124,7 +124,7 @@ def get_gradient_estimate_wrt_input(
     for chunk_start in range(0, total, max_batch_size):
         chunk_end = min(chunk_start + max_batch_size, total)
 
-        gen.manual_seed(base_seed + chunk_start) # generate same U vectors as previous loop
+        gen.manual_seed(base_seed + chunk_start)  # generate same U vectors as previous loop
         u_chunk = torch.randn(chunk_end - chunk_start, d, device=device, dtype=dtype, generator=gen)
         u_chunk = u_chunk / (torch.linalg.norm(u_chunk, dim=1, keepdim=True) + 1e-12)
 

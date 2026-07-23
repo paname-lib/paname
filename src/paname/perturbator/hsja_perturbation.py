@@ -402,7 +402,7 @@ class HopSkipJumpPerturbator(PerturbationEstimator[Batch, BatchMask]):
                 norm=self._norm_str,
                 clip_min=self.clip_min,
                 clip_max=self.clip_max,
-                max_batch_size=kwargs.get("max_batch_size",256)
+                max_batch_size=kwargs.get("max_batch_size", 256),
             )
 
             n_queries += num_evals * len(x_adv)
