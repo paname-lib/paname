@@ -14,6 +14,9 @@ from paname.extraction_techniques.reconstruction.utils import (
 )
 
 
+requires_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires a CUDA device")
+
+
 class TestNormalizedL2DistanceHelper:
 
     def test_numpy_inputs_accepted(self):
@@ -141,8 +144,9 @@ class TestClipDistanceHelper:
 
         assert isinstance(out, torch.Tensor)
         assert out.shape == (2, 3)
-        assert not torch.isnan(out).any()
+        assert not out.isnan().any()
 
+    @requires_cuda
     def test_cuda_inputs_produce_valid_similarity_matrix(self):
         input1 = torch.rand(2, 3, 224, 224, device="cuda")
         input2 = torch.rand(3, 3, 224, 224, device="cuda")
@@ -151,7 +155,7 @@ class TestClipDistanceHelper:
 
         assert isinstance(out, torch.Tensor)
         assert out.shape == (2, 3)
-        assert not torch.isnan(out).any()
+        assert not out.isnan().any()
 
     def test_non_224_input_is_resized_and_produces_valid_output(self):
         input1 = np.random.rand(2, 3, 96, 96).astype(np.float32)
@@ -303,6 +307,7 @@ class TestPatchedL2DistanceHelper:
         assert parallel.shape == (2, 3)
         torch.testing.assert_close(parallel, sequential, rtol=1e-4, atol=1e-5)
 
+    @requires_cuda
     def test_auto_device_resolves_for_clip_preload_on_cuda(self):
         x1 = torch.rand(4, 3, 224, 224, device="cuda")
 
@@ -316,6 +321,7 @@ class TestPatchedL2DistanceHelper:
 
         assert isinstance(out, list)
 
+    @requires_cuda
     def test_explicit_cuda_device_works_for_clip_preload(self):
         x1 = torch.rand(4, 3, 224, 224, device="cuda")
 
