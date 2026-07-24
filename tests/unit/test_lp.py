@@ -54,7 +54,7 @@ def test_l2_batched_torch(norm):
     y = torch.tensor([[3.0, 4.0], [1.0, 1.0]])
 
     result = lp_distance(x, y, norm=norm, batched=True)
-
+    assert isinstance(result,torch.Tensor)
     assert torch.allclose(result, torch.tensor([5.0, 0.0]))
 
 
@@ -62,9 +62,11 @@ def test_l2_batched_torch(norm):
 def test_linf_batched_torch(norm):
     x = torch.tensor([[0.0, 0.0], [1.0, 1.0]])
     y = torch.tensor([[3.0, 4.0], [1.0, 5.0]])
+    
 
     result = lp_distance(x, y, norm=norm, batched=True)
 
+    assert isinstance(result,torch.Tensor)
     assert torch.allclose(result, torch.tensor([4.0, 4.0]))
 
 
@@ -74,6 +76,7 @@ def test_l2_unbatched_torch():
 
     result = lp_distance(x, y, norm="l2", batched=False)
 
+    assert isinstance(result,torch.Tensor)
     assert torch.allclose(result, torch.tensor(5.0))
 
 
@@ -83,12 +86,13 @@ def test_linf_unbatched_torch():
 
     result = lp_distance(x, y, norm="linf", batched=False)
 
+    assert isinstance(result,torch.Tensor)
     assert torch.allclose(result, torch.tensor(4.0))
 
 
 def test_unsupported_type_raises():
     with pytest.raises(TypeError, match="Unsupported type"):
-        lp_distance([0.0, 0.0], [3.0, 4.0], norm="l2")
+        lp_distance([0.0, 0.0], [3.0, 4.0], norm="l2")  # pyright: ignore[reportArgumentType]
 
 
 def test_mismatched_framework_raises():
