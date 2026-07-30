@@ -20,8 +20,8 @@ from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
+from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
-from paname.utils.text_neighbors import TextNeighborGenerator
 from use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 
@@ -78,8 +78,11 @@ def build_mia_registry() -> MiaRegistry:
         "Neighborhood": (
             NeighborhoodMIA,
             {
-                "custom_neighbor_generator": TextNeighborGenerator(
-                    "google/bert_uncased_L-2_H-128_A-2", num_neighbors=5, max_tokens_to_mask=5
+                "custom_neighbor_generator": TextNeighborPerturbator(
+                    seed=_RANDOM_STATE,
+                    model_name="google/bert_uncased_L-2_H-128_A-2",
+                    num_neighbors=5,
+                    max_tokens_to_mask=5,
                 )
             },
         ),

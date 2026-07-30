@@ -8,7 +8,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbator.base import PerturbationEstimator
+from paname.perturbators.gaussian import GaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
 from paname.typing import BatchT, MIAScore
@@ -69,7 +69,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbation_estimator : PerturbationEstimator
+    perturbation_estimator : GaussianNoisePerturbator
         The component responsible for applying noise (e.g., Gaussian,
         adversarial) to the input batches.
     n_queries : int, default=25
@@ -88,7 +88,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbation_estimator: PerturbationEstimator,
+        perturbation_estimator: GaussianNoisePerturbator[BatchT],
         n_queries: int = 25,
     ):
         super().__init__(model_wrapper)

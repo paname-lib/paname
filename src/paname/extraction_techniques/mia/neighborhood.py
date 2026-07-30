@@ -11,10 +11,10 @@ import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
 from paname.typing import MIAScore, TextBatch
-from paname.utils.text_neighbors import TextNeighborGenerator
 
 
 class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextBatch]):
@@ -74,7 +74,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
     ----------
     model_wrapper : ActualCausalLogprobsAndLossModelWrapper
         The target LLM wrapper capable of computing sequence-level loss.
-    custom_neighbor_generator : TextNeighborGenerator, optional
+    custom_neighbor_generator : TextNeighborPerturbator, optional
         The component used to generate perturbations. If ``None``, a default
         generator (typically using BERT or RoBERTa) is used.
     neighbors_batch_size : int, default=25
@@ -95,15 +95,20 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
     def __init__(
         self,
         model_wrapper: ActualCausalLogProbsAndLossModelWrapper,
-        custom_neighbor_generator: TextNeighborGenerator | None = None,
+        custom_neighbor_generator: TextNeighborPerturbator | None = None,
         neighbors_batch_size: int = 25,
         path_logs: Path | None = None,
     ):
         super().__init__(model_wrapper)
         if custom_neighbor_generator is None:
-            self._neighbor_generator = TextNeighborGenerator()
+            self._neighbor_generator = TextNeighborPerturbator()
+            self._num_neighbor = self._neighbor_generator._num_neighbors
         else:
             self._neighbor_generator = custom_neighbor_generator
+            try:
+                self._num_neighbor = custom_neighbor_generator._num_neighbors
+            except AttributeError:
+                raise AttributeError("number of neighbor is not defined in your custom `TextNeighborPertubator`")
 
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
@@ -157,14 +162,12 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
 
         # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
-        neighbors = self._neighbor_generator.generate_neighbors(batch)
+        flat_neighbors = self._neighbor_generator.perturb(batch)["text"]
 
         # Flatten Neighbors for Maximum GPU Batch Utilization
-        B = len(batch["text"])  # type: ignore
-        N = len(neighbors[0]) if B > 0 else 0
+        B = len(batch["text"])
 
         # Flatten all neighbors across the entire batch into a single 1D list
-        flat_neighbors = neighbors.flatten().tolist()
         flat_neighbor_losses = np.zeros(len(flat_neighbors), dtype=np.float32)
 
         # Process the flattened array in optimal chunk sizes
@@ -175,7 +178,8 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
 
         # Vectorized Math
         # Reshape the flat losses back into a 2D array: (Batch_Size, Num_Neighbors)
-        neighbor_losses_2d = flat_neighbor_losses.reshape(B, N)
+        neighbor_losses_2d = flat_neighbor_losses.reshape(B, self._num_neighbor)
+        neighbors_2d = np.array(flat_neighbors).reshape(B, self._num_neighbor)
 
         # Mathematical equation: Mean(Neighbor Loss) - Original Loss
         mean_neighbor_losses = neighbor_losses_2d.mean(axis=1)
@@ -187,8 +191,8 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
             for i in range(B):
                 # Using negative loss to match your original formatting preference
                 log_entry = {f"<original_text>: {batch['text'][i]}": -original_losses[i].item()}  # type: ignore
-                for j in range(N):
-                    log_entry[neighbors[i, j]] = -neighbor_losses_2d[i, j].item()
+                for j in range(self._num_neighbor):
+                    log_entry[neighbors_2d[i, j]] = -neighbor_losses_2d[i, j].item()
                 logs_to_append.append(log_entry)
 
             # Append mode ("a"): Writes the batch to disk and frees RAM immediately
