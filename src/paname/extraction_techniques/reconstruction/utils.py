@@ -4,7 +4,10 @@
 
 """Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
 
+# pyright: reportPrivateImportUsage=false
+
 import contextlib
+from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import lru_cache
@@ -409,6 +412,31 @@ def find_near_duplicates(
     idx_i, idx_j, dists = idx_i[order], idx_j[order], dists[order]
 
     return list(zip(idx_i.tolist(), idx_j.tolist(), dists.tolist()))
+
+
+def group_near_duplicates(pairs: list[tuple[int, int, float]]) -> dict[int, list[int]]:
+    """Group indices from `find_near_duplicates` pairs into a per-index neighbor cluster.
+
+    If indices 1-2 and 1-3 are both reported as near-duplicate pairs, this returns
+    {1: [2, 3], 2: [1], 3: [1]}, i.e. each index is mapped to the other indices it
+    was directly matched against.
+
+    Parameters
+    ----------
+    pairs :
+        Output of find_near_duplicates: a list of (i, j, distance_or_similarity) tuples.
+
+    Returns
+    -------
+    A dict mapping each index to the list of indices it was found near-duplicate with.
+    Indices that never appear in `pairs` are not included.
+    """
+    neighbors: dict[int, list[int]] = defaultdict(list)
+    for i, j, _ in pairs:
+        neighbors[i].append(j)
+        neighbors[j].append(i)
+
+    return dict(neighbors)
 
 
 # TODO: optimize np.where by filtering and moving only results below threshold to CPU

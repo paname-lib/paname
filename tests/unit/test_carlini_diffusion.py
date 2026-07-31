@@ -9,6 +9,7 @@ import torch
 from paname.extraction_techniques.reconstruction.utils import (
     clip_feature_cosine_similarity,
     find_near_duplicates,
+    group_near_duplicates,
     normalized_l2_distance,
     patched_l2_distance,
 )
@@ -114,6 +115,26 @@ class TestNormalizedL2DistanceHelper:
         out = find_near_duplicates(input1, threshold=0.5)
         assert isinstance(out, list)
         assert all(isinstance(pair, tuple) and len(pair) == 3 for pair in out)
+
+
+class TestGroupNearDuplicatesHelper:
+
+    def test_empty_pairs_returns_empty_dict(self):
+        assert group_near_duplicates([]) == {}
+
+    def test_single_pair_maps_both_directions(self):
+        out = group_near_duplicates([(1, 2, 0.1)])
+        assert out == {1: [2], 2: [1]}
+
+    def test_shared_neighbor_grouped_per_index(self):
+        out = group_near_duplicates([(1, 2, 0.1), (1, 3, 0.2)])
+        assert out[1] == [2, 3]
+        assert out[2] == [1]
+        assert out[3] == [1]
+
+    def test_indices_absent_from_pairs_are_not_included(self):
+        out = group_near_duplicates([(1, 2, 0.1)])
+        assert 4 not in out
 
 
 class TestClipDistanceHelper:
