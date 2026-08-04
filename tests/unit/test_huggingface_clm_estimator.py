@@ -156,3 +156,25 @@ def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):
 
     assert pytest.approx(151605, rel=0.01) == perplexity.mean()
     assert perplexity.size == 1
+
+def test_generate_text(transformers_model_wrapper, transformers_dataset):
+    
+    first_text_sample = transformers_dataset[0]["text"]
+    text_batch = {"text": [first_text_sample]} #TODO careful not to give a string directly. Should be list of string, even if size of 1.
+    
+    # Greedy generation
+    output_text_greedy_1 = transformers_model_wrapper.generate_text(text_batch, num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
+    output_text_greedy_2 = transformers_model_wrapper.generate_text(text_batch, num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
+    assert output_text_greedy_1 == output_text_greedy_2
+    
+    # Raise if num_samples>1 while greedy
+    with pytest.raises(ValueError):
+        output_text = transformers_model_wrapper.generate_text(text_batch, num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
+    
+    # Normal case
+    output_text = transformers_model_wrapper.generate_text(text_batch, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
+    assert len(output_text["text"]) == 2
+    assert isinstance(output_text["text"][0], str)
+    assert len(output_text["text"][0]) >= 1
+    assert len(output_text["text"][0]) <= 1000
+    
