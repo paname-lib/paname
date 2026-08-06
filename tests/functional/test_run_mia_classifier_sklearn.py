@@ -4,6 +4,7 @@
 
 import numpy as np
 import pytest
+import torch
 from sklearn.exceptions import NotFittedError
 
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
@@ -14,7 +15,7 @@ from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LossExtractor
-from tests.functional.conftest import build_mia_registry
+from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
@@ -38,6 +39,10 @@ def classifier_use_case_fixture():
     ],
 )
 def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_use_case, tmp_path):
+
+    # NOTE: for Noise-label-only to be deterministic
+    np.random.seed(_RANDOM_STATE)
+    torch.manual_seed(_RANDOM_STATE)
 
     tmp_path = tmp_path / "fit_then_compute_mia_scores"
     tmp_path.mkdir(parents=True, exist_ok=True)

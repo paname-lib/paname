@@ -40,7 +40,7 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module) -> None:
         self.model = model
         self.model.eval()
         self.criterion = criterion
@@ -67,9 +67,26 @@ class TorchClassifierWrapper(
             Ground truth labels of the batch.
         """
         _, y = batch
+        y = y.to(self.device)
         return y.cpu().detach().numpy()
 
     def get_predicted_labels(self, batch: TorchBatch) -> LabelSignalBatch:
+        """Computes labels for each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : tuple[Tensor, Tensor]
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+
+        Returns
+        -------
+
+        batch_labels : ndarray of shape (n_samples,)
+            Labels for each input sample.
+        """
         x, _ = batch
         x = x.to(self.device)
 
