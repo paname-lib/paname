@@ -142,7 +142,9 @@ class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT, SignalBatchT]):
         self._model_wrapper = model_wrapper
 
     @abstractmethod
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> Sequence[SignalBatchT]:
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]
+    ) -> Sequence[SignalBatchT]:
         raise NotImplementedError()
 
     @staticmethod

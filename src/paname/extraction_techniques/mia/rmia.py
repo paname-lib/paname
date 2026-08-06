@@ -22,6 +22,108 @@ from paname.typing import BatchT, MIAScore
 logger = logging.getLogger(name="paname")
 
 
+def _compute_marginal(shadow_probs: np.ndarray, mask: np.ndarray | None, online: bool, offline_a: float) -> np.ndarray:
+    """Estimate the marginal Pr(x) from shadow model probabilities.
+
+    In practice, ``Pr(x)`` is computed as the empirical mean of
+    ``Pr(x | hat{θ}_i)`` over shadow models (cf. RMIA paper).
+
+    Parameters
+    ----------
+    shadow_probs : np.ndarray
+        True-class probabilities from shadow models.
+        Shape: ``(n_shadow, n_samples)``.
+    mask : np.ndarray or None
+        Boolean mask selecting which shadow models contribute per sample.
+        Shape: ``(n_shadow, n_samples)``. If None, all models are used.
+
+    Returns
+    -------
+    np.ndarray
+        Estimated marginal probability per sample. Shape: ``(n_samples,)``.
+
+    Notes
+    -----
+    - In online mode, uses all shadow models directly via ``compute_expected_prob``.
+    - In offline mode, estimates ``p(x) = 0.5 * ((1+a)*p_out + (1-a))`` where
+        ``p_out`` comes from OUT models only and ``a = offline_a`` (linear
+        approximation from the RMIA paper: ``p_in ≈ a*p_out + (1-a)``).
+    - In ``compute_mia_score`` (pop Z != audit X): all shadow models are treated
+        as OUT (mask=None).
+    - In ``fit_compute_mia_score`` (pop Z = audit X): OUT mask is derived from
+        the membership masks.
+    """
+    if online:
+        return compute_expected_prob(shadow_probs, mask)
+    else:
+        # Offline: p_in ≈ a*p_out + (1-a), so p(x) = 0.5*(p_in + p_out)
+        #        = 0.5 * ((1+a)*p_out + (1-a))
+        pr_out = compute_expected_prob(shadow_probs, mask)
+        return 0.5 * ((1 + offline_a) * pr_out + (1 - offline_a))
+
+
+def _compute_ratios_from_signals(
+    target_logits: np.ndarray,
+    shadow_logits: np.ndarray,
+    labels: np.ndarray,
+    mask: np.ndarray | None,
+    temperature: float,
+    online: bool,
+    offline_a: float,
+    epsilon: float,
+) -> np.ndarray:
+    """Compute likelihood ratios from pre-computed raw signals.
+
+    Logits are first turned into true-class confidences (softmax with temperature, a cheap
+    transform applied here rather than cached), then divided by the marginal estimated from
+    shadow models.
+
+    Parameters
+    ----------
+    target_logits : np.ndarray
+        Raw logits from the target model. Shape: ``(n_samples, n_classes)``.
+    shadow_logits : np.ndarray
+        Raw logits from shadow models. Shape: ``(n_shadow, n_samples, n_classes)``.
+    labels : np.ndarray
+        True class labels. Shape: ``(n_samples,)``.
+    mask : np.ndarray or None
+        Boolean mask selecting which shadow models contribute per sample.
+        Shape: ``(n_shadow, n_samples)``. If None, all models are used.
+
+    Returns
+    -------
+    np.ndarray
+        Likelihood ratios per sample. Shape: ``(n_samples,)``.
+    """
+    confidences_transform = partial(get_confidences, temperature=temperature)
+    target_probs = confidences_transform(target_logits, labels)
+    shadow_probs = np.stack([confidences_transform(shadow_logits[i], labels) for i in range(shadow_logits.shape[0])])
+
+    pr_x = _compute_marginal(shadow_probs, mask=mask, online=online, offline_a=offline_a)
+    ratio = target_probs / (pr_x + epsilon)
+
+    return ratio
+
+
+def _score_ratios(ratio_x: np.ndarray, ratio_z: np.ndarray, epsilon: float, gamma: float) -> np.ndarray:
+    """Score audit samples by comparing pairwise likelihood ratios.
+
+    Parameters
+    ----------
+    ratio_x : np.ndarray
+        Likelihood ratios for audit samples. Shape: ``(n_audit,)``.
+    ratio_z : np.ndarray
+        Reference likelihood ratios (calibrated on population). Shape: ``(n_z,)``.
+
+    Returns
+    -------
+    np.ndarray
+        Fraction of reference points where ``ratio_x / ratio_z > gamma``.
+        Shape: ``(n_audit,)``.
+    """
+    return np.array([(r / (ratio_z + epsilon) > gamma).mean() for r in ratio_x])
+
+
 @dataclass
 class RMIAState:
     """State container for RMIA after fitting.
@@ -183,79 +285,58 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         idx = self._rng.choice(len(ratio_z), size=n_z, replace=False)
         return ratio_z[idx]
 
-    def _compute_marginal(self, shadow_probs: np.ndarray, mask: np.ndarray | None) -> np.ndarray:
-        """Estimate the marginal Pr(x) from shadow model probabilities.
-
-        In practice, ``Pr(x)`` is computed as the empirical mean of
-        ``Pr(x | hat{θ}_i)`` over shadow models (cf. RMIA paper).
-
-        Parameters
-        ----------
-        shadow_probs : np.ndarray
-            True-class probabilities from shadow models.
-            Shape: ``(n_shadow, n_samples)``.
-        mask : np.ndarray or None
-            Boolean mask selecting which shadow models contribute per sample.
-            Shape: ``(n_shadow, n_samples)``. If None, all models are used.
-
-        Returns
-        -------
-        np.ndarray
-            Estimated marginal probability per sample. Shape: ``(n_samples,)``.
-
-        Notes
-        -----
-        - In online mode, uses all shadow models directly via ``compute_expected_prob``.
-        - In offline mode, estimates ``p(x) = 0.5 * ((1+a)*p_out + (1-a))`` where
-          ``p_out`` comes from OUT models only and ``a = offline_a`` (linear
-          approximation from the RMIA paper: ``p_in ≈ a*p_out + (1-a)``).
-        - In ``compute_mia_score`` (pop Z != audit X): all shadow models are treated
-          as OUT (mask=None).
-        - In ``fit_compute_mia_score`` (pop Z = audit X): OUT mask is derived from
-          the membership masks.
         """
-        if self.online:
-            return compute_expected_prob(shadow_probs, mask)
-        else:
-            # Offline: p_in ≈ a*p_out + (1-a), so p(x) = 0.5*(p_in + p_out)
-            #        = 0.5 * ((1+a)*p_out + (1-a))
-            pr_out = compute_expected_prob(shadow_probs, mask)
-            return 0.5 * ((1 + self.offline_a) * pr_out + (1 - self.offline_a))
-
-    def _score_ratios(self, ratio_x: np.ndarray, ratio_z: np.ndarray) -> np.ndarray:
-        """Score audit samples by comparing pairwise likelihood ratios.
-
-        Parameters
-        ----------
-        ratio_x : np.ndarray
-            Likelihood ratios for audit samples. Shape: ``(n_audit,)``.
-        ratio_z : np.ndarray
-            Reference likelihood ratios (calibrated on population). Shape: ``(n_z,)``.
-
-        Returns
-        -------
-        np.ndarray
-            Fraction of reference points where ``ratio_x / ratio_z > gamma``.
-            Shape: ``(n_audit,)``.
-        """
-        return np.array([(r / (ratio_z + self.epsilon) > self.gamma).mean() for r in ratio_x])
-
-    def _confidences_transform(self) -> partial:
-        """Return the logits transform callable for RMIA signal acquisition."""
-        return partial(get_confidences, temperature=self.temperature)
-
     def _compute_ratios(
         self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT], mask: np.ndarray | None
-    ) -> np.ndarray:
-        """Helper to acquire signals and compute likelihood ratios."""
-        target_probs, shadow_probs, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, self._confidences_transform()
+    ) -> np.ndarray: """
+        """Helper to acquire raw signals and compute likelihood ratios."""
+        """
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        return _compute_ratios_from_signals(target_logits, shadow_logits, labels, mask=mask)
+        """
+
+    @staticmethod
+    def compute_mia_score_from_signals(
+        target_logits: np.ndarray,  # signal1
+        shadow_logits: np.ndarray,  # signal2
+        labels: np.ndarray,  # signal3
+        ratio_z: np.ndarray,  # TODO fitted part of the attack ! Handle differently ?
+        temperature: float,  # param1
+        online: bool,  # param2...
+        offline_a: float,
+        gamma: float,
+        epsilon: float,
+    ) -> MIAScore:
+        """Compute RMIA score from pre-computed raw signals (offline, non-transductive).
+
+        Requires the MIA to be fitted (``ratio_z`` calibrated on the population dataset by
+        ``fit_mia``). All shadow models are treated as OUT, as in ``compute_mia_score``.
+
+        Parameters
+        ----------
+        target_logits : np.ndarray
+            Raw logits from the target model on audit samples. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : np.ndarray
+            Raw logits from shadow models on audit samples. Shape: ``(n_shadow, n_samples, n_classes)``.
+        labels : np.ndarray
+            True class labels of audit samples. Shape: ``(n_samples,)``.
+
+        Returns
+        -------
+        MIAScore
+            Membership inference scores. Shape: ``(n_samples,)``.
+        """
+        ratio_x = _compute_ratios_from_signals(
+            target_logits,
+            shadow_logits,
+            labels,
+            mask=None,
+            temperature=temperature,
+            online=online,
+            offline_a=offline_a,
+            epsilon=epsilon,
         )
-
-        pr_x = self._compute_marginal(shadow_probs, mask=mask)
-        ratio = target_probs / (pr_x + self.epsilon)
-
-        return ratio
+        return _score_ratios(ratio_x, ratio_z, epsilon=epsilon, gamma=gamma)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """Calibrate ``ratio_z`` on the population dataset.
@@ -293,7 +374,17 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         self._warn_if_local_shadow_pool()
 
         # Acquire signals & compute ratios on population dataset (Z = X here, so no membership mask)
-        ratio_z = self._compute_ratios(mia_dataset, dataloader_builder, mask=None)
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        ratio_z = _compute_ratios_from_signals(
+            target_logits,
+            shadow_logits,
+            labels,
+            mask=None,
+            temperature=self.temperature,
+            online=self.online,
+            offline_a=self.offline_a,
+            epsilon=self.epsilon,
+        )
 
         # Subsample the z if relevant (subsampled in paper)
         self._state = RMIAState(
@@ -348,7 +439,18 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
             mask = ~membership_mask
 
         # Compute ratio_x using the membership mask
-        ratio_x = self._compute_ratios(mia_dataset, dataloader_builder, mask=mask)
+        # ratio_x = _compute_ratios(mia_dataset, dataloader_builder, mask=mask)
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        ratio_x = _compute_ratios_from_signals(
+            target_logits,
+            shadow_logits,
+            labels,
+            mask=mask,
+            temperature=self.temperature,
+            epsilon=self.epsilon,
+            online=self.online,
+            offline_a=self.offline_a,
+        )
 
         # ratio_z, subsampled (assumption : population Z = audit X here, or a subset)
         ratio_z = self._subsample_ratio_z(ratio_x)
@@ -364,7 +466,7 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         # Here, since population Z = audit X each sample compares against itself once,
         # introducing a small bias that does not affect member/non-member ranking.
         # We could remove the self-comparison if needed (not done yet).
-        score_mia = self._score_ratios(ratio_x, ratio_z)
+        score_mia = _score_ratios(ratio_x, ratio_z, epsilon=self.epsilon, gamma=self.gamma)
 
         return score_mia
 
@@ -407,15 +509,20 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
                 "Please use fit_compute_mia_score() instead (transductive case)."
             )
 
-        # Get ratio_z from state (calibrated on population dataset)
-        ratio_z = self.state.ratio_z
-
+        # Acquire raw signals on audit data and score against fitted ratio_z.
         # Compute ratio_x on audit data
         # Offline case only : all shadow models assumed to be OUT
         # So no membership mask filtering when computing pr_x
-        ratio_x = self._compute_ratios(mia_dataset, dataloader_builder, mask=None)
 
-        # Score against fitted ratio_z
-        score_mia = self._score_ratios(ratio_x, ratio_z)
-
-        return score_mia
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        return self.compute_mia_score_from_signals(
+            target_logits,
+            shadow_logits,
+            labels,
+            self.state.ratio_z,
+            self.temperature,
+            self.online,
+            self.offline_a,
+            self.gamma,
+            self.epsilon,
+        )
