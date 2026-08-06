@@ -4,6 +4,7 @@
 
 import gc
 import json
+from itertools import chain
 from pathlib import Path
 
 import numpy as np
@@ -162,7 +163,9 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
 
         # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
-        flat_neighbors = self._neighbor_generator.perturb(batch)["text"]
+        neighbors, _ = self._neighbor_generator.perturbate(batch)
+
+        flat_neighbors = list(chain.from_iterable([n["text"] for n in neighbors]))
 
         # Flatten Neighbors for Maximum GPU Batch Utilization
         B = len(batch["text"])

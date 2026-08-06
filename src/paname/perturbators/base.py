@@ -11,7 +11,7 @@ from typing import Generic
 import numpy as np
 import torch
 
-from paname.typing import BatchT
+from paname.typing import BatchMask, BatchT
 
 
 class AbstractPerturbator(ABC, Generic[BatchT]):
@@ -57,17 +57,19 @@ class AbstractPerturbator(ABC, Generic[BatchT]):
         return self._torch_device_rn_generators[device_str]
 
     @abstractmethod
-    def perturb(self, batch: BatchT) -> BatchT:
+    def perturbate(self, batch: BatchT) -> tuple[BatchT | list[BatchT], BatchMask]:
         """Computes the perturbation for each sample in the batch.
 
         Parameters
         ----------
         batch : BatchT
             Input batch sample.
+        **kwargs
+            Additional arguments that can be used by the perturbator.
 
         Returns
         -------
-        perturbed_batch : BatchT
-            Perturbated data.
+        perturbated_batch : BatchT or list[BatchT], batch_mask : np.ndarray
+            Perturbated batch(es) and corresponding mask.
         """
         raise NotImplementedError

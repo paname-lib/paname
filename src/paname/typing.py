@@ -20,6 +20,8 @@ ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchBatchLabels: TypeAlias = np.ndarray
 TextBatch = Dataset | dict[str, Any]
 
+BatchMask: TypeAlias = np.ndarray | torch.Tensor
+
 ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 
 MIAScore: TypeAlias = np.ndarray
