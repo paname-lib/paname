@@ -83,7 +83,7 @@ def make_mia_dataset_sklearn(
 def make_dataloader_sklearn(
     batch_size: int = FULL_DATASET_BATCH_SIZE,
 ) -> ScikitDataloaderBuilder:
-    """Create a deterministic scikit-learn-compatible dataloader builder.
+    """Create a scikit-learn-compatible dataloader builder.
 
     Parameters
     ----------
@@ -133,8 +133,9 @@ def make_sklearn_mia_inputs(
     y_test: npt.ArrayLike,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
 ) -> tuple[MIADataset, ScikitDataloaderBuilder]:
-    """Build both PANAME inputs needed for a scikit-learn MIA workflow.
-
+    """Build both PANAME inputs needed for a scikit-learn MIA workflow:
+        - the MIADataset containing the train and test data
+        - the function that will load the dataloader during the MIA
     Returns
     -------
     tuple[MIADataset, DataloaderBuilder[ScikitBatch]]
@@ -143,4 +144,5 @@ def make_sklearn_mia_inputs(
     """
 
     dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
-    return dataset, make_dataloader_sklearn(batch_size=batch_size)
+    dataloader = make_dataloader_sklearn(batch_size=batch_size)
+    return dataset, dataloader
