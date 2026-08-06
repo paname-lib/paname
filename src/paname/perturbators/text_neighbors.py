@@ -11,7 +11,7 @@ from paname.perturbators.base import AbstractPerturbator
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
-from paname.typing import TextBatch
+from paname.typing import BatchMask, TextBatch
 
 
 class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
@@ -251,7 +251,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
             skip_special_tokens=True,
         )
 
-    def perturb(self, batch: TextBatch) -> TextBatch:
+    def perturbate(self, batch: TextBatch) -> tuple[list[TextBatch], BatchMask]:
         """Generates neighbors for a batch of texts using their embeddings.
 
         For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask is set),
@@ -265,13 +265,17 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
 
         Returns
         -------
-        TextBatch
-            A text batch as a flattened list of dim len(batch) x number of neighbors
+        list[TextBatch] and BatchMask
+            A list of text batch, each batch contains one perturb for all the dataset
         """
         embeddings = self._model_wrapper.get_embeddings(batch)
 
         all_neighbors = [
             self._perturb_single_text(text, embedding) for text, embedding in zip(batch["text"], embeddings)
         ]
+        assert len(all_neighbors[0]) == self._num_neighbors
 
-        return {"text": np.array(all_neighbors).flatten().tolist()}
+        return (
+            [{"text": [row[i] for row in all_neighbors]} for i in range(len(all_neighbors[0]))],
+            np.ones(len(all_neighbors), dtype=bool),
+        )  # We return a mask of all True, as all samples are perturbed
