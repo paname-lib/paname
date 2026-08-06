@@ -10,7 +10,7 @@ from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch, RaggedArraySignalBatch
+from paname.typing import MIAScore, RaggedArraySignalBatch, TextBatch
 
 
 class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextBatch, RaggedArraySignalBatch]):

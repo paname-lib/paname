@@ -2,16 +2,18 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from typing import Sequence
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, RaggedArraySignalBatch, TextBatch
 
 
-class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
+class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextBatch, RaggedArraySignalBatch]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -78,10 +80,13 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper, k: int = 10):
-        super().__init__(model_wrapper)
-        self.k = k
+    def __init__(
+        self, model_wrapper: ActualCausalLogProbsWrapper, dataloader_builder: DataloaderBuilder[TextBatch], k: int = 10
+    ):
+
+        super().__init__(model_wrapper, dataloader_builder)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
+        self.k = k
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
         """
@@ -89,30 +94,41 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         """
         ...
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        r"""
-        Compute the Min-K% Prob score for a batch of sequences.
+    @staticmethod
+    def compute_mia_score_from_signals(signals: Sequence[RaggedArraySignalBatch], k: int = 10, **kwargs) -> MIAScore:
+        r"""Compute the Min-K% Prob score from precomputed causal log-probabilities.
 
-        For each sequence in the batch, the tokens are sorted by probability,
-        and the mean of the $k\%$ least likely tokens is returned.
+        For each sequence, the tokens are sorted by probability, and the mean of
+        the $k\%$ least likely tokens is returned.
 
         Parameters
         ----------
-        batch : TextBatch
-            The batch of data to evaluate.
+        causal_logprobs : RaggedArraySignalBatch
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
 
         Returns
         -------
         min_k_probs : np.ndarray
-            A 1D array of Min-K% scores for the batch.
-            Shape: ``(n_samples,)``.
+            A 1D array of Min-K% scores. Shape: ``(n_samples,)``.
         """
-        causal_probs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        for probs in causal_probs:
-            probs.sort()
-        # Sort ascending: least likely tokens have the most negative log-likelihood
-        min_k_probs = np.zeros(len(causal_probs))
-        for i, probs in enumerate(causal_probs):
-            n_kept = max(1, int(len(probs) * self.k / 100))
-            min_k_probs[i] = probs[:n_kept].mean()
+        # Sort ascending: least likely tokens have the most negative log-likelihood.
+        # np.sort copies: precomputed signals are caller-owned (possibly cached) and must not be mutated.
+        min_k_probs = np.zeros(len(signals))
+        for i, logprobs in enumerate(signals):
+            sorted_logprobs = np.sort(logprobs)
+            n_kept = max(1, int(len(sorted_logprobs) * k / 100))
+            min_k_probs[i] = sorted_logprobs[:n_kept].mean()
         return min_k_probs
+
+    def _acquire_signals(self, mia_dataset: MIADataset) -> Sequence[RaggedArraySignalBatch]:
+        """
+        TODO
+        """
+        causal_logprobs = [
+            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+            for batch in self._dataloader_builder(mia_dataset)
+        ]
+
+        return causal_logprobs

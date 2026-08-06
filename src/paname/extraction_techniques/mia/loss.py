@@ -13,7 +13,7 @@ from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import MIAScore, ScalarSignalBatch, BatchT
+from paname.typing import BatchT, MIAScore, ScalarSignalBatch
 
 
 class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, BatchT, ScalarSignalBatch]):
