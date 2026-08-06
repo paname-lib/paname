@@ -5,14 +5,13 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic
+from typing import Generic, Sequence
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.typing import BatchT, MIAScore, ModelWrapperT
-
+from paname.typing import BatchT, MIAScore, ModelWrapperT, SignalBatch
 
 class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set.
@@ -133,3 +132,28 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
         # Concatenate batches
         return np.concatenate(batch_scores)
+
+class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
+    # TODO refine output type depending on the child implems
+
+    requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
+
+    def __init__(self, model_wrapper: ModelWrapperT):
+        self._model_wrapper = model_wrapper
+        
+    @abstractmethod
+    def _acquire_signals(self, mia_dataset: MIADataset, **kwargs) -> Sequence[SignalBatch]:
+        """
+        This methods aims at getting the signal from the extractor to feed the `compute_mia_score_from_precomputed`
+        """
+        raise NotImplementedError()
+    
+    @abstractmethod
+    @staticmethod
+    def compute_mia_score_from_signals(signals: Sequence[SignalBatch], **kwargs) -> MIAScore:
+        raise NotImplementedError()
+    
+    def compute_mia_score(self, mia_dataset: MIADataset) -> MIAScore:
+        signals = self._acquire_signals(mia_dataset)
+        return self.compute_mia_score_from_signals(signals)
+    
