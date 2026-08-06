@@ -11,7 +11,8 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.typing import BatchT, MIAScore, ModelWrapperT, SignalBatch
+from paname.typing import BatchT, MIAScore, ModelWrapperT, SignalBatchT
+
 
 class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set.
@@ -133,27 +134,23 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         # Concatenate batches
         return np.concatenate(batch_scores)
 
-class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
-    # TODO refine output type depending on the child implems
 
-    requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
+class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT, SignalBatchT]):
+    # TODO refine output type depending on the child implems, factorize with base class
 
-    def __init__(self, model_wrapper: ModelWrapperT):
+    def __init__(self, model_wrapper: ModelWrapperT, dataloader_builder: DataloaderBuilder[BatchT]):
         self._model_wrapper = model_wrapper
-        
+        self._dataloader_builder: DataloaderBuilder[BatchT] = dataloader_builder
+
     @abstractmethod
-    def _acquire_signals(self, mia_dataset: MIADataset, **kwargs) -> Sequence[SignalBatch]:
-        """
-        This methods aims at getting the signal from the extractor to feed the `compute_mia_score_from_precomputed`
-        """
+    def _acquire_signals(self, mia_dataset: MIADataset) -> Sequence[SignalBatchT]:
         raise NotImplementedError()
-    
-    @abstractmethod
+
     @staticmethod
-    def compute_mia_score_from_signals(signals: Sequence[SignalBatch], **kwargs) -> MIAScore:
+    @abstractmethod
+    def compute_mia_score_from_signals(signals: Sequence[SignalBatchT], **kwargs) -> MIAScore:
         raise NotImplementedError()
-    
+
     def compute_mia_score(self, mia_dataset: MIADataset) -> MIAScore:
         signals = self._acquire_signals(mia_dataset)
         return self.compute_mia_score_from_signals(signals)
-    
