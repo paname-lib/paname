@@ -18,6 +18,7 @@ from torch.utils.data import DataLoader
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
+from paname.io.sklearn import FULL_DATASET_BATCH_SIZE, make_dataloader_sklearn
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -25,10 +26,6 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 ModelWrapperT = TypeVar("ModelWrapperT")
 
 logger = logging.getLogger(name="paname")
-
-ScikitBatch = tuple[np.ndarray, np.ndarray]
-FULL_DATASET_BATCH_SIZE = -1
-
 
 class ScikitLearnModel(Protocol):
     def fit(self, X: Any, y: Any) -> Any: ...
@@ -57,22 +54,7 @@ def sklearn_dataloader_builder(
         A PyTorch DataLoader yielding ``(X, y)`` numpy array tuples.
     """
 
-    if batch_size == FULL_DATASET_BATCH_SIZE:
-        batch_size = len(dataset)
-
-    def collate(batch: Any) -> ScikitBatch:
-        x_batch = np.array([item["x"] for item in batch])
-        y_batch = np.array([item["y"] for item in batch])
-        return x_batch, y_batch
-
-    arrow_ds = dataset.huggingface_dataset
-    return DataLoader(
-        arrow_ds,  # type: ignore
-        batch_size=batch_size,
-        shuffle=False,
-        drop_last=False,
-        collate_fn=collate,
-    )
+    return make_dataloader_sklearn(batch_size=batch_size)(dataset)
 
 
 def build_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: list[bool]) -> MIADataset:
