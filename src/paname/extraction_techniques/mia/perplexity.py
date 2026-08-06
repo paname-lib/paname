@@ -2,16 +2,18 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from typing import Sequence
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, TextBatch, RaggedArraySignalBatch
 
 
-class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
+class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextBatch, RaggedArraySignalBatch]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -74,8 +76,9 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
-        super().__init__(model_wrapper)
+    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper, dataloader_builder: DataloaderBuilder[TextBatch]):
+
+        super().__init__(model_wrapper, dataloader_builder)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
@@ -84,25 +87,36 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         """
         ...
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        r"""
-        Compute the negative perplexity for a batch of sequences.
+    @staticmethod
+    def compute_mia_score_from_signals(signals: Sequence[RaggedArraySignalBatch], **kwargs) -> MIAScore:
+        r"""Compute the MIA score from precomputed causal log-probabilities.TODO
 
         The score is calculated as :math:`-\exp(-\text{mean}(\log P))`.
 
         Parameters
         ----------
-        batch : TextBatch
-            The batch of sequences to evaluate.
+        causal_logprobs : RaggedArraySignalBatch
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
 
         Returns
         -------
         mia_scores : np.ndarray
-            A 1D array where higher values (closer to 0) indicate higher
-            membership probability. Shape: ``(n_samples,)``.
+            A 1D array of MIA scores (negated perplexity). Shape: ``(n_samples,)``.
         """
-        causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        causal_probs = np.array([probs.mean() for probs in causal_logprobs])
-        perplexity = np.exp(-causal_probs)
+        mean_logprobs = np.array([logprobs.mean() for logprobs in signals[0]])
+        perplexity = np.exp(-mean_logprobs)
 
         return -perplexity
+
+    def _acquire_signals(self, mia_dataset: MIADataset) -> Sequence[RaggedArraySignalBatch]:
+        """
+        TODO
+        """
+        causal_logprobs = [
+            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+            for batch in self._dataloader_builder(mia_dataset)
+        ]
+
+        return causal_logprobs

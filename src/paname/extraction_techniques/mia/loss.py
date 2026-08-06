@@ -70,14 +70,14 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, BatchT, ScalarSignalBatch
 
     requires_fitting: bool = False
 
-    loss_extractor = LossExtractor()
+    _loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
     def _acquire_signals(self, mia_dataset: MIADataset) -> Sequence[ScalarSignalBatch]:
 
         loss = [
-            self.loss_extractor.extract(self._model_wrapper, batch) for batch in self._dataloader_builder(mia_dataset)
+            self._loss_extractor.extract(self._model_wrapper, batch) for batch in self._dataloader_builder(mia_dataset)
         ]
 
         return [np.concat(loss)]
