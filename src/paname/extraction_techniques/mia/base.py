@@ -138,12 +138,11 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT, SignalBatchT]):
     # TODO refine output type depending on the child implems, factorize with base class
 
-    def __init__(self, model_wrapper: ModelWrapperT, dataloader_builder: DataloaderBuilder[BatchT]):
+    def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
-        self._dataloader_builder: DataloaderBuilder[BatchT] = dataloader_builder
 
     @abstractmethod
-    def _acquire_signals(self, mia_dataset: MIADataset) -> Sequence[SignalBatchT]:
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> Sequence[SignalBatchT]:
         raise NotImplementedError()
 
     @staticmethod
@@ -151,6 +150,6 @@ class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, BatchT, SignalBatchT]):
     def compute_mia_score_from_signals(signals: Sequence[SignalBatchT], **kwargs) -> MIAScore:
         raise NotImplementedError()
 
-    def compute_mia_score(self, mia_dataset: MIADataset) -> MIAScore:
-        signals = self._acquire_signals(mia_dataset)
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+        signals = self._acquire_signals(mia_dataset, dataloader_builder)
         return self.compute_mia_score_from_signals(signals)
