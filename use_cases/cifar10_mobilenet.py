@@ -15,7 +15,6 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 from torch.utils.data import Dataset as TorchDataset
 from torch.utils.data import Subset
@@ -125,8 +124,7 @@ def _build_audit_dataset() -> MIADataset:
             membership = 1 if idx < _N_MEMBERS else 0
             yield {"x": x, "y": y, "membership": membership}
 
-    arrow_dataset = ArrowDataset.from_generator(audit_dataset_generator)
-    return MIADataset(arrow_dataset)
+    return MIADataset.create_dataset_from_generator(audit_dataset_generator)
 
 
 def _transform_hf_batch_to_torch(sample):

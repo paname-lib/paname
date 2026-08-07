@@ -23,7 +23,6 @@ from typing import Any, TypeVar
 
 import joblib
 import numpy as np
-from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
@@ -41,13 +40,6 @@ from use_cases.sklearn_helpers import sklearn_dataloader_builder
 BatchT = TypeVar("BatchT")
 BatchSignalT = TypeVar("BatchSignalT")
 Model = Any
-
-
-def build_uniform_membership_mia_dataset(X: np.ndarray, y: np.ndarray, membership_value: int):
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
-    membership = [membership_value] * len(X)
-    dataset = dataset.add_column("membership", membership)
-    return MIADataset(dataset)
 
 
 class ScikitLocalModelSerializer:
@@ -115,8 +107,8 @@ def main() -> None:
     # Here the population split contains non-members only, while the audit split
     # contains members only.
     X_train, y_train = train_dataset  # type: ignore
-    mia_population_dataset = build_uniform_membership_mia_dataset(X_pop, y_pop, membership_value=0)  # type: ignore
-    mia_train_dataset = build_uniform_membership_mia_dataset(X_train, y_train, membership_value=1)  # type: ignore
+    mia_population_dataset = MIADataset.create_dataset(x=X_pop, y=y_pop, membership=0)
+    mia_train_dataset = MIADataset.create_dataset(x=X_train, y=y_train, membership=1)
 
     # Step 4: PANAME needs to know where shadow models live and which samples
     # were used to train each one.

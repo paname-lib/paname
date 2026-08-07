@@ -11,9 +11,9 @@ deterministic data loading.
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol, Self
 
 import datasets
 
@@ -21,6 +21,7 @@ from paname.typing import BatchT_co
 
 
 logger = logging.getLogger(name="paname")
+_MISSING_COLUMN = object()
 
 
 @dataclass
@@ -47,6 +48,74 @@ class MIADataset:
 
     def __post_init__(self):
         self._ensure_column()
+
+    @classmethod
+    def create_dataset(
+        cls,
+        membership: Any,
+        x: Any = _MISSING_COLUMN,
+        y: Any = _MISSING_COLUMN,
+        **columns: Any,
+    ) -> Self:
+        """Create a MIA dataset from column values.
+
+        Parameters
+        ----------
+
+        membership : scalar or array-like
+            Whether each sample is a member of the training dataset. A scalar
+            value is repeated for every sample.
+        x : array-like, optional
+            The input samples.
+        y : array-like, optional
+            The labels associated with the input samples.
+        **columns : Any
+            Additional columns to include in the dataset.
+
+        Returns
+        -------
+
+        res : MIADataset
+            A MIA dataset containing the provided columns.
+        """
+        dataset_columns = {}
+        if x is not _MISSING_COLUMN:
+            dataset_columns["x"] = x
+        if y is not _MISSING_COLUMN:
+            dataset_columns["y"] = y
+        dataset_columns.update(columns)
+        if not isinstance(membership, Iterable) or isinstance(membership, (str, bytes)):
+            if not dataset_columns:
+                raise ValueError("A data column is required when membership is a scalar.")
+            first_column = next(iter(dataset_columns.values()))
+            membership = [membership] * len(first_column)
+        dataset_columns["membership"] = membership
+        return cls(datasets.Dataset.from_dict(dataset_columns))
+
+    @classmethod
+    def create_dataset_from_generator(
+        cls,
+        generator: Callable[..., Iterable[dict[str, Any]]],
+        **kwargs: Any,
+    ) -> Self:
+        """Create a MIA dataset from a generator of samples.
+
+        Parameters
+        ----------
+
+        generator : callable
+            A callable returning an iterable of sample dictionaries. Each sample
+            must contain a ``membership`` value.
+        **kwargs : Any
+            Additional arguments passed to ``datasets.Dataset.from_generator``.
+
+        Returns
+        -------
+
+        res : MIADataset
+            A MIA dataset containing the samples yielded by ``generator``.
+        """
+        return cls(datasets.Dataset.from_generator(generator, **kwargs))
 
     def _ensure_column(self) -> None:
         """Validate that the dataset contains the required membership column.

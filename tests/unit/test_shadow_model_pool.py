@@ -10,7 +10,6 @@ from typing import Any
 
 import numpy as np
 import pytest
-from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
 from paname.extraction_techniques.mia.shadow_models.base import (
@@ -101,8 +100,7 @@ class FakeShadowModelPool(AbstractShadowModelPool):
 @pytest.fixture
 def mia_dataset_20():
     """MIADataset with 20 samples for shadow model pool tests."""
-    ds = ArrowDataset.from_dict({"x": list(range(20)), "membership": [True] * 20})
-    return MIADataset(ds)
+    return MIADataset.create_dataset(x=list(range(20)), membership=True)
 
 
 @pytest.fixture
@@ -141,7 +139,7 @@ class TestAbstractShadowModelPool:
         fake_shadow_pool.assert_same_training_dataset_size(mia_dataset_20)
 
     def test_assert_same_training_dataset_size_mismatch_raises(self, fake_shadow_pool):
-        wrong_dataset = MIADataset(ArrowDataset.from_dict({"x": list(range(25)), "membership": [True] * 25}))
+        wrong_dataset = MIADataset.create_dataset(x=list(range(25)), membership=True)
         with pytest.raises(ValueError, match="Dataset size mismatch"):
             fake_shadow_pool.assert_same_training_dataset_size(wrong_dataset)
 

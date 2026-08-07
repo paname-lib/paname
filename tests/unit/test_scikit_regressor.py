@@ -5,7 +5,6 @@
 
 import numpy as np
 import pytest
-from datasets import Dataset as ArrowDataset
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
@@ -57,11 +56,7 @@ def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tupl
 
     X, y = synthetic_data_member
 
-    # Use MIADataset
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
-    # Add the membership information and build the MIADataset
-    dataset = dataset.map(lambda sample: {"membership": 1})
-    dataset = MIADataset(dataset)
+    dataset = MIADataset.create_dataset(x=X, y=y, membership=1)
 
     # Build dataloader & get first batch
     dataloader = sklearn_dataloader_builder(dataset)

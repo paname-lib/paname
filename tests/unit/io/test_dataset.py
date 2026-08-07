@@ -40,6 +40,46 @@ def test_len(data_dict):
     assert len(dataset) == 100
 
 
+def test_create_dataset(data_dict):
+    dataset = MIADataset.create_dataset(
+        x=data_dict["X"],
+        y=data_dict["y"],
+        membership=np.ones(len(data_dict["X"]), dtype=bool),
+    )
+
+    assert isinstance(dataset, MIADataset)
+    assert dataset.huggingface_dataset.column_names == ["x", "y", "membership"]
+    assert len(dataset) == 100
+    assert pytest.approx(np.sum(dataset[2]["x"])) == 8.66373066
+    assert pytest.approx(np.sum(dataset[2]["y"])) == -135.1086
+    assert dataset[2]["membership"] is True
+
+
+def test_create_dataset_with_scalar_membership(data_dict):
+    dataset = MIADataset.create_dataset(
+        x=data_dict["X"],
+        y=data_dict["y"],
+        membership=True,
+    )
+
+    assert len(dataset) == 100
+    assert dataset.huggingface_dataset["membership"] == [True] * 100
+
+
+def test_create_dataset_from_generator(tmp_path):
+    def generate_samples():
+        yield {"x": [1, 2], "y": 0, "membership": True}
+        yield {"x": [3, 4], "y": 1, "membership": False}
+
+    dataset = MIADataset.create_dataset_from_generator(generate_samples, cache_dir=str(tmp_path))
+
+    assert isinstance(dataset, MIADataset)
+    assert dataset.huggingface_dataset.column_names == ["x", "y", "membership"]
+    assert len(dataset) == 2
+    assert dataset[0] == {"x": [1, 2], "y": 0, "membership": True}
+    assert dataset[1] == {"x": [3, 4], "y": 1, "membership": False}
+
+
 def test_init_missing_required_column(data_dict_no_membership):
     with pytest.raises(KeyError):
         MIADataset(Dataset.from_dict(data_dict_no_membership))

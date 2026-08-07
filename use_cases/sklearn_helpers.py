@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
-from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
 from sklearn.base import BaseEstimator, clone, is_classifier
 from torch.utils.data import DataLoader
@@ -76,7 +75,7 @@ def sklearn_dataloader_builder(
 
 
 def build_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: list[bool]) -> MIADataset:
-    return MIADataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
+    return MIADataset.create_dataset(x=X, y=y, membership=membership)
 
 
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:

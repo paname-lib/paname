@@ -13,7 +13,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
+from use_cases.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 600
@@ -24,7 +24,7 @@ def _build_dataset() -> MIADataset:
     result = make_regression(n_samples=600, n_features=5, n_informative=5, noise=10.0, random_state=0)  # type: ignore
     membership = [True] * _N_MEMBERS + [False] * (_N_SAMPLES - _N_MEMBERS)
     X, y = result[:2]  # to avoid pylint worrying about unbalanced tuple unpacking
-    return build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
+    return MIADataset.create_dataset(X, y, membership)  # type: ignore
 
 
 SKLEARN_REGRESSOR_SYNTHETIC = build_sklearn_use_case(

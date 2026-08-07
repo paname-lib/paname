@@ -4,7 +4,7 @@
 
 from collections.abc import Sequence
 
-from datasets import Dataset as ArrowDataset
+import datasets
 from datasets import DatasetDict, concatenate_datasets, load_dataset
 from torch.utils.data import DataLoader
 from transformers import (
@@ -50,16 +50,18 @@ def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
     )
 
 
-def build_membership_mia_dataset(member_dataset: ArrowDataset, non_member_dataset: ArrowDataset) -> MIADataset:
+def build_membership_mia_dataset(
+    member_dataset: datasets.Dataset, non_member_dataset: datasets.Dataset
+) -> MIADataset:
     members = member_dataset.map(lambda _: {"membership": 1})
     non_members = non_member_dataset.map(lambda _: {"membership": 0})
     return MIADataset(concatenate_datasets([members, non_members]))
 
 
 def build_text_membership_mia_dataset(member_texts: Sequence[str], non_member_texts: Sequence[str]) -> MIADataset:
-    member_dataset = ArrowDataset.from_dict({"text": member_texts})
-    non_member_dataset = ArrowDataset.from_dict({"text": non_member_texts})
-    return build_membership_mia_dataset(member_dataset, non_member_dataset)
+    texts = [*member_texts, *non_member_texts]
+    membership = [True] * len(member_texts) + [False] * len(non_member_texts)
+    return MIADataset.create_dataset(text=texts, membership=membership)
 
 
 def tokenize_text_batch(batch, tokenizer: PreTrainedTokenizer, max_length: int):
