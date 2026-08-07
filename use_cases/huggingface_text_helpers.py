@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 from collections.abc import Sequence
-
-import datasets
+from datasets import Dataset as ArrowDataset
 from datasets import DatasetDict, concatenate_datasets, load_dataset
 from torch.utils.data import DataLoader
 from transformers import (
@@ -50,9 +49,7 @@ def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
     )
 
 
-def build_membership_mia_dataset(
-    member_dataset: datasets.Dataset, non_member_dataset: datasets.Dataset
-) -> MIADataset:
+def build_membership_mia_dataset(member_dataset: ArrowDataset, non_member_dataset: ArrowDataset) -> MIADataset:
     members = member_dataset.map(lambda _: {"membership": 1})
     non_members = non_member_dataset.map(lambda _: {"membership": 0})
     return MIADataset(concatenate_datasets([members, non_members]))
