@@ -29,11 +29,43 @@ def _validate_split(X: npt.ArrayLike, y: npt.ArrayLike, split_name: str) -> tupl
     return X_array, y_array
 
 
+def _prepare_optional_splits(
+    X_train: npt.ArrayLike | None,
+    y_train: npt.ArrayLike | None,
+    X_test: npt.ArrayLike | None,
+    y_test: npt.ArrayLike | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Validate provided splits and create compatible empty arrays for omitted ones."""
+    if (X_train is None) != (y_train is None):
+        raise ValueError("X_train and y_train must either both be provided or both be omitted.")
+    if (X_test is None) != (y_test is None):
+        raise ValueError("X_test and y_test must either both be provided or both be omitted.")
+    if X_train is None and X_test is None:
+        raise ValueError("At least one train or test split must be provided.")
+
+    if X_train is not None and y_train is not None:
+        X_train_array, y_train_array = _validate_split(X_train, y_train, "Training")
+    else:
+        assert X_test is not None and y_test is not None
+        X_test_array, y_test_array = _validate_split(X_test, y_test, "Test")
+        X_train_array = np.empty((0, *X_test_array.shape[1:]), dtype=X_test_array.dtype)
+        y_train_array = np.empty((0, *y_test_array.shape[1:]), dtype=y_test_array.dtype)
+        return X_train_array, y_train_array, X_test_array, y_test_array
+
+    if X_test is not None and y_test is not None:
+        X_test_array, y_test_array = _validate_split(X_test, y_test, "Test")
+    else:
+        X_test_array = np.empty((0, *X_train_array.shape[1:]), dtype=X_train_array.dtype)
+        y_test_array = np.empty((0, *y_train_array.shape[1:]), dtype=y_train_array.dtype)
+
+    return X_train_array, y_train_array, X_test_array, y_test_array
+
+
 def make_mia_dataset_sklearn(
-    X_train: npt.ArrayLike,
-    y_train: npt.ArrayLike,
-    X_test: npt.ArrayLike,
-    y_test: npt.ArrayLike,
+    X_train: npt.ArrayLike | None = None,
+    y_train: npt.ArrayLike | None = None,
+    X_test: npt.ArrayLike | None = None,
+    y_test: npt.ArrayLike | None = None,
 ) -> MIADataset:
     """Build an :class:`MIADataset` from a scikit-learn train/test split.
 
@@ -42,10 +74,10 @@ def make_mia_dataset_sklearn(
 
     Parameters
     ----------
-    X_train, y_train : array-like
-        Features and labels used to train the target model.
-    X_test, y_test : array-like
-        Features and labels not used to train the target model.
+    X_train, y_train : array-like or None
+        Features and labels used to train the target model. Both may be omitted.
+    X_test, y_test : array-like or None
+        Features and labels not used to train the target model. Both may be omitted.
 
     Returns
     -------
@@ -59,17 +91,21 @@ def make_mia_dataset_sklearn(
         sample dimension, or if the combined dataset is empty.
     """
 
-    X_train_array, y_train_array = _validate_split(X_train, y_train, "Training")
-    X_test_array, y_test_array = _validate_split(X_test, y_test, "Test")
+    X_train_array, y_train_array, X_test_array, y_test_array = _prepare_optional_splits(
+        X_train, y_train, X_test, y_test
+    )
 
     if len(X_train_array) + len(X_test_array) == 0:
         raise ValueError("The train/test split must contain at least one sample.")
 
     try:
         X = np.concatenate((X_train_array, X_test_array), axis=0)
+    except ValueError as error:
+        raise ValueError("Training and test feature arrays must have compatible shapes.") from error
+    try:
         y = np.concatenate((y_train_array, y_test_array), axis=0)
     except ValueError as error:
-        raise ValueError("Training and test arrays must have compatible shapes.") from error
+        raise ValueError("Training and test label arrays must have compatible shapes.") from error
 
     membership = np.concatenate(
         (
@@ -127,10 +163,10 @@ def make_dataloader_sklearn(
 
 
 def make_sklearn_mia_inputs(
-    X_train: npt.ArrayLike,
-    y_train: npt.ArrayLike,
-    X_test: npt.ArrayLike,
-    y_test: npt.ArrayLike,
+    X_train: npt.ArrayLike | None = None,
+    y_train: npt.ArrayLike | None = None,
+    X_test: npt.ArrayLike | None = None,
+    y_test: npt.ArrayLike | None = None,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
 ) -> tuple[MIADataset, ScikitDataloaderBuilder]:
     """Build both PANAME inputs needed for a scikit-learn MIA workflow:

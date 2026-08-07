@@ -25,11 +25,43 @@ def _validate_split(X: torch.Tensor, y: torch.Tensor, split_name: str) -> None:
         raise ValueError(f"{split_name} features and labels have different lengths: {len(X)} and {len(y)}.")
 
 
+def _prepare_optional_splits(
+    X_train: torch.Tensor | None,
+    y_train: torch.Tensor | None,
+    X_test: torch.Tensor | None,
+    y_test: torch.Tensor | None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Validate provided splits and create compatible empty tensors for omitted ones."""
+    if (X_train is None) != (y_train is None):
+        raise ValueError("X_train and y_train must either both be provided or both be omitted.")
+    if (X_test is None) != (y_test is None):
+        raise ValueError("X_test and y_test must either both be provided or both be omitted.")
+    if X_train is None and X_test is None:
+        raise ValueError("At least one train or test split must be provided.")
+
+    if X_train is not None and y_train is not None:
+        _validate_split(X_train, y_train, "Training")
+    else:
+        assert X_test is not None and y_test is not None
+        _validate_split(X_test, y_test, "Test")
+        X_train = X_test.new_empty((0, *X_test.shape[1:]))
+        y_train = y_test.new_empty((0, *y_test.shape[1:]))
+        return X_train, y_train, X_test, y_test
+
+    if X_test is not None and y_test is not None:
+        _validate_split(X_test, y_test, "Test")
+    else:
+        X_test = X_train.new_empty((0, *X_train.shape[1:]))
+        y_test = y_train.new_empty((0, *y_train.shape[1:]))
+
+    return X_train, y_train, X_test, y_test
+
+
 def make_mia_dataset_torch(
-    X_train: torch.Tensor,
-    y_train: torch.Tensor,
-    X_test: torch.Tensor,
-    y_test: torch.Tensor,
+    X_train: torch.Tensor | None = None,
+    y_train: torch.Tensor | None = None,
+    X_test: torch.Tensor | None = None,
+    y_test: torch.Tensor | None = None,
 ) -> MIADataset:
     """Build an :class:`MIADataset` from a PyTorch train/test split.
 
@@ -40,10 +72,10 @@ def make_mia_dataset_torch(
 
     Parameters
     ----------
-    X_train, y_train : torch.Tensor
-        Features and labels used to train the target model.
-    X_test, y_test : torch.Tensor
-        Features and labels not used to train the target model.
+    X_train, y_train : torch.Tensor or None
+        Features and labels used to train the target model. Both may be omitted.
+    X_test, y_test : torch.Tensor or None
+        Features and labels not used to train the target model. Both may be omitted.
 
     Returns
     -------
@@ -58,17 +90,19 @@ def make_mia_dataset_torch(
         is empty.
     """
 
-    _validate_split(X_train, y_train, "Training")
-    _validate_split(X_test, y_test, "Test")
+    X_train, y_train, X_test, y_test = _prepare_optional_splits(X_train, y_train, X_test, y_test)
 
     if len(X_train) + len(X_test) == 0:
         raise ValueError("The train/test split must contain at least one sample.")
 
     try:
         X = torch.cat((X_train.detach().cpu(), X_test.detach().cpu()), dim=0)
+    except RuntimeError as error:
+        raise ValueError("Training and test feature tensors must have compatible shapes and dtypes.") from error
+    try:
         y = torch.cat((y_train.detach().cpu(), y_test.detach().cpu()), dim=0)
     except RuntimeError as error:
-        raise ValueError("Training and test tensors must have compatible shapes and dtypes.") from error
+        raise ValueError("Training and test label tensors must have compatible shapes and dtypes.") from error
 
     membership = torch.cat(
         (
@@ -126,10 +160,10 @@ def make_dataloader_torch(
 
 
 def make_torch_mia_inputs(
-    X_train: torch.Tensor,
-    y_train: torch.Tensor,
-    X_test: torch.Tensor,
-    y_test: torch.Tensor,
+    X_train: torch.Tensor | None = None,
+    y_train: torch.Tensor | None = None,
+    X_test: torch.Tensor | None = None,
+    y_test: torch.Tensor | None = None,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
 ) -> tuple[MIADataset, TorchDataloaderBuilder]:
     """Build both PANAME inputs needed for a PyTorch MIA workflow.

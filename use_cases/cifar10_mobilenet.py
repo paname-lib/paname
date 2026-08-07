@@ -15,7 +15,6 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 from torch.utils.data import Dataset as TorchDataset
 from torch.utils.data import Subset
@@ -24,8 +23,9 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
 from paname.io.dataset import MIADataset
+from paname.io.torch import make_dataloader_torch, make_mia_dataset_torch
 from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
-from paname.signal_extraction.model_wrappers.torch_classifier import TorchBatch, TorchClassifierWrapper
+from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
 
 
@@ -119,34 +119,14 @@ def _build_training_dataloader() -> DataLoader:
 
 def _build_audit_dataset() -> MIADataset:
     audit_subset = _build_audit_subset()
-
-    def audit_dataset_generator():
-        for idx, (x, y) in enumerate(audit_subset):  # type: ignore[misc]
-            membership = 1 if idx < _N_MEMBERS else 0
-            yield {"x": x, "y": y, "membership": membership}
-
-    arrow_dataset = ArrowDataset.from_generator(audit_dataset_generator)
-    return MIADataset(arrow_dataset)
-
-
-def _transform_hf_batch_to_torch(sample):
-    return {"x": [_IMAGE_TRANSFORM(x) for x in sample["x"]], "y": sample["y"]}
-
-
-def _torch_dataloader_builder(dataset: MIADataset, batch_size: int = _AUDIT_BATCH_SIZE) -> DataLoader:
-    def data_collate(batch) -> TorchBatch:
-        return (
-            torch.cat([sample["x"].unsqueeze(0) for sample in batch]),
-            torch.LongTensor([sample["y"] for sample in batch]),
-        )
-
-    arrow_dataset = dataset.huggingface_dataset.with_transform(_transform_hf_batch_to_torch)
-    return DataLoader(
-        arrow_dataset,  # type: ignore[arg-type]
-        batch_size=batch_size,
-        shuffle=False,
-        drop_last=False,
-        collate_fn=data_collate,
+    samples = [_IMAGE_TRANSFORM(x) for x, _ in audit_subset]  # type: ignore[misc]
+    labels = torch.tensor([y for _, y in audit_subset], dtype=torch.long)  # type: ignore[misc]
+    features = torch.stack(samples)
+    return make_mia_dataset_torch(
+        features[:_N_MEMBERS],
+        labels[:_N_MEMBERS],
+        features[_N_MEMBERS:],
+        labels[_N_MEMBERS:],
     )
 
 
@@ -158,8 +138,8 @@ def _onnx_dataloader_builder(dataset: MIADataset, batch_size: int = _AUDIT_BATCH
         }
 
     def transform_for_onnx(sample):
-        transformed = [_IMAGE_TRANSFORM(x).numpy() for x in sample["x"]]
-        return {"input": transformed, "output": sample["y"]}
+        inputs = [torch.as_tensor(x).numpy() for x in sample["x"]]
+        return {"input": inputs, "output": sample["y"]}
 
     arrow_dataset = dataset.huggingface_dataset.with_transform(transform_for_onnx)
     return DataLoader(
@@ -211,7 +191,7 @@ TORCH_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}_torch",
     model_wrapper_factory=_load_torch_model_wrapper,
     audit_dataset_factory=_build_audit_dataset,
-    dataloader_builder=_torch_dataloader_builder,
+    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE),
     target_model_name=_MODEL_NAME,
 )
 
