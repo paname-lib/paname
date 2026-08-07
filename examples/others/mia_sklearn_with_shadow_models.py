@@ -154,9 +154,9 @@ def main() -> None:
     )
 
     # fit the attack on the calibration data, then score the member dataset.
-    dataloader_builder = make_dataloader_sklearn()
-    mia.fit_mia(calibration_dataset, dataloader_builder)
-    mia_scores = mia.compute_mia_score(audit_dataset, dataloader_builder)
+    sklearn_dataloader_builder = make_dataloader_sklearn()
+    mia.fit_mia(calibration_dataset, sklearn_dataloader_builder)
+    mia_scores = mia.compute_mia_score(audit_dataset, sklearn_dataloader_builder)
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
     # Step 7 generate report
