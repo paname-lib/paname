@@ -28,6 +28,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
 
 from paname.config import _CACHE_PATH, _OUTPUT_PATH
+from paname.io.dataset import MIADataset
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
@@ -37,7 +38,7 @@ from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
-from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, sklearn_dataloader_builder
+from use_cases.sklearn_helpers import sklearn_dataloader_builder
 
 
 RANDOM_STATE = 42
@@ -122,7 +123,7 @@ def main() -> None:
 
     # MIADataset : PANAME needs datasets with membership labels.
     membership = [i in idx_train for i in range(len(X))]
-    mia_dataset = build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
+    mia_dataset = MIADataset.create_dataset(X, y, membership)  # type: ignore
     # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
     calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
 
