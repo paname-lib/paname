@@ -136,9 +136,9 @@ def main() -> None:
 
     # Step 6: fit the attack on the population data, then score the member
     # dataset.
-    dataloader_builder = make_dataloader_sklearn()
-    mia.fit_mia(mia_population_dataset, dataloader_builder)
-    mia_scores = mia.compute_mia_score(mia_train_dataset, dataloader_builder)
+    sklearn_dataloader_builder = make_dataloader_sklearn()
+    mia.fit_mia(mia_population_dataset, sklearn_dataloader_builder)
+    mia_scores = mia.compute_mia_score(mia_train_dataset, sklearn_dataloader_builder)
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
 
