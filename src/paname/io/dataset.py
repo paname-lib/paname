@@ -21,7 +21,6 @@ from paname.typing import BatchT_co
 
 
 logger = logging.getLogger(name="paname")
-_MISSING_COLUMN = object()
 
 
 @dataclass
@@ -52,9 +51,8 @@ class MIADataset:
     @classmethod
     def create_dataset(
         cls,
+        *,
         membership: Any,
-        x: Any = _MISSING_COLUMN,
-        y: Any = _MISSING_COLUMN,
         **columns: Any,
     ) -> Self:
         """Create a MIA dataset from column values.
@@ -65,12 +63,8 @@ class MIADataset:
         membership : scalar or array-like
             Whether each sample is a member of the training dataset. A scalar
             value is repeated for every sample.
-        x : array-like, optional
-            The input samples.
-        y : array-like, optional
-            The labels associated with the input samples.
         **columns : Any
-            Additional columns to include in the dataset.
+            The data columns to include in the dataset.
 
         Returns
         -------
@@ -78,19 +72,13 @@ class MIADataset:
         res : MIADataset
             A MIA dataset containing the provided columns.
         """
-        dataset_columns = {}
-        if x is not _MISSING_COLUMN:
-            dataset_columns["x"] = x
-        if y is not _MISSING_COLUMN:
-            dataset_columns["y"] = y
-        dataset_columns.update(columns)
         if not isinstance(membership, Iterable) or isinstance(membership, (str, bytes)):
-            if not dataset_columns:
+            if not columns:
                 raise ValueError("A data column is required when membership is a scalar.")
-            first_column = next(iter(dataset_columns.values()))
+            first_column = next(iter(columns.values()))
             membership = [membership] * len(first_column)
-        dataset_columns["membership"] = membership
-        return cls(datasets.Dataset.from_dict(dataset_columns))
+        columns["membership"] = membership
+        return cls(datasets.Dataset.from_dict(columns))
 
     @classmethod
     def create_dataset_from_generator(

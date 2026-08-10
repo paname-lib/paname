@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import inspect
+
 import numpy as np
 import pytest
 from datasets import Dataset
@@ -64,6 +66,11 @@ def test_create_dataset_with_scalar_membership(data_dict):
 
     assert len(dataset) == 100
     assert dataset.huggingface_dataset["membership"] == [True] * 100
+
+
+def test_create_dataset_requires_membership_as_keyword():
+    membership_parameter = inspect.signature(MIADataset.create_dataset).parameters["membership"]
+    assert membership_parameter.kind is inspect.Parameter.KEYWORD_ONLY
 
 
 def test_create_dataset_from_generator(tmp_path):
