@@ -13,9 +13,7 @@ The train split is used as *members* and the test split as *non-members*.
 
 import functools
 
-from datasets import Dataset as ArrowDataset
-from datasets import DatasetDict, concatenate_datasets, load_dataset
-from torch.utils.data import DataLoader
+from datasets import DatasetDict, load_dataset
 from transformers import (
     AutoModelForTokenClassification,
     AutoTokenizer,
@@ -29,6 +27,7 @@ from transformers import (
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_token_classification import (
     HuggingfaceTokenClassificationWrapper,
 )
@@ -134,15 +133,9 @@ def _finetune_ner_model(
     return model
 
 
-def _build_membership_mia_dataset(member_dataset: ArrowDataset, non_member_dataset: ArrowDataset) -> MIADataset:
-    members = member_dataset.map(lambda _: {"membership": 1})
-    non_members = non_member_dataset.map(lambda _: {"membership": 0})
-    return MIADataset(concatenate_datasets([members, non_members]))
-
-
 def _load_audit_dataset() -> MIADataset:
     wnut_dataset = _load_wnut17_dataset()
-    return _build_membership_mia_dataset(wnut_dataset["train"], wnut_dataset["test"])
+    return make_mia_dataset_huggingface(wnut_dataset["train"], wnut_dataset["test"])
 
 
 def _load_model_wrapper() -> HuggingfaceTokenClassificationWrapper:
@@ -157,20 +150,10 @@ def _collate_fn(batch: list[dict]) -> dict:
     return {key: [sample[key] for sample in batch] for key in batch[0]}
 
 
-def _dataloader_builder(dataset: MIADataset, batch_size: int = _BATCH_SIZE) -> DataLoader:
-    return DataLoader(
-        dataset.huggingface_dataset,  # type: ignore
-        batch_size=batch_size,
-        shuffle=False,
-        drop_last=False,
-        collate_fn=_collate_fn,
-    )
-
-
 BERT_WNUT17 = PanameUseCase(
     name="wnut17_bert_ner",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=_dataloader_builder,
+    dataloader_builder=make_dataloader_huggingface(batch_size=_BATCH_SIZE, collate_fn=_collate_fn),
     target_model_name=_MODEL_NAME,
 )

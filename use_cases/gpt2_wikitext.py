@@ -8,14 +8,13 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from datasets import load_dataset
+from datasets import Dataset, load_dataset
 
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
 from use_cases.huggingface_text_helpers import (
-    build_text_membership_mia_dataset,
-    huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
 )
 
@@ -43,19 +42,19 @@ _N_NON_MEMBERS = 20
 ## Data
 
 
-def _load_wikitext_texts(split: str, n_samples: int) -> list[str]:
+def _load_wikitext_dataset(split: str, n_samples: int) -> Dataset:
     """Load non-empty texts from a WikiText-2 split."""
     ds = load_dataset(_DATASET_NAME, _DATASET_CONFIG, split=split)
     ds = ds.filter(lambda x: len(x["text"].strip()) > 50)
     ds = ds.shuffle(seed=_SEED).select(range(min(n_samples, len(ds))))
-    return ds["text"]
+    return ds
 
 
 def _load_audit_dataset() -> MIADataset:
     """WikiText-2 train = members, validation = non-members."""
-    member_texts = _load_wikitext_texts("train", _N_MEMBERS)
-    non_member_texts = _load_wikitext_texts("validation", _N_NON_MEMBERS)
-    return build_text_membership_mia_dataset(member_texts, non_member_texts)
+    members = _load_wikitext_dataset("train", _N_MEMBERS)
+    non_members = _load_wikitext_dataset("validation", _N_NON_MEMBERS)
+    return make_mia_dataset_huggingface(members, non_members)
 
 
 ## Model
@@ -72,6 +71,6 @@ GPT2_WIKITEXT = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,  # To split auto between calibration & audit
-    dataloader_builder=huggingface_dataloader_builder,
+    dataloader_builder=make_dataloader_huggingface(),
     target_model_name=_MODEL_NAME,
 )

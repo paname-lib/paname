@@ -14,14 +14,13 @@ uv run python scripts/run_mia.py run-mia --use-case-name PLEIAS_WTOTEXT --mias P
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from datasets import load_dataset
+from datasets import Dataset, load_dataset
 
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
 from use_cases.huggingface_text_helpers import (
-    build_text_membership_mia_dataset,
-    huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
 )
 
@@ -48,13 +47,13 @@ _N_NON_MEMBERS_ID_START = 4000
 ## Data
 
 
-def load_pleiaswtotext_texts(dataset, start, stop):
+def load_pleiaswtotext_dataset(dataset: Dataset, start: int, stop: int) -> Dataset:
     """
     Load non-empty texts from a Pleias common corpus split.
     """
     dataset = dataset.filter(lambda x: len(x["text"].strip()) > 50)
     dataset = dataset.select(range(start, min(stop, len(dataset))))
-    return dataset["text"]
+    return dataset
 
 
 def _load_audit_dataset() -> MIADataset:
@@ -68,11 +67,9 @@ def _load_audit_dataset() -> MIADataset:
     """
     dataset = load_dataset("PleIAs/WTO-Text", split="train")
     dataset = dataset.shuffle(seed=_SEED)
-    member_texts = load_pleiaswtotext_texts(dataset, _MEMBERS_ID_START, _MEMBERS_ID_START + _N_MEMBERS)
-    non_member_texts = load_pleiaswtotext_texts(
-        dataset, _N_NON_MEMBERS_ID_START, _N_NON_MEMBERS_ID_START + _N_NON_MEMBERS
-    )
-    return build_text_membership_mia_dataset(member_texts, non_member_texts)
+    members = load_pleiaswtotext_dataset(dataset, _MEMBERS_ID_START, _MEMBERS_ID_START + _N_MEMBERS)
+    non_members = load_pleiaswtotext_dataset(dataset, _N_NON_MEMBERS_ID_START, _N_NON_MEMBERS_ID_START + _N_NON_MEMBERS)
+    return make_mia_dataset_huggingface(members, non_members)
 
 
 ## Model
@@ -88,6 +85,6 @@ PLEIAS_WTOTEXT = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,  # To split auto between calibration & audit
-    dataloader_builder=huggingface_dataloader_builder,
+    dataloader_builder=make_dataloader_huggingface(),
     target_model_name=_MODEL_NAME,
 )

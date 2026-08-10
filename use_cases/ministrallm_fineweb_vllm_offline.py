@@ -8,12 +8,9 @@ from datasets import Dataset, load_dataset
 from huggingface_hub import snapshot_download
 
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper
 from paname.use_case import PanameUseCase
-from use_cases.huggingface_text_helpers import (
-    build_membership_mia_dataset,
-    huggingface_dataloader_builder,
-)
 
 
 # =====================
@@ -59,7 +56,7 @@ def _load_fineweb_non_members() -> Dataset:
 def _load_audit_dataset() -> MIADataset:
     members = _load_fineweb_members()
     non_members = _load_fineweb_non_members()
-    return build_membership_mia_dataset(members, non_members)
+    return make_mia_dataset_huggingface(members, non_members)
 
 
 # =====================
@@ -105,7 +102,7 @@ MINISTRAL_FINEWEB_SAFETENSORS = PanameUseCase(
     name="fineweb_ministral_3b_base_safetensors",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=huggingface_dataloader_builder,
+    dataloader_builder=make_dataloader_huggingface(),
     target_model_name=_MODEL_NAME,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )
