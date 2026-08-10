@@ -23,7 +23,6 @@ from typing import Any, TypeVar
 
 import joblib
 import numpy as np
-from datasets import Dataset as ArrowDataset
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
@@ -31,23 +30,15 @@ from paname.config import _CACHE_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
-from paname.io.dataset import MIADataset
+from paname.io.sklearn import make_dataloader_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from use_cases.sklearn_helpers import sklearn_dataloader_builder
 
 
 BatchT = TypeVar("BatchT")
 BatchSignalT = TypeVar("BatchSignalT")
 Model = Any
-
-
-def build_uniform_membership_mia_dataset(X: np.ndarray, y: np.ndarray, membership_value: int):
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
-    membership = [membership_value] * len(X)
-    dataset = dataset.add_column("membership", membership)
-    return MIADataset(dataset)
 
 
 class ScikitLocalModelSerializer:
@@ -115,8 +106,8 @@ def main() -> None:
     # Here the population split contains non-members only, while the audit split
     # contains members only.
     X_train, y_train = train_dataset  # type: ignore
-    mia_population_dataset = build_uniform_membership_mia_dataset(X_pop, y_pop, membership_value=0)  # type: ignore
-    mia_train_dataset = build_uniform_membership_mia_dataset(X_train, y_train, membership_value=1)  # type: ignore
+    mia_population_dataset = make_mia_dataset_sklearn(X_test=X_pop, y_test=y_pop)
+    mia_train_dataset = make_mia_dataset_sklearn(X_train, y_train)
 
     # Step 4: PANAME needs to know where shadow models live and which samples
     # were used to train each one.
@@ -145,8 +136,9 @@ def main() -> None:
 
     # Step 6: fit the attack on the population data, then score the member
     # dataset.
-    mia.fit_mia(mia_population_dataset, sklearn_dataloader_builder)
-    mia_scores = mia.compute_mia_score(mia_train_dataset, sklearn_dataloader_builder)
+    dataloader_builder = make_dataloader_sklearn()
+    mia.fit_mia(mia_population_dataset, dataloader_builder)
+    mia_scores = mia.compute_mia_score(mia_train_dataset, dataloader_builder)
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
 

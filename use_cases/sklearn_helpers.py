@@ -10,15 +10,13 @@ from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
-from datasets import Dataset as ArrowDataset
 from datasets import concatenate_datasets
 from sklearn.base import BaseEstimator, clone, is_classifier
-from torch.utils.data import DataLoader
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
-from paname.io.sklearn import FULL_DATASET_BATCH_SIZE, make_dataloader_sklearn
+from paname.io.sklearn import make_dataloader_sklearn
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -30,35 +28,6 @@ logger = logging.getLogger(name="paname")
 class ScikitLearnModel(Protocol):
     def fit(self, X: Any, y: Any) -> Any: ...
     def score(self, X: Any, y: Any) -> float: ...
-
-
-def sklearn_dataloader_builder(
-    dataset: MIADataset,
-    batch_size: int = FULL_DATASET_BATCH_SIZE,
-) -> DataLoader:
-    """Build a scikit-compatible dataloader.
-
-    ``FULL_DATASET_BATCH_SIZE=-1`` is default behavior of loading the whole
-    dataset in a single batch, which is more consistent with sklearn use-cases.
-
-    Parameters
-    ----------
-    dataset : MIADataset
-        The dataset to load.
-    batch_size : int, default=-1
-        Batch size. -1 loads the whole dataset in a single batch.
-
-    Returns
-    -------
-    DataLoader
-        A PyTorch DataLoader yielding ``(X, y)`` numpy array tuples.
-    """
-
-    return make_dataloader_sklearn(batch_size=batch_size)(dataset)
-
-
-def build_mia_dataset_from_x_y_membership(X: np.ndarray, y: np.ndarray, membership: list[bool]) -> MIADataset:
-    return MIADataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
 
 
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
@@ -250,7 +219,7 @@ def build_sklearn_use_case(
         model_wrapper_factory=_load_model_wrapper,
         calibration_dataset_factory=_load_calibration_dataset,
         audit_dataset_factory=_load_audit_dataset,
-        dataloader_builder=sklearn_dataloader_builder,
+        dataloader_builder=make_dataloader_sklearn(),
         target_model_name=model_name,
         shadow_model_pool_factory=_build_shadow_pool,
     )
