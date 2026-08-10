@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 import joblib
-import numpy as np
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
