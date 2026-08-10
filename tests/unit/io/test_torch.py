@@ -78,3 +78,34 @@ def test_make_mia_dataset_torch_rejects_mismatched_split_lengths(train_test_spli
 
     with pytest.raises(ValueError, match="Training features and labels have different lengths"):
         make_mia_dataset_torch(X_train, y_train[:-1], X_test, y_test)
+
+
+def test_make_mia_dataset_torch_allows_omitting_test_split(train_test_split):
+    X_train, y_train, _, _ = train_test_split
+    dataset = make_mia_dataset_torch(X_train, y_train)
+
+    assert len(dataset) == len(X_train)
+    assert dataset["membership"] == [True] * len(X_train)
+
+
+def test_make_mia_dataset_torch_allows_omitting_train_split(train_test_split):
+    _, _, X_test, y_test = train_test_split
+    dataset = make_mia_dataset_torch(X_test=X_test, y_test=y_test)
+
+    assert len(dataset) == len(X_test)
+    assert dataset["membership"] == [False] * len(X_test)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"X_train": torch.ones((2, 1))},
+        {"y_train": torch.ones(2)},
+        {"X_test": torch.ones((2, 1))},
+        {"y_test": torch.ones(2)},
+        {},
+    ],
+)
+def test_make_mia_dataset_torch_rejects_incomplete_or_missing_splits(kwargs):
+    with pytest.raises(ValueError):
+        make_mia_dataset_torch(**kwargs)
