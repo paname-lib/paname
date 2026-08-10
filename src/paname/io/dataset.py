@@ -57,6 +57,10 @@ class MIADataset:
     ) -> Self:
         """Create a MIA dataset from column values.
 
+        Only the ``membership`` column is interpreted by `MIADataset`. Other
+        column names are defined by the `DataloaderBuilder` that converts the
+        dataset into batches expected by the model wrapper.
+
         Parameters
         ----------
 
@@ -87,6 +91,10 @@ class MIADataset:
         **kwargs: Any,
     ) -> Self:
         """Create a MIA dataset from a generator of samples.
+
+        Only the ``membership`` column is interpreted by `MIADataset`. Other
+        fields yielded by the generator must match the associated
+        `DataloaderBuilder`.
 
         Parameters
         ----------
