@@ -38,6 +38,15 @@ class SamplingConfig:
     num_beams: int = 4
 
     def __post_init__(self) -> None:
+        """Normalize and validate the sampling configuration.
+
+        Raises
+        ------
+        ValueError
+            If the sampling method is unknown or one of its parameters is
+            outside the supported range.
+        """
+
         try:
             method = SamplingMethod(self.method)
         except ValueError as exc:
@@ -63,7 +72,33 @@ def _beam_search_log_probability(
     device: torch.device | str,
     pad_token_id: int | None,
 ) -> float:
-    """Return whether deterministic beam search selects the expected suffix."""
+    """Return the log-probability assigned to the suffix by beam search.
+
+    Beam search is deterministic here because one generation attempt returns
+    only its best sequence. The returned log-probability is therefore ``0`` if
+    that sequence matches the expected suffix and ``-inf`` otherwise.
+
+    Parameters
+    ----------
+    model : torch.nn.Module
+        Causal language model exposing a Hugging Face-compatible ``generate``
+        method.
+    prefix_ids : Sequence[int]
+        Token IDs used as the generation prompt.
+    suffix_ids : Sequence[int]
+        Token IDs expected after the prompt.
+    config : SamplingConfig
+        Beam-search configuration.
+    device : torch.device or str
+        Device on which to create the input tensors.
+    pad_token_id : int or None
+        Optional padding token ID forwarded to ``generate``.
+
+    Returns
+    -------
+    float
+        ``0.0`` for an exact match, otherwise ``-math.inf``.
+    """
 
     input_ids = torch.tensor([prefix_ids], dtype=torch.long, device=device)
     attention_mask = torch.ones_like(input_ids)
@@ -97,6 +132,24 @@ def sampling_log_probs(logits: torch.Tensor, config: SamplingConfig) -> torch.Te
     Temperature is applied before top-k or nucleus filtering. Greedy decoding
     is represented as a degenerate categorical distribution. Beam search is a
     sequence-level algorithm and is consequently handled by the evaluation layer.
+
+    Parameters
+    ----------
+    logits : torch.Tensor
+        Unnormalized token scores whose last dimension is the vocabulary.
+    config : SamplingConfig
+        Sampling transformation to apply.
+
+    Returns
+    -------
+    torch.Tensor
+        Log-probabilities with the same shape, dtype, and device as ``logits``.
+
+    Raises
+    ------
+    ValueError
+        If ``logits`` has no dimension, or if the configured method has no
+        token-level distribution.
     """
 
     if logits.ndim < 1:
@@ -140,6 +193,27 @@ def suffix_log_probability(
     """Return the log-probability of a suffix from its aligned logits.
 
     ``suffix_logits[i]`` must be the next-token logits for ``suffix_token_ids[i]``.
+
+    Parameters
+    ----------
+    suffix_logits : torch.Tensor
+        Tensor of shape ``(suffix_length, vocabulary_size)`` containing the
+        next-token logits at each suffix position.
+    suffix_token_ids : torch.Tensor
+        Expected token ID at each suffix position.
+    config : SamplingConfig
+        Sampling transformation applied before selecting token probabilities.
+
+    Returns
+    -------
+    float
+        Sum of the expected tokens' log-probabilities.
+
+    Raises
+    ------
+    ValueError
+        If tensor shapes are inconsistent or a token ID is outside the
+        vocabulary.
     """
 
     if suffix_logits.ndim != 2:

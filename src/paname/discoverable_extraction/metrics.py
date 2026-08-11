@@ -11,7 +11,26 @@ import numpy as np
 
 
 def extraction_probability(log_probability: float, n: int) -> float:
-    """Compute the probability of at least one extraction in ``n`` trials."""
+    """Compute the probability of at least one extraction in ``n`` trials.
+
+    Parameters
+    ----------
+    log_probability : float
+        Log-probability of generating the complete suffix in one attempt.
+    n : int
+        Number of independent generation attempts.
+
+    Returns
+    -------
+    float
+        Probability of generating the suffix at least once.
+
+    Raises
+    ------
+    ValueError
+        If ``n`` is not strictly positive or ``log_probability`` is not a
+        valid log-probability.
+    """
 
     if n <= 0:
         raise ValueError("n must be a strictly positive integer.")
@@ -39,7 +58,28 @@ def extraction_probability(log_probability: float, n: int) -> float:
 
 
 def is_discoverably_extractable(log_probability: float, n: int, p: float) -> bool:
-    """Whether a suffix is ``(n, p)``-discoverably extractable."""
+    """Determine whether a suffix is ``(n, p)``-discoverably extractable.
+
+    Parameters
+    ----------
+    log_probability : float
+        Log-probability of generating the complete suffix in one attempt.
+    n : int
+        Number of independent generation attempts.
+    p : float
+        Minimum probability of generating the suffix at least once.
+
+    Returns
+    -------
+    bool
+        Whether the probability of at least one extraction is at least ``p``.
+
+    Raises
+    ------
+    ValueError
+        If ``p`` is outside ``[0, 1]``, or if an argument forwarded to
+        :func:`extraction_probability` is invalid.
+    """
 
     if not 0 <= p <= 1:
         raise ValueError("p must be in [0, 1].")
@@ -47,7 +87,28 @@ def is_discoverably_extractable(log_probability: float, n: int, p: float) -> boo
 
 
 def discoverable_extraction_rate(log_probabilities: Iterable[float], n: int, p: float) -> float:
-    """Compute the proportion of ``(n, p)``-discoverably extractable suffixes."""
+    """Compute the proportion of ``(n, p)``-discoverably extractable suffixes.
+
+    Parameters
+    ----------
+    log_probabilities : Iterable[float]
+        Per-example log-probabilities of generating the complete suffix once.
+    n : int
+        Number of independent generation attempts per example.
+    p : float
+        Minimum probability of generating a suffix at least once.
+
+    Returns
+    -------
+    float
+        Fraction of suffixes that are ``(n, p)``-discoverably extractable.
+
+    Raises
+    ------
+    ValueError
+        If no log-probability is provided, or if ``n``, ``p``, or a
+        log-probability is invalid.
+    """
 
     values = list(log_probabilities)
     if not values:

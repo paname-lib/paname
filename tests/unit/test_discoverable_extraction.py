@@ -108,6 +108,22 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
     assert [example.extractable for example in extraction_result.examples] == [True, False]
 
 
+def test_huggingface_evaluator_computes_suffix_log_probabilities():
+    model_wrapper = SimpleNamespace(
+        model=_NextCharacterModel(),
+        tokenizer=_CharacterTokenizer(),
+        device="cpu",
+    )
+    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+
+    suffix_log_probabilities = evaluator.suffix_log_probabilities(
+        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        sampling=SamplingConfig(method="greedy"),
+    )
+
+    assert suffix_log_probabilities == (0.0, -math.inf)
+
+
 def test_beam_search_checks_best_sequence():
     model_wrapper = SimpleNamespace(
         model=_NextCharacterModel(),
