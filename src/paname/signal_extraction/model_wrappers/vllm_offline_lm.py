@@ -19,7 +19,11 @@ except ImportError as e:
         "(note that this inference backend is not -yet- available and incompatible with 'mac' and 'cpu')"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    LossModelWrapper,
+    TextGenerationWrapper,
+)
 from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -31,6 +35,7 @@ logger = logging.getLogger(name="paname")
 
 
 class VllmModelWrapper(
+    TextGenerationWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     LossModelWrapper[TextBatch],
 ):
@@ -228,3 +233,77 @@ class VllmModelWrapper(
         Prefer causalprobs wrapper if prob of actual outputed token is enough for downstream tasks.
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented yet.")
+
+    def generate_text(
+        self,
+        batch: TextBatch | None = None,
+        num_samples: int = 1,
+        max_new_tokens: int = 50,
+        initial_temp: float = 1.0,
+        final_temp: float | None = None,
+        top_k: int = 40,
+    ) -> list[TextBatch]:
+        """
+        Generates text either unconditionally (from BOS) or continuing from provided prefixes.
+        Supports fixed temperature sampling.
+
+        Parameters
+        ----------
+        batch : TextBatch or None, default=None
+            If provided, must contain a "text" key with a list of prefixes (prompts).
+            If None, generates unconditionally using the model's BOS token.
+        num_samples : int, default=1
+            If batch is None, this is the total number of samples to generate.
+            If batch is provided, this is the number of continuations to generate *per prefix*.
+        max_new_tokens : int, default=50
+            Maximum number of newly generated tokens (excluding the prompt).
+        initial_temp : float, default=1.0
+            Starting temperature for sampling.
+        final_temp : float | None, default=None
+            Final temperature. Decaying temperature is not supported in the vLLM wrapper.
+        top_k : int, default=40
+            Top-K sampling parameter. Set to 0 to disable.
+
+        Returns
+        -------
+        generated_texts : list[TextBatch]
+            The generated text continuations (excluding the provided prefixes), (num_samples, num_text_inputs).
+        """
+
+        if initial_temp < 0:
+            raise ValueError("Initial temperature must be non-negative")
+
+        if num_samples < 1:
+            raise ValueError("num_samples must be >=1")
+
+        if final_temp is not None and initial_temp != final_temp:
+            raise NotImplementedError(
+                "Decaying temperature is not supported in the vLLM wrapper "
+                "due to engine-level batch-sampling constraints."
+            )
+
+        # Mapping top_k parameter (vLLM uses -1 to disable Top-K)
+        vllm_top_k = top_k if top_k > 0 else -1
+
+        if batch is None:
+            bos_token = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
+            prompts = [bos_token]
+        else:
+            prompts = self._preprocess_batch(batch)
+
+        params = SamplingParams(
+            n=num_samples,
+            best_of=num_samples,
+            temperature=initial_temp,
+            top_k=vllm_top_k,
+            max_tokens=max_new_tokens,
+        )
+
+        outputs = self.llm.generate(prompts, params)
+
+        generated_texts = []
+        for output in outputs:
+            for completion in output.outputs:
+                generated_texts.append(completion.text)
+
+        return [{"text": generated_texts[j::num_samples]} for j in range(num_samples)]
