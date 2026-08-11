@@ -239,7 +239,7 @@ class TextGenerationWrapper(Protocol[BatchT_contra]):
 
     def generate_text(
         self,
-        batch: BatchT_contra | None,
+        batch: BatchT_contra | None,  # TODO should be TextBatch here maybe ?
         num_samples: int,
         max_new_tokens: int,
         initial_temp: float,

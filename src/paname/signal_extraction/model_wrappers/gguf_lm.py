@@ -24,6 +24,7 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
     LossModelWrapper,
+    TextGenerationWrapper,
 )
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
@@ -65,6 +66,7 @@ class _DecayingTemperatureLogitsProcessor:
 
 
 class GGUFModelWrapper(
+    TextGenerationWrapper[TextBatch],
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
