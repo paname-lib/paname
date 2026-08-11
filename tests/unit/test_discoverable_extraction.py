@@ -1,0 +1,141 @@
+# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+import math
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from paname.discoverable_extraction import (
+    HuggingfaceDiscoverableExtraction,
+    SamplingConfig,
+    discoverable_extraction_rate,
+    extraction_probability,
+    sampling_log_probs,
+    suffix_log_probability,
+)
+
+
+def test_temperature_sampling_sequence_probability():
+    suffix_logits = torch.tensor([[2.0, 1.0, 0.0], [0.0, 2.0, 1.0]])
+    suffix_ids = torch.tensor([0, 2])
+    # top_p=1.0 keeps the entire vocabulary, so only temperature changes the distribution.
+    sampling = SamplingConfig(method="top_p", temperature=2.0, top_p=1.0)
+
+    computed_log_probability = suffix_log_probability(suffix_logits, suffix_ids, sampling)
+    expected_log_probability = torch.log_softmax(suffix_logits / 2.0, dim=-1)[range(2), suffix_ids].sum().item()
+
+    assert computed_log_probability == pytest.approx(expected_log_probability)
+
+
+def test_greedy_is_a_degenerate_distribution():
+    suffix_logits = torch.tensor([[3.0, 2.0, 1.0], [1.0, 2.0, 3.0]])
+    greedy_suffix_ids = torch.tensor([0, 2])
+    non_greedy_suffix_ids = torch.tensor([0, 1])
+    greedy_sampling = SamplingConfig(method="greedy")
+
+    assert suffix_log_probability(suffix_logits, greedy_suffix_ids, greedy_sampling) == 0.0
+    assert suffix_log_probability(suffix_logits, non_greedy_suffix_ids, greedy_sampling) == -math.inf
+
+
+def test_top_k_filters_and_renormalizes():
+    token_logits = torch.tensor([[3.0, 2.0, 1.0]])
+    top_k_log_probs = sampling_log_probs(token_logits, SamplingConfig(method="top_k", top_k=2))
+
+    assert top_k_log_probs[0, 0].exp().item() == pytest.approx(math.e / (math.e + 1))
+    assert top_k_log_probs[0, 1].exp().item() == pytest.approx(1 / (math.e + 1))
+    assert top_k_log_probs[0, 2].item() == -math.inf
+
+
+def test_extraction_metrics():
+    log_probability = math.log(0.2)
+
+    assert extraction_probability(log_probability, n=3) == pytest.approx(1 - 0.8**3)
+    assert extraction_probability(-math.inf, n=10) == 0
+    assert extraction_probability(0.0, n=10) == 1
+    assert discoverable_extraction_rate([math.log(0.2), math.log(0.01)], n=4, p=0.5) == 0.5
+
+
+class _CharacterTokenizer:
+    """Minimal character tokenizer mapping A, B, and C to token IDs 1, 2, and 3."""
+
+    bos_token_id = None
+    pad_token_id = 0
+
+    @staticmethod
+    def encode(text, add_special_tokens):
+        del add_special_tokens
+        return [{"A": 1, "B": 2, "C": 3}[character] for character in text]
+
+
+class _NextCharacterModel(torch.nn.Module):
+    """Causal LM stub predicting the next character and generating the suffix BC."""
+
+    def forward(self, input_ids, attention_mask):
+        del attention_mask
+        model_logits = torch.zeros((*input_ids.shape, 4), device=input_ids.device)
+        predicted_token_ids = torch.clamp(input_ids + 1, max=3)
+        model_logits.scatter_(-1, predicted_token_ids.unsqueeze(-1), 2.0)
+        return SimpleNamespace(logits=model_logits)
+
+    @staticmethod
+    def generate(input_ids, max_new_tokens, num_return_sequences, **kwargs):
+        del kwargs
+        assert num_return_sequences == 1
+        generated_suffix_ids = torch.tensor([2, 3], device=input_ids.device)[:max_new_tokens]
+        generated_sequence_ids = torch.cat((input_ids[0], generated_suffix_ids))
+        return generated_sequence_ids.unsqueeze(0)
+
+
+def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
+    model_wrapper = SimpleNamespace(
+        model=_NextCharacterModel(),
+        tokenizer=_CharacterTokenizer(),
+        device="cpu",
+    )
+    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+
+    extraction_result = evaluator.evaluate(
+        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        n=1,
+        p=1,
+        sampling=SamplingConfig(method="greedy"),
+    )
+
+    assert extraction_result.rate == 0.5
+    assert [example.extractable for example in extraction_result.examples] == [True, False]
+
+
+def test_beam_search_checks_best_sequence():
+    model_wrapper = SimpleNamespace(
+        model=_NextCharacterModel(),
+        tokenizer=_CharacterTokenizer(),
+        device="cpu",
+    )
+    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+
+    extraction_result = evaluator.evaluate(
+        {"prefix": "A", "suffix": "BC"},
+        n=10,
+        p=1,
+        sampling=SamplingConfig(method="beam_search", num_beams=2),
+    )
+
+    assert extraction_result.rate == 1
+    assert extraction_result.examples[0].single_attempt_probability == 1
+
+
+@pytest.mark.parametrize(
+    ("sampling_kwargs", "expected_error_message"),
+    [
+        ({"method": "greedy", "temperature": 0}, "temperature"),
+        ({"method": "top_k", "top_k": 0}, "top_k"),
+        ({"method": "top_p", "top_p": 0}, "top_p"),
+        ({"method": "beam_search", "num_beams": 0}, "num_beams"),
+    ],
+)
+def test_sampling_configuration_validation(sampling_kwargs, expected_error_message):
+    with pytest.raises(ValueError, match=expected_error_message):
+        SamplingConfig(**sampling_kwargs)
