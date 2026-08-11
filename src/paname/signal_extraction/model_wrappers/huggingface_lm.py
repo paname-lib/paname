@@ -358,10 +358,10 @@ class HuggingfaceCausalLMWrapper(
             raise ValueError(f"initial_temp must be > 0 when decaying temperature, got {initial_temp}.")
 
         if initial_temp < 0 or final_temp < 0:
-            raise ValueError("Both temperature must be non-negative")
+            raise ValueError("Both temperatures must be non-negative")
 
         if num_samples < 1:
-            raise ValueError("n_samples must be >=1")
+            raise ValueError("num_samples must be >=1")
 
         processors = LogitsProcessorList()
         if use_decaying_temp:
@@ -410,6 +410,7 @@ class HuggingfaceCausalLMWrapper(
                 padding=True,
                 truncation=True,
                 max_length=max_context_length,
+                # NOTE: should it be max(1, max_context_length - max_new_tokens to force room for the continuation ?
             )
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
@@ -455,7 +456,6 @@ class HuggingfaceCausalLMWrapper(
             # TODO set model type as intersection of PreTrainedModel and GenerationMixin
             outputs = self.model.generate(**gen_kwargs)  # type: ignore
 
-        # TODO est-ce qu'on veut juste la contination ou pas ?
         prompt_length = input_ids.shape[1]
         generated_tokens = outputs[:, prompt_length:]
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)

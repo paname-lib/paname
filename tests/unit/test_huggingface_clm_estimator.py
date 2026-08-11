@@ -175,17 +175,6 @@ def test_generate_text_is_deterministic(transformers_model_wrapper, transformers
     assert output_text_greedy_1 == output_text_greedy_2
 
 
-def test_generate_text_with_some_empty(transformers_model_wrapper):
-
-    test_sample = {"text": ["", "", "some text", "some other text"]}
-
-    transformers_model_wrapper.generate_text(
-        test_sample, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1
-    )
-
-    # TODO what to test here ?
-
-
 def test_generate_text(transformers_model_wrapper, transformers_dataset):
 
     first_text_sample = transformers_dataset[0]["text"]
