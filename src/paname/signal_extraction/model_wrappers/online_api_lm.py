@@ -161,13 +161,15 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         if self.handling_long_prompts == "truncation_w_heuristic":
             self.pseudo_token_size = pseudo_token_size if pseudo_token_size is not None else 3
 
-    def _tokenize_w_api(self, prompt: str) -> list[int]:
-        """Tokenize a given text with API (vllm tokenize API)
+    def tokenize(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
+        """Tokenize text with the vLLM tokenizer API.
 
         Parameters
         ----------
         prompt : str
-            prompt to tokenize
+            Prompt to tokenize.
+        add_special_tokens : bool, default=True
+            Whether the tokenizer should add model-specific special tokens.
 
         Returns
         -------
@@ -179,7 +181,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         ConnectionError
             if failure to connect
         """
-        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": True}
+        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": add_special_tokens}
         try:
             # Use the persistent session
             response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=5)
@@ -187,6 +189,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             raise ConnectionError("Issue collecting the token count") from e
         else:
             return response.json()["tokens"]
+
+    def _tokenize_w_api(self, prompt: str) -> list[int]:
+        """Backward-compatible internal alias for :meth:`tokenize`."""
+        return self.tokenize(prompt)
 
     @staticmethod
     def _pseudo_tokenize(prompt: str, pseudo_token_size: int) -> list[str]:
@@ -209,8 +215,8 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             raise ValueError("heuristic for token count should be a positive non integer")
         return [prompt[i : i + pseudo_token_size] for i in range(0, len(prompt), pseudo_token_size)]
 
-    def _detokenize_w_api(self, tokens_list: list[int]) -> str:
-        """Detokenize a given text with API (vllm tokenize API)
+    def detokenize(self, tokens_list: list[int]) -> str:
+        """Detokenize token IDs with the vLLM detokenizer API.
 
         Parameters
         ----------
@@ -235,6 +241,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             raise ConnectionError("Issue collecting the token count") from e
         else:
             return response.json()["prompt"]
+
+    def _detokenize_w_api(self, tokens_list: list[int]) -> str:
+        """Backward-compatible internal alias for :meth:`detokenize`."""
+        return self.detokenize(tokens_list)
 
     def _preprocess_batch(self, batch: TextBatch) -> list[str]:
         """Turn TextBatch into an ingestible list of str to send to API.

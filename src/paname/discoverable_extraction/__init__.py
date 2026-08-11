@@ -8,6 +8,7 @@ from paname.discoverable_extraction.evaluation import (
     DiscoverableExtractionResult,
     ExampleExtractionResult,
     HuggingfaceDiscoverableExtraction,
+    OpenAICompatibleDiscoverableExtraction,
     compute_suffix_log_probability,
 )
 from paname.discoverable_extraction.metrics import (
@@ -27,6 +28,7 @@ __all__ = [
     "DiscoverableExtractionResult",
     "ExampleExtractionResult",
     "HuggingfaceDiscoverableExtraction",
+    "OpenAICompatibleDiscoverableExtraction",
     "SamplingConfig",
     "SamplingMethod",
     "compute_suffix_log_probability",

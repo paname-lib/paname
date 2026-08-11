@@ -10,6 +10,7 @@ import torch
 
 from paname.discoverable_extraction import (
     HuggingfaceDiscoverableExtraction,
+    OpenAICompatibleDiscoverableExtraction,
     SamplingConfig,
     discoverable_extraction_rate,
     extraction_probability,
@@ -141,6 +142,90 @@ def test_beam_search_checks_best_sequence():
 
     assert extraction_result.rate == 1
     assert extraction_result.examples[0].single_attempt_probability == 1
+
+
+class _FakeAPICompletions:
+    """Completion stub returning echoed token and top-token log-probabilities."""
+
+    @staticmethod
+    def create(model, prompt, logprobs, max_tokens, echo):
+        assert model == "test-model"
+        assert max_tokens == 0
+        assert echo is True
+
+        tokens: list[str] = [str(prompt[0])]
+        token_logprobs: list[float | None] = [None]
+        top_logprobs: list[dict[str, float] | None] = [None]
+        for previous_token_id, token_id in zip(prompt, prompt[1:]):
+            predicted_token_id = min(previous_token_id + 1, 3)
+            candidate_logprobs = {
+                candidate_token_id: (-0.1 if candidate_token_id == predicted_token_id else -2.0)
+                for candidate_token_id in (1, 2, 3)
+            }
+            ranked_candidates = sorted(candidate_logprobs.items(), key=lambda item: item[1], reverse=True)[:logprobs]
+            tokens.append(str(token_id))
+            token_logprobs.append(candidate_logprobs[token_id])
+            top_logprobs.append({str(candidate_token_id): value for candidate_token_id, value in ranked_candidates})
+
+        return SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    logprobs=SimpleNamespace(
+                        tokens=tokens,
+                        token_logprobs=token_logprobs,
+                        top_logprobs=top_logprobs,
+                    )
+                )
+            ]
+        )
+
+
+class _FakeAPIWrapper:
+    """Minimal API wrapper exposing tokenization and a Completions client."""
+
+    model = "test-model"
+    client = SimpleNamespace(completions=_FakeAPICompletions())
+
+    @staticmethod
+    def tokenize(text, add_special_tokens):
+        del add_special_tokens
+        return [{"A": 1, "B": 2, "C": 3}[character] for character in text]
+
+
+def test_api_evaluator_computes_top_k_suffix_probability():
+    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": "A", "suffix": "BC"},
+        sampling=SamplingConfig(method="top_k", top_k=2, temperature=2.0),
+    )
+
+    expected_token_log_probability = -0.05 - torch.logsumexp(torch.tensor([-0.05, -1.0]), dim=0).item()
+    assert log_probability == pytest.approx(2 * expected_token_log_probability)
+
+
+def test_api_evaluator_computes_greedy_extraction_rate():
+    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+
+    result = evaluator.evaluate(
+        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        n=1,
+        p=1,
+        sampling=SamplingConfig(method="greedy"),
+    )
+
+    assert result.rate == 0.5
+    assert [example.log_probability for example in result.examples] == [0.0, -math.inf]
+
+
+def test_api_evaluator_rejects_unsupported_sampling():
+    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+
+    with pytest.raises(NotImplementedError, match="only greedy and top-k"):
+        evaluator.suffix_log_probabilities(
+            {"prefix": "A", "suffix": "BC"},
+            sampling=SamplingConfig(method="top_p", top_p=0.9),
+        )
 
 
 @pytest.mark.parametrize(

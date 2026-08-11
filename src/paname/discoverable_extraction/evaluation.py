@@ -2,14 +2,16 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Hugging Face evaluation of probabilistic discoverable extraction."""
+"""Probabilistic discoverable extraction for local and API-served models."""
 
 import math
+from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
 import torch
+from tqdm.auto import tqdm
 
 from paname.discoverable_extraction.metrics import extraction_probability
 from paname.discoverable_extraction.sampling import (
@@ -19,6 +21,7 @@ from paname.discoverable_extraction.sampling import (
     suffix_log_probability,
 )
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
 
 
 @dataclass(frozen=True)
@@ -111,29 +114,8 @@ def compute_suffix_log_probability(
     return suffix_log_probability(suffix_logits, suffix_ids_tensor, sampling)
 
 
-class HuggingfaceDiscoverableExtraction:
-    """Evaluate exact suffix extraction from a Hugging Face causal LM.
-
-    Stochastic policies use one teacher-forced model call per example to obtain
-    the probability of the complete suffix. Greedy and beam search are
-    deterministic: their exact-suffix probability is therefore either zero or
-    one. Beam search returns one suffix, and extraction means that this
-    best-scoring sequence exactly matches the expected suffix.
-    """
-
-    def __init__(self, model_wrapper: HuggingfaceCausalLMWrapper):
-        """Initialize the evaluator from a Hugging Face causal LM wrapper.
-
-        Parameters
-        ----------
-        model_wrapper : HuggingfaceCausalLMWrapper
-            Wrapper providing the model, tokenizer, and execution device.
-        """
-
-        self.model_wrapper = model_wrapper
-        self.model = model_wrapper.model
-        self.tokenizer = model_wrapper.tokenizer
-        self.device = model_wrapper.device
+class _DiscoverableExtractionBase(ABC):
+    """Shared dataset handling and aggregation for extraction evaluators."""
 
     def evaluate(
         self,
@@ -305,7 +287,12 @@ class HuggingfaceDiscoverableExtraction:
             Per-example suffix log-probabilities in input order.
         """
 
-        return tuple(self._example_log_probability(prefix, suffix, sampling) for prefix, suffix in examples)
+        progress = tqdm(
+            examples,
+            desc=f"Computing {sampling.method.value} suffix log-probabilities",
+            unit="example",
+        )
+        return tuple(self._example_log_probability(prefix, suffix, sampling) for prefix, suffix in progress)
 
     @staticmethod
     def _iter_rows(dataset: DatasetLike, prefix_column: str, suffix_column: str) -> Iterable[Mapping[str, Any]]:
@@ -356,6 +343,28 @@ class HuggingfaceDiscoverableExtraction:
             if prefix_column not in row or suffix_column not in row:
                 raise KeyError(f"Dataset must contain {prefix_column!r} and {suffix_column!r} columns.")
             yield row
+
+    @abstractmethod
+    def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
+        """Compute the single-attempt suffix log-probability for one example."""
+
+
+class HuggingfaceDiscoverableExtraction(_DiscoverableExtractionBase):
+    """Evaluate exact suffix extraction from a Hugging Face causal LM.
+
+    Stochastic policies use one teacher-forced model call per example to obtain
+    the probability of the complete suffix. Greedy and beam search are
+    deterministic: their exact-suffix probability is therefore either zero or
+    one. Beam search returns one suffix, and extraction means that this
+    best-scoring sequence exactly matches the expected suffix.
+    """
+
+    def __init__(self, model_wrapper: HuggingfaceCausalLMWrapper):
+        """Initialize the evaluator from a Hugging Face causal LM wrapper."""
+        self.model_wrapper = model_wrapper
+        self.model = model_wrapper.model
+        self.tokenizer = model_wrapper.tokenizer
+        self.device = model_wrapper.device
 
     def _encode(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
         """Tokenize a prefix and suffix with boundary-appropriate special tokens.
@@ -416,3 +425,99 @@ class HuggingfaceDiscoverableExtraction:
             device=self.device,
             pad_token_id=cast(int | None, self.tokenizer.pad_token_id),
         )
+
+
+class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
+    """Evaluate suffix extraction through an OpenAI-compatible Completions API.
+
+    The server must implement the legacy Completions prompt-scoring behavior
+    used by vLLM: token-ID prompts, ``echo=True``, ``max_tokens=0``, and prompt
+    ``top_logprobs``. It must also expose vLLM-compatible ``/tokenize`` and
+    ``/detokenize`` endpoints. Greedy and top-k policies are supported; top-p
+    and beam search require information that this API contract does not expose.
+    """
+
+    def __init__(self, model_wrapper: OpenAICompatibleLLMWrapper):
+        """Initialize the evaluator from an API-backed language-model wrapper."""
+        self.model_wrapper = model_wrapper
+
+    @staticmethod
+    def _logsumexp(values: Sequence[float]) -> float:
+        """Compute a stable log-sum-exp over a non-empty sequence."""
+        maximum = max(values)
+        return maximum + math.log(sum(math.exp(value - maximum) for value in values))
+
+    def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
+        """Tokenize prefix and suffix separately using the served tokenizer."""
+        prefix_ids = self.model_wrapper.tokenize(prefix, add_special_tokens=True)
+        suffix_ids = self.model_wrapper.tokenize(suffix, add_special_tokens=False)
+        if not prefix_ids:
+            raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
+        return prefix_ids, suffix_ids
+
+    def _prompt_logprobs(self, token_ids: list[int], requested_top_logprobs: int) -> Any:
+        """Score a token-ID prompt and return its echoed log-probability payload."""
+        response = self.model_wrapper.client.completions.create(
+            model=self.model_wrapper.model,
+            prompt=token_ids,
+            logprobs=requested_top_logprobs,
+            max_tokens=0,
+            echo=True,
+        )
+        if len(response.choices) != 1 or response.choices[0].logprobs is None:
+            raise ValueError("The API must return exactly one completion choice with prompt log-probabilities.")
+        return response.choices[0].logprobs
+
+    def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
+        """Compute one suffix probability from echoed API prompt log-probabilities."""
+        if sampling.method not in {SamplingMethod.GREEDY, SamplingMethod.TOP_K}:
+            raise NotImplementedError(
+                "OpenAI-compatible discoverable extraction supports only greedy and top-k sampling."
+            )
+
+        prefix_ids, suffix_ids = self._tokenize_example(prefix, suffix)
+        if not suffix_ids:
+            return 0.0
+
+        requested_top_logprobs = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
+        prompt_logprobs = self._prompt_logprobs(prefix_ids + suffix_ids, requested_top_logprobs)
+        tokens = prompt_logprobs.tokens
+        token_logprobs = prompt_logprobs.token_logprobs
+        top_logprobs = prompt_logprobs.top_logprobs
+        if tokens is None or token_logprobs is None or top_logprobs is None:
+            raise ValueError("The API response must include tokens, token_logprobs, and top_logprobs.")
+        if (
+            len(tokens) != len(prefix_ids) + len(suffix_ids)
+            or len(token_logprobs) != len(tokens)
+            or len(top_logprobs) != len(tokens)
+        ):
+            raise ValueError("The API returned a number of prompt log-probabilities inconsistent with tokenization.")
+
+        suffix_tokens = tokens[len(prefix_ids) :]
+        suffix_token_logprobs = token_logprobs[len(prefix_ids) :]
+        suffix_top_logprobs = top_logprobs[len(prefix_ids) :]
+        sequence_log_probability = 0.0
+        for token, token_logprob, token_top_logprobs in zip(
+            suffix_tokens,
+            suffix_token_logprobs,
+            suffix_top_logprobs,
+        ):
+            if token_logprob is None or not token_top_logprobs:
+                raise ValueError("The API omitted a suffix token log-probability or its top_logprobs candidates.")
+            if len(token_top_logprobs) < requested_top_logprobs:
+                raise ValueError("The API returned fewer top_logprobs candidates than requested.")
+
+            ranked_logprobs = sorted(token_top_logprobs.values(), reverse=True)[:requested_top_logprobs]
+            if sampling.method is SamplingMethod.GREEDY:
+                if token not in token_top_logprobs:
+                    return -math.inf
+                continue
+
+            top_k_threshold = ranked_logprobs[-1]
+            if token_logprob < top_k_threshold - 1e-7:
+                return -math.inf
+
+            scaled_logprobs = [logprob / sampling.temperature for logprob in ranked_logprobs]
+            sequence_log_probability += token_logprob / sampling.temperature - self._logsumexp(scaled_logprobs)
+
+        return sequence_log_probability

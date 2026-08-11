@@ -352,6 +352,31 @@ class TestInitLogic:
 
 
 class TestQueryAPI:
+    def test_public_tokenize_and_detokenize(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+        )
+        tokenize_response = MagicMock()
+        tokenize_response.json.return_value = {"tokens": [1, 2, 3]}
+        detokenize_response = MagicMock()
+        detokenize_response.json.return_value = {"prompt": "abc"}
+        wrapper._req_session = MagicMock()
+        wrapper._req_session.post.side_effect = [tokenize_response, detokenize_response]
+
+        assert wrapper.tokenize("abc", add_special_tokens=False) == [1, 2, 3]
+        assert wrapper.detokenize([1, 2, 3]) == "abc"
+        assert wrapper._req_session.post.call_args_list[0].kwargs["json"] == {
+            "model": wrapper.model,
+            "prompt": "abc",
+            "add_special_tokens": False,
+        }
+        assert wrapper._req_session.post.call_args_list[1].kwargs["json"] == {
+            "model": wrapper.model,
+            "tokens": [1, 2, 3],
+        }
+
     def test_not_implemented_all_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(
             model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
