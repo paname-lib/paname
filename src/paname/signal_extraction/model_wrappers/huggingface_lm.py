@@ -4,8 +4,8 @@
 
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
-from collections.abc import Callable
 import logging
+from collections.abc import Callable
 
 import numpy as np
 import torch
@@ -24,7 +24,9 @@ from paname.signal_extraction.model_wrappers.base import (
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
+
 logger = logging.getLogger(name="paname")
+
 
 class DecayingTemperatureWarper(LogitsProcessor):
     """
@@ -311,7 +313,6 @@ class HuggingfaceCausalLMWrapper(
 
             return log_likelihoods
 
-
     def generate_text(
         self,
         batch: TextBatch | None = None,
@@ -416,9 +417,7 @@ class HuggingfaceCausalLMWrapper(
 
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
-        return {"text" : generated_texts}
-
-
+        return {"text": generated_texts}
 
 
 # pylint: disable=duplicate-bases
