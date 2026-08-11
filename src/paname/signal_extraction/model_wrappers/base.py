@@ -8,7 +8,14 @@
 
 from typing import Protocol
 
-from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
+from paname.typing import (
+    ArraySignalBatch,
+    BatchT_contra,
+    LabelSignalBatch,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+)
 
 
 ## ---------------------------------------------------------
@@ -238,7 +245,7 @@ class TextGenerationWrapper(Protocol[BatchT_contra]):
         initial_temp: float,
         final_temp: float | None,
         top_k: int,
-    ) -> list[str]:
+    ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
         Supports both fixed and decaying temperature sampling.
