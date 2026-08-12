@@ -17,7 +17,7 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceCausalLMWrapper,
-    left_padding_with_pad_token,
+    left_aligned_tokenizer_for_generation,
 )
 from paname.typing import TextBatch
 
@@ -207,7 +207,7 @@ def test_left_padding_context_restores_state():
     original_padding_side = tokenizer_qwen25.padding_side
     original_truncation_side = tokenizer_qwen25.padding_side
 
-    with left_padding_with_pad_token(tokenizer_qwen25) as tokenizer:
+    with left_aligned_tokenizer_for_generation(tokenizer_qwen25) as tokenizer:
         assert tokenizer.padding_side == "left"
         assert tokenizer.truncation_side == "left"
 

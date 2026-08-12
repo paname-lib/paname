@@ -24,6 +24,10 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    normalize_texts,
+    resolve_text_sampling_parameters,
+)
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
