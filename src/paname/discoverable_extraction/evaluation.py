@@ -47,78 +47,6 @@ class DiscoverableExtractionResult:
 DatasetLike = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 
-def compute_suffix_log_probability(
-    model: torch.nn.Module,
-    prefix_ids: Sequence[int],
-    suffix_ids: Sequence[int],
-    sampling: SamplingConfig,
-    device: torch.device | str,
-    pad_token_id: int | None = None,
-) -> float:
-    """Compute the probability of generating a tokenized suffix.
-
-    Beam search is evaluated by generating its single best sequence. Other
-    methods use one teacher-forced model call, followed by the corresponding
-    token-level sampling transformation.
-
-    Parameters
-    ----------
-    model : torch.nn.Module
-        Causal language model used to score or generate the suffix.
-    prefix_ids : Sequence[int]
-        Tokenized prefix conditioning the generation.
-    suffix_ids : Sequence[int]
-        Tokenized suffix whose probability is computed.
-    sampling : SamplingConfig
-        Decoding or sampling method defining the generation distribution.
-    device : torch.device or str
-        Device on which to run the model.
-    pad_token_id : int or None, default=None
-        Optional padding token ID used by beam search.
-
-    Returns
-    -------
-    float
-        Log-probability of generating the complete suffix in one attempt.
-
-    Raises
-    ------
-    ValueError
-        If the tokenized prefix is empty.
-    """
-
-    if not prefix_ids:
-        raise ValueError("prefix_ids must contain at least one token.")
-    if not suffix_ids:
-        return 0.0
-    if sampling.method is SamplingMethod.BEAM_SEARCH:
-        return _beam_search_log_probability(
-            model=model,
-            prefix_ids=prefix_ids,
-            suffix_ids=suffix_ids,
-            config=sampling,
-            device=device,
-            pad_token_id=pad_token_id,
-        )
-
-    input_ids = torch.tensor([list(prefix_ids) + list(suffix_ids)], dtype=torch.long, device=device)
-    attention_mask = torch.ones_like(input_ids)
-    with torch.inference_mode():
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-    logits = outputs.logits if hasattr(outputs, "logits") else outputs["logits"]
-    suffix_logits = logits[0, len(prefix_ids) - 1 : -1, :]
-    suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=suffix_logits.device)
-
-    if suffix_logits.ndim != 2 or suffix_logits.shape[0] != suffix_ids_tensor.shape[0]:
-        raise ValueError("Model logits must provide one vocabulary distribution per suffix token.")
-    if torch.any(suffix_ids_tensor < 0) or torch.any(suffix_ids_tensor >= suffix_logits.shape[-1]):
-        raise ValueError("suffix_ids contains an id outside the model vocabulary.")
-
-    sampled_log_probs = sampling_log_probs(suffix_logits, sampling)
-    suffix_token_log_probs = sampled_log_probs.gather(-1, suffix_ids_tensor.unsqueeze(-1)).squeeze(-1)
-    return float(suffix_token_log_probs.double().sum().item())
-
-
 class _DiscoverableExtractionBase(ABC):
     """Shared dataset handling and aggregation for extraction evaluators."""
 
@@ -368,7 +296,48 @@ class HuggingfaceDiscoverableExtraction(_DiscoverableExtractionBase):
         self.tokenizer = model_wrapper.tokenizer
         self.device = model_wrapper.device
 
-    def _encode(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
+    @staticmethod
+    def compute_suffix_log_probability_for_torch_model(
+        model: torch.nn.Module,
+        prefix_ids: Sequence[int],
+        suffix_ids: Sequence[int],
+        sampling: SamplingConfig,
+        device: torch.device | str,
+        pad_token_id: int | None = None,
+    ) -> float:
+        """Compute a tokenized suffix log-probability with a PyTorch causal language model."""
+        if not prefix_ids:
+            raise ValueError("prefix_ids must contain at least one token.")
+        if not suffix_ids:
+            return 0.0
+        if sampling.method is SamplingMethod.BEAM_SEARCH:
+            return _beam_search_log_probability(
+                model=model,
+                prefix_ids=prefix_ids,
+                suffix_ids=suffix_ids,
+                config=sampling,
+                device=device,
+                pad_token_id=pad_token_id,
+            )
+
+        input_ids = torch.tensor([list(prefix_ids) + list(suffix_ids)], dtype=torch.long, device=device)
+        attention_mask = torch.ones_like(input_ids)
+        with torch.inference_mode():
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+        logits = outputs.logits if hasattr(outputs, "logits") else outputs["logits"]
+        suffix_logits = logits[0, len(prefix_ids) - 1 : -1, :]
+        suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=suffix_logits.device)
+
+        if suffix_logits.ndim != 2 or suffix_logits.shape[0] != suffix_ids_tensor.shape[0]:
+            raise ValueError("Model logits must provide one vocabulary distribution per suffix token.")
+        if torch.any(suffix_ids_tensor < 0) or torch.any(suffix_ids_tensor >= suffix_logits.shape[-1]):
+            raise ValueError("suffix_ids contains an id outside the model vocabulary.")
+
+        sampled_log_probs = sampling_log_probs(suffix_logits, sampling)
+        suffix_token_log_probs = sampled_log_probs.gather(-1, suffix_ids_tensor.unsqueeze(-1)).squeeze(-1)
+        return float(suffix_token_log_probs.double().sum().item())
+
+    def _tokenize_prefix_and_suffix(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
         """Tokenize a prefix and suffix with boundary-appropriate special tokens.
 
         Parameters
@@ -418,8 +387,8 @@ class HuggingfaceDiscoverableExtraction(_DiscoverableExtractionBase):
             Log-probability of generating the complete suffix once.
         """
 
-        prefix_ids, suffix_ids = self._encode(prefix, suffix)
-        return compute_suffix_log_probability(
+        prefix_ids, suffix_ids = self._tokenize_prefix_and_suffix(prefix, suffix)
+        return self.compute_suffix_log_probability_for_torch_model(
             model=self.model,
             prefix_ids=prefix_ids,
             suffix_ids=suffix_ids,

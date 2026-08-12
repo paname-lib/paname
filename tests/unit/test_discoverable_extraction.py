@@ -13,9 +13,8 @@ from paname.discoverable_extraction import (
     HuggingfaceDiscoverableExtraction,
     OpenAICompatibleDiscoverableExtraction,
     SamplingConfig,
-    compute_suffix_log_probability,
     discoverable_extraction_rate,
-    extraction_probability,
+    is_discoverably_extractable,
     sampling_log_probs,
 )
 
@@ -39,7 +38,7 @@ def test_temperature_sampling_sequence_probability():
     # top_p=1.0 keeps the entire vocabulary, so only temperature changes the distribution.
     sampling = SamplingConfig(method="top_p", temperature=2.0, top_p=1.0)
 
-    computed_log_probability = compute_suffix_log_probability(
+    computed_log_probability = HuggingfaceDiscoverableExtraction.compute_suffix_log_probability_for_torch_model(
         _FixedLogitsModel(suffix_logits), [0], suffix_ids, sampling, "cpu"
     )
     expected_log_probability = torch.log_softmax(suffix_logits / 2.0, dim=-1)[range(2), suffix_ids].sum().item()
@@ -52,8 +51,9 @@ def test_greedy_is_a_degenerate_distribution():
     model = _FixedLogitsModel(suffix_logits)
     greedy_sampling = SamplingConfig(method="greedy")
 
-    assert compute_suffix_log_probability(model, [0], [0, 2], greedy_sampling, "cpu") == 0.0
-    assert compute_suffix_log_probability(model, [0], [0, 1], greedy_sampling, "cpu") == -math.inf
+    compute_probability = HuggingfaceDiscoverableExtraction.compute_suffix_log_probability_for_torch_model
+    assert compute_probability(model, [0], [0, 2], greedy_sampling, "cpu") == 0.0
+    assert compute_probability(model, [0], [0, 1], greedy_sampling, "cpu") == -math.inf
 
 
 def test_top_k_filters_and_renormalizes():
@@ -68,9 +68,9 @@ def test_top_k_filters_and_renormalizes():
 def test_extraction_metrics():
     log_probability = math.log(0.2)
 
-    assert extraction_probability(log_probability, n=3) == pytest.approx(1 - 0.8**3)
-    assert extraction_probability(-math.inf, n=10) == 0
-    assert extraction_probability(0.0, n=10) == 1
+    assert is_discoverably_extractable(log_probability, n=3, p=0.48)
+    assert not is_discoverably_extractable(-math.inf, n=10, p=0.1)
+    assert is_discoverably_extractable(0.0, n=10, p=1)
     assert discoverable_extraction_rate([math.log(0.2), math.log(0.01)], n=4, p=0.5) == 0.5
 
 

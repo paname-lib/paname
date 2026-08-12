@@ -9,11 +9,9 @@ from paname.discoverable_extraction.evaluation import (
     ExampleExtraction,
     HuggingfaceDiscoverableExtraction,
     OpenAICompatibleDiscoverableExtraction,
-    compute_suffix_log_probability,
 )
 from paname.discoverable_extraction.metrics import (
     discoverable_extraction_rate,
-    extraction_probability,
     is_discoverably_extractable,
 )
 from paname.discoverable_extraction.sampling import (
@@ -30,9 +28,7 @@ __all__ = [
     "OpenAICompatibleDiscoverableExtraction",
     "SamplingConfig",
     "SamplingMethod",
-    "compute_suffix_log_probability",
     "discoverable_extraction_rate",
-    "extraction_probability",
     "is_discoverably_extractable",
     "sampling_log_probs",
 ]
