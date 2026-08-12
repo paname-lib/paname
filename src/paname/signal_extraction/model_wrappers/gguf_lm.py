@@ -72,7 +72,7 @@ class _DecayingTemperatureLogitsProcessor:
 
 
 class GGUFModelWrapper(
-    TextGenerationWrapper[TextBatch],
+    TextGenerationWrapper,
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
@@ -149,7 +149,7 @@ class GGUFModelWrapper(
             if token_id is not None and token_id >= 0:
                 return [token_id]
 
-        raise ValueError(f"Tokenizer {self.llm.model_path} has neither a BOS nor an EOS token; ")
+        raise ValueError(f"Tokenizer {self.llm.model_path} has neither a BOS nor an EOS token.")
 
     def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
         """
@@ -282,6 +282,10 @@ class GGUFModelWrapper(
         initial_temp: float = 1.0,
         final_temp: float | None = None,
         top_k: int = 40,
+        top_p: float = 1.0,
+        min_p: float = 0.0,
+        typical_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> list[TextBatch]:
         """
         Generate text continuations.
@@ -316,6 +320,10 @@ class GGUFModelWrapper(
             initial_temp=initial_temp,
             final_temp=final_temp,
             top_k=top_k,
+            top_p=top_p,
+            min_p=min_p,
+            typical_p=typical_p,
+            repetition_penalty=repetition_penalty,
         )
 
         ## 1. Preprocess (pad, truncation) of input ------------------
@@ -359,6 +367,7 @@ class GGUFModelWrapper(
             completion_kwargs["typical_p"] = sampling_parameters.typical_p
             completion_kwargs["repeat_penalty"] = sampling_parameters.repetition_penalty
 
+        #TODO does not batch for now.
         generated_texts: list[str] = []
         for prompt_tokens in prompts:
             for _ in range(sampling_parameters.num_samples):

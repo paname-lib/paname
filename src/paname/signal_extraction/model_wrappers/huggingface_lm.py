@@ -46,7 +46,7 @@ class DecayingTemperatureWarper(LogitsProcessor):
 
     def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, 1e-5)  # Prevent division by zero
+        current_temp = max(current_temp, 1e-2)  # Prevent division by zero
 
         scores = scores / current_temp  # type: ignore
         self.step += 1
@@ -71,15 +71,15 @@ def left_aligned_tokenizer_for_generation(tokenizer: PreTrainedTokenizer) -> Gen
 
     """
 
+    original_padding_side = tokenizer.padding_side
+    original_truncation_side = tokenizer.truncation_side
+    original_pad_token = tokenizer.pad_token
+
     if tokenizer.pad_token is None:
         if tokenizer.eos_token is None:
             raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
         tokenizer.pad_token = tokenizer.eos_token
         # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
-
-    original_padding_side = tokenizer.padding_side
-    original_truncation_side = tokenizer.truncation_side
-    original_pad_token = tokenizer.pad_token
 
     tokenizer.padding_side = "left"
     tokenizer.truncation_side = "left"
@@ -224,7 +224,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
-    TextGenerationWrapper[TextBatch],
+    TextGenerationWrapper,
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -365,6 +365,10 @@ class HuggingfaceCausalLMWrapper(
         initial_temp: float = 1.0,
         final_temp: float | None = None,
         top_k: int = 40,
+        top_p: float = 1.0,
+        min_p: float = 0.0,
+        typical_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> list[TextBatch]:
         """Generate text continuations.
 
@@ -391,6 +395,8 @@ class HuggingfaceCausalLMWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
+        
+        self.model.eval()
 
         # Shared between backends (to the extent of possible)
         sampling_parameters = resolve_text_sampling_parameters(
@@ -399,6 +405,10 @@ class HuggingfaceCausalLMWrapper(
             initial_temp=initial_temp,
             final_temp=final_temp,
             top_k=top_k,
+            top_p=top_p,
+            min_p=min_p,
+            typical_p=typical_p,
+            repetition_penalty=repetition_penalty,
         )
 
         ## 1. Preprocess (pad, truncation) of input ------------------

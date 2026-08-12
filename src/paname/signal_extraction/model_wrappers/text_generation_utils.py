@@ -34,8 +34,33 @@ def resolve_text_sampling_parameters(
     initial_temp: float = 1.0,
     final_temp: float | None = None,
     top_k: int = 40,
+    top_p: float = 1.0,
+    min_p: float = 0.0,
+    typical_p: float = 1.0,
+    repetition_penalty: float = 1.0,
 ) -> TextSamplingParameters:
     """Validate and normalise generation parameters across backends.
+
+    Parameters
+    ----------
+    num_samples : int
+        Number of continuations per input text.
+    max_new_tokens : int
+        Maximum number of tokens to generate per continuation.
+    initial_temp : float
+        Sampling temperature at start.
+    final_temp : float | None
+        Final sampling temperature. If None, temperature stays constant at ``initial_temp``.
+    top_k : int
+        Top-K truncation applied when sampling. Set to 0 to disable.
+    top_p : float
+        Nucleus (top-p) filtering probability.
+    min_p : float
+        Minimum probability threshold (min-p sampling).
+    typical_p : float
+        Typical acceptance probability (typical sampling).
+    repetition_penalty : float
+        Penalty for repeating tokens.
 
     Raises
     ------
@@ -75,6 +100,10 @@ def resolve_text_sampling_parameters(
         top_k=top_k,
         use_decaying_temp=use_decaying_temp,
         do_sample=do_sample,
+        top_p=top_p,
+        min_p=min_p,
+        typical_p=typical_p,
+        repetition_penalty=repetition_penalty,
     )
 
 

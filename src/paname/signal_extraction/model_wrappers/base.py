@@ -235,16 +235,20 @@ class ActualCausalLogProbsAndLossModelWrapper(
     """Protocol for models providing access to both actual tokens logprobabilities and loss."""
 
 
-class TextGenerationWrapper(Protocol[BatchT_contra]):
+class TextGenerationWrapper(Protocol):
 
     def generate_text(
         self,
-        batch: BatchT_contra | None,  # TODO should be TextBatch here maybe ?
+        batch: TextBatch | None,  # TODO should be TextBatch here maybe ?
         num_samples: int,
         max_new_tokens: int,
         initial_temp: float,
         final_temp: float | None,
         top_k: int,
+        top_p: float = 1.0,
+        min_p: float = 0.0,
+        typical_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
@@ -266,6 +270,14 @@ class TextGenerationWrapper(Protocol[BatchT_contra]):
             Final temperature. If None or equal to initial_temp, constant temperature is used.
         top_k : int, default=40
             Top-K sampling parameter. Set to 0 to disable.
+        top_p : float, default=1.0
+            Nucleus (top-p) filtering probability.
+        min_p : float, default=0.0
+            Minimum probability threshold (min-p sampling).
+        typical_p : float, default=1.0
+            Typical acceptance probability (typical sampling).
+        repetition_penalty : float, default=1.0
+            Penalty for repeating tokens.
 
         Returns
         -------

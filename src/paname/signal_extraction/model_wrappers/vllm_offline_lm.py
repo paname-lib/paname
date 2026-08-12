@@ -13,6 +13,7 @@ from datasets import Dataset
 
 try:
     from vllm import LLM, SamplingParams
+    from vllm.inputs import TokensPrompt
 except ImportError as e:
     raise ImportError(
         "`vllm` is not available, install project with with right extras including `--extra vllm-llm` "
@@ -35,7 +36,7 @@ logger = logging.getLogger(name="paname")
 
 
 class VllmModelWrapper(
-    TextGenerationWrapper[TextBatch],
+    TextGenerationWrapper,
     ActualCausalLogProbsWrapper[TextBatch],
     LossModelWrapper[TextBatch],
 ):
@@ -128,14 +129,19 @@ class VllmModelWrapper(
         else:
             return texts
 
-    def _bos_seed_text(self) -> str:
+    def _bos_seed_tokens(self) -> TokensPrompt:
         """Seed prompt for unconditional generation.
         vLLM rejects empty prompts, requires instead a BOS token.
         """
-        seed_token = self.tokenizer.bos_token or self.tokenizer.eos_token
-        if seed_token is None:
-            raise ValueError(f"Tokenizer {self.tokenizer.__class__.__name__} has neither a BOS nor an EOS token; ")
-        return seed_token
+        token_id = self.tokenizer.bos_token_id
+        if token_id is None:
+            token_id = self.tokenizer.eos_token_id
+        if token_id is None:
+            raise ValueError(
+                f"Tokenizer {self.tokenizer.__class__.__name__} has neither a BOS nor an EOS token; "
+                "unconditional generation is not possible with this model."
+            )
+        return TokensPrompt(prompt_token_ids=[token_id])
 
     def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
         """
@@ -251,6 +257,10 @@ class VllmModelWrapper(
         initial_temp: float = 1.0,
         final_temp: float | None = None,
         top_k: int = 40,
+        top_p: float = 1.0,
+        min_p: float = 0.0,
+        typical_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
@@ -286,6 +296,10 @@ class VllmModelWrapper(
             initial_temp=initial_temp,
             final_temp=final_temp,
             top_k=top_k,
+            top_p=top_p,
+            min_p=min_p,
+            typical_p=typical_p,
+            repetition_penalty=repetition_penalty,
         )
 
         if sampling_parameters.use_decaying_temp:
@@ -298,8 +312,9 @@ class VllmModelWrapper(
 
         ## 1. Preprocess of input ------------------
         texts, unconditional_generation = normalize_texts(batch)
+        prompts: list[str] | list[TokensPrompt]
         if unconditional_generation:
-            prompts = [self._bos_seed_text()]
+            prompts = [self._bos_seed_tokens()]
         else:
             prompts = self._preprocess_batch({"text": texts})
 
