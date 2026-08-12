@@ -26,6 +26,7 @@ ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 
 MIAScore: TypeAlias = np.ndarray
 ReconstructionScore = np.ndarray
+AIAAttribute: TypeAlias = np.ndarray
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
