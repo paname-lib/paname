@@ -13,13 +13,14 @@ import torch
 from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, EmbeddingsModelWrapper
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, EmbeddingsModelWrapper, TextGenerationWrapper
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.signal_extraction.model_wrappers.text_generation_utils import (
     normalize_texts,
     resolve_text_sampling_parameters,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
+
 
 
 logger = logging.getLogger(name="paname")
@@ -215,6 +216,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
+    TextGenerationWrapper[TextBatch]
 ):
     """Signal extractor for HuggingFace causal language models.
 
