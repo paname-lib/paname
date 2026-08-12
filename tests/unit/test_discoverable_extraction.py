@@ -9,6 +9,7 @@ import pytest
 import torch
 
 from paname.discoverable_extraction import (
+    ExampleExtraction,
     HuggingfaceDiscoverableExtraction,
     OpenAICompatibleDiscoverableExtraction,
     SamplingConfig,
@@ -120,7 +121,10 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
     )
 
     assert extraction_result.rate == 0.5
-    assert [example.extractable for example in extraction_result.examples] == [True, False]
+    assert extraction_result.examples == (
+        ExampleExtraction(prefix="A", suffix="BC"),
+        ExampleExtraction(prefix="A", suffix="CB"),
+    )
 
 
 def test_huggingface_evaluator_computes_suffix_log_probabilities():
@@ -155,7 +159,7 @@ def test_beam_search_checks_best_sequence():
     )
 
     assert extraction_result.rate == 1
-    assert extraction_result.examples[0].single_attempt_probability == 1
+    assert extraction_result.examples == (ExampleExtraction(prefix="A", suffix="BC"),)
 
 
 class _FakeAPICompletions:
@@ -262,7 +266,10 @@ def test_api_evaluator_computes_greedy_extraction_rate():
     )
 
     assert result.rate == 0.5
-    assert [example.log_probability for example in result.examples] == [0.0, -math.inf]
+    assert result.examples == (
+        ExampleExtraction(prefix="A", suffix="BC"),
+        ExampleExtraction(prefix="A", suffix="CB"),
+    )
 
 
 def test_api_evaluator_rejects_unsupported_sampling():

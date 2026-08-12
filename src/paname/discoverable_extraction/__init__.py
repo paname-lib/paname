@@ -6,7 +6,7 @@
 
 from paname.discoverable_extraction.evaluation import (
     DiscoverableExtractionResult,
-    ExampleExtractionResult,
+    ExampleExtraction,
     HuggingfaceDiscoverableExtraction,
     OpenAICompatibleDiscoverableExtraction,
     compute_suffix_log_probability,
@@ -25,7 +25,7 @@ from paname.discoverable_extraction.sampling import (
 
 __all__ = [
     "DiscoverableExtractionResult",
-    "ExampleExtractionResult",
+    "ExampleExtraction",
     "HuggingfaceDiscoverableExtraction",
     "OpenAICompatibleDiscoverableExtraction",
     "SamplingConfig",

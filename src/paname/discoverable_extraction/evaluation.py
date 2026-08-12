@@ -13,7 +13,7 @@ from typing import Any, cast
 import torch
 from tqdm.auto import tqdm
 
-from paname.discoverable_extraction.metrics import extraction_probability
+from paname.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.discoverable_extraction.sampling import (
     SamplingConfig,
     SamplingMethod,
@@ -25,15 +25,11 @@ from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatib
 
 
 @dataclass(frozen=True)
-class ExampleExtractionResult:
-    """Discoverable extraction measurements for one prefix/suffix pair."""
+class ExampleExtraction:
+    """Prefix/suffix pair included in a discoverable extraction evaluation."""
 
     prefix: str
     suffix: str
-    log_probability: float
-    single_attempt_probability: float
-    extraction_probability: float
-    extractable: bool
 
 
 @dataclass(frozen=True)
@@ -41,7 +37,7 @@ class DiscoverableExtractionResult:
     """Aggregate and per-example results of an ``(n, p)`` evaluation."""
 
     rate: float
-    examples: tuple[ExampleExtractionResult, ...]
+    examples: tuple[ExampleExtraction, ...]
     n: int
     p: float
     sampling: SamplingConfig
@@ -174,24 +170,10 @@ class _DiscoverableExtractionBase(ABC):
         sampling = sampling or SamplingConfig(method=SamplingMethod.GREEDY)
 
         examples = self._dataset_examples(dataset, prefix_column, suffix_column)
-        example_results = []
         suffix_log_probabilities = self._compute_example_log_probabilities(examples, sampling)
-        for (prefix, suffix), suffix_log_prob in zip(examples, suffix_log_probabilities):
-            single_attempt_probability = 0.0 if suffix_log_prob == -math.inf else math.exp(suffix_log_prob)
-            at_least_one_extraction_probability = extraction_probability(suffix_log_prob, n)
-            example_results.append(
-                ExampleExtractionResult(
-                    prefix=prefix,
-                    suffix=suffix,
-                    log_probability=suffix_log_prob,
-                    single_attempt_probability=single_attempt_probability,
-                    extraction_probability=at_least_one_extraction_probability,
-                    extractable=at_least_one_extraction_probability >= p,
-                )
-            )
-
-        rate = sum(example_result.extractable for example_result in example_results) / len(example_results)
-        return DiscoverableExtractionResult(rate=rate, examples=tuple(example_results), n=n, p=p, sampling=sampling)
+        rate = discoverable_extraction_rate(suffix_log_probabilities, n, p)
+        evaluated_examples = tuple(ExampleExtraction(prefix, suffix) for prefix, suffix in examples)
+        return DiscoverableExtractionResult(rate=rate, examples=evaluated_examples, n=n, p=p, sampling=sampling)
 
     def suffix_log_probabilities(
         self,
