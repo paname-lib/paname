@@ -8,6 +8,7 @@ Signal Extraction for LLM loaded through GGUF files.
 
 import logging
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from datasets import Dataset
@@ -134,6 +135,21 @@ class GGUFModelWrapper(
         )
 
         self.encoding = encoding
+
+    def _bos_seed_tokens(self) -> list[int]:
+        """Seed prompt for unconditional generation.
+        llama.cpp rejects empty prompts, requires instead a BOS token.
+
+        Raises
+        ------
+        ValueError
+            If the model vocabulary has neither a BOS nor an EOS token.
+        """
+        for token_id in (self.llm.token_bos(), self.llm.token_eos()):
+            if token_id is not None and token_id >= 0:
+                return [token_id]
+
+        raise ValueError(f"Tokenizer {self.llm.model_path} has neither a BOS nor an EOS token; ")
 
     def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
         """
@@ -303,14 +319,11 @@ class GGUFModelWrapper(
         )
 
         ## 1. Preprocess (pad, truncation) of input ------------------
-        if batch is None:
-            try:
-                prompt = [self.llm.token_bos()]
-            except (AttributeError, ValueError):
-                prompt = ""
-            prompts = [prompt]
+        texts, unconditional_generation = normalize_texts(batch)
+        if unconditional_generation:
+            prompts = [self._bos_seed_tokens()]
         else:
-            prompts = self._preprocess_batch(batch)
+            prompts = self._preprocess_batch({"text": texts})
 
         ## 2. Sampling parameters (backend specific)
 
@@ -333,22 +346,26 @@ class GGUFModelWrapper(
 
         ## 3. Run generation and truncate to keep only generated part
 
+        completion_kwargs: dict[str, Any] = {
+            "max_tokens": sampling_parameters.max_new_tokens,
+            "temperature": sampling_parameters.backend_temperature,
+            "echo": False,  # Exclude the prompt prefix from the output
+        }
+
+        if sampling_parameters.do_sample:
+            completion_kwargs["top_k"] = sampling_parameters.top_k
+            completion_kwargs["top_p"] = sampling_parameters.top_p
+            completion_kwargs["min_p"] = sampling_parameters.min_p
+            completion_kwargs["typical_p"] = sampling_parameters.typical_p
+            completion_kwargs["repeat_penalty"] = sampling_parameters.repetition_penalty
+
         generated_texts: list[str] = []
         for prompt_tokens in prompts:
             for _ in range(sampling_parameters.num_samples):
                 self.llm.reset()
 
                 completion = self.llm.create_completion(
-                    prompt=prompt_tokens,
-                    max_tokens=sampling_parameters.max_new_tokens,
-                    temperature=sampling_parameters.backend_temperature,
-                    top_k=sampling_parameters.top_k,
-                    top_p=sampling_parameters.top_p,
-                    min_p=sampling_parameters.min_p,
-                    typical_p=sampling_parameters.typical_p,
-                    repeat_penalty=sampling_parameters.repetition_penalty,
-                    logits_processor=_build_logits_processor(),
-                    echo=False,  # Exclude the prompt prefix from the output
+                    prompt=prompt_tokens, logits_processor=_build_logits_processor(), **completion_kwargs
                 )
                 generated_texts.append(completion["choices"][0]["text"])
 

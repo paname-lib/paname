@@ -13,14 +13,17 @@ import torch
 from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, EmbeddingsModelWrapper, TextGenerationWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    EmbeddingsModelWrapper,
+    TextGenerationWrapper,
+)
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.signal_extraction.model_wrappers.text_generation_utils import (
     normalize_texts,
     resolve_text_sampling_parameters,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
-
 
 
 logger = logging.getLogger(name="paname")
@@ -51,7 +54,7 @@ class DecayingTemperatureWarper(LogitsProcessor):
 
 
 @contextmanager
-def left_padding_with_pad_token(tokenizer: PreTrainedTokenizer) -> Generator[PreTrainedTokenizer]:
+def left_aligned_tokenizer_for_generation(tokenizer: PreTrainedTokenizer) -> Generator[PreTrainedTokenizer]:
     """
     Temporarily change a tokenizer for left-padded batch generation, in order to to continuations from text tokens
     (left padding) instead of pad tokens (right padding).
@@ -67,20 +70,25 @@ def left_padding_with_pad_token(tokenizer: PreTrainedTokenizer) -> Generator[Pre
         The same instance, configured for left-padded generation.
 
     """
-    original_padding_side = tokenizer.padding_side
-    original_pad_token = tokenizer.pad_token
 
-    tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
         if tokenizer.eos_token is None:
             raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
         tokenizer.pad_token = tokenizer.eos_token
         # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
 
+    original_padding_side = tokenizer.padding_side
+    original_truncation_side = tokenizer.truncation_side
+    original_pad_token = tokenizer.pad_token
+
+    tokenizer.padding_side = "left"
+    tokenizer.truncation_side = "left"
+
     try:
         yield tokenizer
     finally:
         tokenizer.padding_side = original_padding_side
+        tokenizer.truncation_side = original_truncation_side
         tokenizer.pad_token = original_pad_token
 
 
@@ -216,7 +224,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
-    TextGenerationWrapper[TextBatch]
+    TextGenerationWrapper[TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -412,7 +420,7 @@ class HuggingfaceCausalLMWrapper(
         texts, unconditional_generation = normalize_texts(batch)
 
         # Left-pad the input_ids for text continuation
-        with left_padding_with_pad_token(self.tokenizer) as tokenizer:
+        with left_aligned_tokenizer_for_generation(self.tokenizer) as tokenizer:
 
             # Save it to feed later in the gen_kwargs
             pad_token_id = tokenizer.pad_token_id
@@ -439,7 +447,10 @@ class HuggingfaceCausalLMWrapper(
                 elif eos_token_id is not None:
                     fallback_bos_token_id = eos_token_id
                 else:
-                    fallback_bos_token_id = 0
+                    raise ValueError(
+                        f"Tokenizer {tokenizer.__class__.__name__} has neither a BOS nor an EOS token; "
+                        "unconditional generation is not possible with this model. "
+                    )
 
                 input_ids = torch.full(
                     (input_ids.shape[0], 1), fallback_bos_token_id, dtype=torch.long, device=self.device  # type: ignore

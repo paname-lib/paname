@@ -124,6 +124,15 @@ class VllmModelWrapper(
         else:
             return texts
 
+    def _bos_seed_text(self) -> str:
+        """Seed prompt for unconditional generation.
+        vLLM rejects empty prompts, requires instead a BOS token.
+        """
+        seed_token = self.tokenizer.bos_token or self.tokenizer.eos_token
+        if seed_token is None:
+            raise ValueError(f"Tokenizer {self.tokenizer.__class__.__name__} has neither a BOS nor an EOS token; ")
+        return seed_token
+
     def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
         """
         Get the logprobs of all the predicted token for each input token.
@@ -249,7 +258,7 @@ class VllmModelWrapper(
             If provided, must contain a "text" key with a list of prefixes (prompts).
             If None, generates unconditionally using the model's BOS token.
         num_samples : int, default=1
-            If batch is None, this is the total number of samples to generate.
+            If batch is None, this is the total number of continuations to generate.
             If batch is provided, this is the number of continuations to generate *per prefix*.
         max_new_tokens : int, default=50
             Maximum number of newly generated tokens (excluding the prompt).
@@ -266,39 +275,54 @@ class VllmModelWrapper(
             The generated text continuations (excluding the provided prefixes), (num_samples, num_text_inputs).
         """
 
-        if initial_temp < 0:
-            raise ValueError("Initial temperature must be non-negative")
+        # Shared between backends (to the extent of possible)
+        sampling_parameters = resolve_text_sampling_parameters(
+            num_samples=num_samples,
+            max_new_tokens=max_new_tokens,
+            initial_temp=initial_temp,
+            final_temp=final_temp,
+            top_k=top_k,
+        )
 
-        if num_samples < 1:
-            raise ValueError("num_samples must be >=1")
-
-        if final_temp is not None and initial_temp != final_temp:
+        if sampling_parameters.use_decaying_temp:
             raise NotImplementedError(
                 "Decaying temperature is not supported in the vLLM wrapper "
                 "due to engine-level batch-sampling constraints."
             )
+        if sampling_parameters.typical_p != 1.0:
+            raise NotImplementedError("vLLM SamplingParams has no `typical_p` equivalent.")
 
-        # Mapping top_k parameter (vLLM uses -1 to disable Top-K)
-        vllm_top_k = top_k if top_k > 0 else -1
-
-        if batch is None:
-            bos_token = self.tokenizer.bos_token if self.tokenizer.bos_token is not None else ""
-            prompts = [bos_token]
+        ## 1. Preprocess of input ------------------
+        texts, unconditional_generation = normalize_texts(batch)
+        if unconditional_generation:
+            prompts = [self._bos_seed_text()]
         else:
-            prompts = self._preprocess_batch(batch)
+            prompts = self._preprocess_batch({"text": texts})
 
-        params = SamplingParams(
-            n=num_samples,
-            temperature=initial_temp,
-            top_k=vllm_top_k,
-            max_tokens=max_new_tokens,
-        )
+        ## 2. Sampling parameters (backend specific)
+        sampling_kwargs = {
+            "n": sampling_parameters.num_samples,
+            "max_tokens": sampling_parameters.max_new_tokens,
+            "temperature": sampling_parameters.backend_temperature,
+        }
 
+        if sampling_parameters.do_sample:
+            sampling_kwargs["top_k"] = sampling_parameters.top_k if sampling_parameters.top_k > 0 else -1
+            sampling_kwargs["top_p"] = sampling_parameters.top_p
+            sampling_kwargs["min_p"] = sampling_parameters.min_p
+            sampling_kwargs["repetition_penalty"] = sampling_parameters.repetition_penalty
+
+        params = SamplingParams(**sampling_kwargs)
+
+        ## 3. Run generation (vLLM returns outputs in prompt order, and completions in sample order)
         outputs = self.llm.generate(prompts, params)
 
-        generated_texts = []
+        generated_texts: list[str] = []
         for output in outputs:
             for completion in output.outputs:
                 generated_texts.append(completion.text)
 
-        return [{"text": generated_texts[j::num_samples]} for j in range(num_samples)]
+        return [
+            {"text": generated_texts[j :: sampling_parameters.num_samples]}
+            for j in range(sampling_parameters.num_samples)
+        ]

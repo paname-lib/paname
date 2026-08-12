@@ -204,10 +204,13 @@ def test_left_padding_context_restores_state():
     _, tokenizer_qwen25 = get_tokenizer_and_model(MODEL_NAME)
 
     assert tokenizer_qwen25.pad_token == "<|endoftext|>"
-    original_side = tokenizer_qwen25.padding_side
+    original_padding_side = tokenizer_qwen25.padding_side
+    original_truncation_side = tokenizer_qwen25.padding_side
 
     with left_padding_with_pad_token(tokenizer_qwen25) as tokenizer:
         assert tokenizer.padding_side == "left"
+        assert tokenizer.truncation_side == "left"
 
     assert tokenizer_qwen25.pad_token == "<|endoftext|>"
-    assert tokenizer_qwen25.padding_side == original_side
+    assert tokenizer_qwen25.padding_side == original_padding_side
+    assert tokenizer_qwen25.truncation_side == original_truncation_side
