@@ -103,7 +103,7 @@ class EmbeddingsExtractor(SignalExtractor[BatchT, EmbeddingsModelWrapper]):
         return model_wrapper.get_embeddings(batch)
 
 
-class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
+class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper]):
     def extract(  # type: ignore
         self,
         model_wrapper: TextGenerationWrapper,
@@ -111,7 +111,7 @@ class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
         max_new_tokens: int,
         initial_temp: float,
         top_k: int,
-        batch: BatchT | None = None,
+        batch: TextBatch | None = None,
         final_temp: float | None = None,
         top_p: float = 1.0,
         min_p: float = 0.0,

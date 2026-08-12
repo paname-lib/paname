@@ -435,7 +435,8 @@ class HuggingfaceCausalLMWrapper(
             eos_token_id = tokenizer.eos_token_id
             bos_token_id = tokenizer.bos_token_id
 
-            # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context for the generation
+            # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context
+            # for the generation
             max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
             inputs = tokenizer(
                 texts,
