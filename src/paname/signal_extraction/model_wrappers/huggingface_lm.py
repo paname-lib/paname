@@ -5,23 +5,20 @@
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 
 import numpy as np
 import torch
-from transformers import (
-    BatchEncoding,
-    DataCollatorForLanguageModeling,
-    PreTrainedModel,
-    PreTrainedTokenizer,
-)
+from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
-from paname.signal_extraction.model_wrappers.base import (
-    ActualCausalLogProbsWrapper,
-    EmbeddingsModelWrapper,
-)
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, EmbeddingsModelWrapper
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    normalize_texts,
+    resolve_text_sampling_parameters,
+)
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
 
@@ -50,6 +47,40 @@ class DecayingTemperatureWarper(LogitsProcessor):
         scores = scores / current_temp  # type: ignore
         self.step += 1
         return scores
+
+
+@contextmanager
+def left_padding_with_pad_token(tokenizer: PreTrainedTokenizer) -> Generator[PreTrainedTokenizer]:
+    """
+    Temporarily change a tokenizer for left-padded batch generation, in order to to continuations from text tokens
+    (left padding) instead of pad tokens (right padding).
+
+    Parameters
+    ----------
+    tokenizer : PreTrainedTokenizer
+        Tokenizer to reconfigure in place. Yielded back for convenience.
+
+    Yields
+    ------
+    PreTrainedTokenizer
+        The same instance, configured for left-padded generation.
+
+    """
+    original_padding_side = tokenizer.padding_side
+    original_pad_token = tokenizer.pad_token
+
+    tokenizer.padding_side = "left"
+    if tokenizer.pad_token is None:
+        if tokenizer.eos_token is None:
+            raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
+        tokenizer.pad_token = tokenizer.eos_token
+        # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
+
+    try:
+        yield tokenizer
+    finally:
+        tokenizer.padding_side = original_padding_side
+        tokenizer.pad_token = original_pad_token
 
 
 # pylint: disable=duplicate-bases
@@ -350,61 +381,44 @@ class HuggingfaceCausalLMWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
-        # Temperature parameters
-        if final_temp is None:
-            final_temp = initial_temp
-        use_decaying_temp = initial_temp != final_temp
-        if use_decaying_temp and initial_temp <= 0:
-            raise ValueError(f"initial_temp must be > 0 when decaying temperature, got {initial_temp}.")
 
-        if initial_temp < 0 or final_temp < 0:
-            raise ValueError("Both temperatures must be non-negative")
+        # Shared between backends (to the extent of possible)
+        sampling_parameters = resolve_text_sampling_parameters(
+            num_samples=num_samples,
+            max_new_tokens=max_new_tokens,
+            initial_temp=initial_temp,
+            final_temp=final_temp,
+            top_k=top_k,
+        )
 
-        if num_samples < 1:
-            raise ValueError("num_samples must be >=1")
+        ## 1. Preprocess (pad, truncation) of input ------------------
 
-        processors = LogitsProcessorList()
-        if use_decaying_temp:
-            processors.append(DecayingTemperatureWarper(initial_temp, final_temp, max_steps=max_new_tokens))
-            hf_temperature = 1.0
-        else:
-            hf_temperature = initial_temp
-
-        do_sample = hf_temperature > 0
-        if num_samples > 1 and not do_sample:
-            raise ValueError(
-                f"num_samples must be 1 for greedy decoding (initial_temp=final_temp=0), got {num_samples}."
+        # Get the context length from the tokenizer
+        # Fallback for broken custom model configs where max_length might be 0
+        # TODO set it more explicitely in the model wrapper ?
+        max_context_length = getattr(self.tokenizer, "model_max_length", _DEFAULT_CONTEXT_LENGTH)
+        if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
+            logger.warning(
+                "Tokenizer 'model_max_length' is invalid or missing (detected: %s). "
+                "Falling back to %s to prevent runtime errors.",
+                max_context_length,
+                _DEFAULT_CONTEXT_LENGTH,
             )
+            max_context_length = _DEFAULT_CONTEXT_LENGTH
 
-        # Padding parameters
-        original_padding_side = self.tokenizer.padding_side
-        self.tokenizer.padding_side = "left"
-        # Ensure BOTH pad_token_id and pad_token are set for Fast Tokenizers
-        if self.tokenizer.pad_token_id is None:
-            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
-        if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
+        # Setup text batch
+        texts, unconditional_generation = normalize_texts(batch)
 
-        try:
+        # Left-pad the input_ids for text continuation
+        with left_padding_with_pad_token(self.tokenizer) as tokenizer:
 
-            # Setup text batch : if None provided, a batch of 1 empty string is provided as input.
-            if batch is None:
-                batch = {"text": [""]}
-            texts = list(batch["text"])
+            # Save it to feed later in the gen_kwargs
+            pad_token_id = tokenizer.pad_token_id
+            eos_token_id = tokenizer.eos_token_id
+            bos_token_id = tokenizer.bos_token_id
 
-            # Get the context length from the tokenizer
-            # Fallback for broken custom model configs where max_length might be 0
-            max_context_length = getattr(self.tokenizer, "model_max_length", _DEFAULT_CONTEXT_LENGTH)
-            if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
-                logger.warning(
-                    "Tokenizer 'model_max_length' is invalid or missing (detected: %s). "
-                    "Falling back to %s to prevent runtime errors.",
-                    max_context_length,
-                    _DEFAULT_CONTEXT_LENGTH,
-                )
-                max_context_length = _DEFAULT_CONTEXT_LENGTH
-
-            inputs = self.tokenizer(
+            # Truncate / Pad the texts
+            inputs = tokenizer(
                 texts,
                 return_tensors="pt",
                 padding=True,
@@ -415,43 +429,56 @@ class HuggingfaceCausalLMWrapper(
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)
 
-            # if empty, provide explicitly a BOS token
-            if input_ids.shape[1] == 0:
-                bos_id = (
-                    self.tokenizer.bos_token_id
-                    if self.tokenizer.bos_token_id is not None
-                    else self.tokenizer.eos_token_id
-                )
-                if bos_id is None:
-                    bos_id = 0
+            # if empty, provide explicitly a fallback BOS token
+            if unconditional_generation and input_ids.shape[1] == 0:
 
-                # TODO investigate bos_id type
+                if bos_token_id is not None:
+                    fallback_bos_token_id = bos_token_id
+                elif eos_token_id is not None:
+                    fallback_bos_token_id = eos_token_id
+                else:
+                    fallback_bos_token_id = 0
+
                 input_ids = torch.full(
-                    (input_ids.shape[0], 1), bos_id, dtype=torch.long, device=self.device  # type: ignore
+                    (input_ids.shape[0], 1), fallback_bos_token_id, dtype=torch.long, device=self.device  # type: ignore
                 )
                 attention_mask = torch.ones_like(input_ids)
 
-        finally:
-            self.tokenizer.padding_side = original_padding_side
+        ## 2. Sampling parameters (backend specific)
+        processors = LogitsProcessorList()
+        if sampling_parameters.use_decaying_temp:
+            processors.append(
+                DecayingTemperatureWarper(
+                    sampling_parameters.initial_temp,
+                    sampling_parameters.final_temp,
+                    max_steps=sampling_parameters.max_new_tokens,
+                )
+            )
 
         gen_kwargs = {
             "input_ids": input_ids,
             "attention_mask": attention_mask,
-            "max_new_tokens": max_new_tokens,
-            "do_sample": do_sample,
-            "num_return_sequences": num_samples,
-            "pad_token_id": self.tokenizer.pad_token_id,
-            "eos_token_id": self.tokenizer.eos_token_id,
+            "pad_token_id": pad_token_id,
+            "eos_token_id": eos_token_id,
+            "max_new_tokens": sampling_parameters.max_new_tokens,
+            "do_sample": sampling_parameters.do_sample,
+            "num_return_sequences": sampling_parameters.num_samples,
             "use_cache": True,
         }
 
-        if do_sample:
-            gen_kwargs["top_k"] = top_k
-            gen_kwargs["temperature"] = hf_temperature
+        if sampling_parameters.do_sample:
+            gen_kwargs["top_k"] = sampling_parameters.top_k
+            gen_kwargs["temperature"] = sampling_parameters.backend_temperature
+            # NOTE: to match other backends. Define a pydantic config ?
+            gen_kwargs["top_p"] = sampling_parameters.top_p
+            gen_kwargs["min_p"] = sampling_parameters.min_p
+            gen_kwargs["typical_p"] = sampling_parameters.typical_p
+            gen_kwargs["repetition_penalty"] = sampling_parameters.repetition_penalty
 
         if len(processors) > 0:
             gen_kwargs["logits_processor"] = processors
 
+        ## 3. Run generation and truncate to keep only generated part
         with torch.no_grad():
             # TODO set model type as intersection of PreTrainedModel and GenerationMixin
             outputs = self.model.generate(**gen_kwargs)  # type: ignore
@@ -460,7 +487,10 @@ class HuggingfaceCausalLMWrapper(
         generated_tokens = outputs[:, prompt_length:]
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
-        return [{"text": generated_texts[j::num_samples]} for j in range(num_samples)]
+        return [
+            {"text": generated_texts[j :: sampling_parameters.num_samples]}
+            for j in range(sampling_parameters.num_samples)
+        ]
 
 
 # pylint: disable=duplicate-bases

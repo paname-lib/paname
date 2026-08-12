@@ -15,7 +15,10 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceCausalLMWrapper,
+    left_padding_with_pad_token,
+)
 from paname.typing import TextBatch
 
 
@@ -194,3 +197,17 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     assert isinstance(output_text[0]["text"][0], str)
     assert len(output_text[0]["text"][0]) >= 1
     assert len(output_text[0]["text"][0]) <= 1000
+
+
+def test_left_padding_context_restores_state():
+
+    _, tokenizer_qwen25 = get_tokenizer_and_model(MODEL_NAME)
+
+    assert tokenizer_qwen25.pad_token == "<|endoftext|>"
+    original_side = tokenizer_qwen25.padding_side
+
+    with left_padding_with_pad_token(tokenizer_qwen25) as tokenizer:
+        assert tokenizer.padding_side == "left"
+
+    assert tokenizer_qwen25.pad_token == "<|endoftext|>"
+    assert tokenizer_qwen25.padding_side == original_side

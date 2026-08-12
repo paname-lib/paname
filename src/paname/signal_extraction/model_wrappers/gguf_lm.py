@@ -12,6 +12,11 @@ from collections.abc import Callable
 import numpy as np
 from datasets import Dataset
 
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    normalize_texts,
+    resolve_text_sampling_parameters,
+)
+
 
 try:
     from llama_cpp import Llama, LogitsProcessorList, llama_supports_gpu_offload
@@ -288,70 +293,63 @@ class GGUFModelWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
-        # Temperature parameters
-        if final_temp is None:
-            final_temp = initial_temp
-        use_decaying_temp = initial_temp != final_temp
-        if use_decaying_temp and initial_temp <= 0:
-            raise ValueError(f"initial_temp must be > 0 when decaying temperature, got {initial_temp}.")
 
-        if initial_temp < 0 or final_temp < 0:
-            raise ValueError("Both temperatures must be non-negative")
+        sampling_parameters = resolve_text_sampling_parameters(
+            num_samples=num_samples,
+            max_new_tokens=max_new_tokens,
+            initial_temp=initial_temp,
+            final_temp=final_temp,
+            top_k=top_k,
+        )
 
-        if num_samples < 1:
-            raise ValueError("num_samples must be >=1")
+        ## 1. Preprocess (pad, truncation) of input ------------------
+        texts, _ = normalize_texts(batch)  # Setup prompts: when batch is None, unconditional generation from empty
+        prompts = self._preprocess_batch({"text": texts})
 
-        do_sample = initial_temp > 0
+        ## 2. Sampling parameters (backend specific)
 
-        if use_decaying_temp:
-            temp_to_pass = 1.0
-        elif do_sample:
-            temp_to_pass = initial_temp
-        else:
-            temp_to_pass = 0.0
+        def _build_logits_processor() -> LogitsProcessorList | None:
+            """Build a new logit processor per sequence as the decay schedule is stateful"""
 
-        if num_samples > 1 and not do_sample:
-            raise ValueError(
-                f"num_samples must be 1 for greedy decoding (initial_temp=final_temp=0), got {num_samples}."
-            )
+            if sampling_parameters.use_decaying_temp:
+                logits_processors = LogitsProcessorList(
+                    [
+                        _DecayingTemperatureLogitsProcessor(
+                            initial_temp=sampling_parameters.initial_temp,
+                            final_temp=sampling_parameters.final_temp,
+                            max_steps=sampling_parameters.max_new_tokens,
+                        )
+                    ]
+                )
+            else:
+                logits_processors = None
+            return logits_processors
 
-        # Setup prompts: when batch is None, unconditional generation from empty string
-        if batch is None:
-            batch = {"text": [""]}
-
-        prompts = self._preprocess_batch(batch)
+        ## 3. Run generation and truncate to keep only generated part
 
         generated_texts: list[str] = []
         for prompt_tokens in prompts:
-            for _ in range(num_samples):
+            for _ in range(sampling_parameters.num_samples):
                 self.llm.reset()
-
-                if use_decaying_temp:
-                    logits_processors = LogitsProcessorList(
-                        [
-                            _DecayingTemperatureLogitsProcessor(
-                                initial_temp=initial_temp, final_temp=final_temp, max_steps=max_new_tokens
-                            )
-                        ]
-                    )
-                else:
-                    logits_processors = None
 
                 completion = self.llm.create_completion(
                     prompt=prompt_tokens,
-                    max_tokens=max_new_tokens,
-                    temperature=temp_to_pass,
-                    top_k=top_k,
-                    top_p=1.0,
-                    min_p=0.0,
-                    typical_p=1.0,
-                    repeat_penalty=1.0,
-                    logits_processor=logits_processors,
+                    max_tokens=sampling_parameters.max_new_tokens,
+                    temperature=sampling_parameters.backend_temperature,
+                    top_k=sampling_parameters.top_k,
+                    top_p=sampling_parameters.top_p,
+                    min_p=sampling_parameters.min_p,
+                    typical_p=sampling_parameters.typical_p,
+                    repeat_penalty=sampling_parameters.repetition_penalty,
+                    logits_processor=_build_logits_processor(sampling_parameters),
                     echo=False,  # Exclude the prompt prefix from the output
                 )
                 generated_texts.append(completion["choices"][0]["text"])
 
-        return [{"text": generated_texts[j::num_samples]} for j in range(num_samples)]
+        return [
+            {"text": generated_texts[j :: sampling_parameters.num_samples]}
+            for j in range(sampling_parameters.num_samples)
+        ]
 
     def close(self) -> None:
         """

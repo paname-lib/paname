@@ -24,11 +24,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
 )
-from paname.typing import (
-    RaggedArraySignalBatch,
-    ScalarSignalBatch,
-    TextBatch,
-)
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")
@@ -293,7 +289,6 @@ class VllmModelWrapper(
 
         params = SamplingParams(
             n=num_samples,
-            best_of=num_samples,
             temperature=initial_temp,
             top_k=vllm_top_k,
             max_tokens=max_new_tokens,
