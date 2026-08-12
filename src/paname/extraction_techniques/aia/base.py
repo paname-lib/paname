@@ -88,10 +88,10 @@ class AbstractAIA(ABC, Generic[ModelWrapperT, BatchT]):
         TODO
         """
 
-        self.sensitive_attributes = aia_dataset.sensitive_attributes
+        self.sensitive_attributes = aia_dataset.sensitive_attributes #TODO best way to get the information ?
 
-        self.sensitive_attributes_values = aia_dataset.sensitive_attributes_values
-        self.y_attribute_values = aia_dataset.y_attribute_values
+        self.sensitive_attributes_values = aia_dataset.sensitive_attributes_values #TODO best way to get the information ?
+        self.y_attribute_values = aia_dataset.y_attribute_values #TODO maybe we do not need this information, might need optimisation to delete it
 
         # AIA must be already fitted if it requires fitting
         if self.requires_fitting and not self.is_fitted:

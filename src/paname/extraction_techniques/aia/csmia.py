@@ -127,4 +127,4 @@ class CSMIA(AbstractAIA[LogitsModelWrapper, BatchT]):
 
             predicted_vals_by_attribute[attribute] = np.array(predicted_sen_val)
             # self.predicted_case_by_attribute[attribute] = np.array(case_of_pred)
-        return predicted_vals_by_attribute[self.sensitive_attributes[0]]
+            return predicted_vals_by_attribute[self.sensitive_attributes[0]] #TODO handle several attributes ? return act as a break in a loop for now

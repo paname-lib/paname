@@ -107,46 +107,27 @@ class MIADataset:
 
 @dataclass
 class AIADataset:
-    """Encapsulate a Huggingface dataset (arrow table) object.
-
-    May be further extended later (other format, viewers).
-
-    Parameters
-    ----------
-
-    ds : datasets.Dataset
-        The underlying Hugging Face dataset instance.
-
-    Attributes
-    ----------
-
-    REQUIRED_COLUMN : str
-        The name of the column that must exist in the dataset (default is "membership").
+    """
+    TODO
     """
 
-    REQUIRED_COLUMN = "membership"
-    ds: pandas.DataFrame
-    y_attribute: int | str
+    ds: pandas.DataFrame #TODO tensor (no columns) ? hf dataset (check compatibility)?
+    y_attribute: int #TODO for now only column index, also column name ?
     y_attribute_values: list
-    sensitive_attributes: list
+    sensitive_attributes: list #TODO for now only column index, also column name ?
     sensitive_attributes_values: dict
 
     def __post_init__(self):
         self._ensure_sensitive_attributes()
 
     def _ensure_sensitive_attributes(self) -> None:
-        """Validate that the dataset contains the required membership column.
-
-        Raises
-        ------
-
-        KeyError
-            If the required column is missing from the dataset features.
+        """
+        TODO
         """
 
+        #TODO more tests -> do sensitive attributes exist in the dataset ?
         if self.sensitive_attributes is None or len(self.sensitive_attributes) == 0:
             raise KeyError("Dataset has no sensitive attributes to infer.")
-        # TODO: type error if not a boolean
 
     # methods to behave like wrapped dataset
     def __len__(self):
