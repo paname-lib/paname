@@ -60,8 +60,8 @@ class CSMIA(AbstractAIA[LogitsModelWrapper, BatchT]):
                         confidence_sum_yval[yval] = 0.0
 
                     with torch.no_grad():
-                        proba = self._model_wrapper.model(X_query[i]).squeeze()
-                        predicted_yval = torch.argmax(proba).item()
+                        proba = self._model_wrapper.get_logits((X_query[i], None))
+                        predicted_yval = np.argmax(proba)
 
                     prediction_count_for_yval[predicted_yval] += 1
 
