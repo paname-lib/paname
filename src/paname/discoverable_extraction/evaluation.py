@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+import requests
 import torch
 from tqdm.auto import tqdm
 
@@ -440,6 +441,43 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
     def __init__(self, model_wrapper: OpenAICompatibleLLMWrapper):
         """Initialize the evaluator from an API-backed language-model wrapper."""
         self.model_wrapper = model_wrapper
+        self._req_session = requests.Session()
+
+    def tokenize(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
+        """Tokenize text through the vLLM-compatible tokenizer endpoint."""
+        payload = {
+            "model": self.model_wrapper.model,
+            "prompt": prompt,
+            "add_special_tokens": add_special_tokens,
+        }
+        try:
+            response = self._req_session.post(
+                f"{self.model_wrapper.base_url}/tokenize",
+                json=payload,
+                timeout=5,
+            )
+            response.raise_for_status()
+            tokens = response.json()["tokens"]
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            raise ConnectionError("Issue tokenizing text with the model API.") from error
+        return cast(list[int], tokens)
+
+    def detokenize(self, tokens: list[int]) -> str:
+        """Detokenize token IDs through the vLLM-compatible endpoint."""
+        payload = {"model": self.model_wrapper.model, "tokens": tokens}
+        try:
+            response = self._req_session.post(
+                f"{self.model_wrapper.base_url}/detokenize",
+                json=payload,
+                timeout=5,
+            )
+            response.raise_for_status()
+            prompt = response.json()["prompt"]
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            raise ConnectionError("Issue detokenizing tokens with the model API.") from error
+        if not isinstance(prompt, str):
+            raise ConnectionError("The model API returned an invalid detokenization response.")
+        return prompt
 
     @staticmethod
     def _logsumexp(values: Sequence[float]) -> float:
@@ -449,8 +487,8 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
 
     def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
         """Tokenize prefix and suffix separately using the served tokenizer."""
-        prefix_ids = self.model_wrapper.tokenize(prefix, add_special_tokens=True)
-        suffix_ids = self.model_wrapper.tokenize(suffix, add_special_tokens=False)
+        prefix_ids = self.tokenize(prefix, add_special_tokens=True)
+        suffix_ids = self.tokenize(suffix, add_special_tokens=False)
         if not prefix_ids:
             raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
         return prefix_ids, suffix_ids

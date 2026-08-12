@@ -181,19 +181,68 @@ class _FakeAPICompletions:
 
 
 class _FakeAPIWrapper:
-    """Minimal API wrapper exposing tokenization and a Completions client."""
+    """Minimal API wrapper exposing API metadata and a Completions client."""
 
     model = "test-model"
+    base_url = "http://model-api"
     client = SimpleNamespace(completions=_FakeAPICompletions())
 
+
+class _FakeAPIResponse:
+    """Minimal successful HTTP response."""
+
+    def __init__(self, payload):
+        self.payload = payload
+
     @staticmethod
-    def tokenize(text, add_special_tokens):
-        del add_special_tokens
-        return [{"A": 1, "B": 2, "C": 3}[character] for character in text]
+    def raise_for_status():
+        return None
+
+    def json(self):
+        return self.payload
+
+
+class _FakeAPISession:
+    """Tokenizer endpoint stub recording HTTP requests."""
+
+    def __init__(self):
+        self.calls = []
+
+    def post(self, url, json, timeout):
+        self.calls.append((url, json, timeout))
+        if url.endswith("/tokenize"):
+            tokens = [{"A": 1, "B": 2, "C": 3}[character] for character in json["prompt"]]
+            return _FakeAPIResponse({"tokens": tokens})
+        if url.endswith("/detokenize"):
+            prompt = "".join({1: "A", 2: "B", 3: "C"}[token] for token in json["tokens"])
+            return _FakeAPIResponse({"prompt": prompt})
+        raise AssertionError(f"Unexpected URL: {url}")
+
+
+def _api_evaluator():
+    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+    session = _FakeAPISession()
+    setattr(evaluator, "_req_session", session)
+    return evaluator, session
+
+
+def test_api_evaluator_tokenizes_and_detokenizes_with_its_own_session():
+    evaluator, session = _api_evaluator()
+
+    assert evaluator.tokenize("ABC", add_special_tokens=False) == [1, 2, 3]
+    assert evaluator.detokenize([1, 2, 3]) == "ABC"
+    assert session.calls == [
+        (
+            "http://model-api/tokenize",
+            {"model": "test-model", "prompt": "ABC", "add_special_tokens": False},
+            5,
+        ),
+        ("http://model-api/detokenize", {"model": "test-model", "tokens": [1, 2, 3]}, 5),
+    ]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():
-    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+    evaluator, _ = _api_evaluator()
 
     (log_probability,) = evaluator.suffix_log_probabilities(
         {"prefix": "A", "suffix": "BC"},
@@ -205,7 +254,7 @@ def test_api_evaluator_computes_top_k_suffix_probability():
 
 
 def test_api_evaluator_computes_greedy_extraction_rate():
-    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+    evaluator, _ = _api_evaluator()
 
     result = evaluator.evaluate(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
@@ -219,7 +268,7 @@ def test_api_evaluator_computes_greedy_extraction_rate():
 
 
 def test_api_evaluator_rejects_unsupported_sampling():
-    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
+    evaluator, _ = _api_evaluator()
 
     with pytest.raises(NotImplementedError, match="only greedy and top-k"):
         evaluator.suffix_log_probabilities(
