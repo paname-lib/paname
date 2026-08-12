@@ -193,6 +193,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             raise ConnectionError("The model API returned an invalid tokenization response.")
         return cast(list[int], tokens)
 
+    def _tokenize_w_api(self, prompt: str) -> list[int]:
+        """Compatibility wrapper for internal tokenization with special tokens."""
+        return self.tokenize(prompt, add_special_tokens=True)
+
     @staticmethod
     def _pseudo_tokenize(prompt: str, pseudo_token_size: int) -> list[str]:
         """
@@ -242,6 +246,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         if not isinstance(prompt, str):
             raise ConnectionError("The model API returned an invalid detokenization response.")
         return prompt
+
+    def _detokenize_w_api(self, tokens: list[int]) -> str:
+        """Compatibility wrapper for internal detokenization."""
+        return self.detokenize(tokens)
 
     def get_prompt_logprobs(self, prompt: str | Sequence[int], requested_top_logprobs: int = 1) -> Any:
         """Score one prompt and return its echoed token log-probability payload.
@@ -295,7 +303,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
 
             # Fire all tokenization API requests concurrently
             with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:
-                tokenized_prompts = list(executor.map(self.tokenize, batch_list))
+                tokenized_prompts = list(executor.map(self._tokenize_w_api, batch_list))
 
             if all(len(p) < self.model_max_length for p in tokenized_prompts):
                 return batch_list
@@ -306,7 +314,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
                 def truncate_and_detokenize(original_text: str, tokens: list[int]) -> str:
                     if len(tokens) < self.model_max_length:  # type: ignore
                         return original_text
-                    return self.detokenize(tokens[:tokens_to_take])
+                    return self._detokenize_w_api(tokens[:tokens_to_take])
 
                 # Parallelize the detokenization only where needed
                 with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:
