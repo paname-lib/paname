@@ -5,8 +5,9 @@
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
 import logging
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import requests
@@ -161,13 +162,15 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         if self.handling_long_prompts == "truncation_w_heuristic":
             self.pseudo_token_size = pseudo_token_size if pseudo_token_size is not None else 3
 
-    def _tokenize_w_api(self, prompt: str) -> list[int]:
-        """Tokenize a given text with API (vllm tokenize API)
+    def tokenize(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
+        """Tokenize text with the vLLM-compatible tokenizer endpoint.
 
         Parameters
         ----------
         prompt : str
-            prompt to tokenize
+            Text to tokenize.
+        add_special_tokens : bool, default=True
+            Whether the served tokenizer should add model special tokens.
 
         Returns
         -------
@@ -179,14 +182,16 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         ConnectionError
             if failure to connect
         """
-        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": True}
+        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": add_special_tokens}
         try:
-            # Use the persistent session
             response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=5)
-        except Exception as e:
-            raise ConnectionError("Issue collecting the token count") from e
-        else:
-            return response.json()["tokens"]
+            response.raise_for_status()
+            tokens = response.json()["tokens"]
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            raise ConnectionError("Issue tokenizing text with the model API.") from error
+        if not isinstance(tokens, list) or not all(isinstance(token, int) for token in tokens):
+            raise ConnectionError("The model API returned an invalid tokenization response.")
+        return cast(list[int], tokens)
 
     @staticmethod
     def _pseudo_tokenize(prompt: str, pseudo_token_size: int) -> list[str]:
@@ -209,12 +214,12 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             raise ValueError("heuristic for token count should be a positive non integer")
         return [prompt[i : i + pseudo_token_size] for i in range(0, len(prompt), pseudo_token_size)]
 
-    def _detokenize_w_api(self, tokens_list: list[int]) -> str:
-        """Detokenize a given text with API (vllm tokenize API)
+    def detokenize(self, tokens: Sequence[int]) -> str:
+        """Detokenize token IDs with the vLLM-compatible endpoint.
 
         Parameters
         ----------
-        tokens_list : list[int]
+        tokens : Sequence[int]
             List of token IDs to detokenize.
 
         Returns
@@ -227,14 +232,45 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         ConnectionError
             if failure to connect
         """
-        payload = {"model": self.model, "tokens": tokens_list}
+        payload = {"model": self.model, "tokens": list(tokens)}
         try:
-            # Use the persistent session
             response = self._req_session.post(f"{self.base_url}/detokenize", json=payload, timeout=5)
-        except Exception as e:
-            raise ConnectionError("Issue collecting the token count") from e
-        else:
-            return response.json()["prompt"]
+            response.raise_for_status()
+            prompt = response.json()["prompt"]
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            raise ConnectionError("Issue detokenizing tokens with the model API.") from error
+        if not isinstance(prompt, str):
+            raise ConnectionError("The model API returned an invalid detokenization response.")
+        return prompt
+
+    def get_prompt_logprobs(self, prompt: str | Sequence[int], requested_top_logprobs: int = 1) -> Any:
+        """Score one prompt and return its echoed token log-probability payload.
+
+        Parameters
+        ----------
+        prompt : str or Sequence[int]
+            Text or token IDs to score.
+        requested_top_logprobs : int, default=1
+            Number of highest-probability token candidates requested at each position.
+
+        Returns
+        -------
+        Any
+            OpenAI-compatible prompt log-probability payload.
+        """
+        if requested_top_logprobs <= 0:
+            raise ValueError("requested_top_logprobs must be a strictly positive integer.")
+        api_prompt = prompt if isinstance(prompt, str) else list(prompt)
+        response = self.client.completions.create(
+            model=self.model,
+            prompt=api_prompt,
+            logprobs=requested_top_logprobs,
+            max_tokens=0,
+            echo=True,
+        )
+        if len(response.choices) != 1 or response.choices[0].logprobs is None:
+            raise ValueError("The API must return exactly one completion choice with prompt log-probabilities.")
+        return response.choices[0].logprobs
 
     def _preprocess_batch(self, batch: TextBatch) -> list[str]:
         """Turn TextBatch into an ingestible list of str to send to API.
@@ -259,7 +295,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
 
             # Fire all tokenization API requests concurrently
             with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:
-                tokenized_prompts = list(executor.map(self._tokenize_w_api, batch_list))
+                tokenized_prompts = list(executor.map(self.tokenize, batch_list))
 
             if all(len(p) < self.model_max_length for p in tokenized_prompts):
                 return batch_list
@@ -270,7 +306,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
                 def truncate_and_detokenize(original_text: str, tokens: list[int]) -> str:
                     if len(tokens) < self.model_max_length:  # type: ignore
                         return original_text
-                    return self._detokenize_w_api(tokens[:tokens_to_take])
+                    return self.detokenize(tokens[:tokens_to_take])
 
                 # Parallelize the detokenization only where needed
                 with ThreadPoolExecutor(max_workers=min(32, len(batch_list))) as executor:

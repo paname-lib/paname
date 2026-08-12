@@ -195,64 +195,48 @@ class _FakeAPICompletions:
 
 
 class _FakeAPIWrapper:
-    """Minimal API wrapper exposing API metadata and a Completions client."""
+    """Minimal API wrapper exposing the operations used by the evaluator."""
 
     model = "test-model"
     base_url = "http://model-api"
     client = SimpleNamespace(completions=_FakeAPICompletions())
 
-
-class _FakeAPIResponse:
-    """Minimal successful HTTP response."""
-
-    def __init__(self, payload):
-        self.payload = payload
-
-    @staticmethod
-    def raise_for_status():
-        return None
-
-    def json(self):
-        return self.payload
-
-
-class _FakeAPISession:
-    """Tokenizer endpoint stub recording HTTP requests."""
-
     def __init__(self):
-        self.calls = []
+        self.tokenize_calls = []
+        self.prompt_logprobs_calls = []
 
-    def post(self, url, json, timeout):
-        self.calls.append((url, json, timeout))
-        if url.endswith("/tokenize"):
-            tokens = [{"A": 1, "B": 2, "C": 3}[character] for character in json["prompt"]]
-            return _FakeAPIResponse({"tokens": tokens})
-        if url.endswith("/detokenize"):
-            prompt = "".join({1: "A", 2: "B", 3: "C"}[token] for token in json["tokens"])
-            return _FakeAPIResponse({"prompt": prompt})
-        raise AssertionError(f"Unexpected URL: {url}")
+    def tokenize(self, prompt, add_special_tokens=True):
+        self.tokenize_calls.append((prompt, add_special_tokens))
+        return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
+
+    def get_prompt_logprobs(self, prompt, requested_top_logprobs=1):
+        self.prompt_logprobs_calls.append((prompt, requested_top_logprobs))
+        return (
+            self.client.completions.create(
+                model=self.model,
+                prompt=prompt,
+                logprobs=requested_top_logprobs,
+                max_tokens=0,
+                echo=True,
+            )
+            .choices[0]
+            .logprobs
+        )
 
 
 def _api_evaluator():
-    evaluator = OpenAICompatibleDiscoverableExtraction(_FakeAPIWrapper())  # type: ignore[arg-type]
-    session = _FakeAPISession()
-    setattr(evaluator, "_req_session", session)
-    return evaluator, session
+    wrapper = _FakeAPIWrapper()
+    evaluator = OpenAICompatibleDiscoverableExtraction(wrapper)  # type: ignore[arg-type]
+    return evaluator, wrapper
 
 
-def test_api_evaluator_tokenizes_and_detokenizes_with_its_own_session():
-    evaluator, session = _api_evaluator()
+def test_api_evaluator_reuses_wrapper_api_operations():
+    evaluator, wrapper = _api_evaluator()
 
-    assert evaluator.tokenize("ABC", add_special_tokens=False) == [1, 2, 3]
-    assert evaluator.detokenize([1, 2, 3]) == "ABC"
-    assert session.calls == [
-        (
-            "http://model-api/tokenize",
-            {"model": "test-model", "prompt": "ABC", "add_special_tokens": False},
-            5,
-        ),
-        ("http://model-api/detokenize", {"model": "test-model", "tokens": [1, 2, 3]}, 5),
-    ]
+    evaluator.suffix_log_probabilities({"prefix": "A", "suffix": "BC"})
+
+    assert wrapper.tokenize_calls == [("A", True), ("BC", False)]
+    assert wrapper.prompt_logprobs_calls == [([1, 2, 3], 1)]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():

@@ -352,6 +352,44 @@ class TestInitLogic:
 
 
 class TestQueryAPI:
+    def test_tokenize_and_detokenize(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost"
+        )
+        tokenize_response = MagicMock()
+        tokenize_response.json.return_value = {"tokens": [1, 2, 3]}
+        detokenize_response = MagicMock()
+        detokenize_response.json.return_value = {"prompt": "ABC"}
+        wrapper._req_session = MagicMock()
+        wrapper._req_session.post.side_effect = [tokenize_response, detokenize_response]
+
+        assert wrapper.tokenize("ABC", add_special_tokens=False) == [1, 2, 3]
+        assert wrapper.detokenize([1, 2, 3]) == "ABC"
+        assert wrapper._req_session.post.call_args_list == [
+            (
+                ("http://localhost/tokenize",),
+                {"json": {"model": wrapper.model, "prompt": "ABC", "add_special_tokens": False}, "timeout": 5},
+            ),
+            (("http://localhost/detokenize",), {"json": {"model": wrapper.model, "tokens": [1, 2, 3]}, "timeout": 5}),
+        ]
+
+    def test_get_prompt_logprobs(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost"
+        )
+        prompt_logprobs = MagicMock()
+        wrapper.client.completions.create.side_effect = None
+        wrapper.client.completions.create.return_value.choices = [MagicMock(logprobs=prompt_logprobs)]
+
+        assert wrapper.get_prompt_logprobs([1, 2, 3], requested_top_logprobs=2) is prompt_logprobs
+        wrapper.client.completions.create.assert_called_once_with(
+            model=wrapper.model,
+            prompt=[1, 2, 3],
+            logprobs=2,
+            max_tokens=0,
+            echo=True,
+        )
+
     def test_not_implemented_all_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(
             model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
@@ -401,9 +439,9 @@ class TestQueryAPI:
                 handling_long_prompts="truncation_w_tokenizer",
             )
 
-        wrapper._tokenize_w_api = MagicMock(return_value=[1, 2, 5, 6, 7])
+        wrapper.tokenize = MagicMock(return_value=[1, 2, 5, 6, 7])
         assert wrapper._preprocess_batch(transformers_dataset) == ["I am a test sentence."]
         wrapper.model_max_length = 3
-        wrapper._tokenize_w_api = MagicMock(return_value=[1, 2, 5, 6, 7])
-        wrapper._detokenize_w_api = MagicMock(side_effect=lambda tokens: "x" * len(tokens))
+        wrapper.tokenize = MagicMock(return_value=[1, 2, 5, 6, 7])
+        wrapper.detokenize = MagicMock(side_effect=lambda tokens: "x" * len(tokens))
         assert wrapper._preprocess_batch(transformers_dataset) == ["xx"]  # testing joining the right number of tokens
