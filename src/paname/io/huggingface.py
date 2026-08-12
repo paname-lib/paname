@@ -10,11 +10,11 @@ from typing import Any
 from datasets import Dataset, concatenate_datasets
 from torch.utils.data import DataLoader
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 
 
 DEFAULT_BATCH_SIZE = 8
-HuggingfaceDataloaderBuilder = Callable[[MIADataset], DataLoader]
+HuggingfaceDataloaderBuilder = DataloaderBuilder[Any]
 
 
 def _with_membership(dataset: Dataset, membership: bool) -> Dataset:
