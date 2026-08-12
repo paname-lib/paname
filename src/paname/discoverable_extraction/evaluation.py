@@ -38,8 +38,8 @@ class DiscoverableExtractionResult:
 
     rate: float
     examples: tuple[ExampleExtraction, ...]
-    n: int
-    p: float
+    num_attempts: int
+    min_extraction_probability: float
     sampling: SamplingConfig
 
 
@@ -124,8 +124,8 @@ class _DiscoverableExtractionBase(ABC):
     def evaluate(
         self,
         dataset: DatasetLike,
-        n: int,
-        p: float,
+        num_attempts: int,
+        min_extraction_probability: float,
         sampling: SamplingConfig | None = None,
         prefix_column: str = "prefix",
         suffix_column: str = "suffix",
@@ -136,10 +136,11 @@ class _DiscoverableExtractionBase(ABC):
         ----------
         dataset : DatasetLike
             Prefix/suffix pairs represented as rows or as a column mapping.
-        n : int
+        num_attempts : int
             Number of independent generation attempts per example.
-        p : float
-            Minimum probability of generating the suffix at least once.
+        min_extraction_probability : float
+            Minimum probability of generating the suffix at least once after
+            ``num_attempts`` attempts.
         sampling : SamplingConfig or None, default=None
             Generation distribution. Defaults explicitly to greedy decoding.
         prefix_column : str, default="prefix"
@@ -155,25 +156,35 @@ class _DiscoverableExtractionBase(ABC):
         Raises
         ------
         ValueError
-            If ``n`` or ``p`` is invalid, or if the dataset is empty or has
-            columns of different lengths.
+            If ``num_attempts`` or ``min_extraction_probability`` is invalid,
+            or if the dataset is empty or has columns of different lengths.
         KeyError
             If a required column is missing.
         TypeError
             If prefix and suffix values are not strings.
         """
 
-        if n <= 0:
-            raise ValueError("n must be a strictly positive integer.")
-        if not 0 <= p <= 1:
-            raise ValueError("p must be in [0, 1].")
+        if num_attempts <= 0:
+            raise ValueError("num_attempts must be a strictly positive integer.")
+        if not 0 <= min_extraction_probability <= 1:
+            raise ValueError("min_extraction_probability must be in [0, 1].")
         sampling = sampling or SamplingConfig(method=SamplingMethod.GREEDY)
 
         examples = self._dataset_examples(dataset, prefix_column, suffix_column)
         suffix_log_probabilities = self._compute_example_log_probabilities(examples, sampling)
-        rate = discoverable_extraction_rate(suffix_log_probabilities, n, p)
+        rate = discoverable_extraction_rate(
+            suffix_log_probabilities,
+            num_attempts,
+            min_extraction_probability,
+        )
         evaluated_examples = tuple(ExampleExtraction(prefix, suffix) for prefix, suffix in examples)
-        return DiscoverableExtractionResult(rate=rate, examples=evaluated_examples, n=n, p=p, sampling=sampling)
+        return DiscoverableExtractionResult(
+            rate=rate,
+            examples=evaluated_examples,
+            num_attempts=num_attempts,
+            min_extraction_probability=min_extraction_probability,
+            sampling=sampling,
+        )
 
     def suffix_log_probabilities(
         self,

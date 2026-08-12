@@ -115,12 +115,14 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
 
     extraction_result = evaluator.evaluate(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
-        n=1,
-        p=1,
+        num_attempts=1,
+        min_extraction_probability=1,
         sampling=SamplingConfig(method="greedy"),
     )
 
     assert extraction_result.rate == 0.5
+    assert extraction_result.num_attempts == 1
+    assert extraction_result.min_extraction_probability == 1
     assert extraction_result.examples == (
         ExampleExtraction(prefix="A", suffix="BC"),
         ExampleExtraction(prefix="A", suffix="CB"),
@@ -153,8 +155,8 @@ def test_beam_search_checks_best_sequence():
 
     extraction_result = evaluator.evaluate(
         {"prefix": "A", "suffix": "BC"},
-        n=10,
-        p=1,
+        num_attempts=10,
+        min_extraction_probability=1,
         sampling=SamplingConfig(method="beam_search", num_beams=2),
     )
 
@@ -260,8 +262,8 @@ def test_api_evaluator_computes_greedy_extraction_rate():
 
     result = evaluator.evaluate(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
-        n=1,
-        p=1,
+        num_attempts=1,
+        min_extraction_probability=1,
         sampling=SamplingConfig(method="greedy"),
     )
 
