@@ -19,7 +19,7 @@ from paname.discoverable_extraction.sampling import (
     SamplingConfig,
     SamplingMethod,
     _beam_search_log_probability,
-    suffix_log_probability,
+    sampling_log_probs,
 )
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
@@ -112,7 +112,15 @@ def compute_suffix_log_probability(
     logits = outputs.logits if hasattr(outputs, "logits") else outputs["logits"]
     suffix_logits = logits[0, len(prefix_ids) - 1 : -1, :]
     suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=suffix_logits.device)
-    return suffix_log_probability(suffix_logits, suffix_ids_tensor, sampling)
+
+    if suffix_logits.ndim != 2 or suffix_logits.shape[0] != suffix_ids_tensor.shape[0]:
+        raise ValueError("Model logits must provide one vocabulary distribution per suffix token.")
+    if torch.any(suffix_ids_tensor < 0) or torch.any(suffix_ids_tensor >= suffix_logits.shape[-1]):
+        raise ValueError("suffix_ids contains an id outside the model vocabulary.")
+
+    sampled_log_probs = sampling_log_probs(suffix_logits, sampling)
+    suffix_token_log_probs = sampled_log_probs.gather(-1, suffix_ids_tensor.unsqueeze(-1)).squeeze(-1)
+    return float(suffix_token_log_probs.double().sum().item())
 
 
 class _DiscoverableExtractionBase(ABC):

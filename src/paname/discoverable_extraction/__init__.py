@@ -20,7 +20,6 @@ from paname.discoverable_extraction.sampling import (
     SamplingConfig,
     SamplingMethod,
     sampling_log_probs,
-    suffix_log_probability,
 )
 
 
@@ -36,5 +35,4 @@ __all__ = [
     "extraction_probability",
     "is_discoverably_extractable",
     "sampling_log_probs",
-    "suffix_log_probability",
 ]

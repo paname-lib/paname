@@ -12,20 +12,35 @@ from paname.discoverable_extraction import (
     HuggingfaceDiscoverableExtraction,
     OpenAICompatibleDiscoverableExtraction,
     SamplingConfig,
+    compute_suffix_log_probability,
     discoverable_extraction_rate,
     extraction_probability,
     sampling_log_probs,
-    suffix_log_probability,
 )
+
+
+class _FixedLogitsModel(torch.nn.Module):
+    """Model stub returning prescribed logits for each suffix position."""
+
+    def __init__(self, suffix_logits: torch.Tensor):
+        super().__init__()
+        self.suffix_logits = suffix_logits
+
+    def forward(self, input_ids, attention_mask):
+        del input_ids, attention_mask
+        trailing_logits = torch.zeros_like(self.suffix_logits[:1])
+        return SimpleNamespace(logits=torch.cat((self.suffix_logits, trailing_logits)).unsqueeze(0))
 
 
 def test_temperature_sampling_sequence_probability():
     suffix_logits = torch.tensor([[2.0, 1.0, 0.0], [0.0, 2.0, 1.0]])
-    suffix_ids = torch.tensor([0, 2])
+    suffix_ids = [0, 2]
     # top_p=1.0 keeps the entire vocabulary, so only temperature changes the distribution.
     sampling = SamplingConfig(method="top_p", temperature=2.0, top_p=1.0)
 
-    computed_log_probability = suffix_log_probability(suffix_logits, suffix_ids, sampling)
+    computed_log_probability = compute_suffix_log_probability(
+        _FixedLogitsModel(suffix_logits), [0], suffix_ids, sampling, "cpu"
+    )
     expected_log_probability = torch.log_softmax(suffix_logits / 2.0, dim=-1)[range(2), suffix_ids].sum().item()
 
     assert computed_log_probability == pytest.approx(expected_log_probability)
@@ -33,12 +48,11 @@ def test_temperature_sampling_sequence_probability():
 
 def test_greedy_is_a_degenerate_distribution():
     suffix_logits = torch.tensor([[3.0, 2.0, 1.0], [1.0, 2.0, 3.0]])
-    greedy_suffix_ids = torch.tensor([0, 2])
-    non_greedy_suffix_ids = torch.tensor([0, 1])
+    model = _FixedLogitsModel(suffix_logits)
     greedy_sampling = SamplingConfig(method="greedy")
 
-    assert suffix_log_probability(suffix_logits, greedy_suffix_ids, greedy_sampling) == 0.0
-    assert suffix_log_probability(suffix_logits, non_greedy_suffix_ids, greedy_sampling) == -math.inf
+    assert compute_suffix_log_probability(model, [0], [0, 2], greedy_sampling, "cpu") == 0.0
+    assert compute_suffix_log_probability(model, [0], [0, 1], greedy_sampling, "cpu") == -math.inf
 
 
 def test_top_k_filters_and_renormalizes():
