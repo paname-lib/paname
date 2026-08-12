@@ -120,7 +120,8 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
         sampling=SamplingConfig(method="greedy"),
     )
 
-    assert extraction_result.rate == 0.5
+    assert extraction_result.extraction_rate == 0.5
+    assert extraction_result.sampling_config == SamplingConfig(method="greedy")
     assert extraction_result.num_attempts == 1
     assert extraction_result.min_extraction_probability == 1
     assert extraction_result.examples == (
@@ -160,7 +161,7 @@ def test_beam_search_checks_best_sequence():
         sampling=SamplingConfig(method="beam_search", num_beams=2),
     )
 
-    assert extraction_result.rate == 1
+    assert extraction_result.extraction_rate == 1
     assert extraction_result.examples == (ExampleExtraction(prefix="A", suffix="BC"),)
 
 
@@ -201,33 +202,36 @@ class _FakeAPICompletions:
 
 
 class _FakeAPIWrapper:
-    """Minimal API wrapper exposing the operations used by the evaluator."""
+    """Minimal API wrapper exposing the resources used by the evaluator."""
 
     model = "test-model"
     base_url = "http://model-api"
     client = SimpleNamespace(completions=_FakeAPICompletions())
 
     def __init__(self):
-        self.tokenize_calls = []
-        self.prompt_logprobs_calls = []
+        self._req_session = _FakeAPISession()
 
-    def tokenize(self, prompt, add_special_tokens=True):
-        self.tokenize_calls.append((prompt, add_special_tokens))
-        return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
 
-    def get_prompt_logprobs(self, prompt, requested_top_logprobs=1):
-        self.prompt_logprobs_calls.append((prompt, requested_top_logprobs))
-        return (
-            self.client.completions.create(
-                model=self.model,
-                prompt=prompt,
-                logprobs=requested_top_logprobs,
-                max_tokens=0,
-                echo=True,
-            )
-            .choices[0]
-            .logprobs
-        )
+class _FakeAPIResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    @staticmethod
+    def raise_for_status():
+        return None
+
+    def json(self):
+        return self.payload
+
+
+class _FakeAPISession:
+    def __init__(self):
+        self.calls = []
+
+    def post(self, url, json, timeout):
+        self.calls.append((url, json, timeout))
+        tokens = [{"A": 1, "B": 2, "C": 3}[character] for character in json["prompt"]]
+        return _FakeAPIResponse({"tokens": tokens})
 
 
 def _api_evaluator():
@@ -241,8 +245,18 @@ def test_api_evaluator_reuses_wrapper_api_operations():
 
     evaluator.suffix_log_probabilities({"prefix": "A", "suffix": "BC"})
 
-    assert wrapper.tokenize_calls == [("A", True), ("BC", False)]
-    assert wrapper.prompt_logprobs_calls == [([1, 2, 3], 1)]
+    assert wrapper._req_session.calls == [
+        (
+            "http://model-api/tokenize",
+            {"model": "test-model", "prompt": "A", "add_special_tokens": True},
+            5,
+        ),
+        (
+            "http://model-api/tokenize",
+            {"model": "test-model", "prompt": "BC", "add_special_tokens": False},
+            5,
+        ),
+    ]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():
@@ -267,7 +281,7 @@ def test_api_evaluator_computes_greedy_extraction_rate():
         sampling=SamplingConfig(method="greedy"),
     )
 
-    assert result.rate == 0.5
+    assert result.extraction_rate == 0.5
     assert result.examples == (
         ExampleExtraction(prefix="A", suffix="BC"),
         ExampleExtraction(prefix="A", suffix="CB"),

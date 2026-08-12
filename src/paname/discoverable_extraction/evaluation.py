@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+import requests
 import torch
 from tqdm.auto import tqdm
 
@@ -36,11 +37,11 @@ class ExampleExtraction:
 class DiscoverableExtractionResult:
     """Aggregate and per-example results of an ``(n, p)`` evaluation."""
 
-    rate: float
+    extraction_rate: float
     examples: tuple[ExampleExtraction, ...]
     num_attempts: int
     min_extraction_probability: float
-    sampling: SamplingConfig
+    sampling_config: SamplingConfig
 
 
 DatasetLike = Iterable[Mapping[str, Any]] | Mapping[str, Any]
@@ -172,18 +173,18 @@ class _DiscoverableExtractionBase(ABC):
 
         examples = self._dataset_examples(dataset, prefix_column, suffix_column)
         suffix_log_probabilities = self._compute_example_log_probabilities(examples, sampling)
-        rate = discoverable_extraction_rate(
+        extraction_rate = discoverable_extraction_rate(
             suffix_log_probabilities,
             num_attempts,
             min_extraction_probability,
         )
         evaluated_examples = tuple(ExampleExtraction(prefix, suffix) for prefix, suffix in examples)
         return DiscoverableExtractionResult(
-            rate=rate,
+            extraction_rate=extraction_rate,
             examples=evaluated_examples,
             num_attempts=num_attempts,
             min_extraction_probability=min_extraction_probability,
-            sampling=sampling,
+            sampling_config=sampling,
         )
 
     def suffix_log_probabilities(
@@ -450,11 +451,43 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
 
     def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
         """Tokenize prefix and suffix separately using the served tokenizer."""
-        prefix_ids = self.model_wrapper.tokenize(prefix, add_special_tokens=True)
-        suffix_ids = self.model_wrapper.tokenize(suffix, add_special_tokens=False)
+        prefix_ids = self._tokenize(prefix, add_special_tokens=True)
+        suffix_ids = self._tokenize(suffix, add_special_tokens=False)
         if not prefix_ids:
             raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
         return prefix_ids, suffix_ids
+
+    def _tokenize(self, prompt: str, add_special_tokens: bool) -> list[int]:
+        """Tokenize text using the wrapper's persistent API session."""
+        payload = {
+            "model": self.model_wrapper.model,
+            "prompt": prompt,
+            "add_special_tokens": add_special_tokens,
+        }
+        try:
+            response = self.model_wrapper._req_session.post(  # pylint: disable=protected-access
+                f"{self.model_wrapper.base_url}/tokenize",
+                json=payload,
+                timeout=5,
+            )
+            response.raise_for_status()
+            tokens = response.json()["tokens"]
+        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+            raise ConnectionError("Issue tokenizing text with the model API.") from error
+        return cast(list[int], tokens)
+
+    def _prompt_logprobs(self, token_ids: list[int], requested_top_logprobs: int) -> Any:
+        """Score token IDs using the wrapper's OpenAI client."""
+        response = self.model_wrapper.client.completions.create(
+            model=self.model_wrapper.model,
+            prompt=token_ids,
+            logprobs=requested_top_logprobs,
+            max_tokens=0,
+            echo=True,
+        )
+        if len(response.choices) != 1 or response.choices[0].logprobs is None:
+            raise ValueError("The API must return exactly one completion choice with prompt log-probabilities.")
+        return response.choices[0].logprobs
 
     def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
         """Compute one suffix probability from echoed API prompt log-probabilities."""
@@ -468,10 +501,7 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
             return 0.0
 
         requested_top_logprobs = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        prompt_logprobs = self.model_wrapper.get_prompt_logprobs(
-            prefix_ids + suffix_ids,
-            requested_top_logprobs,
-        )
+        prompt_logprobs = self._prompt_logprobs(prefix_ids + suffix_ids, requested_top_logprobs)
         tokens = prompt_logprobs.tokens
         token_logprobs = prompt_logprobs.token_logprobs
         top_logprobs = prompt_logprobs.top_logprobs
