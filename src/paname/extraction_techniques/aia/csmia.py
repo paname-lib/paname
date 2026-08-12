@@ -51,6 +51,10 @@ class CSMIA(AbstractAIA[LogitsModelWrapper, BatchT]):
                 X_query = X.detach().clone()
                 X_query[:, attribute] = torch.full((n,), sensitive_val)
 
+                with torch.no_grad():
+                    proba = self._model_wrapper.get_logits((X_query, None))
+                    predicted_yval = np.argmax(proba, axis=1)
+
                 # print(f'Querying with sensitive values set to {sensitive_val}')
                 for i in range(X_query.shape[0]):
                     prediction_count_for_yval = {}
@@ -59,13 +63,9 @@ class CSMIA(AbstractAIA[LogitsModelWrapper, BatchT]):
                         prediction_count_for_yval[yval] = 0
                         confidence_sum_yval[yval] = 0.0
 
-                    with torch.no_grad():
-                        proba = self._model_wrapper.get_logits((X_query[i], None))
-                        predicted_yval = np.argmax(proba)
+                    prediction_count_for_yval[predicted_yval[i]] += 1
 
-                    prediction_count_for_yval[predicted_yval] += 1
-
-                    confidence_sum_yval[predicted_yval] += proba[predicted_yval]
+                    confidence_sum_yval[predicted_yval[i]] += proba[i][predicted_yval[i]]
 
                     list_of_prediction_count_for_sen_val[sensitive_val].append(prediction_count_for_yval)
                     list_of_confidence_sum_for_sen_val[sensitive_val].append(confidence_sum_yval)
