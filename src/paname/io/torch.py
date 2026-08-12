@@ -4,18 +4,16 @@
 
 """Helpers for building PANAME inputs from PyTorch tensors."""
 
-from collections.abc import Callable
-
 import torch
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.typing import TorchBatch
 
 
 FULL_DATASET_BATCH_SIZE = -1
-TorchDataloaderBuilder = Callable[[MIADataset], DataLoader[TorchBatch]]
+TorchDataloaderBuilder = DataloaderBuilder[TorchBatch]
 
 
 def _validate_split(X: torch.Tensor, y: torch.Tensor, split_name: str) -> None:
