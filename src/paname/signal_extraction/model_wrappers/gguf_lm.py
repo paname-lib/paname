@@ -303,8 +303,14 @@ class GGUFModelWrapper(
         )
 
         ## 1. Preprocess (pad, truncation) of input ------------------
-        texts, _ = normalize_texts(batch)  # Setup prompts: when batch is None, unconditional generation from empty
-        prompts = self._preprocess_batch({"text": texts})
+        if batch is None:
+            try:
+                prompt = [self.llm.token_bos()]
+            except (AttributeError, ValueError):
+                prompt = ""
+            prompts = [prompt]
+        else:
+            prompts = self._preprocess_batch(batch)
 
         ## 2. Sampling parameters (backend specific)
 
@@ -341,7 +347,7 @@ class GGUFModelWrapper(
                     min_p=sampling_parameters.min_p,
                     typical_p=sampling_parameters.typical_p,
                     repeat_penalty=sampling_parameters.repetition_penalty,
-                    logits_processor=_build_logits_processor(sampling_parameters),
+                    logits_processor=_build_logits_processor(),
                     echo=False,  # Exclude the prompt prefix from the output
                 )
                 generated_texts.append(completion["choices"][0]["text"])
