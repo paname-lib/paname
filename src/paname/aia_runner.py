@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+#TO LAUNCH CSMIA ATTACK: uv run python scripts/run_aia.py run-aia --use-case-name TORCH_ADULT --aias CSMIA
+
 from pathlib import Path
 
 import numpy as np
@@ -55,6 +57,7 @@ def run_aia_audit(
 
         y = dataset_audit[dataset_audit.ds.columns[dataset_audit.sensitive_attributes[0]]].astype(int).to_numpy()
 
+        #TODO: put the report in an other class + other metrics ?
         print(classification_report(y, aia_attribute))
 
         # marital_pred = np.load("./marital.pred.npy")

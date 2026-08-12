@@ -1,3 +1,5 @@
+uv run python scripts/run_aia.py run-aia --use-case-name TORCH_ADULT --aias CSMIA
+
               precision    recall  f1-score   support
 
            0       0.84      0.41      0.55     16893
