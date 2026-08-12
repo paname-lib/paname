@@ -31,9 +31,7 @@ def _build_dataset() -> MIADataset:
         flip_y=0.2,
         random_state=0,
     )
-    return make_mia_dataset_sklearn(
-        X[:_N_MEMBERS], y[:_N_MEMBERS], X[_N_MEMBERS:], y[_N_MEMBERS:]
-    )
+    return make_mia_dataset_sklearn(X[:_N_MEMBERS], y[:_N_MEMBERS], X[_N_MEMBERS:], y[_N_MEMBERS:])
 
 
 SKLEARN_CLASSIFIER_SYNTHETIC = build_sklearn_use_case(

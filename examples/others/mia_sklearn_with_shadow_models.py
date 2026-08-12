@@ -31,8 +31,8 @@ from paname.config import _CACHE_PATH, _OUTPUT_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
-from paname.metrics.mia import MIAResult
 from paname.io.sklearn import make_dataloader_sklearn, make_mia_dataset_sklearn
+from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper

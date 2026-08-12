@@ -25,6 +25,7 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 
 logger = logging.getLogger(name="paname")
 
+
 class ScikitLearnModel(Protocol):
     def fit(self, X: Any, y: Any) -> Any: ...
     def score(self, X: Any, y: Any) -> float: ...

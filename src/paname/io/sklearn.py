@@ -4,19 +4,17 @@
 
 """Helpers for building PANAME inputs from scikit-learn datasets."""
 
-from collections.abc import Callable
-
 import numpy as np
 import numpy.typing as npt
 from datasets import Dataset as ArrowDataset
 from torch.utils.data import DataLoader
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.typing import ScikitBatch
 
 
 FULL_DATASET_BATCH_SIZE = -1
-ScikitDataloaderBuilder = Callable[[MIADataset], DataLoader[ScikitBatch]]
+ScikitDataloaderBuilder = DataloaderBuilder[ScikitBatch]
 
 
 def _validate_split(X: npt.ArrayLike, y: npt.ArrayLike, split_name: str) -> tuple[np.ndarray, np.ndarray]:
