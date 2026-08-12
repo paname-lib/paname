@@ -65,7 +65,7 @@ class _DecayingTemperatureLogitsProcessor:
 
     def __call__(self, input_ids: np.ndarray, scores: np.ndarray) -> np.ndarray:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, 1e-5)  # Prevent division by zero
+        current_temp = max(current_temp, 1e-2)  # Prevent division by zero
         scores = scores / current_temp  # type: ignore
         self.step += 1
         return scores
@@ -333,6 +333,16 @@ class GGUFModelWrapper(
         else:
             prompts = self._preprocess_batch({"text": texts})
 
+            max_prompt_length = max(1, self.llm.n_ctx() - sampling_parameters.max_new_tokens)
+
+            if any(len(prompt) >= self.llm.n_ctx() for prompt in prompts):
+                logger.warning(
+                    "Prompt hit the context limit (%d) before generation, "
+                    "the continuation will start mid-text rather than from the end.",
+                    self.llm.n_ctx(),
+                )
+            prompts = [prompt[-max_prompt_length:] for prompt in prompts]
+
         ## 2. Sampling parameters (backend specific)
 
         def _build_logits_processor() -> LogitsProcessorList | None:
@@ -367,7 +377,7 @@ class GGUFModelWrapper(
             completion_kwargs["typical_p"] = sampling_parameters.typical_p
             completion_kwargs["repeat_penalty"] = sampling_parameters.repetition_penalty
 
-        #TODO does not batch for now.
+        # TODO does not batch for now.
         generated_texts: list[str] = []
         for prompt_tokens in prompts:
             for _ in range(sampling_parameters.num_samples):

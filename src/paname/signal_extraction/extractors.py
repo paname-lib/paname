@@ -113,9 +113,24 @@ class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
         top_k: int,
         batch: BatchT | None = None,
         final_temp: float | None = None,
+        top_p: float = 1.0,
+        min_p: float = 0.0,
+        typical_p: float = 1.0,
+        repetition_penalty: float = 1.0,
     ) -> list[TextBatch]:
 
-        return model_wrapper.generate_text(batch, num_samples, max_new_tokens, initial_temp, final_temp, top_k)
+        return model_wrapper.generate_text(
+            batch,
+            num_samples,
+            max_new_tokens,
+            initial_temp,
+            final_temp,
+            top_k,
+            top_p,
+            min_p,
+            typical_p,
+            repetition_penalty,
+        )
 
 
 ## ---------------------------------------------------------

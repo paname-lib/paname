@@ -395,8 +395,6 @@ class HuggingfaceCausalLMWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
-        
-        self.model.eval()
 
         # Shared between backends (to the extent of possible)
         sampling_parameters = resolve_text_sampling_parameters(
@@ -437,14 +435,14 @@ class HuggingfaceCausalLMWrapper(
             eos_token_id = tokenizer.eos_token_id
             bos_token_id = tokenizer.bos_token_id
 
-            # Truncate / Pad the texts
+            # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context for the generation
+            max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
             inputs = tokenizer(
                 texts,
                 return_tensors="pt",
                 padding=True,
                 truncation=True,
-                max_length=max_context_length,
-                # NOTE: should it be max(1, max_context_length - max_new_tokens to force room for the continuation ?
+                max_length=max_prompt_length,
             )
             input_ids = inputs["input_ids"].to(self.device)
             attention_mask = inputs["attention_mask"].to(self.device)

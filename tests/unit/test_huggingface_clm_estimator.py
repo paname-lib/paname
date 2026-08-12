@@ -189,7 +189,7 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
             text_batch, num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0
         )
 
-    # Normal case, 1 text as input, continued 2 times 
+    # Normal case, 1 text as input, continued 2 times
     output_text = transformers_model_wrapper.generate_text(
         text_batch, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1
     )
@@ -197,8 +197,7 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     assert isinstance(output_text[0]["text"][0], str)
     assert len(output_text[0]["text"][0]) >= 1
     assert len(output_text[0]["text"][0]) <= 1000
-    
-    
+
     # Normal case, 4 different texts as input, continued 2 times each
     text_batch = {"text": ["text 1 is", "text 2 is", "text 3 is", "text 4 is"]}
     output_text = transformers_model_wrapper.generate_text(
@@ -209,7 +208,6 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     assert isinstance(output_text[0]["text"][0], str)
     assert len(output_text[0]["text"][0]) >= 1
     assert len(output_text[0]["text"][0]) <= 1000
-    
 
 
 def test_left_padding_context_restores_state():

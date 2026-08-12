@@ -80,10 +80,20 @@ def resolve_text_sampling_parameters(
     if max_new_tokens < 1:
         raise ValueError(f"max_new_tokens must be >=1, got {max_new_tokens}.")
 
+    # TODO all asserts for inputs top_p, min_p,typical_p, repetition_penalty ...
+
     # Is decaying consistent with the temperatures ?
     use_decaying_temp = initial_temp != final_temp
     if use_decaying_temp and initial_temp <= 0:
         raise ValueError(f"initial_temp must be > 0 when decaying temperature, got {initial_temp}.")
+
+    # Is decaying consistent with the probability mass parameters ?
+    if use_decaying_temp and top_p != 1.0 or min_p != 0.0 or typical_p != 1.0:
+        raise ValueError(
+            "Decaying temperature is only supported with top-k truncation; "
+            "top_p/min_p/typical_p interact with the temperature schedule differently "
+            "across backends."
+        )
 
     # If deterministic, only sample once !
     do_sample = initial_temp > 0
