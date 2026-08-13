@@ -11,6 +11,7 @@ from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
+from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
 from paname.typing import BatchT, ReconstructionScore
 
 
@@ -143,6 +144,16 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
 
+    def _sampling_parameters(self, num_samples: int) -> TextSamplingParameters:
+        """Attack configuration as the wrappers expect it, for ``num_samples`` continuations."""
+        return TextSamplingParameters(
+            num_samples=num_samples,
+            max_new_tokens=self.max_new_tokens,
+            initial_temp=self.initial_temp,
+            final_temp=self.final_temp,
+            top_k=self.top_k,
+        )
+
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
@@ -176,23 +187,16 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
                 # Ask the wrapper to generate text continuations for this batch
                 generated_continuations = self._model_wrapper.generate_text(
                     batch=batch,
-                    num_samples=self.num_samples,
-                    max_new_tokens=self.max_new_tokens,
-                    initial_temp=self.initial_temp,
-                    final_temp=self.final_temp,
-                    top_k=self.top_k,
+                    sampling_parameters=self._sampling_parameters(self.num_samples),
                 )
 
-                prefixes = batch["text"]
-                if not isinstance(prefixes, list):
-                    prefixes = list(prefixes)
+                prefixes = list(batch["text"])
 
-                # Reconstruct full strings mapping each continuation back to its prefix
-                for i, prefix in enumerate(prefixes):
-                    for j in range(self.num_samples):
-                        flat_index = i * self.num_samples + j
-                        if flat_index < len(generated_continuations):
-                            final_texts.append(prefix + generated_continuations[flat_index])
+                # One batch per sample, each aligned row-by-row with the prefixes
+                for generated_batch in generated_continuations:
+                    continuations = generated_batch["text"]
+                    for prefix, continuation in zip(prefixes, continuations, strict=True):
+                        final_texts.append(prefix + continuation)
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
@@ -203,13 +207,12 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
                 generated_continuations = self._model_wrapper.generate_text(
                     batch=None,
-                    num_samples=current_batch_size,
-                    max_new_tokens=self.max_new_tokens,
-                    initial_temp=self.initial_temp,
-                    final_temp=self.final_temp,
-                    top_k=self.top_k,
+                    sampling_parameters=self._sampling_parameters(current_batch_size),
                 )
-                final_texts.extend(generated_continuations)
+
+                # Unconditional generation seeds a single BOS prompt, so each batch holds one text
+                for generated_batch in generated_continuations:
+                    final_texts.extend(generated_batch["text"])
 
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {

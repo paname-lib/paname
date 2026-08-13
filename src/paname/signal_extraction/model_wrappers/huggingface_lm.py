@@ -20,8 +20,9 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    MIN_DECAY_TEMPERATURE,
+    TextSamplingParameters,
     normalize_texts,
-    resolve_text_sampling_parameters,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
@@ -46,7 +47,7 @@ class DecayingTemperatureWarper(LogitsProcessor):
 
     def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, 1e-2)  # Prevent division by zero
+        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
 
         scores = scores / current_temp  # type: ignore
         self.step += 1
@@ -360,15 +361,7 @@ class HuggingfaceCausalLMWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        num_samples: int = 1,
-        max_new_tokens: int = 50,
-        initial_temp: float = 1.0,
-        final_temp: float | None = None,
-        top_k: int = 40,
-        top_p: float = 1.0,
-        min_p: float = 0.0,
-        typical_p: float = 1.0,
-        repetition_penalty: float = 1.0,
+        sampling_parameters: TextSamplingParameters | None = None,
     ) -> list[TextBatch]:
         """Generate text continuations.
 
@@ -376,17 +369,8 @@ class HuggingfaceCausalLMWrapper(
         ----------
         batch : TextBatch | None
             Input text to condition on. If None, defaults to a single empty text (unconditional)
-        num_samples : int
-            Number of continuations per input text.
-            Must be 1 when greedy generation (initial_temp == final_temp == 0).
-        max_new_tokens : int
-            Maximum number of tokens to generate per continuation.
-        initial_temp : float
-            Sampling temperature at start.
-        final_temp : float | None
-            Final sampling temperature. If None, temperature=initial_temp.
-        top_k : int
-            Top-k truncation applied when sampling.
+        sampling_parameters : TextSamplingParameters | None
+            How to sample. Validated on construction; defaults to ``TextSamplingParameters()``.
 
         Returns
         -------
@@ -396,18 +380,7 @@ class HuggingfaceCausalLMWrapper(
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
 
-        # Shared between backends (to the extent of possible)
-        sampling_parameters = resolve_text_sampling_parameters(
-            num_samples=num_samples,
-            max_new_tokens=max_new_tokens,
-            initial_temp=initial_temp,
-            final_temp=final_temp,
-            top_k=top_k,
-            top_p=top_p,
-            min_p=min_p,
-            typical_p=typical_p,
-            repetition_penalty=repetition_penalty,
-        )
+        sampling_parameters = sampling_parameters or TextSamplingParameters()
 
         ## 1. Preprocess (pad, truncation) of input ------------------
 
@@ -472,7 +445,7 @@ class HuggingfaceCausalLMWrapper(
             processors.append(
                 DecayingTemperatureWarper(
                     sampling_parameters.initial_temp,
-                    sampling_parameters.final_temp,
+                    sampling_parameters.resolved_final_temp,
                     max_steps=sampling_parameters.max_new_tokens,
                 )
             )
@@ -486,16 +459,15 @@ class HuggingfaceCausalLMWrapper(
             "do_sample": sampling_parameters.do_sample,
             "num_return_sequences": sampling_parameters.num_samples,
             "use_cache": True,
+            "repetition_penalty": sampling_parameters.repetition_penalty,
         }
 
         if sampling_parameters.do_sample:
             gen_kwargs["top_k"] = sampling_parameters.top_k
             gen_kwargs["temperature"] = sampling_parameters.backend_temperature
-            # NOTE: to match other backends. Define a pydantic config ?
             gen_kwargs["top_p"] = sampling_parameters.top_p
             gen_kwargs["min_p"] = sampling_parameters.min_p
             gen_kwargs["typical_p"] = sampling_parameters.typical_p
-            gen_kwargs["repetition_penalty"] = sampling_parameters.repetition_penalty
 
         if len(processors) > 0:
             gen_kwargs["logits_processor"] = processors

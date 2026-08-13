@@ -19,6 +19,7 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceCausalLMWrapper,
     left_aligned_tokenizer_for_generation,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
 from paname.typing import TextBatch
 
 
@@ -169,12 +170,9 @@ def test_generate_text_is_deterministic(transformers_model_wrapper, transformers
     }  # TODO careful not to give a string directly. Should be list of string, even if size of 1.
 
     # Greedy generation
-    output_text_greedy_1 = transformers_model_wrapper.generate_text(
-        text_batch, num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0
-    )
-    output_text_greedy_2 = transformers_model_wrapper.generate_text(
-        text_batch, num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0
-    )
+    greedy = TextSamplingParameters(num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
+    output_text_greedy_1 = transformers_model_wrapper.generate_text(text_batch, greedy)
+    output_text_greedy_2 = transformers_model_wrapper.generate_text(text_batch, greedy)
     assert output_text_greedy_1 == output_text_greedy_2
 
 
@@ -183,16 +181,14 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     first_text_sample = transformers_dataset[0]["text"]
     text_batch = {"text": [first_text_sample]}
 
-    # Raise if num_samples>1 while greedy
+    # Raise if num_samples>1 while greedy, at configuration time
     with pytest.raises(ValueError):
-        transformers_model_wrapper.generate_text(
-            text_batch, num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0
-        )
+        TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
+
+    sampling_parameters = TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
 
     # Normal case, 1 text as input, continued 2 times
-    output_text = transformers_model_wrapper.generate_text(
-        text_batch, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1
-    )
+    output_text = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
     assert len(output_text) == 2
     assert isinstance(output_text[0]["text"][0], str)
     assert len(output_text[0]["text"][0]) >= 1
@@ -200,9 +196,7 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
 
     # Normal case, 4 different texts as input, continued 2 times each
     text_batch = {"text": ["text 1 is", "text 2 is", "text 3 is", "text 4 is"]}
-    output_text = transformers_model_wrapper.generate_text(
-        text_batch, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1
-    )
+    output_text = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
     assert len(output_text) == 2
     assert len(output_text[0]["text"]) == 4
     assert isinstance(output_text[0]["text"][0], str)

@@ -6,7 +6,13 @@ import pytest
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
+pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
+
+# pylint: disable=wrong-import-position
+from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper  # noqa: E402
+from paname.signal_extraction.model_wrappers.text_generation_utils import (  # noqa: E402
+    TextSamplingParameters,
+)
 
 
 _TEST_MODEL = "QuantFactory/gpt2-GGUF"
@@ -47,13 +53,13 @@ def test_generate_text(gguf_model_wrapper, gguf_dataset):
     first_text_sample = gguf_dataset[0]["text"]
     text_batch = {"text": [first_text_sample]}
 
-    # Raise if num_samples>1 while greedy
+    # Raise if num_samples>1 while greedy, at configuration time
     with pytest.raises(ValueError):
-        gguf_model_wrapper.generate_text(text_batch, num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
+        TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
 
     # Normal case
     output_text = gguf_model_wrapper.generate_text(
-        text_batch, num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1
+        text_batch, TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
     )
     assert len(output_text) == 2
     assert isinstance(output_text[0]["text"][0], str)

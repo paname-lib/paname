@@ -25,6 +25,7 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
     TrueLabelModelWrapper,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
 from paname.typing import (
     ArraySignalBatch,
     BatchT,
@@ -107,30 +108,11 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
     def extract(  # type: ignore
         self,
         model_wrapper: TextGenerationWrapper,
-        num_samples: int,
-        max_new_tokens: int,
-        initial_temp: float,
-        top_k: int,
         batch: TextBatch | None = None,
-        final_temp: float | None = None,
-        top_p: float = 1.0,
-        min_p: float = 0.0,
-        typical_p: float = 1.0,
-        repetition_penalty: float = 1.0,
+        sampling_parameters: TextSamplingParameters | None = None,
     ) -> list[TextBatch]:
 
-        return model_wrapper.generate_text(
-            batch,
-            num_samples,
-            max_new_tokens,
-            initial_temp,
-            final_temp,
-            top_k,
-            top_p,
-            min_p,
-            typical_p,
-            repetition_penalty,
-        )
+        return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)
 
 
 ## ---------------------------------------------------------

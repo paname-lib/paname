@@ -8,14 +8,15 @@ Signal Extraction for LLM loaded through GGUF files.
 
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from datasets import Dataset
 
 from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    MIN_DECAY_TEMPERATURE,
+    TextSamplingParameters,
     normalize_texts,
-    resolve_text_sampling_parameters,
 )
 
 
@@ -65,7 +66,7 @@ class _DecayingTemperatureLogitsProcessor:
 
     def __call__(self, input_ids: np.ndarray, scores: np.ndarray) -> np.ndarray:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, 1e-2)  # Prevent division by zero
+        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
         scores = scores / current_temp  # type: ignore
         self.step += 1
         return scores
@@ -284,15 +285,7 @@ class GGUFModelWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        num_samples: int = 1,
-        max_new_tokens: int = 50,
-        initial_temp: float = 1.0,
-        final_temp: float | None = None,
-        top_k: int = 40,
-        top_p: float = 1.0,
-        min_p: float = 0.0,
-        typical_p: float = 1.0,
-        repetition_penalty: float = 1.0,
+        sampling_parameters: TextSamplingParameters | None = None,
     ) -> list[TextBatch]:
         """
         Generate text continuations.
@@ -301,17 +294,8 @@ class GGUFModelWrapper(
         ----------
         batch : TextBatch | None
             Input text to condition on. If None, defaults to a single empty text (unconditional).
-        num_samples : int
-            Number of continuations per input text.
-            Must be 1 when greedy generation (initial_temp == final_temp == 0).
-        max_new_tokens : int
-            Maximum number of tokens to generate per continuation.
-        initial_temp : float
-            Sampling temperature at start.
-        final_temp : float | None
-            Final sampling temperature. If None, temperature stays constant at ``initial_temp``.
-        top_k : int
-            Top-k truncation applied when sampling. Set to 0 to disable.
+        sampling_parameters : TextSamplingParameters | None
+            How to sample. Validated on construction; defaults to ``TextSamplingParameters()``.
 
         Returns
         -------
@@ -321,17 +305,7 @@ class GGUFModelWrapper(
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
 
-        sampling_parameters = resolve_text_sampling_parameters(
-            num_samples=num_samples,
-            max_new_tokens=max_new_tokens,
-            initial_temp=initial_temp,
-            final_temp=final_temp,
-            top_k=top_k,
-            top_p=top_p,
-            min_p=min_p,
-            typical_p=typical_p,
-            repetition_penalty=repetition_penalty,
-        )
+        sampling_parameters = sampling_parameters or TextSamplingParameters()
 
         ## 1. Preprocess (pad, truncation) of input ------------------
         texts, unconditional_generation = normalize_texts(batch)
@@ -355,7 +329,7 @@ class GGUFModelWrapper(
                     [
                         _DecayingTemperatureLogitsProcessor(
                             initial_temp=sampling_parameters.initial_temp,
-                            final_temp=sampling_parameters.final_temp,
+                            final_temp=sampling_parameters.resolved_final_temp,
                             max_steps=sampling_parameters.max_new_tokens,
                         )
                     ]
@@ -370,14 +344,19 @@ class GGUFModelWrapper(
             "max_tokens": sampling_parameters.max_new_tokens,
             "temperature": sampling_parameters.backend_temperature,
             "echo": False,  # Exclude the prompt prefix from the output
+            # `create_completion` defaults `repeat_penalty` to 1.1, and llama.cpp applies penalties
+            # before the greedy argmax. Left unset, greedy decoding here would be a repetition
+            # penalised greedy, unlike the other backends.
+            "repeat_penalty": sampling_parameters.repetition_penalty,
         }
 
+        # llama.cpp skips the truncation samplers entirely at temperature 0, so these are
+        # sampling-only in practice.
         if sampling_parameters.do_sample:
             completion_kwargs["top_k"] = sampling_parameters.top_k
             completion_kwargs["top_p"] = sampling_parameters.top_p
             completion_kwargs["min_p"] = sampling_parameters.min_p
             completion_kwargs["typical_p"] = sampling_parameters.typical_p
-            completion_kwargs["repeat_penalty"] = sampling_parameters.repetition_penalty
 
         # TODO does not batch for now.
         generated_texts: list[str] = []

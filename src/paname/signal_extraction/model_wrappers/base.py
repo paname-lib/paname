@@ -8,6 +8,7 @@
 
 from typing import Protocol
 
+from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
 from paname.typing import (
     ArraySignalBatch,
     BatchT_contra,
@@ -239,49 +240,49 @@ class TextGenerationWrapper(Protocol):
 
     def generate_text(
         self,
-        batch: TextBatch | None,  # TODO should be TextBatch here maybe ?
-        num_samples: int,
-        max_new_tokens: int,
-        initial_temp: float,
-        final_temp: float | None,
-        top_k: int,
-        top_p: float = 1.0,
-        min_p: float = 0.0,
-        typical_p: float = 1.0,
-        repetition_penalty: float = 1.0,
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters | None = None,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
-        Supports both fixed and decaying temperature sampling.
+
+        Fixed-temperature sampling and greedy decoding are supported by every implementer.
+        The rest is backend-dependent, an unsupported option raises
+        ``NotImplementedError``.
+
+        +--------------------------+---------+---------+----------------------+
+        | Option                   | HF      | GGUF    | vLLM                 |
+        +==========================+=========+=========+======================+
+        | Decaying temperature     | yes     | yes     | ``NotImplemented``   |
+        +--------------------------+---------+---------+----------------------+
+        | ``typical_p``            | yes     | yes     | ``NotImplemented``   |
+        +--------------------------+---------+---------+----------------------+
+        | ``top_k``/``top_p``/     | yes     | yes     | yes                  |
+        | ``min_p``                |         |         |                      |
+        +--------------------------+---------+---------+----------------------+
+
+        Note that :class:`~paname.extraction_techniques.reconstruction.carlini2020.LLMReconstruction`
+        defaults to a decaying schedule, so it cannot run on the vLLM wrapper as configured.
 
         Parameters
         ----------
-        batch : BatchT or None, default=None
+        batch : TextBatch or None, default=None
             If provided, must contain a "text" key with a list of prefixes (prompts).
             If None, generates unconditionally using the model's BOS token.
-        num_samples : int, default=1
-            If batch is None, this is the total number of samples to generate.
-            If batch is provided, this is the number of continuations to generate *per prefix*.
-        max_new_tokens : int, default=50
-            Maximum number of newly generated tokens (excluding the prompt).
-        initial_temp : float, default=1.0
-            Starting temperature for sampling.
-        final_temp : float | None, default=None
-            Final temperature. If None or equal to initial_temp, constant temperature is used.
-        top_k : int, default=40
-            Top-K sampling parameter. Set to 0 to disable.
-        top_p : float, default=1.0
-            Nucleus (top-p) filtering probability.
-        min_p : float, default=0.0
-            Minimum probability threshold (min-p sampling).
-        typical_p : float, default=1.0
-            Typical acceptance probability (typical sampling).
-        repetition_penalty : float, default=1.0
-            Penalty for repeating tokens.
+        sampling_parameters : TextSamplingParameters or None, default=None
+            How to sample, already validated. If None, the defaults of
+            :class:`TextSamplingParameters` are used.
+
+        Raises
+        ------
+        NotImplementedError
+            If the backend does not support a requested option, cf table.
 
         Returns
         -------
-        generated_texts : list[str]
-            The generated text continuations (excluding the provided prefixes).
+        generated_texts : list[TextBatch]
+            ``num_samples`` batches, each the same length as ``batch["text"]``.
+            Row ``i`` of every returned batch is a continuation of input ``i``,
+            matching the layout of ``AbstractPerturbator.perturbate``.
         """
         ...

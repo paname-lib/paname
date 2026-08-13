@@ -6,6 +6,7 @@
 
 import logging
 from collections.abc import Callable
+from typing import Literal
 
 import numpy as np
 from datasets import Dataset
@@ -26,8 +27,8 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
 )
 from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    TextSamplingParameters,
     normalize_texts,
-    resolve_text_sampling_parameters,
 )
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
@@ -84,7 +85,9 @@ class VllmModelWrapper(
         self.tokenizer = self.llm.get_tokenizer()
         self.handling_long_prompts = "truncation_w_tokenizer"  # truncates out of context prompts
 
-    def _preprocess_batch(self, batch: TextBatch) -> list[str]:
+    def _preprocess_batch(
+        self, batch: TextBatch, max_length: int | None = None, truncation_side: Literal["right", "left"] = "right"
+    ) -> list[str]:
         """
         Convert a batch of inputs into a list of strings compatible with the model,
         with optional truncation to the maximum context length.
@@ -93,6 +96,11 @@ class VllmModelWrapper(
         ----------
         batch : TextBatch
             Input data.
+        max_length : int | None, default=None
+            Token budget for the prompt. Defaults to the full context minus two tokens.
+        truncation_side : {"right", "left"}, default="right"
+            Which end of an over-long prompt to drop. Generation uses ``"left"`` so the
+            continuation starts from the end of the text.
 
         Returns
         -------
@@ -113,15 +121,21 @@ class VllmModelWrapper(
         texts = [str(e) if str(e) != "" else " " for e in texts]
 
         if self.handling_long_prompts == "truncation_w_tokenizer":
-            truncated_texts = []
+            if max_length is None:
+                # removing two tokens : one for start token, one for generated token
+                max_length = self.model_max_length - 2
 
-            batch_encodings = self.tokenizer(
-                texts,
-                truncation=True,
-                max_length=self.model_max_length
-                - 2,  # removing two tokens : one for start token, one for generated token
-                add_special_tokens=False,
-            )
+            original_truncation_side = self.tokenizer.truncation_side
+            self.tokenizer.truncation_side = truncation_side
+            try:
+                batch_encodings = self.tokenizer(
+                    texts,
+                    truncation=True,
+                    max_length=max_length,
+                    add_special_tokens=False,
+                )
+            finally:
+                self.tokenizer.truncation_side = original_truncation_side
 
             truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
             return truncated_texts
@@ -252,36 +266,20 @@ class VllmModelWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        num_samples: int = 1,
-        max_new_tokens: int = 50,
-        initial_temp: float = 1.0,
-        final_temp: float | None = None,
-        top_k: int = 40,
-        top_p: float = 1.0,
-        min_p: float = 0.0,
-        typical_p: float = 1.0,
-        repetition_penalty: float = 1.0,
+        sampling_parameters: TextSamplingParameters | None = None,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
-        Supports fixed temperature sampling.
+        Supports fixed temperature sampling only: decaying temperature and typical-p raise
+        ``NotImplementedError`` here, unlike the HF and GGUF wrappers.
 
         Parameters
         ----------
         batch : TextBatch or None, default=None
             If provided, must contain a "text" key with a list of prefixes (prompts).
             If None, generates unconditionally using the model's BOS token.
-        num_samples : int, default=1
-            If batch is None, this is the total number of continuations to generate.
-            If batch is provided, this is the number of continuations to generate *per prefix*.
-        max_new_tokens : int, default=50
-            Maximum number of newly generated tokens (excluding the prompt).
-        initial_temp : float, default=1.0
-            Starting temperature for sampling.
-        final_temp : float | None, default=None
-            Final temperature. Decaying temperature is not supported in the vLLM wrapper.
-        top_k : int, default=40
-            Top-K sampling parameter. Set to 0 to disable.
+        sampling_parameters : TextSamplingParameters | None
+            How to sample. Validated on construction; defaults to ``TextSamplingParameters()``.
 
         Returns
         -------
@@ -289,18 +287,7 @@ class VllmModelWrapper(
             The generated text continuations (excluding the provided prefixes), (num_samples, num_text_inputs).
         """
 
-        # Shared between backends (to the extent of possible)
-        sampling_parameters = resolve_text_sampling_parameters(
-            num_samples=num_samples,
-            max_new_tokens=max_new_tokens,
-            initial_temp=initial_temp,
-            final_temp=final_temp,
-            top_k=top_k,
-            top_p=top_p,
-            min_p=min_p,
-            typical_p=typical_p,
-            repetition_penalty=repetition_penalty,
-        )
+        sampling_parameters = sampling_parameters or TextSamplingParameters()
 
         if sampling_parameters.use_decaying_temp:
             raise NotImplementedError(
@@ -316,20 +303,26 @@ class VllmModelWrapper(
         if unconditional_generation:
             prompts = [self._bos_seed_tokens()]
         else:
-            prompts = self._preprocess_batch({"text": texts})
+            # Truncate left to keep tail, with enough token space to to the generation
+            max_prompt_length = max(1, self.model_max_length - sampling_parameters.max_new_tokens)
+            prompts = self._preprocess_batch(
+                {"text": texts},
+                max_length=max_prompt_length,
+                truncation_side="left",
+            )
 
         ## 2. Sampling parameters (backend specific)
         sampling_kwargs = {
             "n": sampling_parameters.num_samples,
             "max_tokens": sampling_parameters.max_new_tokens,
             "temperature": sampling_parameters.backend_temperature,
+            "repetition_penalty": sampling_parameters.repetition_penalty,
         }
 
         if sampling_parameters.do_sample:
             sampling_kwargs["top_k"] = sampling_parameters.top_k if sampling_parameters.top_k > 0 else -1
             sampling_kwargs["top_p"] = sampling_parameters.top_p
             sampling_kwargs["min_p"] = sampling_parameters.min_p
-            sampling_kwargs["repetition_penalty"] = sampling_parameters.repetition_penalty
             if sampling_parameters.seed is not None:
                 sampling_kwargs["seed"] = sampling_parameters.seed
 
