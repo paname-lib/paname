@@ -23,6 +23,8 @@ def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:
     """
     if batch is None:
         return [""], True
+    if isinstance(batch["text"], str):
+        raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
 
     texts = list(batch["text"])
     if not texts:

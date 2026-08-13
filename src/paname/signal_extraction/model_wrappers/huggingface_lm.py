@@ -14,6 +14,7 @@ from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrai
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
@@ -168,9 +169,6 @@ class AbstractHuggingfaceLMWrapper(
             Tokenized and collated batch.
         """
         texts = batch["text"]
-
-        if isinstance(batch["text"], str):
-            raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
 
         if not isinstance(texts, list):
             texts = list(texts)
@@ -368,7 +366,7 @@ class HuggingfaceCausalLMWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        sampling_parameters: TextSamplingParameters | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
         """Generate text continuations.
 
@@ -386,8 +384,6 @@ class HuggingfaceCausalLMWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
-
-        sampling_parameters = sampling_parameters or TextSamplingParameters()
 
         ## 1. Preprocess (pad, truncation) of input ------------------
 

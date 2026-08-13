@@ -367,6 +367,9 @@ class TextSamplingParameters:
         return self.initial_temp
 
 
+DEFAULT_TEXT_SAMPLING = TextSamplingParameters()
+
+
 class TextGenerationWrapper(Protocol):
 
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
@@ -376,7 +379,7 @@ class TextGenerationWrapper(Protocol):
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        sampling_parameters: TextSamplingParameters | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.

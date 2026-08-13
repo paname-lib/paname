@@ -13,7 +13,11 @@ from typing import Any, Literal
 import numpy as np
 from datasets import Dataset
 
-from paname.signal_extraction.model_wrappers.base import MIN_DECAY_TEMPERATURE, TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
+    TextSamplingParameters,
+)
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 
 
@@ -272,7 +276,7 @@ class GGUFModelWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        sampling_parameters: TextSamplingParameters | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
         """
         Generate text continuations.
@@ -291,8 +295,6 @@ class GGUFModelWrapper(
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
-
-        sampling_parameters = sampling_parameters or TextSamplingParameters()
 
         ## 1. Preprocess (pad, truncation) of input ------------------
         texts, unconditional_generation = normalize_texts(batch)

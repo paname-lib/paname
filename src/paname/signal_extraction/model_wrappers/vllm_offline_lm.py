@@ -22,6 +22,7 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     LossModelWrapper,
     TextGenerationWrapper,
@@ -266,7 +267,7 @@ class VllmModelWrapper(
     def generate_text(
         self,
         batch: TextBatch | None = None,
-        sampling_parameters: TextSamplingParameters | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
@@ -287,7 +288,6 @@ class VllmModelWrapper(
             The generated text continuations (excluding the provided prefixes), (num_samples, num_text_inputs).
         """
 
-        sampling_parameters = sampling_parameters or TextSamplingParameters()
         self.check_sampling_parameters(sampling_parameters)
 
         ## 1. Preprocess of input ------------------

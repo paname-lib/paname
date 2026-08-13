@@ -9,11 +9,12 @@ from huggingface_hub import hf_hub_download
 
 pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
 
-# pylint: disable=wrong-import-position
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper  # noqa: E402
 from paname.signal_extraction.model_wrappers.base import (  # noqa: E402
     TextSamplingParameters,
 )
+
+# pylint: disable=wrong-import-position
+from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper  # noqa: E402
 
 
 _TEST_MODEL = "QuantFactory/gpt2-GGUF"
