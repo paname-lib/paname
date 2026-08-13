@@ -14,16 +14,14 @@ from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrai
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
+    MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     TextGenerationWrapper,
+    TextSamplingParameters,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
-from paname.signal_extraction.model_wrappers.text_generation_utils import (
-    MIN_DECAY_TEMPERATURE,
-    TextSamplingParameters,
-    normalize_texts,
-)
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
 
@@ -170,6 +168,10 @@ class AbstractHuggingfaceLMWrapper(
             Tokenized and collated batch.
         """
         texts = batch["text"]
+
+        if isinstance(batch["text"], str):
+            raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
+
         if not isinstance(texts, list):
             texts = list(texts)
 
@@ -222,10 +224,10 @@ class AbstractHuggingfaceLMWrapper(
 
 # pylint: disable=duplicate-bases
 class HuggingfaceCausalLMWrapper(
+    TextGenerationWrapper,
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
-    TextGenerationWrapper,
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -358,6 +360,11 @@ class HuggingfaceCausalLMWrapper(
 
             return log_likelihoods
 
+    def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
+        """Seed prompt for unconditional generation, shape ``(1, 1)``."""
+        token_id = resolve_seed_token_id(tokenizer.bos_token_id, tokenizer.eos_token_id, tokenizer.__class__.__name__)
+        return torch.full((1, 1), token_id, dtype=torch.long, device=self.device)
+
     def generate_text(
         self,
         batch: TextBatch | None = None,
@@ -406,38 +413,24 @@ class HuggingfaceCausalLMWrapper(
             # Save it to feed later in the gen_kwargs
             pad_token_id = tokenizer.pad_token_id
             eos_token_id = tokenizer.eos_token_id
-            bos_token_id = tokenizer.bos_token_id
-
-            # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context
-            # for the generation
-            max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
-            inputs = tokenizer(
-                texts,
-                return_tensors="pt",
-                padding=True,
-                truncation=True,
-                max_length=max_prompt_length,
-            )
-            input_ids = inputs["input_ids"].to(self.device)
-            attention_mask = inputs["attention_mask"].to(self.device)
 
             # if empty, provide explicitly a fallback BOS token
-            if unconditional_generation and input_ids.shape[1] == 0:
-
-                if bos_token_id is not None:
-                    fallback_bos_token_id = bos_token_id
-                elif eos_token_id is not None:
-                    fallback_bos_token_id = eos_token_id
-                else:
-                    raise ValueError(
-                        f"Tokenizer {tokenizer.__class__.__name__} has neither a BOS nor an EOS token; "
-                        "unconditional generation is not possible with this model. "
-                    )
-
-                input_ids = torch.full(
-                    (input_ids.shape[0], 1), fallback_bos_token_id, dtype=torch.long, device=self.device  # type: ignore
-                )
+            if unconditional_generation:
+                input_ids = self._bos_seed_input(tokenizer)
                 attention_mask = torch.ones_like(input_ids)
+            else:
+                # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context
+                # for the generation
+                max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
+                inputs = tokenizer(
+                    texts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=max_prompt_length,
+                )
+                input_ids = inputs["input_ids"].to(self.device)
+                attention_mask = inputs["attention_mask"].to(self.device)
 
         ## 2. Sampling parameters (backend specific)
         processors = LogitsProcessorList()

@@ -13,11 +13,8 @@ from typing import Any, Literal
 import numpy as np
 from datasets import Dataset
 
-from paname.signal_extraction.model_wrappers.text_generation_utils import (
-    MIN_DECAY_TEMPERATURE,
-    TextSamplingParameters,
-    normalize_texts,
-)
+from paname.signal_extraction.model_wrappers.base import MIN_DECAY_TEMPERATURE, TextSamplingParameters
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 
 
 try:
@@ -133,24 +130,14 @@ class GGUFModelWrapper(
             logits_all=True,
             flash_attn=True,
             offload_kqv=True,
+            # NOTE: pin last_n_tokens_size ?
         )
 
         self.encoding = encoding
 
     def _bos_seed_tokens(self) -> list[int]:
-        """Seed prompt for unconditional generation.
-        llama.cpp rejects empty prompts, requires instead a BOS token.
-
-        Raises
-        ------
-        ValueError
-            If the model vocabulary has neither a BOS nor an EOS token.
-        """
-        for token_id in (self.llm.token_bos(), self.llm.token_eos()):
-            if token_id is not None and token_id >= 0:
-                return [token_id]
-
-        raise ValueError(f"Tokenizer {self.llm.model_path} has neither a BOS nor an EOS token.")
+        """Seed prompt for unconditional generation."""
+        return [resolve_seed_token_id(self.llm.token_bos(), self.llm.token_eos(), self.llm.model_path)]
 
     def _preprocess_batch(
         self, batch: TextBatch, max_length: int | None = None, truncation_side: Literal["right", "left"] = "right"

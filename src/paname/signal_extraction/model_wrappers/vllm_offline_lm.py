@@ -25,11 +25,9 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     LossModelWrapper,
     TextGenerationWrapper,
-)
-from paname.signal_extraction.model_wrappers.text_generation_utils import (
     TextSamplingParameters,
-    normalize_texts,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
@@ -144,17 +142,10 @@ class VllmModelWrapper(
             return texts
 
     def _bos_seed_tokens(self) -> TokensPrompt:
-        """Seed prompt for unconditional generation.
-        vLLM rejects empty prompts, requires instead a BOS token.
-        """
-        token_id = self.tokenizer.bos_token_id
-        if token_id is None:
-            token_id = self.tokenizer.eos_token_id
-        if token_id is None:
-            raise ValueError(
-                f"Tokenizer {self.tokenizer.__class__.__name__} has neither a BOS nor an EOS token; "
-                "unconditional generation is not possible with this model."
-            )
+        """Seed prompt for unconditional generation."""
+        token_id = resolve_seed_token_id(
+            self.tokenizer.bos_token_id, self.tokenizer.eos_token_id, self.tokenizer.__class__.__name__
+        )
         return TokensPrompt(prompt_token_ids=[token_id])
 
     def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
