@@ -19,7 +19,7 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceCausalLMWrapper,
     left_aligned_tokenizer_for_generation,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
 from paname.typing import TextBatch
 
 

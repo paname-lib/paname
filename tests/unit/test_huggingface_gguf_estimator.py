@@ -11,7 +11,7 @@ pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
 
 # pylint: disable=wrong-import-position
 from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper  # noqa: E402
-from paname.signal_extraction.model_wrappers.text_generation_utils import (  # noqa: E402
+from paname.signal_extraction.model_wrappers.base import (  # noqa: E402
     TextSamplingParameters,
 )
 

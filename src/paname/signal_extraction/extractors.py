@@ -25,7 +25,7 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
     TrueLabelModelWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
 from paname.typing import (
     ArraySignalBatch,
     BatchT,
