@@ -170,6 +170,9 @@ class AbstractHuggingfaceLMWrapper(
         """
         texts = batch["text"]
 
+        if isinstance(texts, str):
+            raise ValueError("batch['text'] must be an itarable of string, not a string.")
+
         if not isinstance(texts, list):
             texts = list(texts)
 

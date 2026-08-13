@@ -167,7 +167,7 @@ def test_generate_text_is_deterministic(transformers_model_wrapper, transformers
     first_text_sample = transformers_dataset[0]["text"]
     text_batch = {
         "text": [first_text_sample]
-    }  # TODO careful not to give a string directly. Should be list of string, even if size of 1.
+    }
 
     # Greedy generation
     greedy = TextSamplingParameters(num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
@@ -203,6 +203,15 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     assert len(output_text[0]["text"][0]) >= 1
     assert len(output_text[0]["text"][0]) <= 1000
 
+
+def test_generate_text_rejects_bare_string(transformers_model_wrapper, transformers_dataset):
+
+    first_text_sample = transformers_dataset[0]["text"]
+    sampling_parameters = TextSamplingParameters(num_samples=1, max_new_tokens=10)
+
+    # A bare string would be iterated character by character
+    with pytest.raises(ValueError):
+        transformers_model_wrapper.generate_text({"text": first_text_sample}, sampling_parameters)
 
 def test_left_padding_context_restores_state():
 

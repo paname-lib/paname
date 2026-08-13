@@ -19,7 +19,9 @@ def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:
     Raises
     ------
     ValueError
-        If a conditioned batch is empty or contains an empty string. In this case rather switch to unconditionned.
+        If ``batch["text"]`` is a bare string rather than a list of strings, or if a
+        conditioned batch is empty or holds an empty string. Pass ``batch=None`` for
+        unconditional generation instead.
     """
     if batch is None:
         return [""], True
