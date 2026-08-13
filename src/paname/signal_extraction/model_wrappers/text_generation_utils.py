@@ -17,7 +17,10 @@ class TextSamplingParameters:
     top_p: float = 1.0
     min_p: float = 0.0
     typical_p: float = 1.0
-    repetition_penalty: float = 1.0
+    repetition_penalty: float = 1.0  # NOTE: probably same parameter name but inconsistent behaviour acriss backends
+
+    # seed
+    seed: int | None = None
 
     @property
     def backend_temperature(self) -> float:
@@ -88,7 +91,7 @@ def resolve_text_sampling_parameters(
         raise ValueError(f"initial_temp must be > 0 when decaying temperature, got {initial_temp}.")
 
     # Is decaying consistent with the probability mass parameters ?
-    if use_decaying_temp and top_p != 1.0 or min_p != 0.0 or typical_p != 1.0:
+    if use_decaying_temp and (top_p != 1.0 or min_p != 0.0 or typical_p != 1.0):
         raise ValueError(
             "Decaying temperature is only supported with top-k truncation; "
             "top_p/min_p/typical_p interact with the temperature schedule differently "

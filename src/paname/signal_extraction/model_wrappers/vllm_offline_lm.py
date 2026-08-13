@@ -330,6 +330,8 @@ class VllmModelWrapper(
             sampling_kwargs["top_p"] = sampling_parameters.top_p
             sampling_kwargs["min_p"] = sampling_parameters.min_p
             sampling_kwargs["repetition_penalty"] = sampling_parameters.repetition_penalty
+            if sampling_parameters.seed is not None:
+                sampling_kwargs["seed"] = sampling_parameters.seed
 
         params = SamplingParams(**sampling_kwargs)
 

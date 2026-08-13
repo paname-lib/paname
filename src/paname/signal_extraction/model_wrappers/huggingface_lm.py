@@ -502,6 +502,9 @@ class HuggingfaceCausalLMWrapper(
 
         ## 3. Run generation and truncate to keep only generated part
         with torch.no_grad():
+            if sampling_parameters.seed is not None:
+                torch.manual_seed(sampling_parameters.seed)
+
             # TODO set model type as intersection of PreTrainedModel and GenerationMixin
             outputs = self.model.generate(**gen_kwargs)  # type: ignore
 

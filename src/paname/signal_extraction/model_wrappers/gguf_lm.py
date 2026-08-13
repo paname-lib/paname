@@ -151,7 +151,9 @@ class GGUFModelWrapper(
 
         raise ValueError(f"Tokenizer {self.llm.model_path} has neither a BOS nor an EOS token.")
 
-    def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
+    def _preprocess_batch(
+        self, batch: TextBatch, max_length: int | None = None, truncation_side: Literal["right", "left"] = "right"
+    ) -> list[list[int]]:
         """
         Preprocessing function that transforms a batch of texts into
         a list of tokenized input sequences.
@@ -182,11 +184,16 @@ class GGUFModelWrapper(
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
 
-        # tokenizing prompts
+        max_length = self.llm.n_ctx() if max_length is None else max_length
+
         tokenized_prompts = []
         for text in texts:
-            tmp_result = self.llm.tokenize(text.encode(self.encoding))
-            tokenized_prompts.append(tmp_result[: self.llm.n_ctx()])
+            tokens = self.llm.tokenize(text.encode(self.encoding))
+            if truncation_side == "right":
+                tokens = tokens[:max_length]
+            else:
+                tokens = tokens[-max_length:]
+            tokenized_prompts.append(tokens)
 
         return tokenized_prompts
 
@@ -331,17 +338,12 @@ class GGUFModelWrapper(
         if unconditional_generation:
             prompts = [self._bos_seed_tokens()]
         else:
-            prompts = self._preprocess_batch({"text": texts})
-
             max_prompt_length = max(1, self.llm.n_ctx() - sampling_parameters.max_new_tokens)
-
-            if any(len(prompt) >= self.llm.n_ctx() for prompt in prompts):
-                logger.warning(
-                    "Prompt hit the context limit (%d) before generation, "
-                    "the continuation will start mid-text rather than from the end.",
-                    self.llm.n_ctx(),
-                )
-            prompts = [prompt[-max_prompt_length:] for prompt in prompts]
+            prompts = self._preprocess_batch(
+                {"text": texts},
+                max_length=max_prompt_length,
+                truncation_side="left",
+            )
 
         ## 2. Sampling parameters (backend specific)
 
@@ -380,8 +382,11 @@ class GGUFModelWrapper(
         # TODO does not batch for now.
         generated_texts: list[str] = []
         for prompt_tokens in prompts:
-            for _ in range(sampling_parameters.num_samples):
+            for sample_idx in range(sampling_parameters.num_samples):
                 self.llm.reset()
+
+                if sampling_parameters.seed is not None:
+                    completion_kwargs["seed"] = sampling_parameters.seed + sample_idx
 
                 completion = self.llm.create_completion(
                     prompt=prompt_tokens, logits_processor=_build_logits_processor(), **completion_kwargs
