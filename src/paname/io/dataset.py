@@ -10,6 +10,8 @@ required features for Membership Inference Attacks, and utilities to enforce
 deterministic data loading.
 """
 
+from __future__ import annotations
+
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
