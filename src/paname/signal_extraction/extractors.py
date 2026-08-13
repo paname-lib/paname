@@ -15,6 +15,7 @@ from typing import Generic
 import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     LogitsAndTrueLabelModelWrapper,
@@ -112,6 +113,7 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
 
+        model_wrapper.check_sampling_parameters(sampling_parameters)
         return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)
 
 

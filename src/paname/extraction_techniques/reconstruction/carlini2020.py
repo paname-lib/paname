@@ -112,7 +112,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
-        #TODO Should it be a TextSamplingConfig here ?
+        # TODO Should it be a TextSamplingConfig here ?
     ):
         """
         Parameters
@@ -153,7 +153,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             final_temp=final_temp,
             top_k=top_k,
         )
-        
+
         # Checked at init time
         self._model_wrapper.check_sampling_parameters(self.sampling_parameters)
 

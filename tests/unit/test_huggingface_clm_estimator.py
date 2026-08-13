@@ -165,9 +165,7 @@ def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):
 def test_generate_text_is_deterministic(transformers_model_wrapper, transformers_dataset):
 
     first_text_sample = transformers_dataset[0]["text"]
-    text_batch = {
-        "text": [first_text_sample]
-    }
+    text_batch = {"text": [first_text_sample]}
 
     # Greedy generation
     greedy = TextSamplingParameters(num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
@@ -212,6 +210,7 @@ def test_generate_text_rejects_bare_string(transformers_model_wrapper, transform
     # A bare string would be iterated character by character
     with pytest.raises(ValueError):
         transformers_model_wrapper.generate_text({"text": first_text_sample}, sampling_parameters)
+
 
 def test_left_padding_context_restores_state():
 
