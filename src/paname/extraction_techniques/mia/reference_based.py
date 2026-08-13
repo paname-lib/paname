@@ -139,7 +139,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
             raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
         return attack_model
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
         raise NotImplementedError
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
@@ -430,7 +430,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         target data for training.
     """
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
         """Compute wrapped target model signals on mia_dataset and train the binary classifier.
 
         This method computes signals for the (wrapped) target model on the provided dataset,
@@ -442,9 +442,6 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
 
         mia_dataset : MIADataset
             The dataset used to generate signals from the shadow models.
-
-        dataloader_builder : DataloaderBuilder
-            The factory to create dataloaders for the dataset.
 
         Notes
         -----
@@ -474,7 +471,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
 
         # Compute target model signals
         target_model_signals = []
-        for batch in dataloader_builder(mia_dataset):
+        for batch in mia_dataset.iter_batches():
             signals = self._signal_extractor.extract(self._model_wrapper, batch)
             target_model_signals.append(signals)
         target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)

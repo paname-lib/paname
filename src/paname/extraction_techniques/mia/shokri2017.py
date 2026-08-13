@@ -139,7 +139,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
             raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
         return attack_model
 
-    def fit_mia(self, mia_dataset: MIADataset, # dataloader_builder is no longer needed - dataset iter_batches() is used instead[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
         raise NotImplementedError
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
