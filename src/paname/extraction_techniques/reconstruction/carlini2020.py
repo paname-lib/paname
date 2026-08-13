@@ -4,6 +4,8 @@
 
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
+from dataclasses import replace
+
 import datasets
 
 from paname.extraction_techniques.mia.base import AbstractMIA
@@ -110,6 +112,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
+        #TODO Should it be a TextSamplingConfig here ?
     ):
         """
         Parameters
@@ -143,15 +146,16 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
 
-    def _sampling_parameters(self, num_samples: int) -> TextSamplingParameters:
-        """Attack configuration as the wrappers expect it, for ``num_samples`` continuations."""
-        return TextSamplingParameters(
+        self.sampling_parameters = TextSamplingParameters(
             num_samples=num_samples,
-            max_new_tokens=self.max_new_tokens,
-            initial_temp=self.initial_temp,
-            final_temp=self.final_temp,
-            top_k=self.top_k,
+            max_new_tokens=max_new_tokens,
+            initial_temp=initial_temp,
+            final_temp=final_temp,
+            top_k=top_k,
         )
+        
+        # Checked at init time
+        self._model_wrapper.check_sampling_parameters(self.sampling_parameters)
 
     def _generate_candidate(  # type: ignore
         self,
@@ -186,7 +190,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
                 # Ask the wrapper to generate text continuations for this batch
                 generated_continuations = self._model_wrapper.generate_text(
                     batch=batch,
-                    sampling_parameters=self._sampling_parameters(self.num_samples),
+                    sampling_parameters=self.sampling_parameters,
                 )
 
                 prefixes = list(batch["text"])
@@ -206,7 +210,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
                 generated_continuations = self._model_wrapper.generate_text(
                     batch=None,
-                    sampling_parameters=self._sampling_parameters(current_batch_size),
+                    sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
                 )
 
                 # Unconditional generation seeds a single BOS prompt, so each batch holds one text

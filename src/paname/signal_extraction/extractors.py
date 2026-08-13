@@ -109,7 +109,7 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
         self,
         model_wrapper: TextGenerationWrapper,
         batch: TextBatch | None = None,
-        sampling_parameters: TextSamplingParameters | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> list[TextBatch]:
 
         return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)
