@@ -10,7 +10,7 @@ from typing import Generic
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import MIADataset
 from paname.typing import BatchT, MIAScore, ModelWrapperT
 
 
@@ -34,7 +34,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         return False
 
     @abstractmethod
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
         """Fit the MIA.
 
         Some MIAs require fitting (e.g. fitting n shadow models for RMIA,
@@ -45,10 +45,8 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         ----------
 
         mia_dataset : MIADataset
-            The dataset used to fit the MIA.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            A callable that returns an iterable dataloader over the dataset.
+            The dataset used to fit the MIA. Must have a ``dataloader_builder``
+            configured so that :meth:`MIADataset.iter_batches` can be used.
         """
         ...
 
@@ -72,7 +70,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         """
         raise NotImplementedError
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: MIADataset) -> MIAScore:
         """Compute the continuous MIA score on dataset.
 
         The higher the score the higher the chance to be a member.
@@ -90,10 +88,8 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         ----------
 
         mia_dataset : MIADataset
-            The dataset to score.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            A callable that returns an iterable dataloader over the dataset.
+            The dataset to score. Must have a ``dataloader_builder`` configured
+            so that :meth:`MIADataset.iter_batches` can be used.
 
         Returns
         -------
@@ -105,10 +101,12 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         Notes
         -----
         **On threat model & current mia interface:**
-        Note that dataloader_builder includes both target model preprocessing & collate logics.
-        We provide these for now, in order to give as much freedom as possible to build extraction techniques.
+        Note that the dataloader builder configured on the dataset includes both target
+        model preprocessing & collate logics. We provide these for now, in order to give
+        as much freedom as possible to build extraction techniques.
         However, knowing true preprocessing & collate logics is part of the threat model.
-        Be watchful of data leakage in the cases it is not assumed that the auditing party has these information.
+        Be watchful of data leakage in the cases it is not assumed that the auditing party
+        has these information.
 
         On output determinism :
         Note that implementation of the wrapper must ensure deterministic behavior (e.g., disabling dropout/batch-norm).
@@ -125,8 +123,8 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         if self.requires_fitting and not self.is_fitted:
             raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
-        # User provided dataloader builder for arrow table dataset
-        dataloader = dataloader_builder(mia_dataset)
+        # Iterate over batches using the dataset's configured dataloader builder
+        dataloader = mia_dataset.iter_batches()
 
         # compute mia score for each batch separately
         batch_scores = [self.compute_batch_mia_score(batch) for batch in dataloader]

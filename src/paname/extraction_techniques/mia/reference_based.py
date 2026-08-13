@@ -2,127 +2,491 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Reference-based Membership Inference Attack using Loss."""
+"""Shadow model-based membership inference attacks."""
 
 import logging
+from dataclasses import dataclass
+from typing import Generic, TypeVar
 
+import numpy as np
+from sklearn.base import BaseEstimator as ScikitBaseEstimator
+from sklearn.base import clone
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import NotFittedError
+from sklearn.utils.validation import check_is_fitted
+
+from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.io.dataset import MIADataset
+from paname.signal_extraction.extractors import SignalExtractor
+from paname.signal_extraction.model_wrappers.base import (
+    EmbeddingsModelWrapper,
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+)
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
+from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
+from paname.typing import BatchT, MIAScore, ModelWrapperT
 
 
 logger = logging.getLogger(name="paname")
 
+DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
+    n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
+)
 
-class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
+
+@dataclass
+class LearnedMIAState:
+    """Base container for objects created/validated during fit_mia for learned attacks."""
+
+    binary_classifier: SklearnClassifier
+    signal_extractor: SignalExtractor
+
+
+@dataclass
+class ShadowAttackModelMIAState(LearnedMIAState):
+    """Specific state for Shadow Attacks that also tracks the shadow pool used."""
+
+    shadow_model_pool: LocalModelShadowModelPool
+
+
+StateT = TypeVar("StateT", bound="LearnedMIAState")
+
+
+class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWrapperT, BatchT, StateT]):
+    """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
+
+    This MIA uses a pool of shadow models to generate training data (signals and
+    membership labels) for a binary classifier (the "binary classifier" cf Shokri et al 2017).
+
+    Parameters
+    ----------
+    model_wrapper : LossModelWrapper or LogitsModelWrapper
+        The target model wrapper. Its capabilities must match the
+        requirements of the ``signal_extractor``.
+    shadow_model_pool : LocalModelShadowModelPool
+        A pool of pre-trained shadow models used to generate the
+        attack model's training data.
+    signal_extractor : SignalExtractor
+        The strategy used to extract features from the models (e.g.,
+        :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
+    attack_model_blueprint : ScikitBaseEstimator, optional
+        An unfitted sklearn-compatible classifier (e.g., RandomForest, MLP).
+        If ``None``, a default RandomForestClassifier is used.
+
+    Attributes
+    ----------
+    state : ShadowAttackModelMIAState
+        Contains the fitted attack model and extraction metadata.
+        Raises :class:`sklearn.exceptions.NotFittedError` if accessed before fitting.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.lira.LiRA`
+        A more advanced statistical shadow attack.
+    """
+
+    def __init__(
+        self,
+        model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
+        signal_extractor: SignalExtractor,
+        attack_model_blueprint: ScikitBaseEstimator | None = None,
+    ):
+        AbstractMIA.__init__(self, model_wrapper)
+        self._signal_extractor = signal_extractor
+
+        # Check it predicts probability
+        if attack_model_blueprint is not None:
+            if not hasattr(attack_model_blueprint, "predict_proba"):
+                raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+
+        # Possibly Fitted  Attributes
+        self._state: StateT | None = None
+        self._attack_model_blueprint = attack_model_blueprint
+
+    @property
+    def state(self) -> StateT:
+        if self._state is None:
+            raise NotFittedError(
+                f"Fitted state of class {type(self).__name__} is None. " "MIA probably has not been fitted."
+            )
+        return self._state
+
+    @property
+    def is_fitted(self) -> bool:
+        if self._state is None:
+            return False
+        try:
+            check_is_fitted(self._state.binary_classifier)
+        except NotFittedError:
+            return False
+        else:
+            return True
+
+    def _instantiate_attack_model(self) -> SklearnClassifier:
+        """Clone the attack model blueprint and validate it has fit/predict_proba."""
+        if self._attack_model_blueprint is not None:
+            attack_model: SklearnClassifier = clone(self._attack_model_blueprint)  # type: ignore[no-untyped-call]
+        else:
+            attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
+
+        if not hasattr(attack_model, "fit"):
+            raise ValueError("Cloned binary classifier must have a 'fit' method")
+        if not hasattr(attack_model, "predict_proba"):
+            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        return attack_model
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        raise NotImplementedError
+
+    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
+        """Compute MIA scores for a single batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            The batch of data to analyze.
+
+        Returns
+        -------
+
+        batch_scores : np.ndarray
+            A 1D array of MIA scores for the batch.
+            Shape: `(n_samples,)`.
+        """
+
+        # Run inference
+        signals = self.state.signal_extractor.extract(self._model_wrapper, batch)
+
+        # Format
+        if not isinstance(signals, np.ndarray):
+            raise TypeError(
+                (
+                    "Signal is not a numpy array, this attack only works with\n"
+                    "- ScalarSignalBatch (loss...)\n"
+                    "- ArraySignalBatch (logits, gradients wrt last layer ...)\n"
+                    "- LabelSignalBatch (with labels as integers)"
+                )
+            )
+        X_target = format_target_signals(signals)
+
+        return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
+
+
+class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, BatchT, ShadowAttackModelMIAState]):
     r"""
-    Reference-based Membership Inference Attack (Difficulty Calibration).
+    Learned Shadow-Model Membership Inference Attack.
 
-    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
-    by calibrating the loss of the target model against a reference model. It is
-    designed to distinguish between samples that have low loss because they were
-    in the training set and samples that have low loss simply because they are
-    "easy" for any model to predict.
+    This method treats membership inference as a binary classification problem.
+    It uses "shadow models" to simulate the target model's behavior on known
+    members and non-members, creating a synthetic dataset used to train a
+    meta-classifier (the attack model).
 
     **Overview**
 
-    The core idea is that some data points are naturally "easy" (low loss on all
-    models) while others are "hard" (high loss on all models). By subtracting the
-    loss of a reference model (trained on a similar but disjoint dataset) from
-    the loss of the target model, we isolate the "membership signal."
+    The attack follows a three-stage pipeline:
+    1.  **Shadow Training**: Multiple models ($f'_1, f'_2, \dots$) are trained on
+        subsets of a population dataset.
+    2.  **Signal Extraction**: For each shadow model, we extract signals
+        (e.g., logits or loss) for points used in its training (**IN**) and
+        points omitted (**OUT**).
+    3.  **Attack Model Training**: A binary classifier (e.g., Random Forest) is
+        trained to distinguish between **IN** and **OUT** signals. At inference
+        time, the target model's signal is fed into this classifier to predict
+        membership probability.
 
     .. note::
         **Reference:**
-        Watson, L., Guo, C., Graham, C., & Sablayrolles, A. (2021).
-        *On the Importance of Difficulty Calibration in Membership Inference*.
-        `arXiv:2111.08440 <https://arxiv.org/pdf/2111.08440>`_
+        Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017).
+        *Membership Inference Attacks Against Machine Learning Models*.
+        `IEEE S&P <https://ieeexplore.ieee.org/document/7958568>`_
 
     **Mathematical Principle**
 
-    Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`,
-    and a sample :math:`(x, y)`, the membership score :math:`S` is:
+    Let $\phi(f, x)$ be the signal (e.g., logits) produced by model $f$ on input $x$.
+    The attack model $A$ is trained to minimize:
 
     .. math::
-       S(x, y) = \mathcal{L}(f_{ref}(x), y) - \mathcal{L}(f_{target}(x), y)
+       \mathcal{L}_A = \sum_{i, j} \text{BCE}(A(\phi(f'_i, x_j)), m_{i, j})
 
-    - A **high positive score** suggests the target model has "memorized" the
-      point much better than a general model would.
-    - A **score near zero** suggests the point's loss is consistent with the
-      model's general performance on that type of data.
+    where $m_{i, j} = 1$ if $x_j$ was in the training set of $f'_i$, and $0$ otherwise.
+    The final membership score for a target point $x$ and target model $f$ is:
+
+    .. math::
+       S(x) = P(A(\phi(f, x)) = 1)
 
     **Threat Model**
 
     +-----------------------+-------------------------------------------------------+
     | Attribute             | Description                                           |
     +=======================+=======================================================+
-    | **Knowledge**         | Black-box (Loss)                                      |
+    | **Knowledge**         | Black-box (Logits or Loss)                            |
     +-----------------------+-------------------------------------------------------+
-    | **Signal**            | Scalar Loss Gap                                       |
+    | **Signal**            | Multi-dimensional (Full Logits, Top-K, or Loss)       |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Low (2 inference passes: Target and Reference)        |
+    | **Computation**       | Very High (Requires training $N$ shadow models)       |
     +-----------------------+-------------------------------------------------------+
-    | **Data Requirements** | Requires a Reference Model trained on similar data    |
+    | **Data Requirements** | High (Requires population data for shadow training)   |
     +-----------------------+-------------------------------------------------------+
 
     Parameters
     ----------
-    model_wrapper : LossModelWrapper
-        The wrapper for the target model being audited.
-    reference_model_wrapper : LossModelWrapper
-        The wrapper for the reference model. This model should ideally be trained
-        on the same distribution as the target model but on a disjoint set of samples.
 
-    See Also
-    --------
-    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
-        The uncalibrated version of this attack.
+    model_wrapper:LossModelWrapper or LogitsModelWrapper
+        The target model wrapper. Must match the capability required by `signal_extractor`.
 
-    Notes
-    -----
-    Typically the reference model is a pre-trained model. It may be an open-source alternative, close to the target
-    model (architecture, ...), ideally differing only in the training data used. If it needs to be fitted,
-    we consider this is use-case dependant, and thus outside the scope of Paname.
-    See SPV-MIA for a concrete MIA example (https://arxiv.org/abs/2311.06062).
+    shadow_model_pool : LocalModelShadowModelPool
+        The pool of shadow models used to generate training data for the binary classifier.
+
+    signal_extractor : SignalExtractor
+        The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
+
+    attack_model_blueprint : ScikitBaseEstimator or None, optional
+        The sklearn classifier used as the attack model. If None, a default
+        RandomForestClassifier is used.
     """
 
-    requires_fitting: bool = False
+    def __init__(
+        self,
+        model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
+        shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
+        signal_extractor: SignalExtractor,
+        attack_model_blueprint: ScikitBaseEstimator | None = None,
+    ):
+        AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint)
+        AbstractShadowMIA.__init__(self, model_wrapper, shadow_model_pool)
 
-    def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
-        super().__init__(model_wrapper)
-        logger.warning("You instantiated a second model wrapper, for LLMs it can sometimes lead to OOM errors")
-        self.reference_model_wrapper = reference_model_wrapper
-        self._loss_extractor = LossExtractor()
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
+        """Compute ShadowModelPool signals and train the binary classifier.
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """
-        No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
-        """
-        ...
-
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute the reference-based MIA score using Loss.
-
-        The MIA score per sample is the difference:
-            MIA_score = Loss(Reference) - Loss(Target)
-
-        Members are expected to have a lower loss on the target model than on
-        the reference model, yielding a high positive MIA score.
+        This method computes signals for all shadow models on the provided dataset,
+        prepares the training data (signals as features, membership as labels),
+        and fits the binary classifier.
 
         Parameters
         ----------
-        batch : BatchT
-            The batch of data to evaluate.
+
+        mia_dataset : MIADataset
+            The dataset used to generate signals from the shadow models.
+            Must have a ``dataloader_builder`` configured.
+
+        Notes
+        -----
+        ShadowModelPool training is assumed to be done before initialization.
+        The `mia_dataset` provided here must correspond to the dataset used
+        to train the shadow models (size, and strictly identical samples/ordering
+        if using LocalModelShadowModelPool).
+        """
+
+        ## Checks
+        attack_model_to_train = self._instantiate_attack_model()
+
+        # In Shadow Model Attack, the dataset on which inference is made MUST correspond to the dataset on which
+        # Shadow models were trained on.
+        self.shadow_model_pool.assert_same_training_dataset_size(mia_dataset)
+
+        if isinstance(self.shadow_model_pool, LocalModelShadowModelPool):
+            logger.warning(
+                "Used a ShadowModelPool instantiating (already trained) models locally. "
+                "Please ensure that the dataset used in ShadowAttackModelMIA is EXACTLY the one (same samples, "
+                "same order) to the one that was used to train the shadow models. "
+                "In order to ensure consistency between masks and attack train/test split "
+                "for the underlying binary classifier. "
+            )
+
+        ## Signals
+
+        # Compute shadow signals
+        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, mia_dataset.iter_batches(), self._signal_extractor)
+
+        # Prepare Training Data for the binary classifier
+        X_train, y_train = self._prepare_shadow_binary_classification_dataset(shadow_signals)
+
+        # Train the Binary classifier
+        attack_model_to_train.fit(X_train, y_train)
+
+        # Store the result in fitted state (_state not to None indicate MIA has been fitted)
+        self._state = ShadowAttackModelMIAState(
+            binary_classifier=attack_model_to_train,
+            shadow_model_pool=self.shadow_model_pool,
+            signal_extractor=self._signal_extractor,
+        )
+
+    def _prepare_shadow_binary_classification_dataset(
+        self, shadow_signals: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Format shadow signals and create corresponding labels.
+
+        Parameters
+        ----------
+
+        shadow_signals : np.ndarray
+            The signals computed from the shadow models.
 
         Returns
         -------
-        batch_scores : np.ndarray
-            A 1D array of MIA scores per input in the batch.
+
+        X : np.ndarray
+            The feature matrix for the binary classifier, flattened to (n_samples * n_models, n_features).
+
+        y : np.ndarray
+            The target labels (0 for non-member, 1 for member), flattened to match X.
+
+        Raises
+        ------
+
+        ValueError
+            If the signal dimensions are not scalar (2D) or 1D (3D).
         """
 
-        target_losses = self._loss_extractor.extract(self._model_wrapper, batch)
-        reference_losses = self._loss_extractor.extract(self.reference_model_wrapper, batch)
+        # Get membership labels directly from masks
+        infos = self.shadow_model_pool.resampling_details
+        labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
-        # Loss difference
-        return reference_losses - target_losses
+        # TODO use intermediate signal abstraction to factor out this
+        # Flatten on models
+        X = format_shadow_signals(shadow_signals)
+        y = labels_matrix.flatten()
+
+        return X, y
+
+
+class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, LearnedMIAState]):
+    r"""
+    Direct Learned Membership Inference Attack.
+
+    This attack trains a binary classifier (the attack model) directly on the
+    signals produced by the target model. It requires a dataset where the
+    membership status (IN or OUT) is already known for the target model.
+
+    **Overview**
+
+    While Shadow Attacks (:class:`~paname.extraction_techniques.mia.shadow_attack_model_mia.ShadowAttackModelMIA`)
+    use shadow models to "guess" how the target model behaves, the Direct Attack
+    uses the target model itself as the source of training data for the attack
+    classifier.
+
+    It is often used in a "worst-case" auditing scenario to determine the
+    maximum information leakage possible from a model's outputs (logits, loss,
+    etc.) when an adversary has access to some labeled training data.
+
+    .. note::
+        **Reference:**
+        This is a supervised variant of the framework introduced by:
+        Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017).
+        *Membership Inference Attacks Against Machine Learning Models*.
+        `IEEE S&P <https://ieeexplore.ieee.org/document/7958568>`_
+
+    **Mathematical Principle**
+
+    Let :math:`f` be the target model and :math:`\phi(f, x)` be the extracted
+    signal. We assume access to a dataset :math:`\mathcal{D} = \{(x_i, m_i)\}`
+    where :math:`m_i \in \{0, 1\}` is the true membership bit for model :math:`f`.
+
+    The attack model :math:`A` is trained to solve:
+
+    .. math::
+       \arg\min_{A} \sum_{(x, m) \in \mathcal{D}} \text{BCE}(A(\phi(f, x)), m)
+
+    The MIA score for a new sample :math:`x'` is the probability assigned by
+    the trained classifier:
+
+    .. math::
+       S(x') = P(A(\phi(f, x')) = 1)
+
+    **Threat Model**
+
+    +-----------------------+-------------------------------------------------------+
+    | Attribute             | Description                                           |
+    +=======================+=======================================================+
+    | **Knowledge**         | Semi-supervised (Requires labeled IN/OUT target data) |
+    +-----------------------+-------------------------------------------------------+
+    | **Signal**            | Multi-dimensional (Logits, Loss, etc.)                |
+    +-----------------------+-------------------------------------------------------+
+    | **Computation**       | Low (Only 1 target model; 1 attack model training)    |
+    +-----------------------+-------------------------------------------------------+
+    | **Data Requirements** | High (Requires ground-truth membership for fitting)   |
+    +-----------------------+-------------------------------------------------------+
+
+    Parameters
+    ----------
+    model_wrapper : LossModelWrapper or LogitsModelWrapper
+        The target model wrapper. Capabilities must match the ``signal_extractor``.
+    signal_extractor : SignalExtractor
+        The strategy used to extract features (e.g.,
+        :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
+    attack_model_blueprint : ScikitBaseEstimator, optional
+        An unfitted sklearn-compatible classifier. If ``None``, a default
+        RandomForestClassifier is used.
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.shadow_attack_model_mia.ShadowAttackModelMIA`
+        The shadow-model version of this attack which does not require labeled
+        target data for training.
+    """
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+        """Compute wrapped target model signals on mia_dataset and train the binary classifier.
+
+        This method computes signals for the (wrapped) target model on the provided dataset,
+        prepares the training data (signals as features, membership as labels),
+        and fits the binary classifier.
+
+        Parameters
+        ----------
+
+        mia_dataset : MIADataset
+            The dataset used to generate signals from the shadow models.
+
+        dataloader_builder : DataloaderBuilder
+            The factory to create dataloaders for the dataset.
+
+        Notes
+        -----
+        ShadowModelPool training is assumed to be done before initialization.
+        The `mia_dataset` provided here must correspond to the dataset used
+        to train the shadow models (size, and strictly identical samples/ordering
+        if using LocalModelShadowModelPool).
+        """
+
+        ## Checks
+        attack_model_to_train = self._instantiate_attack_model()
+
+        ## Signals
+
+        # Get membership and perform some assertion on balance
+        membership = np.array(mia_dataset["membership"])
+        member_ratio = np.mean(membership)
+        logger.info(
+            "Fitting DirectAttackModelMIA with member ratio %.2f for %d samples.",
+            member_ratio,
+            len(membership),
+        )
+        if member_ratio < 0.1 or member_ratio > 0.9:
+            raise ValueError(
+                f"Member ratio to fit DirectAttackModelMIA is too unbalanced. {member_ratio:.2f} below 0.1 or above 0.9"
+            )
+
+        # Compute target model signals
+        target_model_signals = []
+        for batch in dataloader_builder(mia_dataset):
+            signals = self._signal_extractor.extract(self._model_wrapper, batch)
+            target_model_signals.append(signals)
+        target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)
+
+        # Prepare Training Data for the binary classifier
+        X_train, y_train = target_model_signals, membership
+
+        # Train the Binary classifier
+        attack_model_to_train.fit(X_train, y_train)
+
+        # Store the result in fitted state (_state not to None indicate MIA has been fitted)
+        self._state = LearnedMIAState(
+            binary_classifier=attack_model_to_train,
+            signal_extractor=self._signal_extractor,
+        )

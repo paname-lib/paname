@@ -5,7 +5,7 @@
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import MIAScore, TextBatch
@@ -82,7 +82,7 @@ class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None: ...
+    def fit_mia(self, mia_dataset: MIADataset) -> None: ...
 
     def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""

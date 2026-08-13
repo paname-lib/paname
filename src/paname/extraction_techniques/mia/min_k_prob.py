@@ -5,7 +5,7 @@
 import numpy as np
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import MIAScore, TextBatch
@@ -83,7 +83,7 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         self.k = k
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset) -> None:
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
