@@ -379,7 +379,7 @@ class HuggingfaceCausalLMWrapper(
         ----------
         batch : TextBatch | None
             Input text to condition on. If None, defaults to a single empty text (unconditional)
-        sampling_parameters : TextSamplingParameters 
+        sampling_parameters : TextSamplingParameters
             How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
 
         Returns
