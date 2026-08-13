@@ -171,7 +171,7 @@ class AbstractHuggingfaceLMWrapper(
         texts = batch["text"]
 
         if isinstance(texts, str):
-            raise ValueError("batch['text'] must be an itarable of string, not a string.")
+            raise ValueError("batch['text'] must be an iterable of string, not a string.")
 
         if not isinstance(texts, list):
             texts = list(texts)
@@ -379,8 +379,8 @@ class HuggingfaceCausalLMWrapper(
         ----------
         batch : TextBatch | None
             Input text to condition on. If None, defaults to a single empty text (unconditional)
-        sampling_parameters : TextSamplingParameters | None
-            How to sample. Validated on construction; defaults to ``TextSamplingParameters()``.
+        sampling_parameters : TextSamplingParameters 
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
 
         Returns
         -------

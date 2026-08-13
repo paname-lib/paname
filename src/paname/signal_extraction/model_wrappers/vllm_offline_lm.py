@@ -279,8 +279,8 @@ class VllmModelWrapper(
         batch : TextBatch or None, default=None
             If provided, must contain a "text" key with a list of prefixes (prompts).
             If None, generates unconditionally using the model's BOS token.
-        sampling_parameters : TextSamplingParameters | None
-            How to sample. Validated on construction; defaults to ``TextSamplingParameters()``.
+        sampling_parameters : TextSamplingParameters
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
 
         Returns
         -------
