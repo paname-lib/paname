@@ -263,6 +263,15 @@ class VllmModelWrapper(
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented yet.")
 
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        if sampling_parameters.use_decaying_temp:
+            raise NotImplementedError(
+                "Decaying temperature is not supported in the vLLM wrapper "
+                "due to engine-level batch-sampling constraints."
+            )
+        if sampling_parameters.typical_p != 1.0:
+            raise NotImplementedError("vLLM SamplingParams has no `typical_p` equivalent.")
+
     def generate_text(
         self,
         batch: TextBatch | None = None,
@@ -288,14 +297,7 @@ class VllmModelWrapper(
         """
 
         sampling_parameters = sampling_parameters or TextSamplingParameters()
-
-        if sampling_parameters.use_decaying_temp:
-            raise NotImplementedError(
-                "Decaying temperature is not supported in the vLLM wrapper "
-                "due to engine-level batch-sampling constraints."
-            )
-        if sampling_parameters.typical_p != 1.0:
-            raise NotImplementedError("vLLM SamplingParams has no `typical_p` equivalent.")
+        self.check_sampling_parameters(sampling_parameters)
 
         ## 1. Preprocess of input ------------------
         texts, unconditional_generation = normalize_texts(batch)

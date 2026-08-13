@@ -15,8 +15,6 @@ MIN_DECAY_TEMPERATURE = 1e-2
 class TextSamplingParameters:
     """Backend-agnostic generation config parameters.
 
-
-
     Parameters
     ----------
     num_samples : int, default=1

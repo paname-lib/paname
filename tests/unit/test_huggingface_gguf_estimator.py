@@ -6,6 +6,7 @@ import pytest
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
+
 pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
 
 # pylint: disable=wrong-import-position

@@ -238,6 +238,10 @@ class ActualCausalLogProbsAndLossModelWrapper(
 
 class TextGenerationWrapper(Protocol):
 
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """Raise ``NotImplementedError`` if the backend is not consistent with parameters."""
+        return None
+
     def generate_text(
         self,
         batch: TextBatch | None = None,
@@ -285,4 +289,5 @@ class TextGenerationWrapper(Protocol):
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
         """
+        # NOTE check if finished because of eos or max_token ?
         ...
