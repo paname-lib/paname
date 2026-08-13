@@ -13,13 +13,6 @@ from typing import Any, Literal
 import numpy as np
 from datasets import Dataset
 
-from paname.signal_extraction.model_wrappers.base import (
-    DEFAULT_TEXT_SAMPLING,
-    MIN_DECAY_TEMPERATURE,
-    TextSamplingParameters,
-)
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-
 
 try:
     from llama_cpp import Llama, LogitsProcessorList, llama_supports_gpu_offload
@@ -29,11 +22,15 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
     LossModelWrapper,
     TextGenerationWrapper,
+    TextSamplingParameters,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
