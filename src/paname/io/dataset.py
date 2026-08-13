@@ -44,6 +44,7 @@ class MIADataset:
 
     REQUIRED_COLUMN = "membership"
     ds: datasets.Dataset  # TODO handle also DatasetDict ?
+    dataloader_builder: DataloaderBuilder | None = None
 
     def __post_init__(self):
         self._ensure_column()
@@ -73,6 +74,29 @@ class MIADataset:
             The wrapped dataset object.
         """
         return self.ds
+
+    def iter_batches(self):
+        """Iterate over batches of the dataset using the configured dataloader builder.
+
+        Returns
+        -------
+
+        res : Iterable[BatchT]
+            An iterable that yields batches of data.
+
+        Raises
+        ------
+
+        ValueError
+            If no ``dataloader_builder`` is configured on this dataset.
+        """
+        if self.dataloader_builder is None:
+            raise ValueError(
+                "No dataloader_builder configured on this MIADataset. "
+                "Set it via MIADataset(ds=..., dataloader_builder=...) or "
+                "use dataset.dataloader_builder = ... before calling iter_batches()."
+            )
+        return self.dataloader_builder(self)
 
     # methods to behave like wrapped dataset
     def __len__(self):

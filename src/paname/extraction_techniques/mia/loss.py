@@ -6,7 +6,7 @@
 
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.typing import BatchT, MIAScore
@@ -70,7 +70,7 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
         super().__init__(model_wrapper)
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
+    def fit_mia(self, mia_dataset: MIADataset) -> None: ...
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
         """Compute the MIA score for a batch of data.

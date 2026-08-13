@@ -1,0 +1,61 @@
+# Environnements et dépendances
+.venv/
+venv/
+env/
+node_modules/
+__pypackages__/
+
+# Métadonnées de gestion de versions et d'IDE
+.git/
+.idea/
+.vscode/
+
+# Caches Python, outils et modèles générés
+**/__pycache__/
+**/.cache/
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.hf_cache/
+.onnx_cache/
+
+# Builds, couverture et documentation générée
+build/
+dist/
+site/
+htmlcov/
+cover/
+docs/build/
+docs/_build/
+docs/source/generated/
+*.egg-info/
+.coverage
+.coverage.*
+coverage.xml
+
+# Journaux et résultats générés
+logs/
+output/
+data/
+*.log
+*.stdout
+*.stderr
+
+# Modèles, poids et formats binaires volumineux
+*.bin
+*.ckpt
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Fichiers temporaires et notebooks auxiliaires
+.tmp/
+.temp/
+*.tmp
+.ipynb_checkpoints/
