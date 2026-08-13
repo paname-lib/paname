@@ -102,6 +102,10 @@ class GGUFModelWrapper(
     encoding : str, optional
         Text encoding used for inputs.
 
+    last_n_tokens_size : int, default=64
+        Size of the trailing window over which ``repetition_penalty`` applies.
+        llama.cpp's own default; pinned so the value is explicit.
+
     custom_preprocess_batch : callable, optional
         Function to override default batch preprocessing.
     """
@@ -113,6 +117,7 @@ class GGUFModelWrapper(
         n_batch: int,
         n_threads: int,
         encoding: str = "utf-8",
+        last_n_tokens_size: int = 64,
         custom_preprocess_batch: Callable[[TextBatch], list[list[int]]] | None = None,
     ):
         self.gpu_supported = llama_supports_gpu_offload()
@@ -131,7 +136,9 @@ class GGUFModelWrapper(
             logits_all=True,
             flash_attn=True,
             offload_kqv=True,
-            # NOTE: pin last_n_tokens_size ?
+            # llama.cpp applies repeat_penalty over a trailing window only, where HF and
+            # vLLM use the full context. Pinned so the value is explicit.
+            last_n_tokens_size=last_n_tokens_size,
         )
 
         self.encoding = encoding

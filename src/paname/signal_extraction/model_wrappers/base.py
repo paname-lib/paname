@@ -268,6 +268,8 @@ class TextSamplingParameters:
     repetition_penalty : float, default=1.0
         Penalty for repeating tokens. 1.0 disables it. Applied whether or not we
         sample, so backends must pin it rather than inherit their own default.
+        Not comparable across backends: HF and vLLM penalise the whole context,
+        llama.cpp only the last ``last_n_tokens_size`` tokens.
     seed : int | None, default=None
         Seed for the backend sampler. Reproducibility holds only *within* a backend:
         the same seed gives different text on HF, GGUF and vLLM.
@@ -290,7 +292,7 @@ class TextSamplingParameters:
     top_p: float = 1.0
     min_p: float = 0.0
     typical_p: float = 1.0
-    repetition_penalty: float = 1.0  # NOTE: probably same parameter name but inconsistent behaviour across backends
+    repetition_penalty: float = 1.0
     seed: int | None = None
 
     def __post_init__(self) -> None:
@@ -395,8 +397,8 @@ class TextGenerationWrapper(Protocol):
         +--------------------------+---------+---------+----------------------+
         | ``typical_p``            | yes     | yes     | ``NotImplemented``   |
         +--------------------------+---------+---------+----------------------+
-        | ``top_k``/``top_p``/     | yes     | yes     | yes                  |
-        | ``min_p``                |         |         |                      |
+        | ``repetition_penalty``   | context | window  | context              |
+        | scope                    |         |         |                      |
         +--------------------------+---------+---------+----------------------+
 
         Note that :class:`~paname.extraction_techniques.reconstruction.carlini2020.LLMReconstruction`
