@@ -363,7 +363,9 @@ class HuggingfaceCausalLMWrapper(
 
     def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
         """Seed prompt for unconditional generation, shape ``(1, 1)``."""
-        token_id = resolve_seed_token_id(tokenizer.bos_token_id, tokenizer.eos_token_id, tokenizer.__class__.__name__)
+        token_id = resolve_seed_token_id(
+            tokenizer.bos_token_id, tokenizer.eos_token_id, tokenizer.__class__.__name__  # type:ignore
+        )
         return torch.full((1, 1), token_id, dtype=torch.long, device=self.device)
 
     def generate_text(
