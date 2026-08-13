@@ -12,9 +12,8 @@ def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:
     Returns
     -------
     (texts, unconditional)
-        ``unconditional`` is True when ``batch is None``, in which case
-        ``texts`` is a single empty string and the backend is responsible for
-        supplying a BOS-like seed token if its tokenizer produces no tokens.
+        ``unconditional`` is True when ``batch is None``, in which case ``texts`` is
+        empty and the backend seeds generation itself, cf ``resolve_seed_token_id``.
 
     Raises
     ------
@@ -24,7 +23,7 @@ def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:
         unconditional generation instead.
     """
     if batch is None:
-        return [""], True
+        return [], True
     if isinstance(batch["text"], str):
         raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
 
