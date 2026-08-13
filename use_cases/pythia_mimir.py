@@ -106,4 +106,5 @@ PYTHIA_MIMIR_PILE_13_0_8 = PanameUseCase(
     audit_dataset_factory=_load_mimir_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

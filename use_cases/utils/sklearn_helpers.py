@@ -67,11 +67,11 @@ def _train_shadow_models(
     root_dir_shadow: Path,
     model_blueprint: BaseEstimator,
     n_shadow_models: int,
-    random_state: int,
+    seed: int,
     model_name: str,
 ) -> tuple[list[Path], list[list[bool]]]:
     n_samples = len(X)
-    indices_list = resampling_indices_strict_half(n_shadow_models, n_samples)
+    indices_list = resampling_indices_strict_half(n_shadow_models, n_samples, seed=seed)
     membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
 
     model_paths: list[Path] = []
@@ -79,7 +79,7 @@ def _train_shadow_models(
         shadow = clone(model_blueprint)
 
         shadow = cast(ScikitLearnModel, clone(model_blueprint))
-        shadow.set_params(random_state=random_state + i + 1)  # type: ignore
+        shadow.set_params(random_state=seed + i + 1)  # type: ignore
         shadow.fit(X[member_indices], y[member_indices])
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
@@ -97,7 +97,7 @@ def build_sklearn_use_case(
     dataset_factory: Callable[[], MIADataset],
     metric_name: str | None = None,
     n_shadow_models: int = 6,
-    random_state: int = 0,
+    seed: int = 0,
 ) -> PanameUseCase:
     """Build a PanameUseCase from an sklearn model blueprint and a dataset factory.
 
@@ -117,8 +117,8 @@ def build_sklearn_use_case(
         Metric name for logging. Defaults to "acc" for classifiers, "R2" for regressors.
     n_shadow_models : int, default=6
         Number of shadow models to train.
-    random_state : int, default=0
-        Base random state for shadow model training.
+    seed : int, default=0
+        Base seed for dataset resampling and shadow model training.
 
     Returns
     -------
@@ -151,7 +151,9 @@ def build_sklearn_use_case(
         target_model = _build_target_model(model_blueprint, X_train, y_train, X_test, y_test, metric_name)
         return wrapper_class(target_model)  # type: ignore
 
-    def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+    def _build_shadow_pool(
+        dataset: MIADataset, root_dir_shadow: Path, run_seed: int | None = None
+    ) -> LocalModelShadowModelPool:
         root_dir_shadow.mkdir(parents=True, exist_ok=True)
         X, y = get_x_y_from_mia_dataset(dataset)
         model_paths, membership_masks = _train_shadow_models(
@@ -160,7 +162,7 @@ def build_sklearn_use_case(
             root_dir_shadow,
             model_blueprint,
             n_shadow_models,
-            random_state,
+            seed if run_seed is None else run_seed,
             model_name,
         )
         return LocalModelShadowModelPool(
@@ -177,5 +179,6 @@ def build_sklearn_use_case(
         audit_dataset_factory=_load_audit_dataset,
         dataloader_builder=make_dataloader_builder_sklearn(),
         target_model_name=model_name,
+        seed=seed,
         shadow_model_pool_factory=_build_shadow_pool,
     )

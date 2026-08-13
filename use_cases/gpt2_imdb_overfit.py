@@ -72,4 +72,5 @@ GPT2_IMDB = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

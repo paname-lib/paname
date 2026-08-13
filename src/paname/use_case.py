@@ -12,7 +12,7 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.typing import BatchT, ModelWrapperT
 
 
-ShadowModelPoolFactory = Callable[[MIADataset, Path], LocalModelShadowModelPool]
+ShadowModelPoolFactory = Callable[[MIADataset, Path, int | None], LocalModelShadowModelPool]
 """Build a shadow model pool from a dataset and a cache directory."""
 
 
@@ -41,6 +41,7 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     audit_dataset_factory: Callable[[], MIADataset]
     dataloader_builder: DataloaderBuilder[BatchT]  # NOTE: Maybe should be in dataset ?
     target_model_name: str
+    seed: int | None = None
 
     # Optional
     calibration_dataset_factory: Callable[[], MIADataset] | None = None

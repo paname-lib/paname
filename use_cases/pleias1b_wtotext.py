@@ -87,4 +87,5 @@ PLEIAS_WTOTEXT = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,  # To split auto between calibration & audit
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

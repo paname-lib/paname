@@ -33,7 +33,6 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
 
     def __init__(self, std: float = 0.25, seed: int | None = None):
         super().__init__(seed=seed, std=std)
-        self._np_rn_generator = self._make_numpy_rn_generator(seed=self.seed)
 
     def perturbate(self, data: ScikitData, num_perturb: int = 1) -> PerturbationResult[ScikitData]:  # pylint: disable=arguments-differ
         """Computes perturbation for each sample in the batch.

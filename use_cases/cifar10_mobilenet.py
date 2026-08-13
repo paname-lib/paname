@@ -43,6 +43,7 @@ _N_MEMBERS = _N_SAMPLES // 2
 _N_NON_MEMBERS = _N_SAMPLES - _N_MEMBERS
 _TRAIN_BATCH_SIZE = 32
 _AUDIT_BATCH_SIZE = 32
+_SEED = 42
 
 _IMAGE_TRANSFORM = transforms.Compose(
     [
@@ -88,6 +89,7 @@ def _build_audit_subset() -> Subset:
 
 
 def _train_mobilenet_model(dataloader: DataLoader) -> nn.Module:
+    torch.manual_seed(_SEED)
     base_model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
     input_features = int(base_model.classifier[0].in_features)  # type: ignore[index]
     base_model.classifier = nn.Sequential(
@@ -188,6 +190,7 @@ TORCH_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
     audit_dataset_factory=_build_torch_audit_dataset,
     dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=_IMAGE_TRANSFORM),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )
 
 
@@ -202,6 +205,7 @@ ONNX_IMAGE_CLASSIFIER_CIFAR10 = (
             transform=_transform_for_onnx,
         ),
         target_model_name=_MODEL_NAME,
+        seed=_SEED,
     )
     if ONNXWrapper is not None
     else None

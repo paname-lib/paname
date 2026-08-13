@@ -55,8 +55,23 @@ class AbstractPerturbator(ABC, Generic[DataT]):
 
     def __init__(self, seed: int | None = None) -> None:
         super().__init__()
+        self.reset_seed(seed)
+
+    def reset_seed(self, seed: int | None) -> None:
+        """Reset every local random generator owned by this perturbator.
+
+        Perturbators deliberately do not seed the process-wide Python, NumPy or
+        PyTorch generators.  This keeps independent attacks reproducible without
+        changing randomness in the user's application.
+        """
         self.seed = seed
+        self._python_rn_generator = self._make_base_python_rn_generator(seed)
+        self._np_rn_generator = self._make_numpy_rn_generator(seed)
         self._torch_device_rn_generators: dict[str, torch.Generator] = {}
+
+    def _next_seed(self) -> int:
+        """Return a deterministic child seed from this perturbator's RNG stream."""
+        return int(self._np_rn_generator.integers(0, np.iinfo(np.int64).max))
 
     @staticmethod
     def _make_base_python_rn_generator(seed: int | None = None) -> random.Random:

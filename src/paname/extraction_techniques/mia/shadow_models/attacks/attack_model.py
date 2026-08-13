@@ -107,6 +107,8 @@ class AttackModelWithShadowModelsMIA(
     attack_model_blueprint : ScikitBaseEstimator or None, optional
         The sklearn classifier used as the attack model. If None, a default
         RandomForestClassifier is used.
+    seed : int or None, default=None
+        Seed propagated to the cloned attack model.
     """
 
     def __init__(
@@ -115,8 +117,9 @@ class AttackModelWithShadowModelsMIA(
         shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
+        seed: int | None = None,
     ):
-        AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint)
+        AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint, seed=seed)
         AbstractShadowMIA.__init__(self, model_wrapper, shadow_model_pool)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:

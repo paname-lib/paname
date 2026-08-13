@@ -156,4 +156,5 @@ BERT_WNUT17 = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(batch_size=_BATCH_SIZE, collate_fn=_collate_fn),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

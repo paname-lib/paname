@@ -35,14 +35,13 @@ _REFERENCE_MAX_LENGTH = 1_024
 # =====================
 
 
-def _stream_subsample(dataset, n_samples, max_scan=5000):
+def _stream_subsample(dataset, n_samples, max_scan=5000, seed: int = _SEED):
     buffer = []
     for i, example in enumerate(dataset):
         if i >= max_scan:
             break
         buffer.append(example)
-    random.seed(_SEED)
-    random.shuffle(buffer)
+    random.Random(seed).shuffle(buffer)
     return buffer[:n_samples]
 
 
@@ -98,5 +97,6 @@ MINISTRAL_FINEWEB_GGUF = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )

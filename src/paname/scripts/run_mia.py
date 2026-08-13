@@ -94,6 +94,14 @@ MIA_REGISTRY: MiaRegistry = {
     "Reference-based": (ReferenceBasedMIA, {}),
 }
 
+STOCHASTIC_MIAS = {
+    "NoiseLabelOnly",
+    "direct-attack-model",
+    "shadow-attack-model",
+    "RMIA",
+    "Neighborhood",
+}
+
 PanameUseCaseName = Literal[
     "GPT2_WIKITEXT",
     "GPT2_IMDB",
@@ -146,6 +154,7 @@ def run_mia_cli(
     mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
     report_language: ReportLanguage = "en",
+    seed: int = 0,
 ) -> None:
     """
 
@@ -168,7 +177,7 @@ def run_mia_cli(
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
         logger.info("Loading shadow model pool for use case %s", use_case_name)
         shadow_dataset = use_case.calibration_dataset_factory()
-        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
+        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name, seed)
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
@@ -183,6 +192,8 @@ def run_mia_cli(
     for mia_name in mias:
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
+        if mia_name in STOCHASTIC_MIAS:
+            run_mia_kwargs["seed"] = seed
 
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
@@ -201,6 +212,7 @@ def run_mia_cli(
         title=LEXICON[report_language].run_mia_title.format(use_case_name=use_case_name, mias=", ".join(mias)),
         language=report_language,
         target_model_name=target_model_name,
+        random_state=seed,
     )
 
     logger.info(
