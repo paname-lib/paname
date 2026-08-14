@@ -9,11 +9,10 @@ from transformers import set_seed
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
 from use_cases.huggingface_text_helpers import (
-    build_membership_mia_dataset,
-    huggingface_dataloader_builder,
     load_causal_language_model_and_tokenizer,
     load_imdb_dataset,
 )
@@ -35,7 +34,7 @@ def _load_imdb_dataset() -> DatasetDict:
 
 def _load_audit_dataset() -> MIADataset:
     imdb_dataset = _load_imdb_dataset()
-    return build_membership_mia_dataset(imdb_dataset["train"], imdb_dataset["test"])
+    return make_mia_dataset_huggingface(imdb_dataset["train"], imdb_dataset["test"])
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
@@ -52,7 +51,7 @@ GPT2_IMDB = PanameUseCase(
     name="imdb_gpt2",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=huggingface_dataloader_builder,
+    dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )
