@@ -8,12 +8,9 @@ from datasets import Dataset, load_dataset
 from huggingface_hub import hf_hub_download
 
 from paname.io.dataset import MIADataset
+from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
 from paname.use_case import PanameUseCase
-from use_cases.huggingface_text_helpers import (
-    build_membership_mia_dataset,
-    huggingface_dataloader_builder,
-)
 
 
 # =====================
@@ -64,7 +61,7 @@ def _load_fineweb_non_members() -> Dataset:
 def _load_audit_dataset() -> MIADataset:
     members = _load_fineweb_members()
     non_members = _load_fineweb_non_members()
-    return build_membership_mia_dataset(members, non_members)
+    return make_mia_dataset_huggingface(members, non_members)
 
 
 # =====================
@@ -99,7 +96,7 @@ MINISTRAL_FINEWEB_GGUF = PanameUseCase(
     name="fineweb_ministral_3b_base_gguf",
     model_wrapper_factory=_load_model_wrapper,
     audit_dataset_factory=_load_audit_dataset,
-    dataloader_builder=huggingface_dataloader_builder,
+    dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )
