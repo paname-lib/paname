@@ -125,7 +125,7 @@ class VllmModelWrapper(
                 max_length = self.model_max_length - 2
 
             original_truncation_side = self.tokenizer.truncation_side
-            self.tokenizer.truncation_side = truncation_side
+            self.tokenizer.truncation_side = truncation_side  # pyright: ignore[reportAttributeAccessIssue]
             try:
                 batch_encodings = self.tokenizer(
                     texts,
@@ -134,7 +134,7 @@ class VllmModelWrapper(
                     add_special_tokens=False,
                 )
             finally:
-                self.tokenizer.truncation_side = original_truncation_side
+                self.tokenizer.truncation_side = original_truncation_side  # pyright: ignore[reportAttributeAccessIssue]
 
             truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
             return truncated_texts

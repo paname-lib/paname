@@ -361,8 +361,10 @@ class GGUFModelWrapper(
                     completion_kwargs["seed"] = sampling_parameters.seed + sample_idx
 
                 completion = self.llm.create_completion(
-                    prompt=prompt_tokens, logits_processor=_build_logits_processor(), **completion_kwargs
+                    prompt=prompt_tokens, stream=False, logits_processor=_build_logits_processor(), **completion_kwargs
                 )
+                if not isinstance(completion, dict):
+                    raise TypeError("expected non-streaming completion for gguf.")
                 generated_texts.append(completion["choices"][0]["text"])
 
         return [
