@@ -304,7 +304,7 @@ class TextSamplingParameters:
         if self.max_new_tokens < 1:
             raise ValueError(f"max_new_tokens must be >=1, got {self.max_new_tokens}.")
 
-        # Are the truncation and penalty knobs in their accepted ranges ?
+        # Are the truncation and penalty parameters in their accepted ranges ?
         if self.top_k < 0:
             raise ValueError(f"top_k must be >=0 (0 disables it), got {self.top_k}.")
         if not 0 < self.top_p <= 1:
