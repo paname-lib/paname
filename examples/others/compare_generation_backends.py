@@ -42,7 +42,7 @@ CPU-only box with just the HF extra.
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 import tyro
