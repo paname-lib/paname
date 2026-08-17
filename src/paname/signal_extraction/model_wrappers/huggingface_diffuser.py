@@ -4,6 +4,7 @@
 
 """Text-to-image generation wrapper for HuggingFace diffusion models."""
 
+import inspect
 from collections.abc import Callable
 from typing import Any
 
@@ -14,8 +15,8 @@ from PIL import Image
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 
 
-HuggingfaceTextBatch = dict[str, Any]  # Typically contains a 'text' key and an optional 'seed' key
-HuggingfaceDiffusionGenerations = list[Image.Image]
+HuggingfaceTextBatch = str | list[str]
+HuggingfaceDiffusionGenerations = list[Image.Image] | list[list[Image.Image]]
 
 
 # pylint: disable=duplicate-bases
@@ -41,51 +42,38 @@ class DiffusersTextToImageWrapper(
         device: str = "auto",
     ):
         self.pipeline = pipeline
-
-        super().__init__(
-            model=pipeline,
-            tokenizer=getattr(pipeline, "tokenizer", None),
-            custom_preprocess_batch=custom_preprocess_batch,
-            device=device,
-        )
+        self.tokenizer = getattr(pipeline, "tokenizer", None)
+        self.custom_preprocess_batch = custom_preprocess_batch
+        self.device = device
 
         # Move the entire pipeline to the target device
+        if device == "auto":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
+
         self.pipeline.to(self.device)
 
-    def _preprocess(self, batch: HuggingfaceTextBatch) -> dict[str, Any]:
+        # Fetch valid arguments for image gen
+        self.valid_params = set(inspect.signature(pipeline.__call__).parameters.keys())
+
+    def _preprocess(self, batch: HuggingfaceTextBatch) -> HuggingfaceTextBatch:
         """Choose whether to use a custom preprocess function or the default preprocess function."""
         if self.custom_preprocess_batch:
             return self.custom_preprocess_batch(batch)
         else:
-            return self._preprocess_batch(batch)
-
-    def _preprocess_batch(self, batch: HuggingfaceTextBatch) -> dict[str, Any]:
-        """Extract and format the text prompts and optional parameters from the batch."""
-        texts = batch["text"]
-        if not isinstance(texts, list):
-            texts = list(texts)
-
-        processed = {"prompt": texts}
-
-        # Resolve PyTorch generator seed if provided in the batch
-        if "seed" in batch:
-            seed = batch["seed"]
-            if isinstance(seed, int):
-                processed["generator"] = torch.Generator(device=self.device).manual_seed(seed)
-            elif isinstance(seed, list):
-                processed["generator"] = [torch.Generator(device=self.device).manual_seed(s) for s in seed]
-
-        return processed
+            return batch
 
     def generate_images(
         self,
         batch: HuggingfaceTextBatch | None,
-        num_samples: int = 1,
+        num_images_per_prompt: int = 1,
         num_inference_steps: int = 30,
         guidance_scale: float = 7.0,
         height: int | None = None,
         width: int | None = None,
         seed: int | None = None,
+        **kwargs,
     ) -> HuggingfaceDiffusionGenerations:
         """
         Generates images from provided text prompts or unconditionally.
@@ -93,9 +81,9 @@ class DiffusersTextToImageWrapper(
         Parameters
         ----------
         batch : HuggingfaceTextBatch or None, default=None
-            If provided, must contain a "text" key with a list of prompts.
+            If provided, must be a prompt or list of prompts.
             If None, generates unconditionally using empty prompts.
-        num_samples : int, default=1
+        num_images_per_prompt : int, default=1
             If batch is None, this is the total number of images to generate.
             If batch is provided, this is the number of images to generate *per prompt*.
         num_inference_steps : int, default=30
@@ -114,28 +102,28 @@ class DiffusersTextToImageWrapper(
         generated_images : HuggingfaceDiffusionGenerations
             List of generated PIL images.
         """
-        # 1. Resolve Prompts and Generators
+
+        # 1. Resolve PyTorch generator seed if provided
+        generator = torch.Generator(device=self.device).manual_seed(seed) if seed is not None else None
+
+        # 2. Resolve Prompts
         if batch is None:
             # Unconditional generation (using blank prompts)
             prompts = [""]
-            generator = torch.Generator(device=self.device).manual_seed(seed) if seed is not None else None
         else:
-            preprocessed = self._preprocess(batch)
-            prompts = preprocessed["prompt"]
+            prompts = self._preprocess(batch)
 
-            # Explicit function-level seed argument overrides seed defined inside the batch dict
-            if seed is not None:
-                generator = torch.Generator(device=self.device).manual_seed(seed)
-            else:
-                generator = preprocessed.get("generator", None)
+        # 3. Build Pipeline Arguments
+        invalid = set(kwargs) - self.valid_params
 
-        # 2. Build Pipeline Arguments
-        generation_kwargs: dict[str, Any] = {
-            "num_inference_steps": num_inference_steps,
-            "guidance_scale": guidance_scale,
-            "num_images_per_prompt": num_samples,
-        }
+        if invalid:
+            raise ValueError(f"Invalid arguments: {invalid}")
 
+        generation_kwargs: dict[str, Any] = dict(kwargs)
+
+        generation_kwargs["num_inference_steps"] = num_inference_steps
+        generation_kwargs["guidance_scale"] = guidance_scale
+        generation_kwargs["num_images_per_prompt"] = num_images_per_prompt
         if height is not None:
             generation_kwargs["height"] = height
         if width is not None:
@@ -143,8 +131,17 @@ class DiffusersTextToImageWrapper(
         if generator is not None:
             generation_kwargs["generator"] = generator
 
-        # 3. Execute Pipeline
+        # 4. Execute Pipeline
         with torch.no_grad():
             output = self.pipeline(prompt=prompts, **generation_kwargs)
 
+        if num_images_per_prompt > 1:
+            return [
+                output.images[i : i + num_images_per_prompt]
+                for i in range(0, len(output.images), num_images_per_prompt)
+            ]
+
         return output.images
+
+
+# TODO: do we include get loss here or use an indep helper function ?

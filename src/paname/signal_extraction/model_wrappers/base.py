@@ -266,7 +266,7 @@ class ImageGenerationWrapper(Protocol[BatchT, ImageBatchT]):
     def generate_images(
         self,
         batch: BatchT | None,
-        num_samples: int,
+        num_images_per_prompt: int,
         num_inference_steps: int,
         guidance_scale: float,
         height: int | None,
@@ -281,7 +281,7 @@ class ImageGenerationWrapper(Protocol[BatchT, ImageBatchT]):
         batch : BatchT or None, default=None
             If provided, must contain a "text" key with a list of prompts.
             If None, generates unconditionally (e.g., using a blank or default prompt).
-        num_samples : int, default=1
+        num_images_per_prompt : int, default=1
             If batch is None, this is the total number of images to generate.
             If batch is provided, this is the number of images to generate *per prompt*.
         num_inference_steps : int, default=30
