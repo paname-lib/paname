@@ -34,7 +34,10 @@ from paname.typing import BatchT, MIAScore, ModelWrapperT
 logger = logging.getLogger(name="paname")
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
-    n_estimators=50, max_depth=3, class_weight="balanced", random_state=42  # Balance IN/OUT
+    n_estimators=50,
+    max_depth=3,
+    class_weight="balanced",
+    random_state=42,  # Balance IN/OUT
 )
 
 
@@ -99,9 +102,8 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         self._signal_extractor = signal_extractor
 
         # Check it predicts probability
-        if attack_model_blueprint is not None:
-            if not hasattr(attack_model_blueprint, "predict_proba"):
-                raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
+        if attack_model_blueprint is not None and not hasattr(attack_model_blueprint, "predict_proba"):
+            raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
 
         # Possibly Fitted  Attributes
         self._state: StateT | None = None
@@ -111,7 +113,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
     def state(self) -> StateT:
         if self._state is None:
             raise NotFittedError(
-                f"Fitted state of class {type(self).__name__} is None. " "MIA probably has not been fitted."
+                f"Fitted state of class {type(self).__name__} is None. MIA probably has not been fitted."
             )
         return self._state
 
@@ -165,12 +167,10 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         # Format
         if not isinstance(signals, np.ndarray):
             raise TypeError(
-                (
-                    "Signal is not a numpy array, this attack only works with\n"
-                    "- ScalarSignalBatch (loss...)\n"
-                    "- ArraySignalBatch (logits, gradients wrt last layer ...)\n"
-                    "- LabelSignalBatch (with labels as integers)"
-                )
+                "Signal is not a numpy array, this attack only works with\n"
+                "- ScalarSignalBatch (loss...)\n"
+                "- ArraySignalBatch (logits, gradients wrt last layer ...)\n"
+                "- LabelSignalBatch (with labels as integers)"
             )
         X_target = format_target_signals(signals)
 

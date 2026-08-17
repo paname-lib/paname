@@ -265,36 +265,40 @@ class TestInitLogic:
         assert wrapper.handling_long_prompts == "truncation_w_tokenizer"
 
         # max and tokenizer but error API format connecting so fallback
-        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests") as mock_requests:
-            with caplog.at_level(logging.WARNING):
-                mock_response = MagicMock()
-                mock_response.status_code = 404
-                mock_requests.post.return_value = mock_response
+        with (
+            patch("paname.signal_extraction.model_wrappers.online_api_lm.requests") as mock_requests,
+            caplog.at_level(logging.WARNING),
+        ):
+            mock_response = MagicMock()
+            mock_response.status_code = 404
+            mock_requests.post.return_value = mock_response
 
-                wrapper = OpenAICompatibleLLMWrapper(
-                    model="Qwen/Qwen2.5-VL-7B-Instruct",
-                    backend="vllm",
-                    url="http://localhost",
-                    model_max_length=1024,
-                    handling_long_prompts="truncation_w_tokenizer",
-                )
+            wrapper = OpenAICompatibleLLMWrapper(
+                model="Qwen/Qwen2.5-VL-7B-Instruct",
+                backend="vllm",
+                url="http://localhost",
+                model_max_length=1024,
+                handling_long_prompts="truncation_w_tokenizer",
+            )
 
         assert wrapper.handling_long_prompts == "truncation_w_heuristic"
         assert "fallback to heuristic" in caplog.text
         caplog.clear()
 
         # max and tokenizer but error connecting API format connecting so fallback
-        with patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post:
-            with caplog.at_level(logging.WARNING):
-                mock_post.side_effect = requests.exceptions.RequestException("Connection refused")
+        with (
+            patch("paname.signal_extraction.model_wrappers.online_api_lm.requests.post") as mock_post,
+            caplog.at_level(logging.WARNING),
+        ):
+            mock_post.side_effect = requests.exceptions.RequestException("Connection refused")
 
-                wrapper = OpenAICompatibleLLMWrapper(
-                    model="Qwen/Qwen2.5-VL-7B-Instruct",
-                    backend="vllm",
-                    url="http://localhost",
-                    handling_long_prompts="truncation_w_tokenizer",
-                    model_max_length=1024,
-                )
+            wrapper = OpenAICompatibleLLMWrapper(
+                model="Qwen/Qwen2.5-VL-7B-Instruct",
+                backend="vllm",
+                url="http://localhost",
+                handling_long_prompts="truncation_w_tokenizer",
+                model_max_length=1024,
+            )
 
         assert wrapper.handling_long_prompts == "truncation_w_heuristic"
         assert wrapper.pseudo_token_size == 3

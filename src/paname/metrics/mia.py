@@ -89,5 +89,5 @@ class MIAResult(ExtractionTechniqueResults):
         with open(file_path, "w", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=["MIA score", "Membership"])
             writer.writeheader()
-            for score, label in zip(self.results["mia_scores"], self.results["membership"]):
+            for score, label in zip(self.results["mia_scores"], self.results["membership"], strict=True):
                 writer.writerow({"MIA score": score, "Membership": label})

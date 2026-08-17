@@ -48,7 +48,9 @@ def test_make_dataloader_builder_huggingface_preserves_order_and_all_samples(tra
 
 def test_make_dataloader_builder_huggingface_supports_custom_collation(train_test_split):
     dataset = make_mia_dataset_huggingface(*train_test_split)
-    collate_fn = lambda batch: [sample["text"].upper() for sample in batch]
+
+    def collate_fn(batch):
+        return [sample["text"].upper() for sample in batch]
 
     batches = list(make_dataloader_builder_huggingface(batch_size=3, collate_fn=collate_fn)(dataset))
 

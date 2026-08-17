@@ -57,8 +57,10 @@ def compute_last_layer_grads_using_model_backward(
     model: torch.nn.Module,
     tokenizer: PreTrainedTokenizer,
     batch,
-    criterion=torch.nn.CrossEntropyLoss(ignore_index=-100),
+    criterion: torch.nn.Module | None = None,
 ):
+    if criterion is None:
+        criterion = torch.nn.CrossEntropyLoss(ignore_index=-100)
     model.eval()  # Set model to evaluation mode
     last_layer = get_model_last_layer(model).requires_grad_(True)
     last_layer.zero_grad()

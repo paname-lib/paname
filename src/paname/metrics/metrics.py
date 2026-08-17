@@ -116,7 +116,7 @@ def _check_binary_classification_inputs(
     if not len(predictions):
         raise ValueError("len(predictions) should be >= 1")
     if len(labels) != len(predictions):
-        raise ValueError("labels and predictions have different lengths " f"({len(labels)} and {len(predictions)})")
+        raise ValueError(f"labels and predictions have different lengths ({len(labels)} and {len(predictions)})")
     label_values = np.unique(labels).tolist()
     if len(label_values) == 1:
         raise ValueError("All elements have the same label")

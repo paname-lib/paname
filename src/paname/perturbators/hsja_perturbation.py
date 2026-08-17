@@ -161,7 +161,6 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
             success_mask = np.zeros(n_samples, dtype=bool)
 
         for _ in range(max_iter):
-
             x_tilde = self._clip(x_adv + current_eps * update, self.clip_min, self.clip_max)
             is_adv = phi(x_tilde)
             n_queries += n_samples
@@ -260,10 +259,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
             hi = np.ones((batch_size, 1, 1, 1))
 
         for _ in range(self.n_binary_search_steps):
-            if is_torch:
-                diff_max = (hi - lo).max()
-            else:
-                diff_max = np.max(hi - lo)
+            diff_max = (hi - lo).max() if is_torch else np.max(hi - lo)
 
             if diff_max < binary_tolerance:
                 break

@@ -8,6 +8,7 @@ This module defines the directory structure, default logging configuration,
 and the Pydantic settings class used to manage environment variables and
 application settings.
 """
+
 import json
 import logging.config
 from pathlib import Path

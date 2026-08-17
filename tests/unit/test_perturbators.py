@@ -257,7 +257,6 @@ class TestTorchGaussianNoisePerturbator:
 
 
 class TestTextNeighborPerturbator:
-
     @pytest.fixture
     def perturbator(self):
         return TextNeighborPerturbator(seed=42, num_neighbors=2, top_k=100, token_dropout_p=0.3, device="cpu")

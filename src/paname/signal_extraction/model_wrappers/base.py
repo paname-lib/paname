@@ -229,7 +229,6 @@ class ActualCausalLogProbsAndLossModelWrapper(
 
 
 class TextGenerationWrapper(Protocol[BatchT_contra]):
-
     def generate_text(
         self,
         batch: BatchT_contra | None,
