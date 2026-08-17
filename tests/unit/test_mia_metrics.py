@@ -81,10 +81,10 @@ def test_to_csv(tmp_path, mia_labels_predictions):
     # Check that results can be recovered
     content = file_path_results.read_text().split("\n")[1:-1]
     reader = csv.reader(content)
-    saved_labels, saved_predictions = zip(*[(label, prediction) for prediction, label in reader])
-    for original, saved in zip([labels, predictions], [saved_labels, saved_predictions]):
+    saved_labels, saved_predictions = zip(*[(label, prediction) for prediction, label in reader], strict=True)
+    for original, saved in zip([labels, predictions], [saved_labels, saved_predictions], strict=True):
         assert len(original) == len(saved)
-        for val_original, val_saved in zip(original, saved):
+        for val_original, val_saved in zip(original, saved, strict=True):
             assert pytest.approx(val_original, abs=1e-4) == float(val_saved)
 
 
@@ -121,9 +121,9 @@ def test_to_json(tmp_path, mia_labels_predictions):
 
     # Check that results can be recovered
     results = content_dict["results"]
-    for key, original in zip(["membership", "mia_scores"], [labels, predictions]):
+    for key, original in zip(["membership", "mia_scores"], [labels, predictions], strict=True):
         assert len(original) == len(results[key])
-        for val_original, val_saved in zip(original, results[key]):
+        for val_original, val_saved in zip(original, results[key], strict=True):
             assert pytest.approx(val_original, abs=1e-4) == float(val_saved)
 
 

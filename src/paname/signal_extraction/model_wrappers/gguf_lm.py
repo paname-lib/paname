@@ -14,7 +14,7 @@ from datasets import Dataset
 
 
 try:
-    from llama_cpp import Llama, llama_supports_gpu_offload
+    from llama_cpp import Llama, llama_supports_gpu_offload  # pyright: ignore[reportMissingImports]
 except ImportError as e:
     raise ImportError(
         "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"

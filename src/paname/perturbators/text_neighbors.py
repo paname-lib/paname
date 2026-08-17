@@ -179,7 +179,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
 
         candidate_scores = []
         for i in range(batch_size):
-            for score, candidate in zip(scores[i], top_candidates[i]):
+            for score, candidate in zip(scores[i], top_candidates[i], strict=True):
                 if candidate != target_tokens[i]:
                     candidate_scores.append((score, positions[i], candidate))
 
@@ -271,7 +271,8 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         embeddings = self._model_wrapper.get_embeddings(batch)
 
         all_neighbors = [
-            self._perturb_single_text(text, embedding) for text, embedding in zip(batch["text"], embeddings)
+            self._perturb_single_text(text, embedding)
+            for text, embedding in zip(batch["text"], embeddings, strict=True)
         ]
         assert len(all_neighbors[0]) == self._num_neighbors
 

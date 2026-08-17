@@ -45,5 +45,5 @@ def test_notebook_runs(notebook_path, tmp_path):
         check=False,
     )
     assert result.returncode == 0, (
-        f"Notebook {notebook_path} failed to execute.\n" f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+        f"Notebook {notebook_path} failed to execute.\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
     )

@@ -108,8 +108,10 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
             self._neighbor_generator = custom_neighbor_generator
             try:
                 self._num_neighbor = custom_neighbor_generator._num_neighbors
-            except AttributeError:
-                raise AttributeError("number of neighbor is not defined in your custom `TextNeighborPertubator`")
+            except AttributeError as err:
+                raise AttributeError(
+                    "number of neighbor is not defined in your custom `TextNeighborPertubator`"
+                ) from err
 
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs

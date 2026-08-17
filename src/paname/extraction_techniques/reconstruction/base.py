@@ -11,7 +11,7 @@ from paname.io.dataset import MIADataset
 from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
-class AbstractReconstruction(ABC, Generic[BatchT]):
+class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
 
 
@@ -39,7 +39,7 @@ class AbstractReconstruction(ABC, Generic[BatchT]):
         We posit that reconstruction attacks can be decomposed into two main steps:
             1. Candidate generation: generating candidate samples that are likely to be close to the training data.
             2. Candidate scoring: assigning a score to each candidate sample that reflects its likelihood of
-           being a member of the training set.
+            being a member of the training set.
 
         Parameters
         ----------

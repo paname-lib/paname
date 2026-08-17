@@ -14,7 +14,7 @@ from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
 from paname.typing import BatchT, ReconstructionScore
 
 
-class LLMReconstruction(AbstractReconstruction[BatchT]):
+class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     r"""
     Large Language Model (LLM) Training Data Extraction.
 
