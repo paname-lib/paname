@@ -165,73 +165,38 @@ def test_beam_search_checks_best_sequence():
     assert extraction_result.examples == (ExampleExtraction(prefix="A", suffix="BC"),)
 
 
-class _FakeAPICompletions:
-    """Completion stub returning echoed token and top-token log-probabilities."""
+class _FakeAPIWrapper:
+    """Minimal API wrapper exposing the operations used by the evaluator."""
 
-    @staticmethod
-    def create(model, prompt, logprobs, max_tokens, echo):
-        assert model == "test-model"
-        assert max_tokens == 0
-        assert echo is True
+    model = "test-model"
 
-        tokens: list[str] = [str(prompt[0])]
+    def __init__(self):
+        self.tokenize_calls: list[tuple[str, bool]] = []
+        self.logprobs_calls: list[tuple[list[int], int]] = []
+
+    def _tokenize_w_api(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
+        self.tokenize_calls.append((prompt, add_special_tokens))
+        return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
+
+    def _query_logprobs_inputs(
+        self, prompts: list[list[int]], top_k: int = 1
+    ) -> list[tuple[list[float | None], list[dict[str, float] | None]]]:
+        (token_ids,) = prompts
+        self.logprobs_calls.append((list(token_ids), top_k))
         token_logprobs: list[float | None] = [None]
-        top_logprobs: list[dict[str, float] | None] = [None]
-        for previous_token_id, token_id in zip(prompt, prompt[1:]):
+        top_logprobs_list: list[dict[str, float] | None] = [None]
+        for previous_token_id, token_id in zip(token_ids, token_ids[1:]):
             predicted_token_id = min(previous_token_id + 1, 3)
             candidate_logprobs = {
                 candidate_token_id: (-0.1 if candidate_token_id == predicted_token_id else -2.0)
                 for candidate_token_id in (1, 2, 3)
             }
-            ranked_candidates = sorted(candidate_logprobs.items(), key=lambda item: item[1], reverse=True)[:logprobs]
-            tokens.append(str(token_id))
+            ranked_candidates = sorted(candidate_logprobs.items(), key=lambda item: item[1], reverse=True)[:top_k]
             token_logprobs.append(candidate_logprobs[token_id])
-            top_logprobs.append({str(candidate_token_id): value for candidate_token_id, value in ranked_candidates})
-
-        return SimpleNamespace(
-            choices=[
-                SimpleNamespace(
-                    logprobs=SimpleNamespace(
-                        tokens=tokens,
-                        token_logprobs=token_logprobs,
-                        top_logprobs=top_logprobs,
-                    )
-                )
-            ]
-        )
-
-
-class _FakeAPIWrapper:
-    """Minimal API wrapper exposing the resources used by the evaluator."""
-
-    model = "test-model"
-    base_url = "http://model-api"
-    client = SimpleNamespace(completions=_FakeAPICompletions())
-
-    def __init__(self):
-        self._req_session = _FakeAPISession()
-
-
-class _FakeAPIResponse:
-    def __init__(self, payload):
-        self.payload = payload
-
-    @staticmethod
-    def raise_for_status():
-        return None
-
-    def json(self):
-        return self.payload
-
-
-class _FakeAPISession:
-    def __init__(self):
-        self.calls = []
-
-    def post(self, url, json, timeout):
-        self.calls.append((url, json, timeout))
-        tokens = [{"A": 1, "B": 2, "C": 3}[character] for character in json["prompt"]]
-        return _FakeAPIResponse({"tokens": tokens})
+            top_logprobs_list.append(
+                {str(candidate_token_id): value for candidate_token_id, value in ranked_candidates}
+            )
+        return [(token_logprobs, top_logprobs_list)]
 
 
 def _api_evaluator():
@@ -245,18 +210,8 @@ def test_api_evaluator_reuses_wrapper_api_operations():
 
     evaluator.suffix_log_probabilities({"prefix": "A", "suffix": "BC"})
 
-    assert wrapper._req_session.calls == [
-        (
-            "http://model-api/tokenize",
-            {"model": "test-model", "prompt": "A", "add_special_tokens": True},
-            5,
-        ),
-        (
-            "http://model-api/tokenize",
-            {"model": "test-model", "prompt": "BC", "add_special_tokens": False},
-            5,
-        ),
-    ]
+    assert wrapper.tokenize_calls == [("A", True), ("BC", False)]
+    assert wrapper.logprobs_calls == [([1, 2, 3], 1)]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():

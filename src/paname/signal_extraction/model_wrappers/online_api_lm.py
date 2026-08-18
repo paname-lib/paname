@@ -161,13 +161,15 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         if self.handling_long_prompts == "truncation_w_heuristic":
             self.pseudo_token_size = pseudo_token_size if pseudo_token_size is not None else 3
 
-    def _tokenize_w_api(self, prompt: str) -> list[int]:
+    def _tokenize_w_api(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
         """Tokenize a given text with API (vllm tokenize API)
 
         Parameters
         ----------
         prompt : str
             prompt to tokenize
+        add_special_tokens : bool, optional
+            whether to include the tokenizer special tokens in the returned token ids
 
         Returns
         -------
@@ -179,7 +181,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         ConnectionError
             if failure to connect
         """
-        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": True}
+        payload = {"model": self.model, "prompt": prompt, "add_special_tokens": add_special_tokens}
         try:
             # Use the persistent session
             response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=5)
@@ -290,31 +292,62 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         else:
             return batch_list
 
-    def _query_logprobs_inputs(self, prompts: list[str]) -> list[list[float]]:
-        """Get the logprobs of all the input tokens
+    def _query_logprobs_inputs(
+        self, prompts: list[str] | list[list[int]], top_k: int = 1
+    ) -> list[tuple[list[float], list[dict[str, float]]]]:
+        """Get the echoed prompt log-probabilities of the input tokens
+
+        The ``top_logprobs`` candidates of each token position are sorted by
+        decreasing log-probability.
 
         Parameters
         ----------
-
-        prompts : list[str]
-            A batch containing a `text` column.
+        prompts : list[str] | list[list[int]]
+            prompts to score, either as texts or as lists of token ids
+        top_k : int, optional
+            number of highest-probability candidate tokens to return for each
+            token position (the top-k count of the OpenAI ``logprobs`` parameter)
 
         Returns
         -------
+        list[tuple[list[float], list[dict[str, float]]]]
+            One ``(token_logprobs, top_logprobs)`` tuple per prompt, where:
 
-        logprobs_list :  list[list[float]]
-            list of logprobs for all input token for each individual element in the batch
+            - ``token_logprobs``: log-probability assigned by the model to each
+              echoed input token at its position in the prompt. It has the same
+              length as the prompt, and its first entry is ``None`` because the
+              first token is not conditioned on any previous token.
+            - ``top_logprobs``: for every token position, a mapping of up to
+              ``top_k`` candidate token strings to their log-probabilities,
+              sorted by decreasing log-probability: iterating over the mapping
+              (or over its ``values()``) yields the candidates from the most
+              likely to the least likely one. It has the same length as
+              ``token_logprobs``, and its first entry is an empty mapping
+              because the first token is not conditioned on any previous token.
         """
-        response = self.client.completions.create(model=self.model, prompt=prompts, logprobs=1, max_tokens=0, echo=True)
+        response = self.client.completions.create(
+            model=self.model,
+            prompt=prompts,
+            logprobs=top_k,
+            max_tokens=0,
+            echo=True,
+        )
 
-        result: list[list[float]] = []
+        result: list[tuple[list[float], list[dict[str, float]]]] = []
         for i, r in enumerate(response.choices):
             logp = r.logprobs
             assert logp is not None, f"logprob output is None for prompt: '{prompts[i]}'"
             assert logp.token_logprobs is not None, f"logprob output is None for prompt: '{prompts[i]}'"
-            result.append(
-                logp.token_logprobs[1:]
-            )  # removing the first none value (as None for logprobs of the first token of the prompt)
+            assert logp.top_logprobs is not None, f"logprob output is None for prompt: '{prompts[i]}'"
+            sorted_top_logprobs = [
+                (
+                    dict(sorted(candidates.items(), key=lambda item: item[1], reverse=True)[:top_k])
+                    if candidates is not None
+                    else {}
+                )
+                for candidates in logp.top_logprobs
+            ]
+            result.append((logp.token_logprobs, sorted_top_logprobs))
         return result
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
@@ -332,7 +365,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
-        return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
+        return np.array([-np.nanmean(token_logprobs[1:]) for token_logprobs, _ in logprobs_inputs])
 
     def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
@@ -350,7 +383,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         """
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 
-        return [np.array(loprob, dtype=float) for loprob in logprobs_inputs]
+        return [np.array(token_logprobs[1:], dtype=float) for token_logprobs, _ in logprobs_inputs]
 
     def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """

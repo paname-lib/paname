@@ -10,7 +10,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-import requests
 import torch
 from tqdm.auto import tqdm
 
@@ -418,96 +417,74 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
         maximum = max(values)
         return maximum + math.log(sum(math.exp(value - maximum) for value in values))
 
-    def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
-        """Tokenize prefix and suffix separately using the served tokenizer."""
-        prefix_ids = self._tokenize(prefix, add_special_tokens=True)
-        suffix_ids = self._tokenize(suffix, add_special_tokens=False)
-        if not prefix_ids:
-            raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
-        return prefix_ids, suffix_ids
-
-    def _tokenize(self, prompt: str, add_special_tokens: bool) -> list[int]:
-        """Tokenize text using the wrapper's persistent API session."""
-        payload = {
-            "model": self.model_wrapper.model,
-            "prompt": prompt,
-            "add_special_tokens": add_special_tokens,
-        }
-        try:
-            response = self.model_wrapper._req_session.post(  # pylint: disable=protected-access
-                f"{self.model_wrapper.base_url}/tokenize",
-                json=payload,
-                timeout=5,
-            )
-            response.raise_for_status()
-            tokens = response.json()["tokens"]
-        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
-            raise ConnectionError("Issue tokenizing text with the model API.") from error
-        return cast(list[int], tokens)
-
-    def _prompt_logprobs(self, token_ids: list[int], requested_top_logprobs: int) -> Any:
-        """Score token IDs using the wrapper's OpenAI client."""
-        response = self.model_wrapper.client.completions.create(
-            model=self.model_wrapper.model,
-            prompt=token_ids,
-            logprobs=requested_top_logprobs,
-            max_tokens=0,
-            echo=True,
-        )
-        if len(response.choices) != 1 or response.choices[0].logprobs is None:
-            raise ValueError("The API must return exactly one completion choice with prompt log-probabilities.")
-        return response.choices[0].logprobs
-
-    def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
-        """Compute one suffix probability from echoed API prompt log-probabilities."""
+    @staticmethod
+    def compute_suffix_log_probability_for_api_model(
+        model_wrapper: OpenAICompatibleLLMWrapper,
+        prefix_ids: Sequence[int],
+        suffix_ids: Sequence[int],
+        sampling: SamplingConfig,
+    ) -> float:
+        """Compute a tokenized suffix log-probability from an OpenAI-compatible API."""
         if sampling.method not in {SamplingMethod.GREEDY, SamplingMethod.TOP_K}:
             raise NotImplementedError(
                 "OpenAI-compatible discoverable extraction supports only greedy and top-k sampling."
             )
-
-        prefix_ids, suffix_ids = self._tokenize_example(prefix, suffix)
+        if not prefix_ids:
+            raise ValueError("prefix_ids must contain at least one token.")
         if not suffix_ids:
             return 0.0
 
-        requested_top_logprobs = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        prompt_logprobs = self._prompt_logprobs(prefix_ids + suffix_ids, requested_top_logprobs)
-        tokens = prompt_logprobs.tokens
-        token_logprobs = prompt_logprobs.token_logprobs
-        top_logprobs = prompt_logprobs.top_logprobs
-        if tokens is None or token_logprobs is None or top_logprobs is None:
-            raise ValueError("The API response must include tokens, token_logprobs, and top_logprobs.")
-        if (
-            len(tokens) != len(prefix_ids) + len(suffix_ids)
-            or len(token_logprobs) != len(tokens)
-            or len(top_logprobs) != len(tokens)
-        ):
+        requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
+        # pylint: disable=protected-access
+        (token_logprobs, top_logprobs) = model_wrapper._query_logprobs_inputs(
+            [list(prefix_ids) + list(suffix_ids)], top_k=requested_top_k
+        )[0]
+        if len(token_logprobs) != len(prefix_ids) + len(suffix_ids) or len(top_logprobs) != len(token_logprobs):
             raise ValueError("The API returned a number of prompt log-probabilities inconsistent with tokenization.")
 
-        suffix_tokens = tokens[len(prefix_ids) :]
         suffix_token_logprobs = token_logprobs[len(prefix_ids) :]
         suffix_top_logprobs = top_logprobs[len(prefix_ids) :]
         sequence_log_probability = 0.0
-        for token, token_logprob, token_top_logprobs in zip(
-            suffix_tokens,
-            suffix_token_logprobs,
-            suffix_top_logprobs,
-        ):
-            if token_logprob is None or not token_top_logprobs:
-                raise ValueError("The API omitted a suffix token log-probability or its top_logprobs candidates.")
-            if len(token_top_logprobs) < requested_top_logprobs:
-                raise ValueError("The API returned fewer top_logprobs candidates than requested.")
-
-            ranked_logprobs = sorted(token_top_logprobs.values(), reverse=True)[:requested_top_logprobs]
-            if sampling.method is SamplingMethod.GREEDY:
-                if token not in token_top_logprobs:
-                    return -math.inf
-                continue
-
-            top_k_threshold = ranked_logprobs[-1]
-            if token_logprob < top_k_threshold - 1e-7:
+        for token_logprob, token_top_logprobs in zip(suffix_token_logprobs, suffix_top_logprobs):
+            ranked_logprobs = list(token_top_logprobs.values())
+            if token_logprob < ranked_logprobs[-1] - 1e-7:
                 return -math.inf
-
             scaled_logprobs = [logprob / sampling.temperature for logprob in ranked_logprobs]
-            sequence_log_probability += token_logprob / sampling.temperature - self._logsumexp(scaled_logprobs)
+            logsumexp = OpenAICompatibleDiscoverableExtraction._logsumexp(scaled_logprobs)
+            sequence_log_probability += token_logprob / sampling.temperature - logsumexp
 
         return sequence_log_probability
+
+    def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
+        """Tokenize prefix and suffix separately using the wrapper's tokenize API."""
+        # pylint: disable=protected-access
+        prefix_ids = self.model_wrapper._tokenize_w_api(prefix, add_special_tokens=True)
+        suffix_ids = self.model_wrapper._tokenize_w_api(suffix, add_special_tokens=False)
+        if not prefix_ids:
+            raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
+        return prefix_ids, suffix_ids
+
+    def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
+        """Compute the suffix log-probability for one text pair.
+
+        Parameters
+        ----------
+        prefix : str
+            Text conditioning the generation.
+        suffix : str
+            Expected continuation text.
+        sampling : SamplingConfig
+            Generation distribution used to score the suffix.
+
+        Returns
+        -------
+        float
+            Log-probability of generating the complete suffix once.
+        """
+        prefix_ids, suffix_ids = self._tokenize_example(prefix, suffix)
+        return self.compute_suffix_log_probability_for_api_model(
+            model_wrapper=self.model_wrapper,
+            prefix_ids=prefix_ids,
+            suffix_ids=suffix_ids,
+            sampling=sampling,
+        )
