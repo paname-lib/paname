@@ -435,8 +435,7 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
             return 0.0
 
         requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        # pylint: disable=protected-access
-        (token_logprobs, top_logprobs) = model_wrapper._query_logprobs_inputs(
+        (token_logprobs, top_logprobs) = model_wrapper._query_token_logprobs_and_top_logprobs(
             [list(prefix_ids) + list(suffix_ids)], top_k=requested_top_k
         )[0]
         if len(token_logprobs) != len(prefix_ids) + len(suffix_ids) or len(top_logprobs) != len(token_logprobs):
@@ -455,15 +454,6 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
 
         return sequence_log_probability
 
-    def _tokenize_example(self, prefix: str, suffix: str) -> tuple[list[int], list[int]]:
-        """Tokenize prefix and suffix separately using the wrapper's tokenize API."""
-        # pylint: disable=protected-access
-        prefix_ids = self.model_wrapper._tokenize_w_api(prefix, add_special_tokens=True)
-        suffix_ids = self.model_wrapper._tokenize_w_api(suffix, add_special_tokens=False)
-        if not prefix_ids:
-            raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
-        return prefix_ids, suffix_ids
-
     def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
         """Compute the suffix log-probability for one text pair.
 
@@ -481,7 +471,11 @@ class OpenAICompatibleDiscoverableExtraction(_DiscoverableExtractionBase):
         float
             Log-probability of generating the complete suffix once.
         """
-        prefix_ids, suffix_ids = self._tokenize_example(prefix, suffix)
+        # pylint: disable=protected-access
+        prefix_ids = self.model_wrapper._tokenize_w_api(prefix, add_special_tokens=True)
+        suffix_ids = self.model_wrapper._tokenize_w_api(suffix, add_special_tokens=False)
+        if not prefix_ids:
+            raise ValueError("The API tokenizer returned an empty prefix; provide a non-empty tokenized prefix.")
         return self.compute_suffix_log_probability_for_api_model(
             model_wrapper=self.model_wrapper,
             prefix_ids=prefix_ids,

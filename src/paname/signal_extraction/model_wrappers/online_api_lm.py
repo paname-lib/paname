@@ -292,7 +292,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         else:
             return batch_list
 
-    def _query_logprobs_inputs(
+    def _query_logprobs_and_top_logprobs(
         self, prompts: list[str] | list[list[int]], top_k: int = 1
     ) -> list[tuple[list[float], list[dict[str, float]]]]:
         """Get the echoed prompt log-probabilities of the input tokens
@@ -364,7 +364,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         np.ndarray
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
-        logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
+        logprobs_inputs = self._query_logprobs_and_top_logprobs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(token_logprobs[1:]) for token_logprobs, _ in logprobs_inputs])
 
     def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
@@ -381,7 +381,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         np.ndarray
             A list of 1D NumPy arrays of length equal to the token number in the givent str
         """
-        logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
+        logprobs_inputs = self._query_logprobs_and_top_logprobs(self._preprocess_batch(batch))
 
         return [np.array(token_logprobs[1:], dtype=float) for token_logprobs, _ in logprobs_inputs]
 

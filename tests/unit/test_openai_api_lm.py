@@ -363,10 +363,10 @@ class TestQueryAPI:
         wrapper = OpenAICompatibleLLMWrapper(
             model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
         )
-        logprobs_inputs = wrapper._query_logprobs_inputs(["sali salu", "okidoki"])
+        logprobs_inputs = wrapper._query_logprobs_and_top_logprobs(["sali salu", "okidoki"])
         for (token_logprobs, _), expected_token_logprobs in zip(logprobs_inputs, [[-0.5, -0.5], [-0.5]]):
             assert token_logprobs[1:] == expected_token_logprobs
-        assert len(wrapper._query_logprobs_inputs(["sali salu", "okidoki"] * 10)) == 20
+        assert len(wrapper._query_logprobs_and_top_logprobs(["sali salu", "okidoki"] * 10)) == 20
 
     def test_preprocess(self, mock_openai_client, transformers_dataset):
         wrapper = OpenAICompatibleLLMWrapper(
