@@ -178,7 +178,7 @@ class _FakeAPIWrapper:
         self.tokenize_calls.append((prompt, add_special_tokens))
         return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
 
-    def _query_logprobs_and_top_logprobs(
+    def _query_token_logprobs_and_top_logprobs(
         self, prompts: list[list[int]], top_k: int = 1
     ) -> list[tuple[list[float | None], list[dict[str, float] | None]]]:
         (token_ids,) = prompts
