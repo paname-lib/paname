@@ -127,14 +127,13 @@ def clip_feature_cosine_similarity(
         t1 = torch.Tensor(x1).to(_device) if isinstance(x1, np.ndarray) else x1.to(_device)
         t2 = torch.Tensor(x2).to(_device) if isinstance(x2, np.ndarray) else x2.to(_device)
 
-        t1 = F.interpolate(t1.float(), size=(224, 224), mode="bicubic", align_corners=False)
-        t2 = F.interpolate(t2.float(), size=(224, 224), mode="bicubic", align_corners=False)
+        n1 = t1.shape[0]
+        t = torch.cat([t1, t2], dim=0).float()
+        t = F.interpolate(t, size=(224, 224), mode="bicubic", align_corners=False)
+        t = clip_normalize(t)
 
-        t1 = clip_normalize(t1)
-        t2 = clip_normalize(t2)
-
-        f1 = _model.encode_image(t1)  # type: ignore
-        f2 = _model.encode_image(t2)  # type: ignore
+        f = _model.encode_image(t)  # type: ignore
+        f1, f2 = f[:n1], f[n1:]
 
         # Normalize the features to unit length
         f1_norm = f1 / f1.norm(dim=-1, keepdim=True)
