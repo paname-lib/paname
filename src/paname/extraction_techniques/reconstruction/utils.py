@@ -11,7 +11,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import lru_cache
-from typing import Optional, Union, cast
+from typing import Optional, Union
 
 import clip
 import numpy as np
@@ -255,7 +255,11 @@ def patched_l2_distance(
         else:
             max_dist = np.zeros((N, M), dtype=np.float32)
             for i in range(nh * nw):
-                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :])
+                patch_dist = sc_cdist(
+                    x1_p[:, i].reshape(N, -1).astype(np.float32, copy=False),
+                    x2_p[:, i].reshape(M, -1).astype(np.float32, copy=False),
+                    metric="euclidean",
+                ) / np.sqrt(patch_dim)
                 max_dist = np.maximum(max_dist, patch_dist)
                 if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
                     break
@@ -275,8 +279,10 @@ def patched_l2_distance(
         else:
             max_dist = x1.new_zeros(N, M).float()
             for i in range(nh * nw):
-                patch_dist = normalized_l2_distance(x1_p[:, i, :], x2_p[:, i, :], device=_device)
-                max_dist = max_dist.maximum(cast(torch.Tensor, patch_dist))
+                patch_dist = torch_cdist(x1_p[:, i].reshape(N, -1).float(), x2_p[:, i].reshape(M, -1).float(), p=2) / (
+                    patch_dim**0.5
+                )
+                max_dist = max_dist.maximum(patch_dist)
                 if early_exiting_threshold is not None and (max_dist > early_exiting_threshold).all():
                     break
 
@@ -341,7 +347,7 @@ def find_near_duplicates(
     else:
         self_compare = False
     _device = _resolve_device(device)
-    on_gpu = isinstance(X1, torch.Tensor) and _device != torch.device("cuda")
+    on_gpu = isinstance(X1, torch.Tensor) and _device == torch.device("cuda")
     stream_pool = [torch.cuda.Stream() for _ in range(num_workers)] if on_gpu else None
 
     # Pre-load CLIP once to avoid reloading it per block
