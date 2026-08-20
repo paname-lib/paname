@@ -82,10 +82,11 @@ def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
         raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
 
     # Sanity check that inputs are in [0, 1]
-    lo = min(x1.min(), x2.min())
-    hi = max(x1.max(), x2.max())
+    x1_min, x1_max = x1.min(), x1.max()
+    x2_min, x2_max = x2.min(), x2.max()
+    lo, hi = min(x1_min, x2_min), max(x1_max, x2_max)
     if not (0 <= lo and hi <= 1):
-        bad_input = "x1" if (x1.min() < 0 or x1.max() > 1) else "x2"
+        bad_input = "x1" if (x1_min < 0 or x1_max > 1) else "x2"
         raise ValueError(f"{bad_input} outside [0, 1]: min={lo}, max={hi}")
 
     return x1, x2
