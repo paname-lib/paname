@@ -11,6 +11,7 @@ from typing import Literal, cast
 
 import numpy as np
 import requests
+import torch
 from openai import OpenAI
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -460,6 +461,31 @@ class OpenAICompatibleLLMWrapper(
         """
         (token_logprobs, top_logprobs) = self._query_token_logprobs_and_top_logprobs([list(token_ids)], top_k=top_k)[0]
         return list(zip(token_logprobs, top_logprobs))
+
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+        """
+        Compute the log probability of every vocabulary token at each position.
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+
+        Returns
+        -------
+        list[torch.Tensor | None]
+            Never returned.
+
+        Raises
+        ------
+        NotImplementedError
+            Always: the OpenAI-compatible API only serves per-position top-k log-probabilities, so the
+            full-vocabulary distribution cannot be retrieved.
+        """
+        raise NotImplementedError(
+            "Full-vocabulary causal log-probabilities are not available from an OpenAI-compatible API: "
+            "it only serves per-position top-k log-probabilities, so top-p sampling cannot be scored."
+        )
 
     def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """

@@ -9,6 +9,8 @@
 from collections.abc import Sequence
 from typing import Protocol
 
+import torch
+
 from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
 
 
@@ -196,11 +198,12 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
 
 
 class CausalTopLogProbsWrapper(Protocol):
-    """Protocol for wrappers exposing tokenization and per-position top-k causal log probabilities.
+    """Protocol for wrappers exposing tokenization and causal log probabilities.
 
     Shared by local (Hugging Face) and API-served causal language model wrappers. It is the interface used by
-    the discoverable extraction evaluation, which scores suffixes under greedy or top-k sampling policies
-    from the per-position top-k candidates.
+    the discoverable extraction evaluation, which scores suffixes under greedy, top-k, and top-p sampling
+    policies: the first two from the per-position top-k candidates, and top-p from the full-vocabulary
+    distribution, which only backends exposing ``get_full_causal_logprobs`` can support.
     """
 
     def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
@@ -261,6 +264,24 @@ class CausalTopLogProbsWrapper(Protocol):
             (``None`` for the first position, which is not conditioned on any previous token) and a mapping of
             up to ``top_k`` candidate tokens to their log-probabilities, sorted by decreasing log-probability
             (empty for the first position).
+        """
+        ...
+
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+        """Compute the log probability of every vocabulary token at each position of a sequence.
+
+        Parameters
+        ----------
+
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+
+        Returns
+        -------
+
+        list[torch.Tensor or None]
+            One full-vocabulary log-probability vector per position. The first entry is ``None`` because the
+            first token is not conditioned on any previous token.
         """
         ...
 

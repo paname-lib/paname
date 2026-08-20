@@ -347,11 +347,36 @@ class HuggingfaceCausalLMWrapper(
             self.tokenizer.decode(list(token_ids), skip_special_tokens=True, clean_up_tokenization_spaces=False),
         )
 
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+        """Compute the log probability of every vocabulary token at each position, with one teacher-forced
+        model call.
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+
+        Returns
+        -------
+        list[torch.Tensor or None]
+            One full-vocabulary log-probability vector per position, in the
+            :class:`CausalTopLogProbsWrapper` format.
+        """
+        input_ids = torch.tensor([list(token_ids)], dtype=torch.long, device=self.device)
+        attention_mask = torch.ones_like(input_ids)
+        with torch.inference_mode():
+            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
+        logits = cast(torch.Tensor, outputs.logits if hasattr(outputs, "logits") else outputs["logits"])
+        results: list[torch.Tensor | None] = [None]
+        for position in range(1, len(token_ids)):
+            results.append(torch.log_softmax(logits[0, position - 1].float(), dim=-1))
+        return results
+
     def get_causal_top_logprobs(
         self, token_ids: Sequence[int], top_k: int = 1
     ) -> list[tuple[float | None, dict[str, float]]]:
         """Compute the log probability of each token given its previous context, along with the top-k candidate
-        tokens at each position, with one teacher-forced model call.
+        tokens at each position.
 
         Parameters
         ----------
@@ -366,22 +391,19 @@ class HuggingfaceCausalLMWrapper(
             One ``(token_logprob, top_logprobs)`` entry per position, in the
             :class:`CausalTopLogProbsWrapper` format.
         """
-        input_ids = torch.tensor([list(token_ids)], dtype=torch.long, device=self.device)
-        attention_mask = torch.ones_like(input_ids)
-        with torch.inference_mode():
-            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
-        logits = cast(torch.Tensor, outputs.logits if hasattr(outputs, "logits") else outputs["logits"])
-        results: list[tuple[float | None, dict[str, float]]] = [(None, {})]
-        for position in range(1, len(token_ids)):
-            log_probs = torch.log_softmax(logits[0, position - 1].float(), dim=-1)
-            actual_logprob = float(log_probs[int(token_ids[position])].item())
-            num_candidates = min(top_k, log_probs.shape[-1])
-            candidate_logprobs, candidate_ids = torch.topk(log_probs, num_candidates, dim=-1)
+        all_logprobs = self.get_full_causal_logprobs(token_ids)
+        results: list[tuple[float | None, dict[str, float]]] = []
+        for logprobs, token_id in zip(all_logprobs, token_ids):
+            if logprobs is None:
+                results.append((None, {}))
+                continue
+            num_candidates = min(top_k, logprobs.shape[-1])
+            candidate_logprobs, candidate_ids = torch.topk(logprobs, num_candidates, dim=-1)
             top_logprobs = {
-                cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(logprob)
-                for logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())
+                cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(candidate_logprob)
+                for candidate_logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())
             }
-            results.append((actual_logprob, top_logprobs))
+            results.append((float(logprobs[int(token_id)].item()), top_logprobs))
         return results
 
 

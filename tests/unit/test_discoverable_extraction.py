@@ -15,57 +15,9 @@ from paname.discoverable_extraction import (
     SamplingConfig,
     discoverable_extraction_rate,
     is_discoverably_extractable,
-    sampling_log_probs,
 )
-from paname.discoverable_extraction.evaluation import _torch_suffix_log_probability
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
-
-
-class _FixedLogitsModel(torch.nn.Module):
-    """Model stub returning prescribed logits for each suffix position."""
-
-    def __init__(self, suffix_logits: torch.Tensor):
-        super().__init__()
-        self.suffix_logits = suffix_logits
-
-    def forward(self, input_ids, attention_mask):
-        del input_ids, attention_mask
-        trailing_logits = torch.zeros_like(self.suffix_logits[:1])
-        return SimpleNamespace(logits=torch.cat((self.suffix_logits, trailing_logits)).unsqueeze(0))
-
-
-def test_temperature_sampling_sequence_probability():
-    suffix_logits = torch.tensor([[2.0, 1.0, 0.0], [0.0, 2.0, 1.0]])
-    suffix_ids = [0, 2]
-    # top_p=1.0 keeps the entire vocabulary, so only temperature changes the distribution.
-    sampling = SamplingConfig(method="top_p", temperature=2.0, top_p=1.0)
-
-    computed_log_probability = _torch_suffix_log_probability(
-        _FixedLogitsModel(suffix_logits), [0], suffix_ids, sampling, "cpu"
-    )
-    expected_log_probability = torch.log_softmax(suffix_logits / 2.0, dim=-1)[range(2), suffix_ids].sum().item()
-
-    assert computed_log_probability == pytest.approx(expected_log_probability)
-
-
-def test_greedy_is_a_degenerate_distribution():
-    suffix_logits = torch.tensor([[3.0, 2.0, 1.0], [1.0, 2.0, 3.0]])
-    model = _FixedLogitsModel(suffix_logits)
-    greedy_sampling = SamplingConfig(method="greedy")
-
-    compute_probability = _torch_suffix_log_probability
-    assert compute_probability(model, [0], [0, 2], greedy_sampling, "cpu") == 0.0
-    assert compute_probability(model, [0], [0, 1], greedy_sampling, "cpu") == -math.inf
-
-
-def test_top_k_filters_and_renormalizes():
-    token_logits = torch.tensor([[3.0, 2.0, 1.0]])
-    top_k_log_probs = sampling_log_probs(token_logits, SamplingConfig(method="top_k", top_k=2))
-
-    assert top_k_log_probs[0, 0].exp().item() == pytest.approx(math.e / (math.e + 1))
-    assert top_k_log_probs[0, 1].exp().item() == pytest.approx(1 / (math.e + 1))
-    assert top_k_log_probs[0, 2].item() == -math.inf
 
 
 def test_extraction_metrics():
@@ -93,7 +45,7 @@ class _CharacterTokenizer:
 
 
 class _NextCharacterModel(torch.nn.Module):
-    """Causal LM stub predicting the next character and generating the suffix BC."""
+    """Causal LM stub predicting the next character."""
 
     def forward(self, input_ids, attention_mask):
         del attention_mask
@@ -101,14 +53,6 @@ class _NextCharacterModel(torch.nn.Module):
         predicted_token_ids = torch.clamp(input_ids + 1, max=3)
         model_logits.scatter_(-1, predicted_token_ids.unsqueeze(-1), 2.0)
         return SimpleNamespace(logits=model_logits)
-
-    @staticmethod
-    def generate(input_ids, max_new_tokens, num_return_sequences, **kwargs):
-        del kwargs
-        assert num_return_sequences == 1
-        generated_suffix_ids = torch.tensor([2, 3], device=input_ids.device)[:max_new_tokens]
-        generated_sequence_ids = torch.cat((input_ids[0], generated_suffix_ids))
-        return generated_sequence_ids.unsqueeze(0)
 
 
 # pylint: disable=duplicate-bases
@@ -166,18 +110,34 @@ def test_huggingface_evaluator_computes_suffix_log_probabilities():
     assert suffix_log_probabilities == (0.0, -math.inf)
 
 
-def test_beam_search_checks_best_sequence():
+def test_huggingface_evaluator_computes_top_k_suffix_log_probabilities():
     evaluator = _hf_evaluator()
 
-    extraction_result = evaluator.evaluate(
+    (log_probability,) = evaluator.suffix_log_probabilities(
         {"prefix": "A", "suffix": "BC"},
-        num_attempts=10,
-        min_extraction_probability=1,
-        sampling=SamplingConfig(method="beam_search", num_beams=2),
+        sampling=SamplingConfig(method="top_k", top_k=2),
     )
 
-    assert extraction_result.extraction_rate == 1
-    assert extraction_result.examples == (ExampleExtraction(prefix="A", suffix="BC"),)
+    # Each suffix position scores logit 2 against three tied 0-logit tokens;
+    # top-k renormalizes over exactly the k returned candidates, so the mass
+    # is e**2 + 1 (the bumped token and one of the tied zeros).
+    expected_log_probability = 2 * (2 - math.log(math.e**2 + 1))
+    assert log_probability == pytest.approx(expected_log_probability)
+
+
+def test_huggingface_evaluator_computes_top_p_suffix_log_probabilities():
+    evaluator = _hf_evaluator()
+
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": "A", "suffix": "BC"},
+        sampling=SamplingConfig(method="top_p", temperature=2.0, top_p=0.8),
+    )
+
+    # After temperature 2.0, each suffix position scores logit 1 against three
+    # tied 0-logit tokens; the nucleus keeps the predicted token and two of
+    # the tied tokens, renormalizing the mass over e + 2.
+    expected_log_probability = 2 * (1 - math.log(math.e + 2))
+    assert log_probability == pytest.approx(expected_log_probability)
 
 
 # pylint: disable=duplicate-bases
@@ -262,7 +222,7 @@ def test_api_evaluator_computes_greedy_extraction_rate():
 def test_api_evaluator_rejects_unsupported_sampling():
     evaluator, _ = _api_evaluator()
 
-    with pytest.raises(NotImplementedError, match="only greedy and top-k"):
+    with pytest.raises(NotImplementedError, match="only serves per-position top-k log-probabilities"):
         evaluator.suffix_log_probabilities(
             {"prefix": "A", "suffix": "BC"},
             sampling=SamplingConfig(method="top_p", top_p=0.9),
@@ -275,7 +235,6 @@ def test_api_evaluator_rejects_unsupported_sampling():
         ({"method": "greedy", "temperature": 0}, "temperature"),
         ({"method": "top_k", "top_k": 0}, "top_k"),
         ({"method": "top_p", "top_p": 0}, "top_p"),
-        ({"method": "beam_search", "num_beams": 0}, "num_beams"),
     ],
 )
 def test_sampling_configuration_validation(sampling_kwargs, expected_error_message):

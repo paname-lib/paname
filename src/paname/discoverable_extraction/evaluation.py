@@ -7,20 +7,56 @@
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any, cast
 
 import torch
 from tqdm.auto import tqdm
 
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
-from paname.discoverable_extraction.sampling import (
-    SamplingConfig,
-    SamplingMethod,
-    _beam_search_log_probability,
-    sampling_log_probs,
-)
 from paname.signal_extraction.model_wrappers.base import CausalTopLogProbsWrapper
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+
+
+class SamplingMethod(str, Enum):
+    """Supported decoding and sampling methods."""
+
+    GREEDY = "greedy"
+    TOP_K = "top_k"
+    TOP_P = "top_p"
+
+
+@dataclass(frozen=True)
+class SamplingConfig:
+    """Configuration of the generation distribution."""
+
+    method: SamplingMethod | str = SamplingMethod.GREEDY
+    temperature: float = 1.0
+    top_k: int | None = None
+    top_p: float | None = None
+
+    def __post_init__(self) -> None:
+        """Normalize and validate the sampling configuration.
+
+        Raises
+        ------
+        ValueError
+            If the sampling method is unknown or one of its parameters is
+            outside the supported range.
+        """
+
+        try:
+            method = SamplingMethod(self.method)
+        except ValueError as exc:
+            supported = ", ".join(item.value for item in SamplingMethod)
+            raise ValueError(f"Unknown sampling method {self.method!r}. Expected one of: {supported}.") from exc
+        object.__setattr__(self, "method", method)
+
+        if self.temperature <= 0:
+            raise ValueError("temperature must be strictly positive.")
+        if method is SamplingMethod.TOP_K and (self.top_k is None or self.top_k <= 0):
+            raise ValueError("top_k must be a strictly positive integer for top-k sampling.")
+        if method is SamplingMethod.TOP_P and (self.top_p is None or not 0 < self.top_p <= 1):
+            raise ValueError("top_p must be in (0, 1] for top-p sampling.")
 
 
 @dataclass(frozen=True)
@@ -51,35 +87,29 @@ def _logsumexp(values: Sequence[float]) -> float:
     return maximum + math.log(sum(math.exp(value - maximum) for value in values))
 
 
-def _torch_suffix_log_probability(
-    model: torch.nn.Module,
-    prefix_ids: Sequence[int],
+def _full_logprobs_suffix_log_probability(
+    full_logprobs: Sequence[torch.Tensor | None],
+    suffix_start: int,
     suffix_ids: Sequence[int],
     sampling: SamplingConfig,
-    device: torch.device | str,
-    pad_token_id: int | None = None,
 ) -> float:
-    """Compute a tokenized suffix log-probability with a PyTorch causal language model.
+    """Compute a top-p suffix log-probability from full-vocabulary log probabilities.
 
-    Stochastic policies use one teacher-forced model call per example to
-    obtain the probability of the complete suffix over the full vocabulary.
-    Beam search is sequence-level and is delegated to the model ``generate``
-    method.
+    Full-vocabulary log-probabilities are logits up to a position-dependent
+    shift, which the softmax is invariant to, so temperature and nucleus
+    filtering apply to them unchanged.
 
     Parameters
     ----------
-    model : torch.nn.Module
-        Causal language model producing one vocabulary distribution per token.
-    prefix_ids : Sequence[int]
-        Token IDs conditioning the generation.
+    full_logprobs : Sequence[torch.Tensor or None]
+        Per-position full-vocabulary log-probability vectors of the full
+        prefix+suffix sequence (``None`` for the first position).
+    suffix_start : int
+        Index of the first suffix position.
     suffix_ids : Sequence[int]
         Token IDs of the expected continuation.
     sampling : SamplingConfig
-        Generation distribution used to score the suffix.
-    device : torch.device or str
-        Device on which to create the input tensors.
-    pad_token_id : int or None, default=None
-        Optional padding token ID forwarded to ``generate`` for beam search.
+        Top-p sampling configuration used to score the suffix.
 
     Returns
     -------
@@ -89,37 +119,32 @@ def _torch_suffix_log_probability(
     Raises
     ------
     ValueError
-        If the prefix is empty, or if the model logits or suffix tokens are
-        inconsistent with the model vocabulary.
+        If a suffix position has no distribution, or if the positions are
+        inconsistent with the suffix.
     """
-    if not prefix_ids:
-        raise ValueError("prefix_ids must contain at least one token.")
-    if not suffix_ids:
-        return 0.0
-    if sampling.method is SamplingMethod.BEAM_SEARCH:
-        return _beam_search_log_probability(
-            model=model,
-            prefix_ids=prefix_ids,
-            suffix_ids=suffix_ids,
-            config=sampling,
-            device=device,
-            pad_token_id=pad_token_id,
-        )
+    if len(full_logprobs) != suffix_start + len(suffix_ids):
+        raise ValueError("The wrapper returned a number of positions inconsistent with tokenization.")
+    position_logprobs = []
+    for logprobs in full_logprobs[suffix_start:]:
+        if logprobs is None:
+            raise ValueError("The wrapper returned no distribution for a suffix position.")
+        position_logprobs.append(logprobs)
+    scaled_logprobs = torch.stack(position_logprobs) / sampling.temperature
 
-    input_ids = torch.tensor([list(prefix_ids) + list(suffix_ids)], dtype=torch.long, device=device)
-    attention_mask = torch.ones_like(input_ids)
-    with torch.inference_mode():
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-    logits = outputs.logits if hasattr(outputs, "logits") else outputs["logits"]
-    suffix_logits = logits[0, len(prefix_ids) - 1 : -1, :]
-    suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=suffix_logits.device)
+    # Keep the smallest set of tokens whose cumulative probability reaches top_p.
+    sorted_logprobs, sorted_indices = torch.sort(scaled_logprobs, descending=True, dim=-1)
+    sorted_probs = torch.softmax(sorted_logprobs, dim=-1)
+    cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
+    sorted_tokens_to_remove = (cumulative_probs - sorted_probs) >= cast(float, sampling.top_p)
+    tokens_to_remove = torch.zeros_like(sorted_tokens_to_remove).scatter(
+        -1,
+        sorted_indices,
+        sorted_tokens_to_remove,
+    )
+    scaled_logprobs.masked_fill_(tokens_to_remove, -torch.inf)
 
-    if suffix_logits.ndim != 2 or suffix_logits.shape[0] != suffix_ids_tensor.shape[0]:
-        raise ValueError("Model logits must provide one vocabulary distribution per suffix token.")
-    if torch.any(suffix_ids_tensor < 0) or torch.any(suffix_ids_tensor >= suffix_logits.shape[-1]):
-        raise ValueError("suffix_ids contains an id outside the model vocabulary.")
-
-    sampled_log_probs = sampling_log_probs(suffix_logits, sampling)
+    sampled_log_probs = torch.log_softmax(scaled_logprobs, dim=-1)
+    suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=sampled_log_probs.device)
     suffix_token_log_probs = sampled_log_probs.gather(-1, suffix_ids_tensor.unsqueeze(-1)).squeeze(-1)
     return float(suffix_token_log_probs.double().sum().item())
 
@@ -178,20 +203,16 @@ class DiscoverableExtraction:
 
     One evaluator for both backend families: the wrapper is typed on the
     :class:`CausalTopLogProbsWrapper` protocol, implemented by both the
-    Hugging Face and the OpenAI-compatible wrappers, so the evaluation is
-    backend-agnostic.
+    Hugging Face and the OpenAI-compatible wrappers, and the evaluation only
+    ever calls protocol methods.
 
-    Greedy and top-k suffix probabilities are computed exactly from the
-    per-position top-k candidates of the prefix followed by the suffix.
-    Greedy and beam search are deterministic: their exact-suffix probability
-    is therefore either zero or one. Beam search returns one suffix, and
-    extraction means that this best-scoring sequence exactly matches the
-    expected suffix.
-
-    Top-p and beam search additionally require the full vocabulary
-    distribution or sequence generation, which only a local Hugging Face
-    model exposes: these sampling methods are consequently only supported for
-    :class:`HuggingfaceCausalLMWrapper` wrappers.
+    Greedy and top-k suffix probabilities are scored from the per-position
+    top-k candidates of the prefix followed by the suffix, on any backend.
+    Top-p additionally requires the full-vocabulary distribution at each
+    position: local (Hugging Face) wrappers expose it through
+    ``get_full_causal_logprobs``, while the OpenAI-compatible wrapper raises
+    :class:`NotImplementedError` because the API only serves per-position
+    top-k log-probabilities.
 
     Parameters
     ----------
@@ -202,8 +223,9 @@ class DiscoverableExtraction:
     Raises
     ------
     NotImplementedError
-        If a top-p or beam-search evaluation is requested from a wrapper that
-        is not a :class:`HuggingfaceCausalLMWrapper`.
+        If a top-p evaluation is requested from a wrapper that does not
+        expose full-vocabulary causal log-probabilities, e.g. the
+        ``OpenAICompatibleLLMWrapper``.
     """
 
     def __init__(self, model_wrapper: CausalTopLogProbsWrapper):
@@ -406,8 +428,8 @@ class DiscoverableExtraction:
         ValueError
             If the prefix tokenizes to no token.
         NotImplementedError
-            If a top-p or beam-search evaluation is requested from a wrapper
-            that is not a :class:`HuggingfaceCausalLMWrapper`.
+            If a top-p evaluation is requested from a wrapper that does not
+            expose full-vocabulary causal log-probabilities.
         """
         prefix_ids = self.model_wrapper.tokenize_ids(prefix, add_special_tokens=True)
         if not prefix_ids:
@@ -415,23 +437,14 @@ class DiscoverableExtraction:
         suffix_ids = self.model_wrapper.tokenize_ids(suffix, add_special_tokens=False)
         if not suffix_ids:
             return 0.0
-        if sampling.method in (SamplingMethod.TOP_P, SamplingMethod.BEAM_SEARCH):
-            if not isinstance(self.model_wrapper, HuggingfaceCausalLMWrapper):
-                raise NotImplementedError(
-                    "OpenAI-compatible discoverable extraction supports only greedy and top-k sampling."
-                )
-            return _torch_suffix_log_probability(
-                model=self.model_wrapper.model,
-                prefix_ids=prefix_ids,
-                suffix_ids=suffix_ids,
-                sampling=sampling,
-                device=self.model_wrapper.device,
-                pad_token_id=cast(int | None, self.model_wrapper.tokenizer.pad_token_id),
+        all_ids = list(prefix_ids) + list(suffix_ids)
+        if sampling.method is SamplingMethod.TOP_P:
+            full_logprobs = self.model_wrapper.get_full_causal_logprobs(all_ids)
+            return _full_logprobs_suffix_log_probability(
+                full_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, sampling=sampling
             )
         requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        causal_top_logprobs = self.model_wrapper.get_causal_top_logprobs(
-            list(prefix_ids) + list(suffix_ids), top_k=requested_top_k
-        )
+        causal_top_logprobs = self.model_wrapper.get_causal_top_logprobs(all_ids, top_k=requested_top_k)
         return _top_logprobs_suffix_log_probability(
             causal_top_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, sampling=sampling
         )
