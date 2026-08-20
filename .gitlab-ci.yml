@@ -123,6 +123,26 @@ test:
         coverage_format: cobertura
         path: coverage.xml
 
+test_stochastic_mia_determinism:
+  extends: .test
+  # Merge gate: run automatically on MR (unlike the full `test` job which is manual there)
+  # so that a seed-propagation regression in a stochastic MIA fails the merge pipeline.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: on_success
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: always
+    - when: never
+  script:
+    - "$UV sync --extra cpu"
+    - "$UV run --no-sync pytest --junitxml=report.xml tests/functional/test_stochastic_mia_determinism.py"
+  artifacts:
+    when: always
+    paths:
+      - report.xml
+    reports:
+      junit: report.xml
+
 package-build:
   stage: package-build
   script:
