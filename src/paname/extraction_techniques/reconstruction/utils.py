@@ -372,11 +372,27 @@ def find_near_duplicates(
         with ctx:
             block = norm_fn(X1[i0:i1], X2[j0:j1], device=_device, **kwargs)
 
+        if isinstance(block, torch.Tensor):
+            mask = block > threshold if similarity_based else block < threshold
+            hits = mask.nonzero(as_tuple=True)  # idx of non zero elements
+
+            if self_compare:
+                keep = (hits[0] + i0) < (hits[1] + j0)
+                hits = (hits[0][keep], hits[1][keep])
+
+            if hits[0].numel() == 0:
+                return None
+
+            values = block[hits]
+            if stream is not None:
+                stream.synchronize()
+            local_i = hits[0].cpu().numpy()
+            local_j = hits[1].cpu().numpy()
+            values = values.cpu().numpy()
+            return local_i + i0, local_j + j0, values
+
         if stream is not None:
             stream.synchronize()
-
-        if hasattr(block, "cpu"):
-            block = block.cpu().numpy()
 
         local_i, local_j = np.where(block < threshold) if not similarity_based else np.where(block > threshold)
 
