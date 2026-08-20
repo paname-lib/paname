@@ -224,6 +224,9 @@ def patched_l2_distance(
             "parallel and early_exiting_threshold cannot be used together since early exiting relies on "
             "sequential processing of patches"
         )
+    # Sequential processing is only worthwhile when it can early-exit; otherwise the
+    # batched (parallel) path does the same work with less overhead.
+    parallel = parallel or early_exiting_threshold is None
 
     x1, x2 = _check_inputs(x1, x2)
 
