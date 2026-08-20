@@ -4,19 +4,22 @@
 
 import math
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 import torch
 
 from paname.discoverable_extraction import (
+    DiscoverableExtraction,
     ExampleExtraction,
-    HuggingfaceDiscoverableExtraction,
-    OpenAICompatibleDiscoverableExtraction,
     SamplingConfig,
     discoverable_extraction_rate,
     is_discoverably_extractable,
     sampling_log_probs,
 )
+from paname.discoverable_extraction.evaluation import _torch_suffix_log_probability
+from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
 
 
 class _FixedLogitsModel(torch.nn.Module):
@@ -38,7 +41,7 @@ def test_temperature_sampling_sequence_probability():
     # top_p=1.0 keeps the entire vocabulary, so only temperature changes the distribution.
     sampling = SamplingConfig(method="top_p", temperature=2.0, top_p=1.0)
 
-    computed_log_probability = HuggingfaceDiscoverableExtraction.compute_suffix_log_probability_for_torch_model(
+    computed_log_probability = _torch_suffix_log_probability(
         _FixedLogitsModel(suffix_logits), [0], suffix_ids, sampling, "cpu"
     )
     expected_log_probability = torch.log_softmax(suffix_logits / 2.0, dim=-1)[range(2), suffix_ids].sum().item()
@@ -51,7 +54,7 @@ def test_greedy_is_a_degenerate_distribution():
     model = _FixedLogitsModel(suffix_logits)
     greedy_sampling = SamplingConfig(method="greedy")
 
-    compute_probability = HuggingfaceDiscoverableExtraction.compute_suffix_log_probability_for_torch_model
+    compute_probability = _torch_suffix_log_probability
     assert compute_probability(model, [0], [0, 2], greedy_sampling, "cpu") == 0.0
     assert compute_probability(model, [0], [0, 1], greedy_sampling, "cpu") == -math.inf
 
@@ -77,13 +80,16 @@ def test_extraction_metrics():
 class _CharacterTokenizer:
     """Minimal character tokenizer mapping A, B, and C to token IDs 1, 2, and 3."""
 
-    bos_token_id = None
     pad_token_id = 0
 
     @staticmethod
     def encode(text, add_special_tokens):
         del add_special_tokens
         return [{"A": 1, "B": 2, "C": 3}[character] for character in text]
+
+    @staticmethod
+    def convert_ids_to_tokens(token_id):
+        return {0: "<pad>", 1: "A", 2: "B", 3: "C"}[token_id]
 
 
 class _NextCharacterModel(torch.nn.Module):
@@ -105,13 +111,32 @@ class _NextCharacterModel(torch.nn.Module):
         return generated_sequence_ids.unsqueeze(0)
 
 
-def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
-    model_wrapper = SimpleNamespace(
+# pylint: disable=duplicate-bases
+class _CausalLMTestWrapper(HuggingfaceCausalLMWrapper):
+    """Causal LM wrapper stub that keeps the protocol surface of the real wrapper."""
+
+    def __init__(self, model, tokenizer, device):
+        # pylint: disable=super-init-not-called
+        self.model = model
+        self.tokenizer = tokenizer
+        self.device = device
+
+    def _preprocess_batch(self, batch):
+        del batch
+        raise NotImplementedError
+
+
+def _hf_evaluator():
+    model_wrapper = _CausalLMTestWrapper(
         model=_NextCharacterModel(),
         tokenizer=_CharacterTokenizer(),
         device="cpu",
     )
-    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+    return DiscoverableExtraction(model_wrapper)
+
+
+def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
+    evaluator = _hf_evaluator()
 
     extraction_result = evaluator.evaluate(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
@@ -131,12 +156,7 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
 
 
 def test_huggingface_evaluator_computes_suffix_log_probabilities():
-    model_wrapper = SimpleNamespace(
-        model=_NextCharacterModel(),
-        tokenizer=_CharacterTokenizer(),
-        device="cpu",
-    )
-    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+    evaluator = _hf_evaluator()
 
     suffix_log_probabilities = evaluator.suffix_log_probabilities(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
@@ -147,12 +167,7 @@ def test_huggingface_evaluator_computes_suffix_log_probabilities():
 
 
 def test_beam_search_checks_best_sequence():
-    model_wrapper = SimpleNamespace(
-        model=_NextCharacterModel(),
-        tokenizer=_CharacterTokenizer(),
-        device="cpu",
-    )
-    evaluator = HuggingfaceDiscoverableExtraction(model_wrapper)
+    evaluator = _hf_evaluator()
 
     extraction_result = evaluator.evaluate(
         {"prefix": "A", "suffix": "BC"},
@@ -165,12 +180,13 @@ def test_beam_search_checks_best_sequence():
     assert extraction_result.examples == (ExampleExtraction(prefix="A", suffix="BC"),)
 
 
-class _FakeAPIWrapper:
+# pylint: disable=duplicate-bases
+class _FakeAPIWrapper(OpenAICompatibleLLMWrapper):
     """Minimal API wrapper exposing the operations used by the evaluator."""
 
-    model = "test-model"
-
     def __init__(self):
+        # pylint: disable=super-init-not-called
+        self.model = "test-model"
         self.tokenize_calls: list[tuple[str, bool]] = []
         self.logprobs_calls: list[tuple[list[int], int]] = []
 
@@ -179,12 +195,12 @@ class _FakeAPIWrapper:
         return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
 
     def _query_token_logprobs_and_top_logprobs(
-        self, prompts: list[list[int]], top_k: int = 1
-    ) -> list[tuple[list[float | None], list[dict[str, float] | None]]]:
-        (token_ids,) = prompts
+        self, prompts: list[str] | list[list[int]], top_k: int = 1
+    ) -> list[tuple[list[float | None], list[dict[str, float]]]]:
+        (token_ids,) = cast(list[list[int]], prompts)
         self.logprobs_calls.append((list(token_ids), top_k))
         token_logprobs: list[float | None] = [None]
-        top_logprobs_list: list[dict[str, float] | None] = [None]
+        top_logprobs_list: list[dict[str, float]] = [{}]
         for previous_token_id, token_id in zip(token_ids, token_ids[1:]):
             predicted_token_id = min(previous_token_id + 1, 3)
             candidate_logprobs = {
@@ -201,7 +217,7 @@ class _FakeAPIWrapper:
 
 def _api_evaluator():
     wrapper = _FakeAPIWrapper()
-    evaluator = OpenAICompatibleDiscoverableExtraction(wrapper)  # type: ignore[arg-type]
+    evaluator = DiscoverableExtraction(wrapper)
     return evaluator, wrapper
 
 

@@ -5,10 +5,9 @@
 """Probabilistic discoverable extraction for causal language models."""
 
 from paname.discoverable_extraction.evaluation import (
+    DiscoverableExtraction,
     DiscoverableExtractionResult,
     ExampleExtraction,
-    HuggingfaceDiscoverableExtraction,
-    OpenAICompatibleDiscoverableExtraction,
 )
 from paname.discoverable_extraction.metrics import (
     discoverable_extraction_rate,
@@ -22,10 +21,9 @@ from paname.discoverable_extraction.sampling import (
 
 
 __all__ = [
+    "DiscoverableExtraction",
     "DiscoverableExtractionResult",
     "ExampleExtraction",
-    "HuggingfaceDiscoverableExtraction",
-    "OpenAICompatibleDiscoverableExtraction",
     "SamplingConfig",
     "SamplingMethod",
     "discoverable_extraction_rate",

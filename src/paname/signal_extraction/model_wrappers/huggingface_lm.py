@@ -4,7 +4,8 @@
 
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from typing import cast
 
 import numpy as np
 import torch
@@ -18,6 +19,7 @@ from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
+    CausalTopLogProbsWrapper,
     EmbeddingsModelWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
@@ -177,6 +179,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
+    CausalTopLogProbsWrapper,
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -308,6 +311,78 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+
+    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+        """Tokenize a text with the model tokenizer.
+
+        Parameters
+        ----------
+        text : str
+            Text to tokenize.
+        add_special_tokens : bool, default=True
+            Whether to include the tokenizer special tokens.
+
+        Returns
+        -------
+        list[int]
+            Token IDs of the text.
+        """
+        return cast(list[int], self.tokenizer.encode(text, add_special_tokens=add_special_tokens))
+
+    def detokenize_ids(self, token_ids: Sequence[int]) -> str:
+        """Convert token IDs back to text with the model tokenizer.
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token IDs to convert back to text.
+
+        Returns
+        -------
+        str
+            Text corresponding to the token IDs, without special tokens.
+        """
+        return cast(
+            str,
+            self.tokenizer.decode(list(token_ids), skip_special_tokens=True, clean_up_tokenization_spaces=False),
+        )
+
+    def get_causal_top_logprobs(
+        self, token_ids: Sequence[int], top_k: int = 1
+    ) -> list[tuple[float | None, dict[str, float]]]:
+        """Compute the log probability of each token given its previous context, along with the top-k candidate
+        tokens at each position, with one teacher-forced model call.
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+        top_k : int, default=1
+            Number of highest-log-probability candidate tokens returned at each position.
+
+        Returns
+        -------
+        list[tuple[float | None, dict[str, float]]]
+            One ``(token_logprob, top_logprobs)`` entry per position, in the
+            :class:`CausalTopLogProbsWrapper` format.
+        """
+        input_ids = torch.tensor([list(token_ids)], dtype=torch.long, device=self.device)
+        attention_mask = torch.ones_like(input_ids)
+        with torch.inference_mode():
+            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
+        logits = cast(torch.Tensor, outputs.logits if hasattr(outputs, "logits") else outputs["logits"])
+        results: list[tuple[float | None, dict[str, float]]] = [(None, {})]
+        for position in range(1, len(token_ids)):
+            log_probs = torch.log_softmax(logits[0, position - 1].float(), dim=-1)
+            actual_logprob = float(log_probs[int(token_ids[position])].item())
+            num_candidates = min(top_k, log_probs.shape[-1])
+            candidate_logprobs, candidate_ids = torch.topk(log_probs, num_candidates, dim=-1)
+            top_logprobs = {
+                cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(logprob)
+                for logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())
+            }
+            results.append((actual_logprob, top_logprobs))
+        return results
 
 
 # pylint: disable=duplicate-bases

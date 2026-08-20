@@ -5,21 +5,30 @@
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
 import logging
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 import requests
 from openai import OpenAI
 
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    CausalTopLogProbsWrapper,
+    LossModelWrapper,
+)
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")
 
 
-class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogProbsWrapper[TextBatch]):
+class OpenAICompatibleLLMWrapper(
+    LossModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    CausalTopLogProbsWrapper,
+):
     """
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
     with the OpenAI specification.
@@ -294,7 +303,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
 
     def _query_token_logprobs_and_top_logprobs(
         self, prompts: list[str] | list[list[int]], top_k: int = 1
-    ) -> list[tuple[list[float], list[dict[str, float]]]]:
+    ) -> list[tuple[list[float | None], list[dict[str, float]]]]:
         """Get the echoed prompt log-probabilities of the input tokens
 
         The ``top_logprobs`` candidates of each token position are sorted by
@@ -333,7 +342,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             echo=True,
         )
 
-        result: list[tuple[list[float], list[dict[str, float]]]] = []
+        result: list[tuple[list[float | None], list[dict[str, float]]]] = []
         for i, r in enumerate(response.choices):
             logp = r.logprobs
             assert logp is not None, f"logprob output is None for prompt: '{prompts[i]}'"
@@ -347,7 +356,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
                 )
                 for candidates in logp.top_logprobs
             ]
-            result.append((logp.token_logprobs, sorted_top_logprobs))
+            result.append((cast(list[float | None], logp.token_logprobs), sorted_top_logprobs))
         return result
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
@@ -365,7 +374,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             A 1D NumPy array of shape (batch_size, 1) with losses.
         """
         logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch))
-        return np.array([-np.nanmean(token_logprobs[1:]) for token_logprobs, _ in logprobs_inputs])
+        return np.array([-np.nanmean(cast(list[float], token_logprobs[1:])) for token_logprobs, _ in logprobs_inputs])
 
     def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """
@@ -383,7 +392,74 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         """
         logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch))
 
-        return [np.array(token_logprobs[1:], dtype=float) for token_logprobs, _ in logprobs_inputs]
+        return [np.array(cast(list[float], token_logprobs[1:]), dtype=float) for token_logprobs, _ in logprobs_inputs]
+
+    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+        """
+        Tokenize a text with the API tokenizer (vLLM ``/tokenize`` endpoint).
+
+        Parameters
+        ----------
+        text : str
+            Text to tokenize.
+        add_special_tokens : bool, default=True
+            Whether to include the tokenizer special tokens.
+
+        Returns
+        -------
+        list[int]
+            Token IDs of the text.
+
+        Raises
+        ------
+        ConnectionError
+            if failure to connect
+        """
+        return self._tokenize_w_api(text, add_special_tokens=add_special_tokens)
+
+    def detokenize_ids(self, token_ids: Sequence[int]) -> str:
+        """
+        Convert token IDs back to text with the API tokenizer (vLLM ``/detokenize`` endpoint).
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token IDs to convert back to text.
+
+        Returns
+        -------
+        str
+            Text corresponding to the token IDs.
+
+        Raises
+        ------
+        ConnectionError
+            if failure to connect
+        """
+        return self._detokenize_w_api(list(token_ids))
+
+    def get_causal_top_logprobs(
+        self, token_ids: Sequence[int], top_k: int = 1
+    ) -> list[tuple[float | None, dict[str, float]]]:
+        """
+        Compute the log probability of each token given its previous context, along with the top-k candidate
+        tokens at each position, from the echoed prompt log-probabilities of the Completions API.
+
+        Parameters
+        ----------
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+        top_k : int, default=1
+            Number of highest-log-probability candidate tokens returned at each position.
+
+        Returns
+        -------
+        list[tuple[float | None, dict[str, float]]]
+            One ``(token_logprob, top_logprobs)`` entry per position, in the
+            :class:`CausalTopLogProbsWrapper` format.
+        """
+        (token_logprobs, top_logprobs) = self._query_token_logprobs_and_top_logprobs([list(token_ids)], top_k=top_k)[0]
+        return list(zip(token_logprobs, top_logprobs))
 
     def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """

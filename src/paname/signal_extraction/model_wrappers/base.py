@@ -6,6 +6,7 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
@@ -190,6 +191,76 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
 
         RaggedArraySignalBatch
             Causal logits for each input sample.
+        """
+        ...
+
+
+class CausalTopLogProbsWrapper(Protocol):
+    """Protocol for wrappers exposing tokenization and per-position top-k causal log probabilities.
+
+    Shared by local (Hugging Face) and API-served causal language model wrappers. It is the interface used by
+    the discoverable extraction evaluation, which scores suffixes under greedy or top-k sampling policies
+    from the per-position top-k candidates.
+    """
+
+    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+        """Tokenize a text with the model tokenizer.
+
+        Parameters
+        ----------
+
+        text : str
+            Text to tokenize.
+        add_special_tokens : bool, default=True
+            Whether to include the tokenizer special tokens.
+
+        Returns
+        -------
+
+        list[int]
+            Token IDs of the text.
+        """
+        ...
+
+    def detokenize_ids(self, token_ids: Sequence[int]) -> str:
+        """Convert token IDs back to text with the model tokenizer.
+
+        Parameters
+        ----------
+
+        token_ids : Sequence[int]
+            Token IDs to convert back to text.
+
+        Returns
+        -------
+
+        str
+            Text corresponding to the token IDs.
+        """
+        ...
+
+    def get_causal_top_logprobs(
+        self, token_ids: Sequence[int], top_k: int = 1
+    ) -> list[tuple[float | None, dict[str, float]]]:
+        """Compute the log probability of each token in a sequence given its previous context, along with the
+        top-k candidate tokens at each position.
+
+        Parameters
+        ----------
+
+        token_ids : Sequence[int]
+            Token ID sequence to score.
+        top_k : int, default=1
+            Number of highest-log-probability candidate tokens returned at each position.
+
+        Returns
+        -------
+
+        list[tuple[float | None, dict[str, float]]]
+            One ``(token_logprob, top_logprobs)`` entry per position: the log-probability of the actual token
+            (``None`` for the first position, which is not conditioned on any previous token) and a mapping of
+            up to ``top_k`` candidate tokens to their log-probabilities, sorted by decreasing log-probability
+            (empty for the first position).
         """
         ...
 
