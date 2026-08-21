@@ -20,11 +20,12 @@ language model (Pythia 2.8B or Ministral 3B) on two Wikipedia cohorts:
 Each extraction example is the first ``2 * SUFFIX_TOKEN_COUNT`` tokens of the
 document text (``title + abstract`` for the structured Wikipedia, the whole
 document for The Pile) split into a prefix and a suffix. For every cohort the
-script scores the suffixes under greedy decoding and top-k decoding
-(``--top-k``, default 40), then draws the extraction-rate curve of each
-requested probability threshold ``p`` for the query budgets ``n`` between 1
-and ``--max-attempts``. The y-axis is scaled so that every curve and both
-greedy baselines stay visible. The result is a single PNG.
+script scores the suffixes under greedy decoding and the sampling policy
+requested with ``--sampling`` (top-k by default, with ``--top-k`` = 40), then
+draws the extraction-rate curve of each requested probability threshold
+``p`` for the query budgets ``n`` between 1 and ``--max-attempts``. The
+y-axis is scaled so that every curve and both greedy baselines stay visible.
+The result is a single PNG.
 
 Examples
 --------
@@ -47,8 +48,8 @@ under ``~/.cache/paname/discoverable_extraction`` as one JSON file per
 cohort, keyed on its hyperparameters: a rerun with the same model, source and
 dates reuses the cached cohorts instead of resampling or rescanning. Unless
 ``--output`` is given, the PNG name encodes the model, the old cohort source
-or date, the cohort size, the top-k value, the probabilities, and the maximum
-number of attempts.
+or date, the cohort size, the sampling policy, the probabilities, and the
+maximum number of attempts.
 """
 
 import argparse
@@ -106,6 +107,7 @@ PREFIX_TOKEN_COUNT = 50
 SUFFIX_TOKEN_COUNT = 50
 TEMPERATURE = 1.0
 TOP_K = 40
+TOP_P = 0.9
 RANDOM_SEED = 42
 STREAM_SHUFFLE_BUFFER_SIZE = 10_000
 
@@ -167,11 +169,11 @@ class CohortSpec:
 
 @dataclass(frozen=True)
 class CohortEvaluation:
-    """Suffix log-probabilities of one cohort under every sampling policy."""
+    """Greedy rate and suffix log-probabilities of one cohort under its sampling policy."""
 
     label: str
     greedy_extraction_rate: float
-    top_k_suffix_log_probabilities: tuple[float, ...]
+    sampling_suffix_log_probabilities: tuple[float, ...]
 
 
 def normalize_datetime(value: Any) -> datetime | None:
@@ -594,30 +596,42 @@ def extraction_rate_curve(
     ]
 
 
+def sampling_name(sampling: str, top_k: int, top_p: float) -> str:
+    """Return the short display name of one sampling policy, for titles and file names."""
+    if sampling == "top_k":
+        return f"top-k {top_k}"
+    if sampling == "top_p":
+        return f"top-p {top_p:g}"
+    return "greedy"
+
+
 def evaluate_cohort(
     evaluator: DiscoverableExtraction,
     cohort: Mapping[str, Any],
     label: str,
+    sampling: str = "top_k",
     top_k: int = TOP_K,
+    top_p: float = TOP_P,
     temperature: float = TEMPERATURE,
 ) -> CohortEvaluation:
-    """Score one cohort under greedy decoding and top-k sampling.
+    """Score one cohort under greedy decoding and the requested sampling policy.
 
     The greedy rate is the fraction of suffixes reproduced by a single greedy
-    decoding. The top-k decoding yields reusable suffix log-probabilities
-    from which every extraction-rate curve (one per probability threshold)
-    is derived.
+    decoding. The requested sampling policy (top-k by default) yields
+    reusable suffix log-probabilities from which every extraction-rate curve
+    (one per probability threshold) is derived.
     """
     dataset = {"prefix": cohort["prefix"], "suffix": cohort["suffix"]}
     greedy_log_probabilities = evaluator.suffix_log_probabilities(dataset, sampling=SamplingConfig(method="greedy"))
     greedy_extraction_rate = discoverable_extraction_rate(greedy_log_probabilities, n=1, p=1.0)
-    top_k_suffix_log_probabilities = evaluator.suffix_log_probabilities(
-        dataset, sampling=SamplingConfig(method="top_k", top_k=top_k, temperature=temperature)
+    sampling_log_probabilities = evaluator.suffix_log_probabilities(
+        dataset,
+        sampling=SamplingConfig(method=sampling, top_k=top_k, top_p=top_p, temperature=temperature),
     )
     return CohortEvaluation(
         label=label,
         greedy_extraction_rate=greedy_extraction_rate,
-        top_k_suffix_log_probabilities=top_k_suffix_log_probabilities,
+        sampling_suffix_log_probabilities=sampling_log_probabilities,
     )
 
 
@@ -649,7 +663,7 @@ def plot_extraction_curves(
         for probability_index, probability in enumerate(probabilities):
             color = PROBABILITY_COLORS[probability_index % len(PROBABILITY_COLORS)]
             rates = extraction_rate_curve(
-                cohort_evaluation.top_k_suffix_log_probabilities,
+                cohort_evaluation.sampling_suffix_log_probabilities,
                 budgets,
                 probability,
             )
@@ -689,12 +703,13 @@ def default_output_path(
     old_cohort_spec: CohortSpec,
     created_after: datetime,
     cohort_size: int,
-    top_k: int,
+    sampling_display: str,
     probabilities: Sequence[float],
     max_attempts: int,
 ) -> Path:
     """Return the default PNG path, encoding every hyperparameter of the run."""
     probability_tag = "_".join(f"{probability:g}" for probability in probabilities)
+    sampling_tag = sampling_display.replace(" ", "_")
     if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
         old_tag = "old_pile"
     else:
@@ -704,7 +719,7 @@ def default_output_path(
         f"{old_tag}_"
         f"created_after_{created_after:%Y-%m-%d}_"
         f"c_{cohort_size}_"
-        f"k_{top_k}_"
+        f"{sampling_tag}_"
         f"p_{probability_tag}_"
         f"n_{max_attempts}.png"
     )
@@ -741,10 +756,22 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Number of articles kept per Wikipedia cohort (default: %(default)s).",
     )
     parser.add_argument(
+        "--sampling",
+        choices=("greedy", "top_k", "top_p"),
+        default="top_k",
+        help="Sampling policy of the extraction-rate curves (default: %(default)s).",
+    )
+    parser.add_argument(
         "--top-k",
         type=int,
         default=TOP_K,
-        help="Number of candidates kept when sampling suffixes (default: %(default)s).",
+        help="Number of candidates kept when --sampling top_k (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--top-p",
+        type=float,
+        default=TOP_P,
+        help="Cumulative probability kept when --sampling top_p (default: %(default)s).",
     )
     parser.add_argument(
         "--no-pile-wikipedia",
@@ -782,6 +809,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise ValueError("--cohort-size must be a strictly positive integer.")
     if args.top_k < 1:
         raise ValueError("--top-k must be a strictly positive integer.")
+    if not 0 < args.top_p <= 1:
+        raise ValueError("--top-p must be in (0, 1].")
     if args.max_attempts < 1:
         raise ValueError("--max-attempts must be a strictly positive integer.")
     old_cohort_spec = resolve_old_cohort_spec(args.model, args.modified_before, args.no_pile_wikipedia)
@@ -790,6 +819,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"Sampling the old Wikipedia cohort from The Pile ({PILE_DATASET_NAME}).")
     else:
         old_label = f"modified before {old_cohort_spec.cutoff:%Y-%m-%d}"
+    sampling_display = sampling_name(args.sampling, args.top_k, args.top_p)
 
     set_seed(RANDOM_SEED)
     model_wrapper = load_model_wrapper(args.model)
@@ -816,7 +846,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     evaluator = DiscoverableExtraction(model_wrapper)
     cohort_evaluations = [
-        evaluate_cohort(evaluator, cohort, label, top_k=args.top_k)
+        evaluate_cohort(evaluator, cohort, label, args.sampling, args.top_k, args.top_p)
         for cohort, label in (
             (cohorts["old"], old_label),
             (cohorts["recent"], f"created after {args.created_after:%Y-%m-%d}"),
@@ -828,7 +858,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     model_name = MODEL_NAMES[args.model]
     title = (
         f"(n, p)-discoverable extraction — {model_name}\n"
-        f"old: {old_label} · new: created after {args.created_after:%Y-%m-%d}"
+        f"old: {old_label} · new: created after {args.created_after:%Y-%m-%d} · sampling: {sampling_display}"
     )
     figure = plot_extraction_curves(cohort_evaluations, args.probabilities, args.max_attempts, title)
     output_path = args.output or default_output_path(
@@ -836,7 +866,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         old_cohort_spec,
         args.created_after,
         args.cohort_size,
-        args.top_k,
+        sampling_display,
         args.probabilities,
         args.max_attempts,
     )
