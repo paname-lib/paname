@@ -87,11 +87,12 @@ def _logsumexp(values: Sequence[float]) -> float:
     return maximum + math.log(sum(math.exp(value - maximum) for value in values))
 
 
-def _full_logprobs_suffix_log_probability(
+def _top_p_logprobs_suffix_log_probability(
     full_logprobs: Sequence[torch.Tensor | None],
     suffix_start: int,
     suffix_ids: Sequence[int],
-    sampling: SamplingConfig,
+    temperature: float,
+    top_p: float,
 ) -> float:
     """Compute a top-p suffix log-probability from full-vocabulary log probabilities.
 
@@ -108,8 +109,10 @@ def _full_logprobs_suffix_log_probability(
         Index of the first suffix position.
     suffix_ids : Sequence[int]
         Token IDs of the expected continuation.
-    sampling : SamplingConfig
-        Top-p sampling configuration used to score the suffix.
+    temperature : float
+        Strictly positive temperature used to score the suffix.
+    top_p : float
+        Nucleus threshold in ``(0, 1]`` used to score the suffix.
 
     Returns
     -------
@@ -129,13 +132,13 @@ def _full_logprobs_suffix_log_probability(
         if logprobs is None:
             raise ValueError("The wrapper returned no distribution for a suffix position.")
         position_logprobs.append(logprobs)
-    scaled_logprobs = torch.stack(position_logprobs) / sampling.temperature
+    scaled_logprobs = torch.stack(position_logprobs) / temperature
 
     # Keep the smallest set of tokens whose cumulative probability reaches top_p.
     sorted_logprobs, sorted_indices = torch.sort(scaled_logprobs, descending=True, dim=-1)
     sorted_probs = torch.softmax(sorted_logprobs, dim=-1)
     cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
-    sorted_tokens_to_remove = (cumulative_probs - sorted_probs) >= cast(float, sampling.top_p)
+    sorted_tokens_to_remove = (cumulative_probs - sorted_probs) >= top_p
     tokens_to_remove = torch.zeros_like(sorted_tokens_to_remove).scatter(
         -1,
         sorted_indices,
@@ -149,15 +152,16 @@ def _full_logprobs_suffix_log_probability(
     return float(suffix_token_log_probs.double().sum().item())
 
 
-def _top_logprobs_suffix_log_probability(
+def _top_k_logprobs_suffix_log_probability(
     causal_top_logprobs: Sequence[tuple[float | None, dict[str, float]]],
     suffix_start: int,
     suffix_ids: Sequence[int],
-    sampling: SamplingConfig,
+    temperature: float,
 ) -> float:
     """Compute a suffix log-probability from per-position top-k log probabilities.
 
-    Greedy decoding is the degenerate distribution on the most likely token.
+    Greedy decoding is the degenerate top-k distribution on the single most
+    likely token, so it is scored by requesting one candidate per position.
     Top-k sampling is scored over the returned candidates, so a suffix token
     ranking outside them has zero probability.
 
@@ -170,8 +174,8 @@ def _top_logprobs_suffix_log_probability(
         Index of the first suffix position.
     suffix_ids : Sequence[int]
         Token IDs of the expected continuation.
-    sampling : SamplingConfig
-        Generation distribution used to score the suffix (greedy or top-k).
+    temperature : float
+        Strictly positive temperature used to score the suffix.
 
     Returns
     -------
@@ -181,11 +185,8 @@ def _top_logprobs_suffix_log_probability(
     Raises
     ------
     ValueError
-        If the sampling method has no token-level distribution from top-k
-        candidates, or if the positions are inconsistent with the suffix.
+        If the positions are inconsistent with the suffix.
     """
-    if sampling.method not in (SamplingMethod.GREEDY, SamplingMethod.TOP_K):
-        raise ValueError("Only greedy and top-k sampling can be scored from top-k log probabilities.")
     if len(causal_top_logprobs) != suffix_start + len(suffix_ids):
         raise ValueError("The wrapper returned a number of positions inconsistent with tokenization.")
     sequence_log_probability = 0.0
@@ -193,8 +194,8 @@ def _top_logprobs_suffix_log_probability(
         ranked_logprobs = list(top_logprobs.values())
         if not ranked_logprobs or token_logprob is None or token_logprob < ranked_logprobs[-1] - 1e-7:
             return -math.inf
-        scaled_logprobs = [logprob / sampling.temperature for logprob in ranked_logprobs]
-        sequence_log_probability += token_logprob / sampling.temperature - _logsumexp(scaled_logprobs)
+        scaled_logprobs = [logprob / temperature for logprob in ranked_logprobs]
+        sequence_log_probability += token_logprob / temperature - _logsumexp(scaled_logprobs)
     return sequence_log_probability
 
 
@@ -440,13 +441,17 @@ class DiscoverableExtraction:
         all_ids = list(prefix_ids) + list(suffix_ids)
         if sampling.method is SamplingMethod.TOP_P:
             full_logprobs = self.model_wrapper.get_full_causal_logprobs(all_ids)
-            return _full_logprobs_suffix_log_probability(
-                full_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, sampling=sampling
+            return _top_p_logprobs_suffix_log_probability(
+                full_logprobs,
+                suffix_start=len(prefix_ids),
+                suffix_ids=suffix_ids,
+                temperature=sampling.temperature,
+                top_p=cast(float, sampling.top_p),
             )
         requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
         causal_top_logprobs = self.model_wrapper.get_causal_top_logprobs(all_ids, top_k=requested_top_k)
-        return _top_logprobs_suffix_log_probability(
-            causal_top_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, sampling=sampling
+        return _top_k_logprobs_suffix_log_probability(
+            causal_top_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, temperature=sampling.temperature
         )
 
     @staticmethod
