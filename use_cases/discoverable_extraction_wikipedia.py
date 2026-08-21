@@ -249,7 +249,11 @@ def cohort_cache_path(
     cohort_spec: CohortSpec,
     cohort_size: int,
 ) -> Path:
-    """Return the JSON cache path of one cohort, keyed on every parameter that shapes it."""
+    """Return the JSON cache path of one cohort.
+
+    The name carries the cohort key and the cutoff date for readability; the
+    digest remains the key over every parameter that shapes the cohort.
+    """
     cache_parameters = {
         "schema_version": CACHE_SCHEMA_VERSION,
         "dataset_name": DATASET_NAME,
@@ -268,7 +272,7 @@ def cohort_cache_path(
         "article_text_format": ARTICLE_TEXT_FORMAT,
     }
     cache_digest = hashlib.sha256(json.dumps(cache_parameters, sort_keys=True).encode()).hexdigest()[:16]
-    return cache_dir / f"wikipedia_{cohort_spec.key}_{cache_digest}.json"
+    return cache_dir / f"wikipedia_{cohort_spec.key}_{cohort_spec.cutoff:%Y-%m-%d}_{cache_digest}.json"
 
 
 def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, list[Any]] | None:
