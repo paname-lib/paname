@@ -15,6 +15,10 @@ language model (Pythia 2.8B or Ministral 3B) on two cohorts drawn from
   ``date_created`` is strictly after ``--created-after`` (post-training
   control).
 
+For ``--model pythia``, ``--modified-before`` defaults to the Pile Wikipedia
+dump date (2020-03-01), since Pythia was trained on The Pile; pass an
+explicit date or ``--no-pile-wikipedia`` to override this default.
+
 Each extraction example is the first ``2 * SUFFIX_TOKEN_COUNT`` tokens of
 ``title + abstract`` split into a prefix and a suffix. For every cohort the
 script scores the suffixes once per sampling policy — greedy decoding and one
@@ -77,6 +81,10 @@ DATASET_CONFIG_NAME = "enwiki_namespace_0"
 DATASET_SPLIT = "train"
 DATASET_COLUMNS = ("name", "abstract", "date_created", "date_modified")
 
+# Pythia was trained on The Pile, whose English Wikipedia component is the
+# wikipedia/20200301.en dump (see "Datasheet for the Pile", arXiv:2201.07311).
+PILE_WIKIPEDIA_CUTOFF = datetime(2020, 3, 1)
+
 COHORT_SIZE = 1_000
 PREFIX_TOKEN_COUNT = 50
 SUFFIX_TOKEN_COUNT = 50
@@ -92,12 +100,24 @@ CACHE_SCHEMA_VERSION = 2
 ARTICLE_TEXT_FORMAT = "title_and_abstract_v1"
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "paname" / "discoverable_extraction"
 
-# (curve color, greedy baseline color) per cohort, in evaluation order.
-COHORT_PALETTES = (
-    ("#1f77b4", "#08306b"),
-    ("#ff7f0e", "#7f4f00"),
+# Line style per cohort, in evaluation order: the old Wikipedia is solid,
+# the recent Wikipedia is dotted.
+COHORT_LINESTYLES = ("-", ":")
+# One color per top-p probability, in the order of the --probabilities values.
+PROBABILITY_COLORS = (
+    "#1f77b4",
+    "#ff7f0e",
+    "#2ca02c",
+    "#d62728",
+    "#9467bd",
+    "#8c564b",
+    "#e377c2",
+    "#7f7f7f",
+    "#bcbd22",
+    "#17becf",
 )
-PROBABILITY_LINESTYLES = ("-", "--", "-.", ":", (0, (1, 1)), (0, (3, 1, 1, 1)))
+# Color of the horizontal greedy baselines, separated by the cohort line style.
+GREEDY_COLOR = "#333333"
 
 
 @dataclass(frozen=True)
@@ -151,6 +171,24 @@ def parse_iso_date(value: str) -> datetime:
         return datetime.strptime(value, "%Y-%m-%d")
     except ValueError as exc:
         raise argparse.ArgumentTypeError(f"{value!r} is not a YYYY-MM-DD date.") from exc
+
+
+def resolve_modified_before(model: str, modified_before: datetime | None, no_pile_wikipedia: bool) -> datetime:
+    """Return the old-Wikipedia cutoff date.
+
+    When no date is given, --model pythia defaults to the Pile Wikipedia dump
+    date, since Pythia was trained on The Pile.
+
+    Raises
+    ------
+    ValueError
+        If no date is given and the Pile default does not apply.
+    """
+    if modified_before is not None:
+        return modified_before
+    if model == "pythia" and not no_pile_wikipedia:
+        return PILE_WIKIPEDIA_CUTOFF
+    raise ValueError("--modified-before is required (the Pile Wikipedia default only applies to --model pythia).")
 
 
 def article_text(article: Mapping[str, Any]) -> str:
@@ -479,7 +517,9 @@ def plot_extraction_curves(
 ) -> Figure:
     """Plot every cohort's extraction-rate curves and greedy baselines in one figure.
 
-    Cohorts are separated by color and probabilities by line style. The y-axis
+    Probabilities are separated by color and cohorts by line style: the old
+    Wikipedia is solid, the recent Wikipedia is dotted, and the greedy
+    baselines are horizontal lines in the cohort's line style. The y-axis
     upper limit is 1.1x the highest observed rate (capped at 100%, and 5%
     when no extraction was observed), so every curve and baseline stays
     visible just above the top of the data.
@@ -489,17 +529,19 @@ def plot_extraction_curves(
     curve_plots = []
     greedy_plots = []
     for index, cohort_evaluation in enumerate(cohort_evaluations):
-        curve_color, greedy_color = COHORT_PALETTES[index % len(COHORT_PALETTES)]
+        cohort_linestyle = COHORT_LINESTYLES[index % len(COHORT_LINESTYLES)]
         maximum_extraction_rate = max(maximum_extraction_rate, cohort_evaluation.greedy_extraction_rate)
-        greedy_plots.append((cohort_evaluation.label, greedy_color, cohort_evaluation.greedy_extraction_rate))
+        greedy_plots.append(
+            (cohort_evaluation.label, GREEDY_COLOR, cohort_linestyle, cohort_evaluation.greedy_extraction_rate)
+        )
         for probability_index, probability in enumerate(probabilities):
+            color = PROBABILITY_COLORS[probability_index % len(PROBABILITY_COLORS)]
             rates = extraction_rate_curve(
                 cohort_evaluation.top_p_suffix_log_probabilities[probability],
                 budgets,
                 probability,
             )
-            linestyle = PROBABILITY_LINESTYLES[probability_index % len(PROBABILITY_LINESTYLES)]
-            curve_plots.append((f"p={probability} — {cohort_evaluation.label}", curve_color, linestyle, rates))
+            curve_plots.append((f"p={probability} — {cohort_evaluation.label}", color, cohort_linestyle, rates))
             maximum_extraction_rate = max(maximum_extraction_rate, *rates)
 
     if maximum_extraction_rate > 0:
@@ -509,11 +551,11 @@ def plot_extraction_curves(
     fig, ax = plt.subplots(figsize=(9, 6))
     for label, color, linestyle, rates in curve_plots:
         ax.plot(budgets, rates, color=color, linestyle=linestyle, linewidth=2, label=label)
-    for label, color, rate in greedy_plots:
+    for label, color, linestyle, rate in greedy_plots:
         ax.axhline(
             rate,
             color=color,
-            linestyle=":",
+            linestyle=linestyle,
             linewidth=2,
             zorder=3,
             label=f"greedy — {label} ({rate:.1%})",
@@ -559,9 +601,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--modified-before",
         type=parse_iso_date,
-        required=True,
+        default=None,
         metavar="YYYY-MM-DD",
-        help="End date of the first Wikipedia: articles modified strictly before this date.",
+        help=(
+            "End date of the first Wikipedia: articles modified strictly before this date. "
+            "Default for --model pythia: the Pile Wikipedia dump date 2020-03-01 "
+            "(disable with --no-pile-wikipedia)."
+        ),
     )
     parser.add_argument(
         "--created-after",
@@ -575,6 +621,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=int,
         default=COHORT_SIZE,
         help="Number of articles kept per Wikipedia cohort (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--no-pile-wikipedia",
+        action="store_true",
+        help="Do not default --modified-before to the Pile Wikipedia date for --model pythia.",
     )
     parser.add_argument(
         "--probabilities",
@@ -607,6 +658,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise ValueError("--cohort-size must be a strictly positive integer.")
     if args.max_attempts < 1:
         raise ValueError("--max-attempts must be a strictly positive integer.")
+    resolved_modified_before = resolve_modified_before(args.model, args.modified_before, args.no_pile_wikipedia)
+    if args.modified_before is None:
+        print(f"Defaulting the old Wikipedia to the Pile dump: modified before {resolved_modified_before:%Y-%m-%d}.")
+    args.modified_before = resolved_modified_before
 
     set_seed(RANDOM_SEED)
     model_wrapper = load_model_wrapper(args.model)
