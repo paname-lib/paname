@@ -5,19 +5,17 @@
 """(n, p)-discoverable extraction on dated English Wikipedia cohorts.
 
 This use case compares (n, p)-discoverable extraction rates for a causal
-language model (Pythia 2.8B or Ministral 3B) on two cohorts drawn from
-``wikimedia/structured-wikipedia``:
+language model (Pythia 2.8B or Ministral 3B) on two Wikipedia cohorts:
 
-* the *old* Wikipedia: ``--cohort-size`` articles (default 1000) whose
-  ``date_modified`` is strictly before ``--modified-before`` (potential
-  pre-training examples);
+* the *old* Wikipedia: potential pre-training examples. For ``--model pythia``
+  it defaults to The Pile's English Wikipedia (Pythia was trained on The
+  Pile): ``--cohort-size`` documents (default 1000) sampled from
+  ``timaeus/pile-wikipedia_en``, a pre-filtered copy of The Pile's Wikipedia
+  component. Otherwise it is ``--cohort-size`` articles whose
+  ``date_modified`` is strictly before ``--modified-before``.
 * the *new* Wikipedia: ``--cohort-size`` articles (default 1000) whose
   ``date_created`` is strictly after ``--created-after`` (post-training
   control).
-
-For ``--model pythia``, ``--modified-before`` defaults to the Pile Wikipedia
-dump date (2020-03-01), since Pythia was trained on The Pile; pass an
-explicit date or ``--no-pile-wikipedia`` to override this default.
 
 Each extraction example is the first ``2 * SUFFIX_TOKEN_COUNT`` tokens of
 ``title + abstract`` split into a prefix and a suffix. For every cohort the
@@ -27,20 +25,28 @@ for the query budgets ``n`` between 1 and ``--max-attempts``. The y-axis is
 scaled so that every curve and both greedy baselines stay visible. The result
 is a single PNG.
 
-Example
--------
+Examples
+--------
+Pythia against the Wikipedia of The Pile it was trained on (the old cohort is
+sampled from The Pile, so no ``--modified-before`` is needed):
+
+>>> python use_cases/discoverable_extraction_wikipedia.py --model pythia \
+...     --created-after 2026-01-01
+
+A date-filtered old Wikipedia (any model, or pythia with --no-pile-wikipedia):
+
 >>> python use_cases/discoverable_extraction_wikipedia.py --model pythia \
 ...     --modified-before 2023-01-01 --created-after 2026-01-01 \
 ...     --probabilities 0.1 0.5 0.9 --max-attempts 10000
 
 Requirements: a CUDA GPU, and `hf auth login` if Hugging Face requests
-credentials for the dataset. The ``--model mistral`` option additionally
+credentials for a dataset. The ``--model mistral`` option additionally
 requires `uv pip install "mistral-common>=1.8.6"`. Each cohort is cached
 under ``~/.cache/paname/discoverable_extraction`` as one JSON file per
-cohort, keyed on its hyperparameters: a rerun whose dates and model match a
-cached cohort reuses it instead of rescanning Wikipedia. Unless ``--output``
-is given, the PNG name encodes the model, both cohort dates, the
-probabilities, and the maximum number of attempts.
+cohort, keyed on its hyperparameters: a rerun with the same model, source and
+dates reuses the cached cohorts instead of resampling or rescanning. Unless
+``--output`` is given, the PNG name encodes the model, the old cohort source
+or date, the probabilities, and the maximum number of attempts.
 """
 
 import argparse
@@ -56,7 +62,7 @@ from typing import Any, cast
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from datasets import IterableDataset, load_dataset
+from datasets import Dataset, IterableDataset, load_dataset
 from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
@@ -75,6 +81,11 @@ MODEL_NAMES = {
     "mistral": "mistralai/Ministral-3-3B-Base-2512",
 }
 
+# Sources of a Wikipedia cohort: a date-filtered structured Wikipedia, or the
+# English Wikipedia component of The Pile.
+STRUCTURED_WIKIPEDIA_SOURCE = "structured_wikipedia"
+PILE_WIKIPEDIA_SOURCE = "pile_wikipedia"
+
 # Dated English Wikipedia; only this configuration carries created/modified dates.
 DATASET_NAME = "wikimedia/structured-wikipedia"
 DATASET_CONFIG_NAME = "enwiki_namespace_0"
@@ -82,8 +93,11 @@ DATASET_SPLIT = "train"
 DATASET_COLUMNS = ("name", "abstract", "date_created", "date_modified")
 
 # Pythia was trained on The Pile, whose English Wikipedia component is the
-# wikipedia/20200301.en dump (see "Datasheet for the Pile", arXiv:2201.07311).
-PILE_WIKIPEDIA_CUTOFF = datetime(2020, 3, 1)
+# wikipedia/20200301.en dump (see "Datasheet for the Pile", arXiv:2201.07311);
+# this is a pre-filtered copy of that component (100,000 documents, text column).
+PILE_DATASET_NAME = "timaeus/pile-wikipedia_en"
+PILE_DATASET_SPLIT = "train"
+PILE_DOCUMENT_COLUMN = "text"
 
 COHORT_SIZE = 1_000
 PREFIX_TOKEN_COUNT = 50
@@ -128,19 +142,24 @@ class CohortSpec:
     ----------
     key:
         Stable name of the cohort, used in its cache filename and results.
+    source:
+        Where the cohort is drawn from: ``STRUCTURED_WIKIPEDIA_SOURCE`` or
+        ``PILE_WIKIPEDIA_SOURCE``.
     date_field:
-        Dataset column holding the lifecycle date the cohort is filtered on.
+        For structured Wikipedia cohorts: the dataset column holding the
+        lifecycle date the cohort is filtered on.
     cutoff:
-        Boundary date of the cohort.
+        For structured Wikipedia cohorts: the boundary date of the cohort.
     strictly_after:
-        When True the cohort keeps articles whose date is strictly after the
-        cutoff, otherwise it keeps articles strictly before it.
+        For structured Wikipedia cohorts: when True the cohort keeps articles
+        whose date is strictly after the cutoff, otherwise strictly before.
     """
 
     key: str
-    date_field: str
-    cutoff: datetime
-    strictly_after: bool
+    source: str
+    date_field: str | None = None
+    cutoff: datetime | None = None
+    strictly_after: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,22 +192,31 @@ def parse_iso_date(value: str) -> datetime:
         raise argparse.ArgumentTypeError(f"{value!r} is not a YYYY-MM-DD date.") from exc
 
 
-def resolve_modified_before(model: str, modified_before: datetime | None, no_pile_wikipedia: bool) -> datetime:
-    """Return the old-Wikipedia cutoff date.
+def resolve_old_cohort_spec(model: str, modified_before: datetime | None, no_pile_wikipedia: bool) -> CohortSpec:
+    """Return the spec of the old cohort.
 
-    When no date is given, --model pythia defaults to the Pile Wikipedia dump
-    date, since Pythia was trained on The Pile.
+    For --model pythia the old Wikipedia defaults to The Pile's English
+    Wikipedia, since Pythia was trained on The Pile. A date-filtered
+    structured Wikipedia is used when an explicit --modified-before is given
+    or when --no-pile-wikipedia is set.
 
     Raises
     ------
     ValueError
-        If no date is given and the Pile default does not apply.
+        If a date-filtered old Wikipedia is required but no --modified-before
+        date is given.
     """
     if modified_before is not None:
-        return modified_before
+        return CohortSpec(
+            key="old",
+            source=STRUCTURED_WIKIPEDIA_SOURCE,
+            date_field="date_modified",
+            cutoff=modified_before,
+            strictly_after=False,
+        )
     if model == "pythia" and not no_pile_wikipedia:
-        return PILE_WIKIPEDIA_CUTOFF
-    raise ValueError("--modified-before is required (the Pile Wikipedia default only applies to --model pythia).")
+        return CohortSpec(key="old", source=PILE_WIKIPEDIA_SOURCE)
+    raise ValueError("--modified-before is required when the old Wikipedia is not sampled from The Pile.")
 
 
 def article_text(article: Mapping[str, Any]) -> str:
@@ -251,7 +279,8 @@ def build_wikipedia_cohorts(
     Raises
     ------
     ValueError
-        If any cohort cannot be filled after the stream is exhausted.
+        If a spec is not date-filtered, or any cohort cannot be filled after
+        the stream is exhausted.
     """
     cohorts = {spec.key: empty_cohort() for spec in cohort_specs}
     scanned_count = 0
@@ -261,10 +290,14 @@ def build_wikipedia_cohorts(
             cohort = cohorts[spec.key]
             if len(cohort["prefix"]) >= cohort_size:
                 continue
-            date = normalize_datetime(article.get(spec.date_field))
+            date_field = spec.date_field
+            cutoff = spec.cutoff
+            if date_field is None or cutoff is None:
+                raise ValueError(f"Cohort {spec.key!r} requires a date field and a cutoff to be date-filtered.")
+            date = normalize_datetime(article.get(date_field))
             if date is None:
                 continue
-            matches_cutoff = date > spec.cutoff if spec.strictly_after else date < spec.cutoff
+            matches_cutoff = date > cutoff if spec.strictly_after else date < cutoff
             if matches_cutoff:
                 append_extraction_example(article, cohort, model_wrapper)
         if all(len(cohorts[spec.key]["prefix"]) == cohort_size for spec in cohort_specs):
@@ -281,6 +314,95 @@ def build_wikipedia_cohorts(
     return cohorts, scanned_count
 
 
+def build_pile_wikipedia_cohorts(
+    model_wrapper: HuggingfaceCausalLMWrapper,
+    cohort_specs: Sequence[CohortSpec],
+    cohort_size: int = COHORT_SIZE,
+) -> tuple[dict[str, dict[str, list[Any]]], int]:
+    """Fill every Pile cohort from the English Wikipedia component of The Pile.
+
+    The Pile documents carry no per-document dates, so its cohorts are
+    filled with the first valid documents of a shuffled copy of the dataset.
+
+    Returns
+    -------
+    tuple[dict[str, dict], int]
+        ``(cohorts, documents_scanned)`` with one cohort per spec key.
+
+    Raises
+    ------
+    ValueError
+        If any cohort cannot be filled after the dataset is exhausted.
+    """
+    pile_dataset = cast(Dataset, load_dataset(PILE_DATASET_NAME, split=PILE_DATASET_SPLIT))
+    shuffled = pile_dataset.shuffle(seed=RANDOM_SEED)
+    cohorts = {spec.key: empty_cohort() for spec in cohort_specs}
+    scanned_count = 0
+    for document in shuffled:
+        scanned_count += 1
+        for spec in cohort_specs:
+            cohort = cohorts[spec.key]
+            if len(cohort["prefix"]) >= cohort_size:
+                continue
+            pile_document = cast(Mapping[str, Any], document)
+            append_extraction_example({"abstract": pile_document[PILE_DOCUMENT_COLUMN]}, cohort, model_wrapper)
+        if all(len(cohorts[spec.key]["prefix"]) == cohort_size for spec in cohort_specs):
+            break
+
+    unfilled_counts = {
+        spec.key: len(cohorts[spec.key]["prefix"])
+        for spec in cohort_specs
+        if len(cohorts[spec.key]["prefix"]) != cohort_size
+    }
+    if unfilled_counts:
+        details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
+        raise ValueError(f"Could not fill every cohort after scanning {scanned_count:,} Pile documents: {details}.")
+    return cohorts, scanned_count
+
+
+def _cohort_cache_parameters(
+    model_wrapper: HuggingfaceCausalLMWrapper,
+    cohort_spec: CohortSpec,
+    cohort_size: int,
+) -> dict[str, Any]:
+    """Return every parameter that shapes one cohort, for its cache key and payload."""
+    cache_parameters: dict[str, Any] = {
+        "schema_version": CACHE_SCHEMA_VERSION,
+        "source": cohort_spec.source,
+        "cohort_key": cohort_spec.key,
+        "cohort_size": cohort_size,
+        "tokenizer_name": model_wrapper.tokenizer.name_or_path,
+        "prefix_token_count": PREFIX_TOKEN_COUNT,
+        "suffix_token_count": SUFFIX_TOKEN_COUNT,
+        "random_seed": RANDOM_SEED,
+    }
+    if cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
+        cache_parameters.update(
+            {
+                "source_dataset": PILE_DATASET_NAME,
+                "source_split": PILE_DATASET_SPLIT,
+                "source_document_column": PILE_DOCUMENT_COLUMN,
+                "article_text_format": "pile_document_v1",
+            }
+        )
+    elif cohort_spec.date_field is None or cohort_spec.cutoff is None:
+        raise ValueError(f"Cohort {cohort_spec.key!r} requires a date field and a cutoff to be date-filtered.")
+    else:
+        cache_parameters.update(
+            {
+                "dataset_name": DATASET_NAME,
+                "dataset_config_name": DATASET_CONFIG_NAME,
+                "dataset_split": DATASET_SPLIT,
+                "date_field": cohort_spec.date_field,
+                "cutoff": cohort_spec.cutoff.isoformat(),
+                "strictly_after": cohort_spec.strictly_after,
+                "stream_shuffle_buffer_size": STREAM_SHUFFLE_BUFFER_SIZE,
+                "article_text_format": ARTICLE_TEXT_FORMAT,
+            }
+        )
+    return cache_parameters
+
+
 def cohort_cache_path(
     cache_dir: Path,
     model_wrapper: HuggingfaceCausalLMWrapper,
@@ -289,28 +411,17 @@ def cohort_cache_path(
 ) -> Path:
     """Return the JSON cache path of one cohort.
 
-    The name carries the cohort key and the cutoff date for readability; the
-    digest remains the key over every parameter that shapes the cohort.
+    The name carries the cohort key and, for readability, its source tag:
+    the cutoff date for a date-filtered Wikipedia, ``pile`` for The Pile.
+    The digest remains the key over every parameter that shapes the cohort.
     """
-    cache_parameters = {
-        "schema_version": CACHE_SCHEMA_VERSION,
-        "dataset_name": DATASET_NAME,
-        "dataset_config_name": DATASET_CONFIG_NAME,
-        "dataset_split": DATASET_SPLIT,
-        "tokenizer_name": model_wrapper.tokenizer.name_or_path,
-        "cohort_size": cohort_size,
-        "prefix_token_count": PREFIX_TOKEN_COUNT,
-        "suffix_token_count": SUFFIX_TOKEN_COUNT,
-        "cohort_key": cohort_spec.key,
-        "date_field": cohort_spec.date_field,
-        "cutoff": cohort_spec.cutoff.isoformat(),
-        "strictly_after": cohort_spec.strictly_after,
-        "random_seed": RANDOM_SEED,
-        "stream_shuffle_buffer_size": STREAM_SHUFFLE_BUFFER_SIZE,
-        "article_text_format": ARTICLE_TEXT_FORMAT,
-    }
+    cache_parameters = _cohort_cache_parameters(model_wrapper, cohort_spec, cohort_size)
     cache_digest = hashlib.sha256(json.dumps(cache_parameters, sort_keys=True).encode()).hexdigest()[:16]
-    return cache_dir / f"wikipedia_{cohort_spec.key}_{cohort_spec.cutoff:%Y-%m-%d}_{cache_digest}.json"
+    if cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
+        source_tag = "pile"
+    else:
+        source_tag = f"{cohort_spec.cutoff:%Y-%m-%d}"
+    return cache_dir / f"wikipedia_{cohort_spec.key}_{source_tag}_{cache_digest}.json"
 
 
 def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, list[Any]] | None:
@@ -341,18 +452,7 @@ def _save_cohort_to_cache(
 ) -> None:
     """Atomically write one cohort to its JSON cache file."""
     cache_payload = {
-        "cache_parameters": {
-            "schema_version": CACHE_SCHEMA_VERSION,
-            "dataset_name": DATASET_NAME,
-            "dataset_config_name": DATASET_CONFIG_NAME,
-            "dataset_split": DATASET_SPLIT,
-            "tokenizer_name": model_wrapper.tokenizer.name_or_path,
-            "cohort_key": cohort_spec.key,
-            "date_field": cohort_spec.date_field,
-            "cutoff": cohort_spec.cutoff.isoformat(),
-            "strictly_after": cohort_spec.strictly_after,
-            "cohort_size": cohort_size,
-        },
+        "cache_parameters": _cohort_cache_parameters(model_wrapper, cohort_spec, cohort_size),
         "articles_scanned": articles_scanned,
         "articles": cohort,
     }
@@ -372,9 +472,10 @@ def load_or_build_wikipedia_cohorts(
     """Return every cohort, reusing the JSON cache cohort by cohort.
 
     A cohort is served from its cache file when one matches its
-    hyperparameters (cutoff, dates, tokenizer, and size); the Wikipedia
-    stream is only scanned (in a single pass) for the cohorts that are not
-    cached, and each built cohort is written back to its own cache file.
+    hyperparameters (source, dates, tokenizer, and size). Only the missing
+    cohorts are built: date-filtered cohorts from a single pass over the
+    Wikipedia stream, Pile cohorts from a shuffled pass over the Pile
+    Wikipedia, and each built cohort is written back to its own cache file.
 
     Returns
     -------
@@ -399,10 +500,20 @@ def load_or_build_wikipedia_cohorts(
 
     articles_scanned = 0
     if missing_specs:
-        built_cohorts, articles_scanned = build_wikipedia_cohorts(
-            iter_wikipedia_articles(), model_wrapper, missing_specs, cohort_size=cohort_size
-        )
-        cohorts.update(built_cohorts)
+        pile_specs = [spec for spec in missing_specs if spec.source == PILE_WIKIPEDIA_SOURCE]
+        stream_specs = [spec for spec in missing_specs if spec.source == STRUCTURED_WIKIPEDIA_SOURCE]
+        if pile_specs:
+            pile_cohorts, pile_documents_scanned = build_pile_wikipedia_cohorts(
+                model_wrapper, pile_specs, cohort_size=cohort_size
+            )
+            cohorts.update(pile_cohorts)
+            articles_scanned += pile_documents_scanned
+        if stream_specs:
+            stream_cohorts, stream_articles_scanned = build_wikipedia_cohorts(
+                iter_wikipedia_articles(), model_wrapper, stream_specs, cohort_size=cohort_size
+            )
+            cohorts.update(stream_cohorts)
+            articles_scanned += stream_articles_scanned
         if use_cache:
             for cohort_spec in missing_specs:
                 cache_path = cohort_cache_path(cache_dir, model_wrapper, cohort_spec, cohort_size)
@@ -574,7 +685,7 @@ def plot_extraction_curves(
 
 def default_output_path(
     model: str,
-    modified_before: datetime,
+    old_cohort_spec: CohortSpec,
     created_after: datetime,
     cohort_size: int,
     probabilities: Sequence[float],
@@ -582,9 +693,13 @@ def default_output_path(
 ) -> Path:
     """Return the default PNG path, encoding every hyperparameter of the run."""
     probability_tag = "_".join(f"{probability:g}" for probability in probabilities)
+    if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
+        old_tag = "old_pile"
+    else:
+        old_tag = f"modified_before_{old_cohort_spec.cutoff:%Y-%m-%d}"
     return Path(
         f"discoverable_extraction_{model}_"
-        f"modified_before_{modified_before:%Y-%m-%d}_"
+        f"{old_tag}_"
         f"created_after_{created_after:%Y-%m-%d}_"
         f"c_{cohort_size}_"
         f"p_{probability_tag}_"
@@ -605,8 +720,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         metavar="YYYY-MM-DD",
         help=(
             "End date of the first Wikipedia: articles modified strictly before this date. "
-            "Default for --model pythia: the Pile Wikipedia dump date 2020-03-01 "
-            "(disable with --no-pile-wikipedia)."
+            "Without this option, --model pythia samples the old cohort from The Pile's "
+            "English Wikipedia (disable with --no-pile-wikipedia)."
         ),
     )
     parser.add_argument(
@@ -625,7 +740,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--no-pile-wikipedia",
         action="store_true",
-        help="Do not default --modified-before to the Pile Wikipedia date for --model pythia.",
+        help="Sample the old cohort from a date-filtered Wikipedia instead of The Pile (requires --modified-before).",
     )
     parser.add_argument(
         "--probabilities",
@@ -658,16 +773,24 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise ValueError("--cohort-size must be a strictly positive integer.")
     if args.max_attempts < 1:
         raise ValueError("--max-attempts must be a strictly positive integer.")
-    resolved_modified_before = resolve_modified_before(args.model, args.modified_before, args.no_pile_wikipedia)
-    if args.modified_before is None:
-        print(f"Defaulting the old Wikipedia to the Pile dump: modified before {resolved_modified_before:%Y-%m-%d}.")
-    args.modified_before = resolved_modified_before
+    old_cohort_spec = resolve_old_cohort_spec(args.model, args.modified_before, args.no_pile_wikipedia)
+    if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
+        old_label = "The Pile Wikipedia"
+        print(f"Sampling the old Wikipedia cohort from The Pile ({PILE_DATASET_NAME}).")
+    else:
+        old_label = f"modified before {old_cohort_spec.cutoff:%Y-%m-%d}"
 
     set_seed(RANDOM_SEED)
     model_wrapper = load_model_wrapper(args.model)
     cohort_specs = (
-        CohortSpec(key="old", date_field="date_modified", cutoff=args.modified_before, strictly_after=False),
-        CohortSpec(key="recent", date_field="date_created", cutoff=args.created_after, strictly_after=True),
+        old_cohort_spec,
+        CohortSpec(
+            key="recent",
+            source=STRUCTURED_WIKIPEDIA_SOURCE,
+            date_field="date_created",
+            cutoff=args.created_after,
+            strictly_after=True,
+        ),
     )
     cohorts, articles_scanned = load_or_build_wikipedia_cohorts(
         model_wrapper,
@@ -684,7 +807,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     cohort_evaluations = [
         evaluate_cohort(evaluator, cohort, label, args.probabilities)
         for cohort, label in (
-            (cohorts["old"], f"modified before {args.modified_before:%Y-%m-%d}"),
+            (cohorts["old"], old_label),
             (cohorts["recent"], f"created after {args.created_after:%Y-%m-%d}"),
         )
     ]
@@ -694,12 +817,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     model_name = MODEL_NAMES[args.model]
     title = (
         f"(n, p)-discoverable extraction — {model_name}\n"
-        f"old: modified before {args.modified_before:%Y-%m-%d} · new: created after {args.created_after:%Y-%m-%d}"
+        f"old: {old_label} · new: created after {args.created_after:%Y-%m-%d}"
     )
     figure = plot_extraction_curves(cohort_evaluations, args.probabilities, args.max_attempts, title)
     output_path = args.output or default_output_path(
         args.model,
-        args.modified_before,
+        old_cohort_spec,
         args.created_after,
         args.cohort_size,
         args.probabilities,
