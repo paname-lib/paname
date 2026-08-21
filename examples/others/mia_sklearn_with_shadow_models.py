@@ -22,7 +22,6 @@ import pickle
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
@@ -160,7 +159,7 @@ def main() -> None:
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
     # Step 7 generate report
-    membership_audit = np.array(audit_dataset["membership"])
+    membership_audit = audit_dataset.membership
     mia_result = MIAResult(membership_audit, mia_scores)
 
     print(f"AUC : {mia_result.metrics['AUC']}")

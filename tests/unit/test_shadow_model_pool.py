@@ -123,7 +123,7 @@ def dummy_dataloader_builder():
             x_batch = np.array([item["x"] for item in batch])
             return {"x": x_batch}
 
-        arrow_ds = dataset.huggingface_dataset
+        arrow_ds = dataset.ds
         return DataLoader(
             arrow_ds,  # type: ignore
             batch_size=batch_size,

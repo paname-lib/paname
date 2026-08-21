@@ -2,8 +2,11 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from typing import cast
+
 import Levenshtein
 import numpy as np
+from datasets import Dataset
 
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
@@ -39,7 +42,8 @@ def main():
     dataloader_builder = GPT2_IMDB.dataloader_builder
 
     print(f"Preparing Ground Truth and Prompts (Prefix length: {PREFIX_LEN})...")
-    hf_members = audit_dataset.ds.filter(lambda x: x["membership"] == 1)
+    hf_dataset = cast(Dataset, audit_dataset.ds)
+    hf_members = hf_dataset.filter(lambda x: x["membership"] == 1)
 
     def truncate_to_prefix(example):
         example["text"] = example["text"][:PREFIX_LEN]

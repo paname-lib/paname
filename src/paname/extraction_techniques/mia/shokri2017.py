@@ -462,7 +462,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         ## Signals
 
         # Get membership and perform some assertion on balance
-        membership = np.array(mia_dataset["membership"])
+        membership = mia_dataset.membership
         member_ratio = np.mean(membership)
         logger.info(
             "Fitting DirectAttackModelMIA with member ratio %.2f for %d samples.",

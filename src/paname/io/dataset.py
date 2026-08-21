@@ -11,11 +11,13 @@ deterministic data loading.
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sized
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, cast
 
 import datasets
+import numpy as np
+from torch.utils.data import Dataset as TorchDataset
 
 from paname.typing import BatchT_co
 
@@ -25,15 +27,15 @@ logger = logging.getLogger(name="paname")
 
 @dataclass
 class MIADataset:
-    """Encapsulate a Huggingface dataset (arrow table) object.
+    """Encapsulate a Hugging Face or PyTorch dataset object.
 
     May be further extended later (other format, viewers).
 
     Parameters
     ----------
 
-    ds : datasets.Dataset
-        The underlying Hugging Face dataset instance.
+    ds : datasets.Dataset or torch.utils.data.Dataset
+        The underlying Hugging Face dataset (arrow table) or PyTorch dataset instance.
 
     Attributes
     ----------
@@ -43,36 +45,50 @@ class MIADataset:
     """
 
     REQUIRED_COLUMN = "membership"
-    ds: datasets.Dataset  # TODO handle also DatasetDict ?
+    ds: datasets.Dataset | TorchDataset  # TODO handle also DatasetDict ?
 
     def __post_init__(self):
         self._ensure_column()
 
     def _ensure_column(self) -> None:
-        """Validate that the dataset contains the required membership column.
+        """Validate that the wrapped dataset exposes the membership labels.
+
+        Membership may be exposed either as a ``membership`` attribute (property)
+        on the wrapped dataset, or as a ``membership`` column (columnar backends
+        such as HuggingFace / sklearn Arrow datasets).
 
         Raises
         ------
 
         KeyError
-            If the required column is missing from the dataset features.
+            If the membership labels are missing from the wrapped dataset.
         """
 
-        if self.REQUIRED_COLUMN not in self.ds.column_names:
+        has_membership_attr = hasattr(self.ds, "membership")
+        has_membership_column = self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ())
+        if not (has_membership_attr or has_membership_column):
             raise KeyError("Dataset has no 'membership' feature.")
         # TODO: type error if not a boolean
 
     @property
-    def huggingface_dataset(self) -> datasets.Dataset:
-        """Retrieve the underlying Hugging Face dataset.
+    def membership(self) -> np.ndarray:
+        """Boolean membership labels for every sample.
+
+        This is the canonical way to access membership across all backends.
+        Backends exposing a ``membership`` property (e.g. the PyTorch datasets)
+        return it lazily; columnar backends (HuggingFace / sklearn Arrow) fall
+        back to the ``membership`` column.
 
         Returns
         -------
 
-        res : datasets.Dataset
-            The wrapped dataset object.
+        res : np.ndarray
+            Boolean array of shape ``(n_samples,)``.
         """
-        return self.ds
+        member = getattr(self.ds, "membership", None)
+        if member is None:
+            return np.asarray(self.ds["membership"])
+        return np.asarray(member)
 
     # methods to behave like wrapped dataset
     def __len__(self):
@@ -84,7 +100,9 @@ class MIADataset:
         res : int
             The length of the dataset.
         """
-        return len(self.ds)
+        # PyTorch's base Dataset does not declare __len__, but every backend
+        # wrapped here (Hugging Face, sklearn, torch MIA wrappers) implements it.
+        return len(cast(Sized, self.ds))
 
     def __getitem__(self, item):
         """Retrieve a sample or slice from the dataset.
