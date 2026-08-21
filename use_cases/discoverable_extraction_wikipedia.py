@@ -8,10 +8,12 @@ This use case compares (n, p)-discoverable extraction rates for a causal
 language model (Pythia 2.8B or Ministral 3B) on two cohorts drawn from
 ``wikimedia/structured-wikipedia``:
 
-* the *old* Wikipedia: ``COHORT_SIZE`` articles whose ``date_modified`` is
-  strictly before ``--modified-before`` (potential pre-training examples);
-* the *new* Wikipedia: ``COHORT_SIZE`` articles whose ``date_created`` is
-  strictly after ``--created-after`` (post-training control).
+* the *old* Wikipedia: ``--cohort-size`` articles (default 1000) whose
+  ``date_modified`` is strictly before ``--modified-before`` (potential
+  pre-training examples);
+* the *new* Wikipedia: ``--cohort-size`` articles (default 1000) whose
+  ``date_created`` is strictly after ``--created-after`` (post-training
+  control).
 
 Each extraction example is the first ``2 * SUFFIX_TOKEN_COUNT`` tokens of
 ``title + abstract`` split into a prefix and a suffix. For every cohort the
@@ -29,9 +31,12 @@ Example
 
 Requirements: a CUDA GPU, and `hf auth login` if Hugging Face requests
 credentials for the dataset. The ``--model mistral`` option additionally
-requires `uv pip install "mistral-common>=1.8.6"`. Built cohorts are cached
-under ``~/.cache/paname/discoverable_extraction`` so reruns skip the
-Wikipedia streaming scan.
+requires `uv pip install "mistral-common>=1.8.6"`. Each cohort is cached
+under ``~/.cache/paname/discoverable_extraction`` as one JSON file per
+cohort, keyed on its hyperparameters: a rerun whose dates and model match a
+cached cohort reuses it instead of rescanning Wikipedia. Unless ``--output``
+is given, the PNG name encodes the model, both cohort dates, the
+probabilities, and the maximum number of attempts.
 """
 
 import argparse
@@ -83,7 +88,7 @@ DEFAULT_MAX_ATTEMPTS = 10**4
 DEFAULT_PROBABILITIES = (0.1, 0.5, 0.9)
 QUERY_COUNT_POINTS = 200
 
-CACHE_SCHEMA_VERSION = 1
+CACHE_SCHEMA_VERSION = 2
 ARTICLE_TEXT_FORMAT = "title_and_abstract_v1"
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "paname" / "discoverable_extraction"
 
@@ -93,6 +98,29 @@ COHORT_PALETTES = (
     ("#ff7f0e", "#7f4f00"),
 )
 PROBABILITY_LINESTYLES = ("-", "--", "-.", ":", (0, (1, 1)), (0, (3, 1, 1, 1)))
+
+
+@dataclass(frozen=True)
+class CohortSpec:
+    """Selection rule of one Wikipedia cohort.
+
+    Attributes
+    ----------
+    key:
+        Stable name of the cohort, used in its cache filename and results.
+    date_field:
+        Dataset column holding the lifecycle date the cohort is filtered on.
+    cutoff:
+        Boundary date of the cohort.
+    strictly_after:
+        When True the cohort keeps articles whose date is strictly after the
+        cutoff, otherwise it keeps articles strictly before it.
+    """
+
+    key: str
+    date_field: str
+    cutoff: datetime
+    strictly_after: bool
 
 
 @dataclass(frozen=True)
@@ -169,147 +197,178 @@ def append_extraction_example(
 def build_wikipedia_cohorts(
     articles: Iterable[Mapping[str, Any]],
     model_wrapper: HuggingfaceCausalLMWrapper,
-    old_modification_cutoff: datetime,
-    recent_creation_cutoff: datetime,
+    cohort_specs: Sequence[CohortSpec],
     cohort_size: int = COHORT_SIZE,
-) -> tuple[dict[str, list[Any]], dict[str, list[Any]], int]:
-    """Stream Wikipedia once and build both date-filtered cohorts.
+) -> tuple[dict[str, dict[str, list[Any]]], int]:
+    """Stream Wikipedia once and fill every requested cohort.
 
-    The old cohort keeps articles modified strictly before ``old_modification_cutoff``;
-    the new cohort keeps articles created strictly after ``recent_creation_cutoff``.
+    A cohort keeps articles whose ``date_field`` is strictly after its cutoff
+    when ``strictly_after`` is set, or strictly before it otherwise.
 
     Returns
     -------
-    tuple[dict, dict, int]
-        ``(old_cohort, recent_cohort, articles_scanned)``.
+    tuple[dict[str, dict], int]
+        ``(cohorts, articles_scanned)`` with one cohort per spec key.
 
     Raises
     ------
     ValueError
-        If either cohort cannot be filled after the stream is exhausted.
+        If any cohort cannot be filled after the stream is exhausted.
     """
-    old_cohort = empty_cohort()
-    recent_cohort = empty_cohort()
+    cohorts = {spec.key: empty_cohort() for spec in cohort_specs}
     scanned_count = 0
     for article in articles:
         scanned_count += 1
-        date_modified = normalize_datetime(article.get("date_modified"))
-        date_created = normalize_datetime(article.get("date_created"))
-
-        if (
-            len(old_cohort["prefix"]) < cohort_size
-            and date_modified is not None
-            and date_modified < old_modification_cutoff
-        ):
-            append_extraction_example(article, old_cohort, model_wrapper)
-
-        if (
-            len(recent_cohort["prefix"]) < cohort_size
-            and date_created is not None
-            and date_created > recent_creation_cutoff
-        ):
-            append_extraction_example(article, recent_cohort, model_wrapper)
-
-        if len(old_cohort["prefix"]) == cohort_size and len(recent_cohort["prefix"]) == cohort_size:
+        for spec in cohort_specs:
+            cohort = cohorts[spec.key]
+            if len(cohort["prefix"]) >= cohort_size:
+                continue
+            date = normalize_datetime(article.get(spec.date_field))
+            if date is None:
+                continue
+            matches_cutoff = date > spec.cutoff if spec.strictly_after else date < spec.cutoff
+            if matches_cutoff:
+                append_extraction_example(article, cohort, model_wrapper)
+        if all(len(cohorts[spec.key]["prefix"]) == cohort_size for spec in cohort_specs):
             break
 
-    if len(old_cohort["prefix"]) != cohort_size or len(recent_cohort["prefix"]) != cohort_size:
-        raise ValueError(
-            f"Could not build both cohorts after scanning {scanned_count:,} articles: "
-            f"old={len(old_cohort['prefix']):,}, recent={len(recent_cohort['prefix']):,}."
-        )
-    return old_cohort, recent_cohort, scanned_count
+    unfilled_counts = {
+        spec.key: len(cohorts[spec.key]["prefix"])
+        for spec in cohort_specs
+        if len(cohorts[spec.key]["prefix"]) != cohort_size
+    }
+    if unfilled_counts:
+        details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
+        raise ValueError(f"Could not fill every cohort after scanning {scanned_count:,} articles: {details}.")
+    return cohorts, scanned_count
 
 
 def cohort_cache_path(
     cache_dir: Path,
     model_wrapper: HuggingfaceCausalLMWrapper,
-    old_modification_cutoff: datetime,
-    recent_creation_cutoff: datetime,
+    cohort_spec: CohortSpec,
+    cohort_size: int,
 ) -> Path:
-    """Return the JSON cache path, keyed on every parameter that shapes the cohorts."""
+    """Return the JSON cache path of one cohort, keyed on every parameter that shapes it."""
     cache_parameters = {
         "schema_version": CACHE_SCHEMA_VERSION,
         "dataset_name": DATASET_NAME,
         "dataset_config_name": DATASET_CONFIG_NAME,
         "dataset_split": DATASET_SPLIT,
         "tokenizer_name": model_wrapper.tokenizer.name_or_path,
-        "cohort_size": COHORT_SIZE,
+        "cohort_size": cohort_size,
         "prefix_token_count": PREFIX_TOKEN_COUNT,
         "suffix_token_count": SUFFIX_TOKEN_COUNT,
-        "old_modification_cutoff": old_modification_cutoff.isoformat(),
-        "recent_creation_cutoff": recent_creation_cutoff.isoformat(),
+        "cohort_key": cohort_spec.key,
+        "date_field": cohort_spec.date_field,
+        "cutoff": cohort_spec.cutoff.isoformat(),
+        "strictly_after": cohort_spec.strictly_after,
         "random_seed": RANDOM_SEED,
         "stream_shuffle_buffer_size": STREAM_SHUFFLE_BUFFER_SIZE,
         "article_text_format": ARTICLE_TEXT_FORMAT,
     }
     cache_digest = hashlib.sha256(json.dumps(cache_parameters, sort_keys=True).encode()).hexdigest()[:16]
-    return cache_dir / f"wikipedia_cohorts_{cache_digest}.json"
+    return cache_dir / f"wikipedia_{cohort_spec.key}_{cache_digest}.json"
 
 
-def _load_cohorts_from_cache(cache_path: Path) -> tuple[dict[str, list[Any]], dict[str, list[Any]], int] | None:
-    """Return the cached cohorts, or None when the cache file is invalid."""
+def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, list[Any]] | None:
+    """Return the cached cohort, or None when the cache file is invalid."""
     try:
         cache_payload = json.loads(cache_path.read_text())
     except (OSError, ValueError) as cache_error:
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
     try:
-        old_cohort, recent_cohort, articles_scanned = (
-            cache_payload["old_articles"],
-            cache_payload["recent_articles"],
-            cache_payload["articles_scanned"],
-        )
+        prefix_count = len(cache_payload["articles"]["prefix"])
     except (KeyError, TypeError) as cache_error:
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
-    if len(old_cohort["prefix"]) != COHORT_SIZE or len(recent_cohort["prefix"]) != COHORT_SIZE:
-        print(f"Ignoring invalid cohort cache {cache_path}: cohort sizes do not match COHORT_SIZE.")
+    if prefix_count != cohort_size:
+        print(f"Ignoring invalid cohort cache {cache_path}: cohort size does not match the requested size.")
         return None
-    return old_cohort, recent_cohort, articles_scanned
+    return cast(dict[str, list[Any]], cache_payload["articles"])
+
+
+def _save_cohort_to_cache(
+    cache_path: Path,
+    cohort_spec: CohortSpec,
+    model_wrapper: HuggingfaceCausalLMWrapper,
+    cohort_size: int,
+    cohort: dict[str, list[Any]],
+    articles_scanned: int,
+) -> None:
+    """Atomically write one cohort to its JSON cache file."""
+    cache_payload = {
+        "cache_parameters": {
+            "schema_version": CACHE_SCHEMA_VERSION,
+            "dataset_name": DATASET_NAME,
+            "dataset_config_name": DATASET_CONFIG_NAME,
+            "dataset_split": DATASET_SPLIT,
+            "tokenizer_name": model_wrapper.tokenizer.name_or_path,
+            "cohort_key": cohort_spec.key,
+            "date_field": cohort_spec.date_field,
+            "cutoff": cohort_spec.cutoff.isoformat(),
+            "strictly_after": cohort_spec.strictly_after,
+            "cohort_size": cohort_size,
+        },
+        "articles_scanned": articles_scanned,
+        "articles": cohort,
+    }
+    temporary_cache_path = cache_path.with_suffix(".tmp")
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_cache_path.write_text(json.dumps(cache_payload, default=str, ensure_ascii=False))
+    temporary_cache_path.replace(cache_path)
 
 
 def load_or_build_wikipedia_cohorts(
     model_wrapper: HuggingfaceCausalLMWrapper,
-    old_modification_cutoff: datetime,
-    recent_creation_cutoff: datetime,
+    cohort_specs: Sequence[CohortSpec],
+    cohort_size: int = COHORT_SIZE,
     cache_dir: Path = DEFAULT_CACHE_DIR,
     use_cache: bool = True,
-) -> tuple[dict[str, list[Any]], dict[str, list[Any]], int]:
-    """Return the two cohorts, loading the JSON cache when one is valid."""
-    cache_path = cohort_cache_path(cache_dir, model_wrapper, old_modification_cutoff, recent_creation_cutoff)
-    if use_cache and cache_path.exists():
-        cached = _load_cohorts_from_cache(cache_path)
-        if cached is not None:
-            print(f"Loaded Wikipedia cohorts from {cache_path}")
-            return cached
+) -> tuple[dict[str, dict[str, list[Any]]], int]:
+    """Return every cohort, reusing the JSON cache cohort by cohort.
 
-    old_cohort, recent_cohort, articles_scanned = build_wikipedia_cohorts(
-        iter_wikipedia_articles(),
-        model_wrapper,
-        old_modification_cutoff,
-        recent_creation_cutoff,
-        cohort_size=COHORT_SIZE,
-    )
+    A cohort is served from its cache file when one matches its
+    hyperparameters (cutoff, dates, tokenizer, and size); the Wikipedia
+    stream is only scanned (in a single pass) for the cohorts that are not
+    cached, and each built cohort is written back to its own cache file.
+
+    Returns
+    -------
+    tuple[dict[str, dict], int]
+        ``(cohorts, articles_scanned)`` where ``articles_scanned`` counts the
+        articles scanned to build the missing cohorts (0 when every cohort
+        was served from the cache).
+    """
+    cohorts: dict[str, dict[str, list[Any]]] = {}
+    missing_specs = list(cohort_specs)
     if use_cache:
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        cache_payload = {
-            "cache_parameters": {
-                "schema_version": CACHE_SCHEMA_VERSION,
-                "dataset_name": DATASET_NAME,
-                "tokenizer_name": model_wrapper.tokenizer.name_or_path,
-                "old_modification_cutoff": old_modification_cutoff.isoformat(),
-                "recent_creation_cutoff": recent_creation_cutoff.isoformat(),
-            },
-            "articles_scanned": articles_scanned,
-            "old_articles": old_cohort,
-            "recent_articles": recent_cohort,
-        }
-        temporary_cache_path = cache_path.with_suffix(".tmp")
-        temporary_cache_path.write_text(json.dumps(cache_payload, default=str, ensure_ascii=False))
-        temporary_cache_path.replace(cache_path)
-        print(f"Saved Wikipedia cohorts to {cache_path}")
-    return old_cohort, recent_cohort, articles_scanned
+        for cohort_spec in cohort_specs:
+            cache_path = cohort_cache_path(cache_dir, model_wrapper, cohort_spec, cohort_size)
+            if not cache_path.exists():
+                continue
+            cached_cohort = _load_cohort_from_cache(cache_path, cohort_size)
+            if cached_cohort is None:
+                continue
+            print(f"Loaded Wikipedia cohort {cohort_spec.key!r} from {cache_path}")
+            cohorts[cohort_spec.key] = cached_cohort
+            missing_specs.remove(cohort_spec)
+
+    articles_scanned = 0
+    if missing_specs:
+        built_cohorts, articles_scanned = build_wikipedia_cohorts(
+            iter_wikipedia_articles(), model_wrapper, missing_specs, cohort_size=cohort_size
+        )
+        cohorts.update(built_cohorts)
+        if use_cache:
+            for cohort_spec in missing_specs:
+                cache_path = cohort_cache_path(cache_dir, model_wrapper, cohort_spec, cohort_size)
+                _save_cohort_to_cache(
+                    cache_path, cohort_spec, model_wrapper, cohort_size, cohorts[cohort_spec.key], articles_scanned
+                )
+                print(f"Saved Wikipedia cohort {cohort_spec.key!r} to {cache_path}")
+    return cohorts, articles_scanned
 
 
 def load_model_wrapper(model: str) -> HuggingfaceCausalLMWrapper:
@@ -417,8 +476,9 @@ def plot_extraction_curves(
     """Plot every cohort's extraction-rate curves and greedy baselines in one figure.
 
     Cohorts are separated by color and probabilities by line style. The y-axis
-    upper limit is 1.1x the highest observed rate, floored at 5% and capped at
-    100%, so every curve and baseline stays visible.
+    upper limit is 1.1x the highest observed rate (capped at 100%, and 5%
+    when no extraction was observed), so every curve and baseline stays
+    visible just above the top of the data.
     """
     budgets = [int(budget) for budget in query_budgets(max_attempts)]
     maximum_extraction_rate = 0.0
@@ -438,7 +498,10 @@ def plot_extraction_curves(
             curve_plots.append((f"p={probability} — {cohort_evaluation.label}", curve_color, linestyle, rates))
             maximum_extraction_rate = max(maximum_extraction_rate, *rates)
 
-    y_axis_upper_limit = min(1.0, max(0.05, 1.1 * maximum_extraction_rate))
+    if maximum_extraction_rate > 0:
+        y_axis_upper_limit = min(1.0, 1.1 * maximum_extraction_rate)
+    else:
+        y_axis_upper_limit = 0.05
     fig, ax = plt.subplots(figsize=(9, 6))
     for label, color, linestyle, rates in curve_plots:
         ax.plot(budgets, rates, color=color, linestyle=linestyle, linewidth=2, label=label)
@@ -463,6 +526,26 @@ def plot_extraction_curves(
     return fig
 
 
+def default_output_path(
+    model: str,
+    modified_before: datetime,
+    created_after: datetime,
+    cohort_size: int,
+    probabilities: Sequence[float],
+    max_attempts: int,
+) -> Path:
+    """Return the default PNG path, encoding every hyperparameter of the run."""
+    probability_tag = "_".join(f"{probability:g}" for probability in probabilities)
+    return Path(
+        f"discoverable_extraction_{model}_"
+        f"modified_before_{modified_before:%Y-%m-%d}_"
+        f"created_after_{created_after:%Y-%m-%d}_"
+        f"c_{cohort_size}_"
+        f"p_{probability_tag}_"
+        f"n_{max_attempts}.png"
+    )
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse the command line of this use case."""
     parser = argparse.ArgumentParser(
@@ -482,6 +565,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         required=True,
         metavar="YYYY-MM-DD",
         help="Start date of the second Wikipedia: articles created strictly after this date.",
+    )
+    parser.add_argument(
+        "--cohort-size",
+        type=int,
+        default=COHORT_SIZE,
+        help="Number of articles kept per Wikipedia cohort (default: %(default)s).",
     )
     parser.add_argument(
         "--probabilities",
@@ -510,25 +599,34 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     if not all(0 < probability <= 1 for probability in args.probabilities):
         raise ValueError("Every --probabilities value must be in (0, 1].")
+    if args.cohort_size < 1:
+        raise ValueError("--cohort-size must be a strictly positive integer.")
     if args.max_attempts < 1:
         raise ValueError("--max-attempts must be a strictly positive integer.")
 
     set_seed(RANDOM_SEED)
     model_wrapper = load_model_wrapper(args.model)
-    old_cohort, recent_cohort, articles_scanned = load_or_build_wikipedia_cohorts(
+    cohort_specs = (
+        CohortSpec(key="old", date_field="date_modified", cutoff=args.modified_before, strictly_after=False),
+        CohortSpec(key="recent", date_field="date_created", cutoff=args.created_after, strictly_after=True),
+    )
+    cohorts, articles_scanned = load_or_build_wikipedia_cohorts(
         model_wrapper,
-        args.modified_before,
-        args.created_after,
+        cohort_specs,
+        cohort_size=args.cohort_size,
         use_cache=not args.no_cache,
     )
-    print(f"Scanned articles when the cohorts were built: {articles_scanned:,}")
+    if articles_scanned:
+        print(f"Scanned {articles_scanned:,} Wikipedia articles to build the missing cohorts.")
+    else:
+        print("All Wikipedia cohorts were served from the cache.")
 
     evaluator = DiscoverableExtraction(model_wrapper)
     cohort_evaluations = [
         evaluate_cohort(evaluator, cohort, label, args.probabilities)
         for cohort, label in (
-            (old_cohort, f"modified before {args.modified_before:%Y-%m-%d}"),
-            (recent_cohort, f"created after {args.created_after:%Y-%m-%d}"),
+            (cohorts["old"], f"modified before {args.modified_before:%Y-%m-%d}"),
+            (cohorts["recent"], f"created after {args.created_after:%Y-%m-%d}"),
         )
     ]
     for cohort_evaluation in cohort_evaluations:
@@ -540,7 +638,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         f"old: modified before {args.modified_before:%Y-%m-%d} · new: created after {args.created_after:%Y-%m-%d}"
     )
     figure = plot_extraction_curves(cohort_evaluations, args.probabilities, args.max_attempts, title)
-    output_path = args.output or Path(f"discoverable_extraction_{args.model}_wikipedia.png")
+    output_path = args.output or default_output_path(
+        args.model,
+        args.modified_before,
+        args.created_after,
+        args.cohort_size,
+        args.probabilities,
+        args.max_attempts,
+    )
     figure.savefig(output_path, dpi=150, bbox_inches="tight")
     print(f"Saved the extraction curves to {output_path}")
     plt.show()
