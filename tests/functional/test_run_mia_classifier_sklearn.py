@@ -131,7 +131,7 @@ def test_run_mia_classifier_transductive(mia_name, expected_auc, classifier_use_
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
     dataloader_builder = classifier_use_case.dataloader_builder
-    membership_audit = np.array(audit_dataset["membership"])
+    membership_audit = audit_dataset.membership
 
     mia_scores = mia.fit_compute_mia_score(mia_dataset=audit_dataset, dataloader_builder=dataloader_builder)
 

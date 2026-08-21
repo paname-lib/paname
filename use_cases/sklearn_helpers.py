@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
-from datasets import concatenate_datasets
+from datasets import Dataset, concatenate_datasets
 from sklearn.base import BaseEstimator, clone, is_classifier
 
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
@@ -32,8 +32,9 @@ class ScikitLearnModel(Protocol):
 
 
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
-    X = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["x"])
-    y = np.stack(mia_dataset.huggingface_dataset.with_format("numpy")["y"])
+    hf_dataset = cast(Dataset, mia_dataset.ds)
+    X = np.stack(hf_dataset.with_format("numpy")["x"])
+    y = np.stack(hf_dataset.with_format("numpy")["y"])
     return X, y
 
 
@@ -55,17 +56,21 @@ def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIA
         ``(calibration_dataset, audit_dataset)`` — each with a balanced member/non-member split.
     """
 
-    dataset_members = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 1))
-    dataset_nonmembers = MIADataset(whole_dataset.huggingface_dataset.filter(lambda x: x["membership"] == 0))
+    hf_dataset = cast(Dataset, whole_dataset.ds)
+    dataset_members = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 0))
     n_members = len(dataset_members)
     n_nonmembers = len(dataset_nonmembers)
+
+    members_hf = cast(Dataset, dataset_members.ds)
+    nonmembers_hf = cast(Dataset, dataset_nonmembers.ds)
 
     # First half of both members and non-members for calibration
     dataset_calibration = MIADataset(
         concatenate_datasets(
             [
-                dataset_members.huggingface_dataset.select(range(n_members // 2)),
-                dataset_nonmembers.huggingface_dataset.select(range(n_nonmembers // 2)),
+                members_hf.select(range(n_members // 2)),
+                nonmembers_hf.select(range(n_nonmembers // 2)),
             ]
         )
     )
@@ -74,8 +79,8 @@ def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIA
     dataset_audit = MIADataset(
         concatenate_datasets(
             [
-                dataset_members.huggingface_dataset.select(range(n_members // 2, n_members)),
-                dataset_nonmembers.huggingface_dataset.select(range(n_nonmembers // 2, n_nonmembers)),
+                members_hf.select(range(n_members // 2, n_members)),
+                nonmembers_hf.select(range(n_nonmembers // 2, n_nonmembers)),
             ]
         )
     )
@@ -190,7 +195,7 @@ def build_sklearn_use_case(
     def _load_model_wrapper() -> ModelWrapperT:
         mia_dataset = _get_dataset()
         X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
-        membership = np.array(mia_dataset["membership"])
+        membership = mia_dataset.membership
         X_train, y_train = X_all[membership == 1], y_all[membership == 1]
         X_test, y_test = X_all[membership == 0], y_all[membership == 0]
         target_model = _build_target_model(model_blueprint, X_train, y_train, X_test, y_test, metric_name)

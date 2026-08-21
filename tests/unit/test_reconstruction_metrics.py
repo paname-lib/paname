@@ -34,7 +34,7 @@ def dummy_dataloader_builder_fixture():
             text_batch = np.array([item["text"] for item in batch])
             return {"text": text_batch}
 
-        arrow_ds = dataset.huggingface_dataset
+        arrow_ds = dataset.ds
         return DataLoader(
             arrow_ds,  # type: ignore
             batch_size=2,

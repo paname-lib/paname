@@ -2,8 +2,11 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from typing import cast
+
 import numpy as np
 import pytest
+from datasets import Dataset
 from torch.utils.data import DataLoader, SequentialSampler
 
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_sklearn_mia_inputs
@@ -24,10 +27,11 @@ def test_make_mia_dataset_sklearn_assigns_membership_and_preserves_order(train_t
     dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
 
     assert len(dataset) == 5
-    assert dataset.huggingface_dataset.column_names == ["x", "y", "membership"]
-    assert dataset.huggingface_dataset["membership"] == [True, True, True, False, False]
-    np.testing.assert_array_equal(np.asarray(dataset.huggingface_dataset["x"]), np.concatenate((X_train, X_test)))
-    np.testing.assert_array_equal(np.asarray(dataset.huggingface_dataset["y"]), np.concatenate((y_train, y_test)))
+    hf_dataset = cast(Dataset, dataset.ds)
+    assert hf_dataset.column_names == ["x", "y", "membership"]
+    assert hf_dataset["membership"] == [True, True, True, False, False]
+    np.testing.assert_array_equal(np.asarray(hf_dataset["x"]), np.concatenate((X_train, X_test)))
+    np.testing.assert_array_equal(np.asarray(hf_dataset["y"]), np.concatenate((y_train, y_test)))
 
 
 def test_make_dataloader_builder_sklearn_defaults_to_full_numpy_batch(train_test_split):
@@ -80,7 +84,7 @@ def test_make_mia_dataset_sklearn_allows_omitting_test_split(train_test_split):
     dataset = make_mia_dataset_sklearn(X_train, y_train)
 
     assert len(dataset) == len(X_train)
-    assert dataset["membership"] == [True] * len(X_train)
+    assert list(dataset.membership) == [True] * len(X_train)
 
 
 def test_make_mia_dataset_sklearn_allows_omitting_train_split(train_test_split):
@@ -88,7 +92,7 @@ def test_make_mia_dataset_sklearn_allows_omitting_train_split(train_test_split):
     dataset = make_mia_dataset_sklearn(X_test=X_test, y_test=y_test)
 
     assert len(dataset) == len(X_test)
-    assert dataset["membership"] == [False] * len(X_test)
+    assert list(dataset.membership) == [False] * len(X_test)
 
 
 @pytest.mark.parametrize(

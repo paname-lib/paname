@@ -28,9 +28,10 @@ def test_make_mia_dataset_huggingface_assigns_membership_and_preserves_order(tra
     dataset = make_mia_dataset_huggingface(train, test)
 
     assert len(dataset) == 5
-    assert dataset.huggingface_dataset.column_names == ["text", "membership"]
+    hf_dataset = cast(Dataset, dataset.ds)
+    assert hf_dataset.column_names == ["text", "membership"]
     assert dataset["text"] == ["train one", "train two", "train three", "test one", "test two"]
-    assert dataset["membership"] == [True, True, True, False, False]
+    assert list(dataset.membership) == [True, True, True, False, False]
 
 
 def test_make_dataloader_builder_huggingface_preserves_order_and_all_samples(train_test_split):
@@ -74,14 +75,14 @@ def test_make_mia_dataset_huggingface_allows_omitting_test_split(train_test_spli
     train, _ = train_test_split
     dataset = make_mia_dataset_huggingface(train)
 
-    assert dataset["membership"] == [True] * len(train)
+    assert list(dataset.membership) == [True] * len(train)
 
 
 def test_make_mia_dataset_huggingface_allows_omitting_train_split(train_test_split):
     _, test = train_test_split
     dataset = make_mia_dataset_huggingface(test_dataset=test)
 
-    assert dataset["membership"] == [False] * len(test)
+    assert list(dataset.membership) == [False] * len(test)
 
 
 def test_make_mia_dataset_huggingface_rejects_missing_or_empty_splits():

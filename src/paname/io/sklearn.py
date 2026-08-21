@@ -150,7 +150,7 @@ def make_dataloader_builder_sklearn(
             return X_batch, y_batch
 
         return DataLoader(
-            dataset.huggingface_dataset,  # type: ignore[arg-type]
+            dataset.ds,  # type: ignore[arg-type]
             batch_size=effective_batch_size,
             shuffle=False,
             drop_last=False,

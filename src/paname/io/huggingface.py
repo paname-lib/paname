@@ -97,7 +97,7 @@ def make_dataloader_builder_huggingface(
 
     def dataloader_builder(dataset: MIADataset) -> DataLoader:
         return DataLoader(
-            dataset.huggingface_dataset,  # type: ignore[arg-type]
+            dataset.ds,  # type: ignore[arg-type]
             batch_size=batch_size,
             shuffle=False,
             drop_last=False,
