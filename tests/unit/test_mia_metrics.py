@@ -5,6 +5,7 @@
 import csv
 import json
 
+import numpy as np
 import pytest
 
 from paname.metrics.metrics import average_precision, roc_auc, tpr_at_fpr
@@ -139,3 +140,50 @@ def test_to_json_metrics_only(tmp_path, mia_labels_predictions):
     for metric, value in content_dict.items():
         true_value = METRICS[metric](labels, predictions)
         assert pytest.approx(true_value, abs=1e-4) == float(value)
+
+
+# Large-dataset behavior (issue 192, points 2 & 3)
+
+
+def test_miar_result_keeps_arrays_not_lists(mia_labels_predictions):
+    """Results must be stored as NumPy arrays (bounded memory), never Python lists."""
+
+    labels, predictions = mia_labels_predictions
+    result = MIAResult(labels, predictions)
+    assert isinstance(result.results["mia_scores"], np.ndarray)
+    assert isinstance(result.results["membership"], np.ndarray)
+    assert len(result.results["mia_scores"]) == len(predictions)
+    assert len(result.results["membership"]) == len(labels)
+
+
+def test_miar_result_full_metrics_below_threshold(mia_labels_predictions):
+    """Below the subsample threshold, metrics are computed on the full data."""
+
+    labels, predictions = mia_labels_predictions
+    result = MIAResult(labels, predictions)
+    assert result.metrics["AUC"] == pytest.approx(roc_auc(labels, predictions), abs=1e-6)
+    assert result.metrics["TPR@1%"] == pytest.approx(tpr_at_fpr(labels, predictions, fpr=1e-2), abs=1e-6)
+
+
+def test_miar_result_subsamples_metrics_above_threshold():
+    """Above the threshold, metrics use a fixed random subsample but results keep all samples."""
+
+    n = 100_000
+    rng = np.random.default_rng(42)
+    scores = rng.random(n)
+    membership = (scores > np.quantile(scores, 0.4)).astype(int)
+
+    full = MIAResult(membership, scores, max_metric_samples=10**9)
+    sub = MIAResult(membership, scores, max_metric_samples=10_000)
+
+    # All scores/labels are retained in results (metrics are subsampled, not the data).
+    assert len(sub.results["mia_scores"]) == n
+    assert len(sub.results["membership"]) == n
+    # The subsampled AUC stays close to the full-data AUC.
+    assert sub.metrics["AUC"] == pytest.approx(full.metrics["AUC"], abs=0.02)
+    # Reproducible with a fixed seed.
+    sub_same_seed = MIAResult(membership, scores, max_metric_samples=10_000, metric_seed=0)
+    assert sub.metrics["AUC"] == sub_same_seed.metrics["AUC"]
+    # A different seed still yields a valid (close) estimate.
+    sub_other_seed = MIAResult(membership, scores, max_metric_samples=10_000, metric_seed=123)
+    assert sub_other_seed.metrics["AUC"] == pytest.approx(full.metrics["AUC"], abs=0.02)

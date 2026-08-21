@@ -5,6 +5,7 @@
 import logging
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 from typing import Generic
 
 import numpy as np
@@ -368,7 +369,13 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
         return score_mia
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+    def compute_mia_score(
+        self,
+        mia_dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder[BatchT],
+        # Accepted for interface uniformity with the base MIA; ignored here (issue 192, point 4 deferred).
+        score_path: Path | str | None = None,
+    ) -> MIAScore:
         """Score an audit dataset different from the population dataset (non-transductive).
 
         Parameters
@@ -377,6 +384,9 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
             Audit dataset to score (disjoint from the population dataset).
         dataloader_builder : DataloaderBuilder[BatchT]
             Builder for data loaders.
+        score_path : Path or str, optional
+            Accepted for interface uniformity with the base MIA. Currently ignored:
+            shadow-model scores are still materialized in memory (issue 192, point 4).
 
         Returns
         -------

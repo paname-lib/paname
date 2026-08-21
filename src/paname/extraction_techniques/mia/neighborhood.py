@@ -121,7 +121,12 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         """No-op for NeighborhoodMIA."""
         ...
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
+    def compute_mia_score(
+        self,
+        mia_dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder[TextBatch],
+        score_path: Path | str | None = None,
+    ) -> MIAScore:
         """
         Prepares the log file for streaming.
         Instead of holding logs in RAM, we clear the file here and stream
@@ -137,7 +142,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
             torch.cuda.empty_cache()
 
         # Let the base class handle the batch loop
-        return super().compute_mia_score(mia_dataset, dataloader_builder)
+        return super().compute_mia_score(mia_dataset, dataloader_builder, score_path=score_path)
 
     def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
         r"""

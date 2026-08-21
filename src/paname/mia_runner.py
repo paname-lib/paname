@@ -37,7 +37,7 @@ def run_mia_audit(
 
     # Run MIAs
     mia_results_dict = {}
-    for mia in mia_list:
+    for i, mia in enumerate(mia_list):
         # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(
@@ -48,10 +48,14 @@ def run_mia_audit(
         if dataset_calibration is not None:
             mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
 
-        # Perform inference on the dataset_audit to get a mia (=membership) score for each sample
-        mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
+        # Perform inference on the dataset_audit to get a mia (=membership) score for each sample.
+        # Per-batch scores are streamed to a memory-mapped file so the full score
+        # vector does not have to fit in RAM for large audit datasets.
+        score_path = output_dir / f"{i:02d}_{mia.__class__.__name__}.scores.dat"
+        mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder, score_path=score_path)
 
-        # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
+        # Compute MIA metrics from ground truth (membership_audit: np.ndarray[bool])
+        # & scores (mia_scores: np.ndarray[float])
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
 

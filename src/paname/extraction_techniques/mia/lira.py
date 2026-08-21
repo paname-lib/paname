@@ -4,6 +4,7 @@
 
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Generic
 
 import numpy as np
@@ -224,6 +225,8 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         self,
         mia_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[BatchT],
+        # Accepted for interface uniformity with the base MIA; ignored here (issue 192, point 4 deferred).
+        score_path: Path | str | None = None,
     ) -> MIAScore:
         """Compute membership inference score for a non-transductive dataset.
         Requires fitting the model before.
@@ -234,6 +237,9 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[BatchT]
             Builder for data loaders.
+        score_path : Path or str, optional
+            Accepted for interface uniformity with the base MIA. Currently ignored:
+            shadow-model scores are still materialized in memory (issue 192, point 4).
 
         Returns
         -------

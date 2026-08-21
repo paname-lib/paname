@@ -5,6 +5,7 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Generic
 
 import numpy as np
@@ -72,7 +73,12 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         """
         raise NotImplementedError
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
+    def compute_mia_score(
+        self,
+        mia_dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder[BatchT],
+        score_path: Path | str | None = None,
+    ) -> MIAScore:
         """Compute the continuous MIA score on dataset.
 
         The higher the score the higher the chance to be a member.
@@ -95,12 +101,20 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
 
+        score_path : Path or str, optional
+            When provided, per-batch scores are streamed into a memory-mapped
+            file created at this location (dtype ``float32``) instead of being
+            accumulated in memory. This keeps RAM usage bounded when scoring
+            very large audit datasets. When ``None`` (default), scores are
+            concatenated in memory into a single array.
+
         Returns
         -------
 
         batch_scores : np.ndarray
             A 1D array of MIA scores containing the concatenated results of all batches.
-            Shape: `(n_samples,)`.
+            Shape: `(n_samples,)`. When ``score_path`` is provided this is a
+            memory-mapped array backed by the file at ``score_path``.
 
         Notes
         -----
@@ -113,12 +127,9 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         On output determinism :
         Note that implementation of the wrapper must ensure deterministic behavior (e.g., disabling dropout/batch-norm).
 
-        On exceeding memory with signals (e.g. with LLM logits):
-            - Save on disk with Memory Mapping ?
-            - Use fromiter :
-                batch_scores_generator = (self.compute_batch_mia_score(batch) for batch in dataloader)
-                flat_generator = itertools.chain.from_iterable(batch_scores_generator)
-                mia_scores = np.fromiter(flat_generator, dtype=np.float32, count=total_count)
+        On exceeding memory with large audit datasets:
+            Pass a ``score_path`` to stream per-batch scores into a memory-mapped
+            file so the full score vector does not need to fit in RAM.
         """
 
         # MIA must be already fitted if it requires fitting
@@ -128,8 +139,27 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
         # User provided dataloader builder for arrow table dataset
         dataloader = dataloader_builder(mia_dataset)
 
-        # compute mia score for each batch separately
-        batch_scores = [self.compute_batch_mia_score(batch) for batch in dataloader]
+        # In-memory path: accumulate per-batch scores and concatenate.
+        if score_path is None:
+            batch_scores = [self.compute_batch_mia_score(batch) for batch in dataloader]
+            return np.concatenate(batch_scores)
 
-        # Concatenate batches
-        return np.concatenate(batch_scores)
+        # Disk-backed path: stream per-batch scores into a memory-mapped file so
+        # the full score vector does not have to fit in RAM (large audit data).
+        # The dataloader is deterministic (shuffle=False, drop_last=False), so
+        # samples arrive in dataset order and can be written at a running offset.
+        n_samples = len(mia_dataset)
+        scores = np.memmap(score_path, dtype=np.float32, mode="w+", shape=(n_samples,))
+        offset = 0
+        for batch in dataloader:
+            batch_scores = np.asarray(self.compute_batch_mia_score(batch), dtype=np.float32)
+            scores[offset : offset + batch_scores.shape[0]] = batch_scores
+            offset += batch_scores.shape[0]
+        if offset != n_samples:
+            raise ValueError(
+                f"Dataloader yielded {offset} samples but the dataset reports {n_samples}. "
+                "Cannot reliably write the memory-mapped scores; ensure the dataloader "
+                "is deterministic (shuffle=False, drop_last=False)."
+            )
+        scores.flush()
+        return scores
