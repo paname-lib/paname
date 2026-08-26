@@ -109,7 +109,7 @@ test:
       - tests/**/*_test.py
   script:
     - "$UV sync --extra cpu" # test are only done on CPU as CI is cpu only
-    - "$UV run --no-sync pytest -k 'not huggingface and not cifar10' --cov=paname --junitxml=report.xml tests/"  # TODO remove cifar ignore when repo is fixed
+    - "$UV run --no-sync pytest -k 'not huggingface and not cifar10' -m 'not cross_backend' --cov=paname --junitxml=report.xml tests/"  # TODO remove cifar ignore when repo is fixed
     - "$UV run --no-sync coverage xml"
     - "$UV run --no-sync coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
@@ -121,6 +121,28 @@ test:
       coverage_report:
         coverage_format: cobertura
         path: coverage.xml
+
+# Cross-backend functional checks (FIX #21680). These are gated behind the `cross_backend` pytest
+# marker, so the CPU-only `test` job above ignores them. They need the gguf/vllm extras and a GPU
+# runner (vLLM), which the default CPU image cannot provide — point the `tags` at your GPU runner
+# tag. The scenario matrix itself lives in tests/functional/cross_backend.py, shared with the CLI
+# example, so this job and the example can never drift.
+cross-backend:
+  extends: .test
+  tags:
+    - gpu
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: always
+    - when: never
+  script:
+    - "$UV sync --extra cu126 --extra vllm-llm --extra gguf-llm"
+    - "$UV run --no-sync pytest -m cross_backend --junitxml=report-cross-backend.xml tests/functional/test_cross_backend_generation.py"
+  artifacts:
+    reports:
+      junit: report-cross-backend.xml
 
 package-build:
   stage: package-build
