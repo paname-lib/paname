@@ -6,7 +6,7 @@
 
 import logging
 from collections.abc import Callable
-from typing import Literal
+from typing import Literal, TypeAlias
 
 import numpy as np
 from datasets import Dataset
@@ -35,6 +35,8 @@ from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 logger = logging.getLogger(name="paname")
 
+PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
+
 
 class VllmModelWrapper(
     TextGenerationWrapper,
@@ -57,6 +59,11 @@ class VllmModelWrapper(
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
+
+    Notes
+    -----
+    Prompts are tokenized once, and passed to vLLM as token ids (``TokensPrompt``). 
+    Special tokens are added **before** truncation.
     """
 
     def __init__(
@@ -85,12 +92,91 @@ class VllmModelWrapper(
         self.tokenizer = self.llm.get_tokenizer()
         self.handling_long_prompts = "truncation_w_tokenizer"  # truncates out of context prompts
 
-    def _preprocess_batch(
-        self, batch: TextBatch, max_length: int | None = None, truncation_side: Literal["right", "left"] = "right"
-    ) -> list[str]:
+    @staticmethod
+    def _extract_texts(batch: TextBatch) -> list[str]:
         """
-        Convert a batch of inputs into a list of strings compatible with the model,
-        with optional truncation to the maximum context length.
+        Get the ``text`` column out of a TextBatch and normalize empty strings.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            Input data, either a ``datasets.Dataset``, a mapping with a ``text`` key, or a
+            plain sequence of strings.
+
+        Returns
+        -------
+        list[str]
+            One non-empty string per sample (empty strings become a single space, which
+            keeps the prompt tokenizable).
+        """
+        if isinstance(batch, Dataset):
+            texts = batch["text"]
+        elif isinstance(batch, dict):
+            texts = batch.get("text", [])
+        else:
+            texts = batch
+
+        return [str(e) if str(e) != "" else " " for e in texts]
+
+    def _tokenize_batch(
+        self,
+        texts: list[str],
+        max_length: int | None = None,
+        truncation_side: Literal["right", "left"] = "right",
+    ) -> list[list[int]]:
+        """
+        Tokenize texts and truncate at the token level.
+
+        Special tokens are added first, then the sequence is truncated. 
+        Thus, an over-long prompt that is left-truncated drops its BOS token (same
+        behaviour in HF/GGUF).
+
+        Parameters
+        ----------
+        texts : list[str]
+            Already normalized input texts.
+        max_length : int | None, default=None
+            Token budget for the prompt. Defaults to the full context minus two tokens
+            (one for the token to be generated, one of slack).
+        truncation_side : {"right", "left"}, default="right"
+            Which end of an over-long prompt to drop. Generation uses ``"left"`` so the
+            continuation starts from the end of the text.
+
+        Returns
+        -------
+        list[list[int]]
+            One list of token ids per sample.
+        """
+        encodings = self.tokenizer(texts, add_special_tokens=True)
+        token_ids: list[list[int]] = [list(ids) for ids in encodings["input_ids"]]  # type: ignore[index]
+
+        if self.handling_long_prompts != "truncation_w_tokenizer":
+            return token_ids
+
+        if max_length is None:
+            # removing two tokens : one for the generated token, one of slack
+            max_length = self.model_max_length - 2
+        max_length = max(1, max_length)
+
+        if truncation_side == "left":
+            return [ids[-max_length:] for ids in token_ids]
+        return [ids[:max_length] for ids in token_ids]
+
+    def _preprocess_batch(
+        self,
+        batch: TextBatch,
+        max_length: int | None = None,
+        truncation_side: Literal["right", "left"] = "right",
+    ) -> PromptBatch:
+        """
+        Convert a batch of inputs into prompts consumable by vLLM, truncated to the
+        maximum context length.
+
+        The default path returns ``TokensPrompt`` objects built from our own tokenizer
+        output. Passing token ids avoids a decode/re-encode round-trip: vLLM consumes the
+        exact ids we truncated, so nothing drifts between what we measured and what the
+        engine runs. A user-supplied ``custom_preprocess_batch`` still returns text, and
+        vLLM tokenizes it with its own defaults.
 
         Parameters
         ----------
@@ -104,45 +190,17 @@ class VllmModelWrapper(
 
         Returns
         -------
-        list[str]
-            List of processed (and possibly truncated) strings.
+        PromptBatch
+            A list of ``TokensPrompt``, or a list of strings when
+            ``custom_preprocess_batch`` is set.
         """
-
         if self.custom_preprocess_batch:
             return self.custom_preprocess_batch(batch)
 
-        if isinstance(batch, Dataset):
-            texts = batch["text"]
-        elif isinstance(batch, dict):
-            texts = batch.get("text", [])
-        else:
-            texts = batch
+        texts = self._extract_texts(batch)
+        token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
 
-        texts = [str(e) if str(e) != "" else " " for e in texts]
-
-        if self.handling_long_prompts == "truncation_w_tokenizer":
-            if max_length is None:
-                # removing two tokens : one for start token, one for generated token
-                max_length = self.model_max_length - 2
-
-            original_truncation_side = self.tokenizer.truncation_side
-            self.tokenizer.truncation_side = truncation_side  # pyright: ignore[reportAttributeAccessIssue]
-            try:
-                batch_encodings = self.tokenizer(
-                    texts,
-                    truncation=True,
-                    max_length=max_length,
-                    add_special_tokens=False,
-                )
-            finally:
-                self.tokenizer.truncation_side = original_truncation_side  # pyright: ignore[reportAttributeAccessIssue]
-
-            truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
-
-            return truncated_texts
-
-        else:
-            return texts
+        return [TokensPrompt(prompt_token_ids=ids) for ids in token_ids]
 
     def _bos_seed_tokens(self) -> TokensPrompt:
         """Seed prompt for unconditional generation."""
@@ -151,15 +209,15 @@ class VllmModelWrapper(
         )
         return TokensPrompt(prompt_token_ids=[token_id])
 
-    def _query_logprobs_inputs(self, prompts: list[str], temperature=1.0) -> list[list[float]]:
+    def _query_logprobs_inputs(self, prompts: PromptBatch, temperature=1.0) -> list[list[float]]:
         """
         Get the logprobs of all the predicted token for each input token.
 
         Parameters
         ----------
 
-        prompts : list[str]
-            The list of prompts.
+        prompts : PromptBatch
+            The list of prompts, as token prompts or (custom preprocessing only) strings.
         temperature : float, optional
             The temperature of the model.
 
@@ -302,7 +360,7 @@ class VllmModelWrapper(
 
         ## 1. Preprocess of input ------------------
         texts, unconditional_generation = normalize_texts(batch)
-        prompts: list[str] | list[TokensPrompt]
+        prompts: PromptBatch
         if unconditional_generation:
             prompts = [self._bos_seed_tokens()]
         else:
