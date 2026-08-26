@@ -22,7 +22,7 @@ logger = logging.getLogger(name="paname")
 
 
 class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | ScikitBatch]):
-    requires_fitting: bool = False
+    requires_fitting: bool = True
     _model_wrapper: PredictedLabelModelWrapper
 
     def __init__(
