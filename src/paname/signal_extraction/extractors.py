@@ -18,6 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
+    FinishReasons,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
@@ -111,7 +112,7 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
         model_wrapper: TextGenerationWrapper,
         batch: TextBatch | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
-    ) -> list[TextBatch]:
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
 
         model_wrapper.check_sampling_parameters(sampling_parameters)
         return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)

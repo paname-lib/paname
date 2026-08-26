@@ -188,7 +188,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
-                generated_continuations = self._model_wrapper.generate_text(
+                generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=batch,
                     sampling_parameters=self.sampling_parameters,
                 )
@@ -208,7 +208,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             for i in range(num_batches):
                 current_batch_size = min(self.generation_batch_size, self.num_samples - i * self.generation_batch_size)
 
-                generated_continuations = self._model_wrapper.generate_text(
+                generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=None,
                     sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
                 )

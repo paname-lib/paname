@@ -10,6 +10,7 @@ from huggingface_hub import hf_hub_download
 pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
 
 from paname.signal_extraction.model_wrappers.base import (  # noqa: E402
+    FinishReasons,
     TextSamplingParameters,
 )
 
@@ -60,10 +61,13 @@ def test_generate_text(gguf_model_wrapper, gguf_dataset):
         TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
 
     # Normal case
-    output_text = gguf_model_wrapper.generate_text(
+    generated_batches, finish_reasons = gguf_model_wrapper.generate_text(
         text_batch, TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
     )
-    assert len(output_text) == 2
-    assert isinstance(output_text[0]["text"][0], str)
-    assert len(output_text[0]["text"][0]) >= 1
-    assert len(output_text[0]["text"][0]) <= 1000
+    assert len(generated_batches) == 2
+    assert isinstance(generated_batches[0]["text"][0], str)
+    assert len(generated_batches[0]["text"][0]) >= 1
+    assert len(generated_batches[0]["text"][0]) <= 1000
+    # One finish reason per generated row.
+    assert len(finish_reasons) == 2
+    assert all(isinstance(reason, FinishReasons) for reason in finish_reasons)

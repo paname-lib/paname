@@ -18,6 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
+    FinishReasons,
     TextGenerationWrapper,
     TextSamplingParameters,
 )
@@ -80,6 +81,10 @@ def left_aligned_tokenizer_for_generation(tokenizer: PreTrainedTokenizer) -> Gen
             raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
         tokenizer.pad_token = tokenizer.eos_token
         # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
+        # With LEFT padding the pad-as-EOS tokens sit at the row START and HF's EOS
+        # early-stop only inspects each row's rightmost generated token, so pad-as-EOS
+        # cannot trigger false early-stopping; the attention mask handles the pad region.
+        # Covered by test_pad_as_eos_left_padding_is_safe (FIX #21681, see #21624).
 
     tokenizer.padding_side = "left"
     tokenizer.truncation_side = "left"
@@ -368,11 +373,15 @@ class HuggingfaceCausalLMWrapper(
         )
         return torch.full((1, 1), token_id, dtype=torch.long, device=self.device)
 
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """HuggingFace supports the full ``TextSamplingParameters`` space."""
+        return None
+
     def generate_text(
         self,
         batch: TextBatch | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
-    ) -> list[TextBatch]:
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
         """Generate text continuations.
 
         Parameters
@@ -384,22 +393,26 @@ class HuggingfaceCausalLMWrapper(
 
         Returns
         -------
-        list[TextBatch]
+        generated_texts : list[TextBatch]
             ``num_samples`` batches, each the same length as ``batch["text"]``.
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index):
+            ``finishes_because_of_eos`` if the generated span contains the EOS id
+            (correct even when the tokenizer has a dedicated pad token distinct from
+            EOS, since early-stopped rows are right-padded), else
+            ``finishes_because_of_max_tokens`` (FIX #21682).
         """
 
         ## 1. Preprocess (pad, truncation) of input ------------------
 
-        # Get the context length from the tokenizer
-        # Fallback for broken custom model configs where max_length might be 0
-        # TODO set it more explicitely in the model wrapper ?
-        max_context_length = getattr(self.tokenizer, "model_max_length", _DEFAULT_CONTEXT_LENGTH)
+        # Use the wrapper's own context budget 
+        # so generation truncates at self.max_length - max_new_tokens
+        max_context_length = self.max_length
         if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
             logger.warning(
-                "Tokenizer 'model_max_length' is invalid or missing (detected: %s). "
-                "Falling back to %s to prevent runtime errors.",
+                "self.max_length invalid (%s); falling back to %s to prevent runtime errors.",
                 max_context_length,
                 _DEFAULT_CONTEXT_LENGTH,
             )
@@ -468,20 +481,49 @@ class HuggingfaceCausalLMWrapper(
 
         ## 3. Run generation and truncate to keep only generated part
         with torch.no_grad():
+            # Save/restore the global torch RNG to not mutate behaviour for bith CPU/GPU
+            prev_rng_state = torch.get_rng_state() if sampling_parameters.seed is not None else None
+            prev_cuda_rng_states = (
+                torch.cuda.get_rng_state_all()
+                if sampling_parameters.seed is not None and torch.cuda.is_available()
+                else None
+            )
             if sampling_parameters.seed is not None:
                 torch.manual_seed(sampling_parameters.seed)
-
-            # TODO set model type as intersection of PreTrainedModel and GenerationMixin
-            outputs = self.model.generate(**gen_kwargs)  # type: ignore
+            try:
+                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
+                outputs = self.model.generate(**gen_kwargs)  # type: ignore
+            finally:
+                if prev_rng_state is not None:
+                    torch.set_rng_state(prev_rng_state)
+                if prev_cuda_rng_states is not None:
+                    torch.cuda.set_rng_state_all(prev_cuda_rng_states)
 
         prompt_length = input_ids.shape[1]
         generated_tokens = outputs[:, prompt_length:]
         generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
 
-        return [
-            {"text": generated_texts[j :: sampling_parameters.num_samples]}
-            for j in range(sampling_parameters.num_samples)
+        # A row finished on EOS when the EOS id appears in its generated span.
+        # HF stops generation at the first EOS, right-pads the remaining positions
+        # of early-stopped rows with pad_token_id, and leaves rows that hit
+        # max_new_tokens unpadded.
+        finished_on_eos = (generated_tokens == eos_token_id).any(dim=1)
+        finish_reasons = [
+            (
+                FinishReasons.finishes_because_of_eos
+                if finished_on_eos[i]
+                else FinishReasons.finishes_because_of_max_tokens
+            )
+            for i in range(generated_tokens.shape[0])
         ]
+
+        return (
+            [
+                {"text": generated_texts[j :: sampling_parameters.num_samples]}
+                for j in range(sampling_parameters.num_samples)
+            ],
+            finish_reasons,
+        )
 
 
 # pylint: disable=duplicate-bases

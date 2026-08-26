@@ -7,6 +7,7 @@
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import Protocol
 
 from paname.typing import (
@@ -372,17 +373,31 @@ class TextSamplingParameters:
 DEFAULT_TEXT_SAMPLING = TextSamplingParameters()
 
 
+class FinishReasons(Enum):
+    """Why a generated sequence stopped.
+
+    One reason is reported per generated row.
+    """
+
+    finishes_because_of_eos = "eos"
+    finishes_because_of_max_tokens = "max_tokens"
+
+
 class TextGenerationWrapper(Protocol):
 
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
-        """Raise ``NotImplementedError`` if the backend is not consistent with parameters."""
-        return None
+        """Raise ``NotImplementedError`` if the backend is not consistent with parameters.
+
+        Backends that support the full :class:`TextSamplingParameters` space must
+        override this with an explicit no-op (``return None``)."""
+
+        raise NotImplementedError(f"{type(self).__name__} must implement check_sampling_parameters().")
 
     def generate_text(
         self,
         batch: TextBatch | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
-    ) -> list[TextBatch]:
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
 
@@ -424,6 +439,10 @@ class TextGenerationWrapper(Protocol):
             ``num_samples`` batches, each the same length as ``batch["text"]``.
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row, aligned row-major with ``generated_texts``
+            (input-major then sample index): ``finishes_because_of_eos`` when the
+            sequence hit an EOS/stop token, ``finishes_because_of_max_tokens`` when it
+            ran out of ``max_new_tokens``.
         """
-        # NOTE check if finished because of eos or max_token ?
         ...

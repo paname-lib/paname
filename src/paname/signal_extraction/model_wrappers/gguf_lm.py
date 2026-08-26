@@ -26,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
+    FinishReasons,
     LossModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
@@ -277,11 +278,15 @@ class GGUFModelWrapper(
         logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """GGUF supports the full ``TextSamplingParameters`` space."""
+        return None
+
     def generate_text(
         self,
         batch: TextBatch | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
-    ) -> list[TextBatch]:
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
         """
         Generate text continuations.
 
@@ -294,10 +299,14 @@ class GGUFModelWrapper(
 
         Returns
         -------
-        list[TextBatch]
+        generated_texts : list[TextBatch]
             ``num_samples`` batches, each the same length as ``batch["text"]``.
             Row ``i`` of every returned batch is a continuation of input ``i``,
             matching the layout of ``AbstractPerturbator.perturbate``.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index):
+            ``finishes_because_of_eos`` when llama.cpp reports ``finish_reason="stop"``,
+            else ``finishes_because_of_max_tokens`` (FIX #21682).
         """
 
         ## 1. Preprocess (pad, truncation) of input ------------------
@@ -353,6 +362,7 @@ class GGUFModelWrapper(
 
         # TODO does not batch for now.
         generated_texts: list[str] = []
+        finish_reasons: list[FinishReasons] = []
         for prompt_tokens in prompts:
             for sample_idx in range(sampling_parameters.num_samples):
                 self.llm.reset()
@@ -366,11 +376,21 @@ class GGUFModelWrapper(
                 if not isinstance(completion, dict):
                     raise TypeError("expected non-streaming completion for gguf.")
                 generated_texts.append(completion["choices"][0]["text"])
+                # llama.cpp finish_reason: "stop" (hit a stop token) or "length" (max tokens).
+                finish_reason = completion["choices"][0].get("finish_reason")
+                finish_reasons.append(
+                    FinishReasons.finishes_because_of_eos
+                    if finish_reason == "stop"
+                    else FinishReasons.finishes_because_of_max_tokens
+                )
 
-        return [
-            {"text": generated_texts[j :: sampling_parameters.num_samples]}
-            for j in range(sampling_parameters.num_samples)
-        ]
+        return (
+            [
+                {"text": generated_texts[j :: sampling_parameters.num_samples]}
+                for j in range(sampling_parameters.num_samples)
+            ],
+            finish_reasons,
+        )
 
     def close(self) -> None:
         """

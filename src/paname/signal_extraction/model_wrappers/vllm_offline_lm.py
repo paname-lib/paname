@@ -24,6 +24,7 @@ except ImportError as e:
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
+    FinishReasons,
     LossModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
@@ -137,6 +138,7 @@ class VllmModelWrapper(
                 self.tokenizer.truncation_side = original_truncation_side  # pyright: ignore[reportAttributeAccessIssue]
 
             truncated_texts = self.tokenizer.batch_decode(batch_encodings["input_ids"])  # type: ignore[attr-defined]
+
             return truncated_texts
 
         else:
@@ -268,7 +270,7 @@ class VllmModelWrapper(
         self,
         batch: TextBatch | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
-    ) -> list[TextBatch]:
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
         """
         Generates text either unconditionally (from BOS) or continuing from provided prefixes.
         Supports fixed temperature sampling only: decaying temperature and typical-p raise
@@ -286,6 +288,10 @@ class VllmModelWrapper(
         -------
         generated_texts : list[TextBatch]
             The generated text continuations (excluding the provided prefixes), (num_samples, num_text_inputs).
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index):
+            ``finishes_because_of_eos`` when vLLM reports finish_reason="stop",
+            else ``finishes_because_of_max_tokens`` (FIX #21682).
         """
 
         self.check_sampling_parameters(sampling_parameters)
@@ -325,11 +331,22 @@ class VllmModelWrapper(
         outputs = self.llm.generate(prompts, params)
 
         generated_texts: list[str] = []
+        finish_reasons: list[FinishReasons] = []
         for output in outputs:
             for completion in output.outputs:
                 generated_texts.append(completion.text)
+                # vLLM CompletionOutput.finish_reason: "stop" or "length".
+                finish_reason = getattr(completion, "finish_reason", None)
+                finish_reasons.append(
+                    FinishReasons.finishes_because_of_eos
+                    if finish_reason == "stop"
+                    else FinishReasons.finishes_because_of_max_tokens
+                )
 
-        return [
-            {"text": generated_texts[j :: sampling_parameters.num_samples]}
-            for j in range(sampling_parameters.num_samples)
-        ]
+        return (
+            [
+                {"text": generated_texts[j :: sampling_parameters.num_samples]}
+                for j in range(sampling_parameters.num_samples)
+            ],
+            finish_reasons,
+        )
