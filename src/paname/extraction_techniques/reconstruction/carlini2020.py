@@ -195,10 +195,9 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
                 prefixes = list(batch["text"])
 
-                # One batch per sample, each aligned row-by-row with the prefixes
-                for generated_batch in generated_continuations:
-                    continuations = generated_batch["text"]
-                    for prefix, continuation in zip(prefixes, continuations, strict=True):
+                # One batch per prefix, each holding num_samples continuations for that prefix
+                for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
+                    for continuation in generated_batch["text"]:
                         final_texts.append(prefix + continuation)
         else:
             # Unconditional generation from BOS token
@@ -213,7 +212,8 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
                     sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
                 )
 
-                # Unconditional generation seeds a single BOS prompt, so each batch holds one text
+                # Unconditional generation seeds a single BOS prompt, so there is
+                # one batch holding all the generated samples
                 for generated_batch in generated_continuations:
                     final_texts.extend(generated_batch["text"])
 
