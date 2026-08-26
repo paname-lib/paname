@@ -265,8 +265,11 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
 
         Returns
         -------
-        list[TextBatch] and BatchMask
-            A list of text batch, each batch contains one perturb for all the dataset
+        tuple[list[TextBatch], BatchMask]
+            A list of ``len(batch["text"])`` text batches: batch ``i`` holds the
+            ``self._num_neighbors`` neighbors generated for input ``i`` (layout
+            ``B x n_neighbors``). The companion mask is a boolean array of shape
+            ``(B,)`` with all values ``True``, as every sample is perturbed.
         """
         embeddings = self._model_wrapper.get_embeddings(batch)
 
@@ -276,5 +279,4 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         assert len(all_neighbors[0]) == self._num_neighbors
 
         # We return a mask of all True, as all samples are perturbed
-        return [{"text": batch_neighbors} for batch_neighbors in all_neighbors],  np.ones(len(all_neighbors), dtype=bool)
-        
+        return [{"text": batch_neighbors} for batch_neighbors in all_neighbors], np.ones(len(all_neighbors), dtype=bool)

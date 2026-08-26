@@ -394,20 +394,22 @@ class HuggingfaceCausalLMWrapper(
         Returns
         -------
         generated_texts : list[TextBatch]
-            ``num_samples`` batches, each the same length as ``batch["text"]``.
-            Row ``i`` of every returned batch is a continuation of input ``i``,
-            matching the layout of ``AbstractPerturbator.perturbate``.
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
         finish_reasons : list[FinishReasons]
-            One reason per generated row (input-major then sample index):
-            ``finishes_because_of_eos`` if the generated span contains the EOS id
-            (correct even when the tokenizer has a dedicated pad token distinct from
-            EOS, since early-stopped rows are right-padded), else
-            ``finishes_because_of_max_tokens`` (FIX #21682).
+            One reason per generated row (input-major then sample index)
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``: ``finishes_because_of_eos`` if the
+            generated span contains the EOS id (correct even when the tokenizer has a
+            dedicated pad token distinct from EOS, since early-stopped rows are
+            right-padded), else ``finishes_because_of_max_tokens`` (FIX #21682).
         """
 
         ## 1. Preprocess (pad, truncation) of input ------------------
 
-        # Use the wrapper's own context budget 
+        # Use the wrapper's own context budget
         # so generation truncates at self.max_length - max_new_tokens
         max_context_length = self.max_length
         if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
@@ -519,8 +521,12 @@ class HuggingfaceCausalLMWrapper(
 
         return (
             [
-                {"text": generated_texts[j :: sampling_parameters.num_samples]}
-                for j in range(sampling_parameters.num_samples)
+                {
+                    "text": generated_texts[
+                        i * sampling_parameters.num_samples : (i + 1) * sampling_parameters.num_samples
+                    ]
+                }
+                for i in range(input_ids.shape[0])
             ],
             finish_reasons,
         )

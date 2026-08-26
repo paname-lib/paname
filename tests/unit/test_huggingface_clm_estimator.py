@@ -187,7 +187,8 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
 
     # Normal case, 1 text as input, continued 2 times
     generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
-    assert len(generated_batches) == 2
+    assert len(generated_batches) == 1
+    assert len(generated_batches[0]["text"]) == 2
     assert isinstance(generated_batches[0]["text"][0], str)
     assert len(generated_batches[0]["text"][0]) >= 1
     assert len(generated_batches[0]["text"][0]) <= 1000
@@ -198,8 +199,8 @@ def test_generate_text(transformers_model_wrapper, transformers_dataset):
     # Normal case, 4 different texts as input, continued 2 times each
     text_batch = {"text": ["text 1 is", "text 2 is", "text 3 is", "text 4 is"]}
     generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
-    assert len(generated_batches) == 2
-    assert len(generated_batches[0]["text"]) == 4
+    assert len(generated_batches) == 4
+    assert len(generated_batches[0]["text"]) == 2
     assert isinstance(generated_batches[0]["text"][0], str)
     assert len(generated_batches[0]["text"][0]) >= 1
     assert len(generated_batches[0]["text"][0]) <= 1000
@@ -251,7 +252,7 @@ def test_check_sampling_parameters_default_raises_not_implemented(transformers_m
 
 def test_generate_text_truncates_at_wrapper_max_length():
     """Generation must truncate to the wrapper's own context budget
-    (self.max_length - max_new_tokens), not the tokenizer's model_max_length 
+    (self.max_length - max_new_tokens), not the tokenizer's model_max_length
     (as it was in earlier version of the code)."""
 
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
@@ -318,7 +319,7 @@ def test_pad_as_eos_left_padding_is_safe():
     sampling = TextSamplingParameters(num_samples=1, max_new_tokens=20, initial_temp=0, final_temp=0)
     generated_batches, finish_reasons = wrapper.generate_text({"text": prompts}, sampling)
 
-    continuations = generated_batches[0]["text"]
+    continuations = [generated_batches[0]["text"][0], generated_batches[1]["text"][0]]
     assert len(continuations) == 2
     # The shorter, left-padded row must produce a real continuation, not be
     # early-stopped/empty because its padding tokens equal the EOS token.
@@ -354,7 +355,7 @@ def test_generate_text_finish_reasons_hf(transformers_model_wrapper):
         FinishReasons.finishes_because_of_eos,
         FinishReasons.finishes_because_of_max_tokens,
     ]
-    assert len(finish_reasons) == len(generated_batches[0]["text"])
+    assert len(finish_reasons) == sum(len(batch["text"]) for batch in generated_batches)
 
 
 def test_generate_text_finish_reasons_distinct_pad_token(transformers_model_wrapper):
@@ -401,4 +402,4 @@ def test_generate_text_finish_reasons_distinct_pad_token(transformers_model_wrap
         FinishReasons.finishes_because_of_eos,
         FinishReasons.finishes_because_of_max_tokens,
     ]
-    assert len(finish_reasons) == len(generated_batches[0]["text"])
+    assert len(finish_reasons) == sum(len(batch["text"]) for batch in generated_batches)

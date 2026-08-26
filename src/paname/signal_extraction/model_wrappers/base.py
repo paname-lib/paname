@@ -436,12 +436,14 @@ class TextGenerationWrapper(Protocol):
         Returns
         -------
         generated_texts : list[TextBatch]
-            ``num_samples`` batches, each the same length as ``batch["text"]``.
-            Row ``i`` of every returned batch is a continuation of input ``i``,
-            matching the layout of ``AbstractPerturbator.perturbate``.
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
         finish_reasons : list[FinishReasons]
-            One reason per generated row, aligned row-major with ``generated_texts``
-            (input-major then sample index): ``finishes_because_of_eos`` when the
+            One reason per generated row, aligned in input-major then sample order:
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``. ``finishes_because_of_eos`` when the
             sequence hit an EOS/stop token, ``finishes_because_of_max_tokens`` when it
             ran out of ``max_new_tokens``.
         """

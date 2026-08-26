@@ -64,7 +64,8 @@ def test_generate_text(gguf_model_wrapper, gguf_dataset):
     generated_batches, finish_reasons = gguf_model_wrapper.generate_text(
         text_batch, TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
     )
-    assert len(generated_batches) == 2
+    assert len(generated_batches) == 1
+    assert len(generated_batches[0]["text"]) == 2
     assert isinstance(generated_batches[0]["text"][0], str)
     assert len(generated_batches[0]["text"][0]) >= 1
     assert len(generated_batches[0]["text"][0]) <= 1000
