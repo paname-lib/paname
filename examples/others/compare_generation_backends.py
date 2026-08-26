@@ -27,13 +27,13 @@ that eventually drifts is just quantisation noise. To rule quantisation out enti
 
 Usage
 -----
-    uv run python scripts/compare_generation_backends.py
-    uv run python scripts/compare_generation_backends.py --backends huggingface gguf
-    uv run python scripts/compare_generation_backends.py --max-new-tokens 40
+    uv run python examples/others/compare_generation_backends.py
+    uv run python examples/others/compare_generation_backends.py --backends huggingface gguf
+    uv run python examples/others/compare_generation_backends.py --max-new-tokens 40
 
 Changing the model means changing it everywhere, or the comparison is meaningless::
 
-    uv run python scripts/compare_generation_backends.py \
+    uv run python examples/others/compare_generation_backends.py \
         --hf-model distilgpt2 --gguf-repo QuantFactory/distilgpt2-GGUF --gguf-file distilgpt2.Q8_0.gguf
 
 Backends whose extra is not installed are reported as unavailable and skipped, so this runs on a
