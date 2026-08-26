@@ -158,11 +158,11 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
             A 1D array of scores. Higher values suggest a higher likelihood
             of membership. Shape: ``(n_samples,)``.
         """
-
+        
         # Calculate Target LLM Loss for Originals
         original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
 
-        # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
+        # Generate Neighbors.
         neighbors, _ = self._neighbor_generator.perturbate(batch)
 
         flat_neighbors = list(chain.from_iterable([n["text"] for n in neighbors]))

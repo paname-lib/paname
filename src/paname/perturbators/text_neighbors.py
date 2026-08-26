@@ -275,7 +275,6 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         ]
         assert len(all_neighbors[0]) == self._num_neighbors
 
-        return (
-            [{"text": [row[i] for row in all_neighbors]} for i in range(len(all_neighbors[0]))],
-            np.ones(len(all_neighbors), dtype=bool),
-        )  # We return a mask of all True, as all samples are perturbed
+        # We return a mask of all True, as all samples are perturbed
+        return [{"text": batch_neighbors} for batch_neighbors in all_neighbors],  np.ones(len(all_neighbors), dtype=bool)
+        
