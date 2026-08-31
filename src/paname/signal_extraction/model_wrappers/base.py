@@ -9,8 +9,6 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-import torch
-
 from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
 
 
@@ -267,7 +265,7 @@ class CausalTopLogProbsWrapper(Protocol):
         """
         ...
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
         """Compute the log probability of every vocabulary token at each position of a sequence.
 
         Parameters
@@ -279,7 +277,7 @@ class CausalTopLogProbsWrapper(Protocol):
         Returns
         -------
 
-        list[torch.Tensor or None]
+        list[ArraySignalBatch or None]
             One full-vocabulary log-probability vector per position. The first entry is ``None`` because the
             first token is not conditioned on any previous token.
         """

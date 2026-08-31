@@ -347,7 +347,7 @@ class HuggingfaceCausalLMWrapper(
             self.tokenizer.decode(list(token_ids), skip_special_tokens=True, clean_up_tokenization_spaces=False),
         )
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
         """Compute the log probability of every vocabulary token at each position, with one teacher-forced
         model call.
 
@@ -358,7 +358,7 @@ class HuggingfaceCausalLMWrapper(
 
         Returns
         -------
-        list[torch.Tensor or None]
+        list[ArraySignalBatch or None]
             One full-vocabulary log-probability vector per position, in the
             :class:`CausalTopLogProbsWrapper` format.
         """
@@ -367,9 +367,9 @@ class HuggingfaceCausalLMWrapper(
         with torch.inference_mode():
             outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
         logits = cast(torch.Tensor, outputs.logits if hasattr(outputs, "logits") else outputs["logits"])
-        results: list[torch.Tensor | None] = [None]
+        results: list[ArraySignalBatch | None] = [None]
         for position in range(1, len(token_ids)):
-            results.append(torch.log_softmax(logits[0, position - 1].float(), dim=-1))
+            results.append(torch.log_softmax(logits[0, position - 1].float(), dim=-1).cpu().numpy())
         return results
 
     def get_causal_top_logprobs(
@@ -398,7 +398,7 @@ class HuggingfaceCausalLMWrapper(
                 results.append((None, {}))
                 continue
             num_candidates = min(top_k, logprobs.shape[-1])
-            candidate_logprobs, candidate_ids = torch.topk(logprobs, num_candidates, dim=-1)
+            candidate_logprobs, candidate_ids = torch.topk(torch.from_numpy(logprobs), num_candidates, dim=-1)
             top_logprobs = {
                 cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(candidate_logprob)
                 for candidate_logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())

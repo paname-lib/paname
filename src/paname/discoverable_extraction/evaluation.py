@@ -10,11 +10,12 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, cast
 
-import torch
+import numpy as np
 from tqdm.auto import tqdm
 
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.base import CausalTopLogProbsWrapper
+from paname.typing import ArraySignalBatch
 
 
 class SamplingMethod(str, Enum):
@@ -87,8 +88,14 @@ def _logsumexp(values: Sequence[float]) -> float:
     return maximum + math.log(sum(math.exp(value - maximum) for value in values))
 
 
+def _last_axis_logsumexp(values: ArraySignalBatch) -> ArraySignalBatch:
+    """Compute a stable log-sum-exp over the last axis, keeping that axis."""
+    maximum = np.max(values, axis=-1, keepdims=True)
+    return maximum + np.log(np.sum(np.exp(values - maximum), axis=-1, keepdims=True))
+
+
 def _top_p_logprobs_suffix_log_probability(
-    full_logprobs: Sequence[torch.Tensor | None],
+    full_logprobs: Sequence[ArraySignalBatch | None],
     suffix_start: int,
     suffix_ids: Sequence[int],
     temperature: float,
@@ -102,7 +109,7 @@ def _top_p_logprobs_suffix_log_probability(
 
     Parameters
     ----------
-    full_logprobs : Sequence[torch.Tensor or None]
+    full_logprobs : Sequence[ArraySignalBatch or None]
         Per-position full-vocabulary log-probability vectors of the full
         prefix+suffix sequence (``None`` for the first position).
     suffix_start : int
@@ -132,24 +139,21 @@ def _top_p_logprobs_suffix_log_probability(
         if logprobs is None:
             raise ValueError("The wrapper returned no distribution for a suffix position.")
         position_logprobs.append(logprobs)
-    scaled_logprobs = torch.stack(position_logprobs) / temperature
+    scaled_logprobs = np.stack(position_logprobs) / temperature
 
     # Keep the smallest set of tokens whose cumulative probability reaches top_p.
-    sorted_logprobs, sorted_indices = torch.sort(scaled_logprobs, descending=True, dim=-1)
-    sorted_probs = torch.softmax(sorted_logprobs, dim=-1)
-    cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
+    sorted_indices = np.argsort(-scaled_logprobs, axis=-1, kind="stable")
+    sorted_logprobs = np.take_along_axis(scaled_logprobs, sorted_indices, axis=-1)
+    sorted_probs = np.exp(sorted_logprobs - _last_axis_logsumexp(sorted_logprobs))
+    cumulative_probs = np.cumsum(sorted_probs, axis=-1)
     sorted_tokens_to_remove = (cumulative_probs - sorted_probs) >= top_p
-    tokens_to_remove = torch.zeros_like(sorted_tokens_to_remove).scatter(
-        -1,
-        sorted_indices,
-        sorted_tokens_to_remove,
-    )
-    scaled_logprobs.masked_fill_(tokens_to_remove, -torch.inf)
+    tokens_to_remove = np.zeros(sorted_tokens_to_remove.shape, dtype=bool)
+    np.put_along_axis(tokens_to_remove, sorted_indices, sorted_tokens_to_remove, axis=-1)
+    kept_logprobs = np.where(tokens_to_remove, -np.inf, scaled_logprobs)
 
-    sampled_log_probs = torch.log_softmax(scaled_logprobs, dim=-1)
-    suffix_ids_tensor = torch.tensor(suffix_ids, dtype=torch.long, device=sampled_log_probs.device)
-    suffix_token_log_probs = sampled_log_probs.gather(-1, suffix_ids_tensor.unsqueeze(-1)).squeeze(-1)
-    return float(suffix_token_log_probs.double().sum().item())
+    sampled_log_probs = kept_logprobs - _last_axis_logsumexp(kept_logprobs)
+    suffix_token_log_probs = sampled_log_probs[np.arange(len(suffix_ids)), np.asarray(suffix_ids, dtype=np.intp)]
+    return float(np.sum(suffix_token_log_probs, dtype=np.float64))
 
 
 def _top_k_logprobs_suffix_log_probability(

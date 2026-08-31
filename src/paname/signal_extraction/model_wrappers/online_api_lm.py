@@ -11,7 +11,6 @@ from typing import Literal, cast
 
 import numpy as np
 import requests
-import torch
 from openai import OpenAI
 
 from paname.signal_extraction.model_wrappers.base import (
@@ -19,7 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     CausalTopLogProbsWrapper,
     LossModelWrapper,
 )
-from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")
@@ -462,7 +461,7 @@ class OpenAICompatibleLLMWrapper(
         (token_logprobs, top_logprobs) = self._query_token_logprobs_and_top_logprobs([list(token_ids)], top_k=top_k)[0]
         return list(zip(token_logprobs, top_logprobs))
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[torch.Tensor | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
         """
         Compute the log probability of every vocabulary token at each position.
 
@@ -473,7 +472,7 @@ class OpenAICompatibleLLMWrapper(
 
         Returns
         -------
-        list[torch.Tensor | None]
+        list[ArraySignalBatch | None]
             Never returned.
 
         Raises
