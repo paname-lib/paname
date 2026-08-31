@@ -184,7 +184,8 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
         ----------
 
         batch : BatchT
-            Input samples.
+            Input samples. For text-based wrappers, the ``text`` column may
+            hold either strings or pre-tokenized token ID sequences.
         temperature : float, default=1.0
             Strictly positive temperature applied to the per-position
             distribution.

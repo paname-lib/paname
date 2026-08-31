@@ -8,6 +8,7 @@ from typing import cast
 
 import pytest
 import torch
+from transformers import BatchEncoding
 
 from paname.discoverable_extraction import (
     DiscoverableExtraction,
@@ -35,15 +36,6 @@ class _CharacterTokenizer:
 
     pad_token_id = 0
 
-    @staticmethod
-    def encode(text, add_special_tokens):
-        del add_special_tokens
-        return [{"A": 1, "B": 2, "C": 3}[character] for character in text]
-
-    @staticmethod
-    def convert_ids_to_tokens(token_id):
-        return {0: "<pad>", 1: "A", 2: "B", 3: "C"}[token_id]
-
 
 class _NextCharacterModel(torch.nn.Module):
     """Causal LM stub predicting the next character."""
@@ -65,10 +57,15 @@ class _CausalLMTestWrapper(HuggingfaceCausalLMWrapper):
         self.model = model
         self.tokenizer = tokenizer
         self.device = device
+        self.custom_preprocess_batch = None
 
     def _preprocess_batch(self, batch):
-        del batch
-        raise NotImplementedError
+        sequences = [list(token_ids) for token_ids in batch["text"]]
+        max_length = max(len(sequence) for sequence in sequences)
+        pad_token_id = self.tokenizer.pad_token_id
+        input_ids = [sequence + [pad_token_id] * (max_length - len(sequence)) for sequence in sequences]
+        attention_mask = [[1] * len(sequence) + [0] * (max_length - len(sequence)) for sequence in sequences]
+        return BatchEncoding(data={"input_ids": input_ids, "attention_mask": attention_mask})
 
 
 def _hf_evaluator():
@@ -84,7 +81,7 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
     evaluator = _hf_evaluator()
 
     extraction_result = evaluator.evaluate(
-        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        {"prefix": [[1], [1]], "suffix": [[2, 3], [3, 2]]},
         num_attempts=1,
         min_extraction_probability=1,
         sampling=SamplingConfig(method=SamplingMethod.GREEDY),
@@ -95,8 +92,8 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
     assert extraction_result.num_attempts == 1
     assert extraction_result.min_extraction_probability == 1
     assert extraction_result.examples == (
-        ExampleExtraction(prefix="A", suffix="BC"),
-        ExampleExtraction(prefix="A", suffix="CB"),
+        ExampleExtraction(prefix=[1], suffix=[2, 3]),
+        ExampleExtraction(prefix=[1], suffix=[3, 2]),
     )
 
 
@@ -104,7 +101,7 @@ def test_huggingface_evaluator_computes_suffix_log_probabilities():
     evaluator = _hf_evaluator()
 
     suffix_log_probabilities = evaluator.suffix_log_probabilities(
-        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        {"prefix": [[1], [1]], "suffix": [[2, 3], [3, 2]]},
         sampling=SamplingConfig(method=SamplingMethod.GREEDY),
     )
 
@@ -114,8 +111,9 @@ def test_huggingface_evaluator_computes_suffix_log_probabilities():
 def test_huggingface_evaluator_computes_top_k_suffix_log_probabilities():
     evaluator = _hf_evaluator()
 
+    # pylint: disable=unbalanced-tuple-unpacking
     (log_probability,) = evaluator.suffix_log_probabilities(
-        {"prefix": "A", "suffix": "BC"},
+        {"prefix": [1], "suffix": [2, 3]},
         sampling=SamplingConfig(method=SamplingMethod.TOP_K, top_k=2),
     )
 
@@ -129,8 +127,9 @@ def test_huggingface_evaluator_computes_top_k_suffix_log_probabilities():
 def test_huggingface_evaluator_computes_top_p_suffix_log_probabilities():
     evaluator = _hf_evaluator()
 
+    # pylint: disable=unbalanced-tuple-unpacking
     (log_probability,) = evaluator.suffix_log_probabilities(
-        {"prefix": "A", "suffix": "BC"},
+        {"prefix": [1], "suffix": [2, 3]},
         sampling=SamplingConfig(method=SamplingMethod.TOP_P, temperature=2.0, top_p=0.8),
     )
 
@@ -148,12 +147,7 @@ class _FakeAPIWrapper(OpenAICompatibleLLMWrapper):
     def __init__(self):
         # pylint: disable=super-init-not-called
         self.model = "test-model"
-        self.tokenize_calls: list[tuple[str, bool]] = []
         self.logprobs_calls: list[tuple[list[list[int]], int]] = []
-
-    def _tokenize_w_api(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
-        self.tokenize_calls.append((prompt, add_special_tokens))
-        return [{"A": 1, "B": 2, "C": 3}[character] for character in prompt]
 
     def _query_token_logprobs_and_top_logprobs(
         self, prompts: list[str] | list[list[int]], top_k: int = 1
@@ -185,20 +179,20 @@ def _api_evaluator():
     return evaluator, wrapper
 
 
-def test_api_evaluator_reuses_wrapper_api_operations():
+def test_api_evaluator_scores_cohort_with_single_wrapper_call():
     evaluator, wrapper = _api_evaluator()
 
-    evaluator.suffix_log_probabilities({"prefix": "A", "suffix": "BC"})
+    evaluator.suffix_log_probabilities({"prefix": [1], "suffix": [2, 3]})
 
-    assert wrapper.tokenize_calls == [("A", True), ("BC", False)]
     assert wrapper.logprobs_calls == [([[1, 2, 3]], 1)]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():
     evaluator, _ = _api_evaluator()
 
+    # pylint: disable=unbalanced-tuple-unpacking
     (log_probability,) = evaluator.suffix_log_probabilities(
-        {"prefix": "A", "suffix": "BC"},
+        {"prefix": [1], "suffix": [2, 3]},
         sampling=SamplingConfig(method=SamplingMethod.TOP_K, top_k=2, temperature=2.0),
     )
 
@@ -210,7 +204,7 @@ def test_api_evaluator_computes_greedy_extraction_rate():
     evaluator, _ = _api_evaluator()
 
     result = evaluator.evaluate(
-        {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
+        {"prefix": [[1], [1]], "suffix": [[2, 3], [3, 2]]},
         num_attempts=1,
         min_extraction_probability=1,
         sampling=SamplingConfig(method=SamplingMethod.GREEDY),
@@ -218,17 +212,17 @@ def test_api_evaluator_computes_greedy_extraction_rate():
 
     assert result.extraction_rate == 0.5
     assert result.examples == (
-        ExampleExtraction(prefix="A", suffix="BC"),
-        ExampleExtraction(prefix="A", suffix="CB"),
+        ExampleExtraction(prefix=[1], suffix=[2, 3]),
+        ExampleExtraction(prefix=[1], suffix=[3, 2]),
     )
 
 
 def test_api_evaluator_rejects_unsupported_sampling():
     evaluator, _ = _api_evaluator()
 
-    with pytest.raises(NotImplementedError, match="only serves per-position top-k log-probabilities"):
+    with pytest.raises(NotImplementedError, match="per-position top-k log-probabilities are available"):
         evaluator.suffix_log_probabilities(
-            {"prefix": "A", "suffix": "BC"},
+            {"prefix": [1], "suffix": [2, 3]},
             sampling=SamplingConfig(method=SamplingMethod.TOP_P, top_p=0.9),
         )
 

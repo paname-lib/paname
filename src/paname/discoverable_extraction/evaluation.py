@@ -4,7 +4,6 @@
 
 """Probabilistic discoverable extraction for local and API-served models."""
 
-import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -14,7 +13,6 @@ import numpy as np
 
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import ArraySignalBatch
 
 
 class SamplingMethod(str, Enum):
@@ -61,10 +59,10 @@ class SamplingConfig:
 
 @dataclass(frozen=True)
 class ExampleExtraction:
-    """Prefix/suffix pair included in a discoverable extraction evaluation."""
+    """Token-ID prefix/suffix pair included in a discoverable extraction evaluation."""
 
-    prefix: str
-    suffix: str
+    prefix: Sequence[int]
+    suffix: Sequence[int]
 
 
 @dataclass(frozen=True)
@@ -81,125 +79,11 @@ class DiscoverableExtractionResult:
 DatasetLike = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 
-def _logsumexp(values: Sequence[float]) -> float:
-    """Compute a stable log-sum-exp over a non-empty sequence."""
-    maximum = max(values)
-    return maximum + math.log(sum(math.exp(value - maximum) for value in values))
-
-
-def _last_axis_logsumexp(values: ArraySignalBatch) -> ArraySignalBatch:
-    """Compute a stable log-sum-exp over the last axis, keeping that axis."""
-    maximum = np.max(values, axis=-1, keepdims=True)
-    return maximum + np.log(np.sum(np.exp(values - maximum), axis=-1, keepdims=True))
-
-
-def _top_p_logprobs_suffix_log_probability(
-    full_logprobs: Sequence[ArraySignalBatch | None],
-    suffix_start: int,
-    suffix_ids: Sequence[int],
-    temperature: float,
-    top_p: float,
-) -> float:
-    """Compute a top-p suffix log-probability from full-vocabulary log probabilities.
-
-    Full-vocabulary log-probabilities are logits up to a position-dependent
-    shift, which the softmax is invariant to, so temperature and nucleus
-    filtering apply to them unchanged.
-
-    Parameters
-    ----------
-    full_logprobs : Sequence[ArraySignalBatch or None]
-        Per-position full-vocabulary log-probability vectors of the full
-        prefix+suffix sequence (``None`` for the first position).
-    suffix_start : int
-        Index of the first suffix position.
-    suffix_ids : Sequence[int]
-        Token IDs of the expected continuation.
-    temperature : float
-        Strictly positive temperature used to score the suffix.
-    top_p : float
-        Nucleus threshold in ``(0, 1]`` used to score the suffix.
-
-    Returns
-    -------
-    float
-        Log-probability of generating the complete suffix once.
-
-    Raises
-    ------
-    ValueError
-        If a suffix position has no distribution, or if the positions are
-        inconsistent with the suffix.
-    """
-    if len(full_logprobs) != suffix_start + len(suffix_ids):
-        raise ValueError("The wrapper returned a number of positions inconsistent with tokenization.")
-    position_logprobs = []
-    for logprobs in full_logprobs[suffix_start:]:
-        if logprobs is None:
-            raise ValueError("The wrapper returned no distribution for a suffix position.")
-        position_logprobs.append(logprobs)
-    scaled_logprobs = np.stack(position_logprobs) / temperature
-
-    # Keep the smallest set of tokens whose cumulative probability reaches top_p.
-    sorted_indices = np.argsort(-scaled_logprobs, axis=-1, kind="stable")
-    sorted_logprobs = np.take_along_axis(scaled_logprobs, sorted_indices, axis=-1)
-    sorted_probs = np.exp(sorted_logprobs - _last_axis_logsumexp(sorted_logprobs))
-    cumulative_probs = np.cumsum(sorted_probs, axis=-1)
-    sorted_tokens_to_remove = (cumulative_probs - sorted_probs) >= top_p
-    tokens_to_remove = np.zeros(sorted_tokens_to_remove.shape, dtype=bool)
-    np.put_along_axis(tokens_to_remove, sorted_indices, sorted_tokens_to_remove, axis=-1)
-    kept_logprobs = np.where(tokens_to_remove, -np.inf, scaled_logprobs)
-
-    sampled_log_probs = kept_logprobs - _last_axis_logsumexp(kept_logprobs)
-    suffix_token_log_probs = sampled_log_probs[np.arange(len(suffix_ids)), np.asarray(suffix_ids, dtype=np.intp)]
-    return float(np.sum(suffix_token_log_probs, dtype=np.float64))
-
-
-def _top_k_logprobs_suffix_log_probability(
-    causal_top_logprobs: Sequence[tuple[float | None, dict[str, float]]],
-    suffix_start: int,
-    suffix_ids: Sequence[int],
-    temperature: float,
-) -> float:
-    """Compute a suffix log-probability from per-position top-k log probabilities.
-
-    Greedy decoding is the degenerate top-k distribution on the single most
-    likely token, so it is scored by requesting one candidate per position.
-    Top-k sampling is scored over the returned candidates, so a suffix token
-    ranking outside them has zero probability.
-
-    Parameters
-    ----------
-    causal_top_logprobs : Sequence[tuple[float | None, dict[str, float]]]
-        Per-position ``(token_logprob, top_logprobs)`` pairs of the full
-        prefix+suffix sequence.
-    suffix_start : int
-        Index of the first suffix position.
-    suffix_ids : Sequence[int]
-        Token IDs of the expected continuation.
-    temperature : float
-        Strictly positive temperature used to score the suffix.
-
-    Returns
-    -------
-    float
-        Log-probability of generating the complete suffix once.
-
-    Raises
-    ------
-    ValueError
-        If the positions are inconsistent with the suffix.
-    """
-    if len(causal_top_logprobs) != suffix_start + len(suffix_ids):
-        raise ValueError("The wrapper returned a number of positions inconsistent with tokenization.")
-    sequence_log_probability = 0.0
-    for token_logprob, top_logprobs in causal_top_logprobs[suffix_start:]:
-        ranked_logprobs = list(top_logprobs.values())
-        if not ranked_logprobs or token_logprob is None or token_logprob < ranked_logprobs[-1] - 1e-7:
-            return -math.inf
-        scaled_logprobs = [logprob / temperature for logprob in ranked_logprobs]
-        sequence_log_probability += token_logprob / temperature - _logsumexp(scaled_logprobs)
-    return sequence_log_probability
+def _is_token_ids(value: Any) -> bool:
+    """Return whether the value is a sequence of token IDs, rather than a string."""
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        return False
+    return all(isinstance(token, int) and not isinstance(token, bool) for token in value)
 
 
 class DiscoverableExtraction:
@@ -210,13 +94,15 @@ class DiscoverableExtraction:
     Hugging Face and the OpenAI-compatible wrappers, and the evaluation only
     ever calls protocol methods.
 
-    Greedy and top-k suffix probabilities are scored from the per-position
-    top-k candidates of the prefix followed by the suffix, on any backend.
-    Top-p additionally requires the full-vocabulary distribution at each
-    position: local (Hugging Face) wrappers expose it through
-    ``get_full_causal_logprobs``, while the OpenAI-compatible wrapper raises
-    :class:`NotImplementedError` because the API only serves per-position
-    top-k log-probabilities.
+    Every example is scored with a single call to the wrapper's
+    ``get_causal_logprobs`` under the sampling policy: the prefix followed
+    by the suffix is scored as one sequence, and the suffix
+    log-probability is the sum of the token log-probabilities of the suffix
+    positions. Greedy decoding is the degenerate top-1 distribution. Top-p
+    requires the backend to score the full-vocabulary distribution at each
+    position: the Hugging Face wrapper supports it, while the
+    OpenAI-compatible wrapper raises :class:`NotImplementedError` because
+    the API only serves per-position top-k log-probabilities.
 
     Parameters
     ----------
@@ -227,9 +113,8 @@ class DiscoverableExtraction:
     Raises
     ------
     NotImplementedError
-        If a top-p evaluation is requested from a wrapper that does not
-        expose full-vocabulary causal log-probabilities, e.g. the
-        ``OpenAICompatibleLLMWrapper``.
+        If a sampling policy is not supported by the backend, e.g. top-p on
+        the ``OpenAICompatibleLLMWrapper``.
     """
 
     def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
@@ -250,7 +135,7 @@ class DiscoverableExtraction:
         Parameters
         ----------
         dataset : DatasetLike
-            Prefix/suffix pairs represented as rows or as a column mapping.
+            Token-ID prefix/suffix pairs represented as rows or as a column mapping.
         num_attempts : int
             Number of independent generation attempts per example.
         min_extraction_probability : float
@@ -276,7 +161,7 @@ class DiscoverableExtraction:
         KeyError
             If a required column is missing.
         TypeError
-            If prefix and suffix values are not strings.
+            If prefix and suffix values are not sequences of token IDs.
         """
 
         if num_attempts <= 0:
@@ -313,7 +198,7 @@ class DiscoverableExtraction:
         Parameters
         ----------
         dataset : DatasetLike
-            Prefix/suffix pairs represented as rows or as a column mapping.
+            Token-ID prefix/suffix pairs represented as rows or as a column mapping.
         sampling : SamplingConfig or None, default=None
             Generation distribution. Defaults explicitly to greedy decoding.
         prefix_column : str, default="prefix"
@@ -333,7 +218,7 @@ class DiscoverableExtraction:
         KeyError
             If a required column is missing.
         TypeError
-            If prefix and suffix values are not strings.
+            If prefix and suffix values are not sequences of token IDs.
         """
 
         sampling = sampling or SamplingConfig(method=SamplingMethod.GREEDY)
@@ -345,13 +230,13 @@ class DiscoverableExtraction:
         dataset: DatasetLike,
         prefix_column: str,
         suffix_column: str,
-    ) -> list[tuple[str, str]]:
-        """Materialize and validate prefix/suffix pairs from a dataset.
+    ) -> list[tuple[Sequence[int], Sequence[int]]]:
+        """Materialize and validate token-ID prefix/suffix pairs from a dataset.
 
         Parameters
         ----------
         dataset : DatasetLike
-            Prefix/suffix pairs represented as rows or as a column mapping.
+            Token-ID prefix/suffix pairs represented as rows or as a column mapping.
         prefix_column : str
             Name of the prefix column.
         suffix_column : str
@@ -359,8 +244,8 @@ class DiscoverableExtraction:
 
         Returns
         -------
-        list[tuple[str, str]]
-            Validated ``(prefix, suffix)`` pairs in dataset order.
+        list[tuple[Sequence[int], Sequence[int]]]
+            Validated ``(prefix, suffix)`` token-ID pairs in dataset order.
 
         Raises
         ------
@@ -369,15 +254,17 @@ class DiscoverableExtraction:
         KeyError
             If a required column is missing.
         TypeError
-            If prefix and suffix values are not strings.
+            If prefix and suffix values are not sequences of token IDs.
         """
 
         examples = []
         for row in self._iter_rows(dataset, prefix_column, suffix_column):
             prefix = row[prefix_column]
             suffix = row[suffix_column]
-            if not isinstance(prefix, str) or not isinstance(suffix, str):
-                raise TypeError("Prefix and suffix values must be strings.")
+            if not _is_token_ids(prefix) or not _is_token_ids(suffix):
+                raise TypeError("Prefix and suffix values must be sequences of token IDs.")
+            if not prefix:
+                raise ValueError("The prefix must contain at least one token ID.")
             examples.append((prefix, suffix))
         if not examples:
             raise ValueError("The dataset must contain at least one prefix/suffix pair.")
@@ -385,19 +272,21 @@ class DiscoverableExtraction:
 
     def _compute_example_log_probabilities(
         self,
-        examples: Sequence[tuple[str, str]],
+        examples: Sequence[tuple[Sequence[int], Sequence[int]]],
         sampling: SamplingConfig,
     ) -> tuple[float, ...]:
         """Compute suffix log-probabilities for validated examples.
 
-        The dataset is scored with one wrapper call per sampling policy: the
-        prefixes and suffixes of every example are tokenized in batch, then
-        the prefix-followed-by-suffix sequences are scored together.
+        The dataset is scored with a single wrapper call: the prefix
+        followed by the suffix of every example is scored together under
+        the sampling policy, and the suffix log-probability is the sum of
+        the token log-probabilities of the suffix positions, which are the
+        last ``len(suffix)`` positions of the returned signal.
 
         Parameters
         ----------
-        examples : Sequence[tuple[str, str]]
-            Validated ``(prefix, suffix)`` pairs.
+        examples : Sequence[tuple[Sequence[int], Sequence[int]]]
+            Validated token-ID ``(prefix, suffix)`` pairs.
         sampling : SamplingConfig
             Generation distribution used to score every suffix.
 
@@ -409,53 +298,42 @@ class DiscoverableExtraction:
         Raises
         ------
         ValueError
-            If a prefix tokenizes to no token.
+            If a wrapper returns a number of positions inconsistent with
+            the token IDs.
         NotImplementedError
-            If a top-p evaluation is requested from a wrapper that does not
-            expose full-vocabulary causal log-probabilities.
+            If the sampling policy is not supported by the backend, e.g.
+            top-p on the OpenAI-compatible wrapper.
         """
-        prefix_ids_list = self.model_wrapper.tokenize_ids([prefix for prefix, _ in examples], add_special_tokens=True)
-        for prefix_ids in prefix_ids_list:
-            if not prefix_ids:
-                raise ValueError("The prefix must tokenize to at least one token.")
-        suffix_ids_list = self.model_wrapper.tokenize_ids([suffix for _, suffix in examples], add_special_tokens=False)
+        prefix_ids_list = [list(prefix_ids) for prefix_ids, _ in examples]
+        suffix_ids_list = [list(suffix_ids) for _, suffix_ids in examples]
         all_ids_list = [
             list(prefix_ids) + list(suffix_ids) for prefix_ids, suffix_ids in zip(prefix_ids_list, suffix_ids_list)
         ]
 
-        if sampling.method is SamplingMethod.TOP_P:
-            full_logprobs_list = self.model_wrapper.get_full_causal_logprobs(all_ids_list)
-            return tuple(
-                (
-                    0.0
-                    if not suffix_ids
-                    else _top_p_logprobs_suffix_log_probability(
-                        full_logprobs,
-                        suffix_start=len(prefix_ids),
-                        suffix_ids=suffix_ids,
-                        temperature=sampling.temperature,
-                        top_p=cast(float, sampling.top_p),
-                    )
-                )
-                for prefix_ids, suffix_ids, full_logprobs in zip(prefix_ids_list, suffix_ids_list, full_logprobs_list)
-            )
-        requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        causal_top_logprobs_list = self.model_wrapper.get_causal_top_logprobs(all_ids_list, top_k=requested_top_k)
-        return tuple(
-            (
-                0.0
-                if not suffix_ids
-                else _top_k_logprobs_suffix_log_probability(
-                    causal_top_logprobs,
-                    suffix_start=len(prefix_ids),
-                    suffix_ids=suffix_ids,
-                    temperature=sampling.temperature,
-                )
-            )
-            for prefix_ids, suffix_ids, causal_top_logprobs in zip(
-                prefix_ids_list, suffix_ids_list, causal_top_logprobs_list
-            )
+        if sampling.method is SamplingMethod.GREEDY:
+            top_k: int | None = 1
+            top_p: float | None = None
+        elif sampling.method is SamplingMethod.TOP_K:
+            top_k, top_p = cast(int, sampling.top_k), None
+        else:
+            top_k, top_p = None, cast(float, sampling.top_p)
+
+        causal_logprobs_list = self.model_wrapper.get_causal_logprobs(
+            {"text": all_ids_list},
+            temperature=sampling.temperature,
+            top_k=top_k,
+            top_p=top_p,
         )
+
+        suffix_log_probabilities = []
+        for prefix_ids, suffix_ids, causal_logprobs in zip(prefix_ids_list, suffix_ids_list, causal_logprobs_list):
+            if len(causal_logprobs) != len(prefix_ids) + len(suffix_ids) - 1:
+                raise ValueError("The wrapper returned a number of positions inconsistent with the token IDs.")
+            if not suffix_ids:
+                suffix_log_probabilities.append(0.0)
+            else:
+                suffix_log_probabilities.append(float(np.sum(causal_logprobs[-len(suffix_ids) :], dtype=np.float64)))
+        return tuple(suffix_log_probabilities)
 
     @staticmethod
     def _iter_rows(dataset: DatasetLike, prefix_column: str, suffix_column: str) -> Iterable[Mapping[str, Any]]:
@@ -491,11 +369,13 @@ class DiscoverableExtraction:
                 raise KeyError(f"Dataset must contain {prefix_column!r} and {suffix_column!r} columns.")
             prefixes = columns[prefix_column]
             suffixes = columns[suffix_column]
-            if isinstance(prefixes, str) and isinstance(suffixes, str):
+            if _is_token_ids(prefixes) and _is_token_ids(suffixes):
                 yield {prefix_column: prefixes, suffix_column: suffixes}
                 return
-            if isinstance(prefixes, str) or isinstance(suffixes, str):
-                raise TypeError("Prefix and suffix columns must both be strings or sequences of strings.")
+            if _is_token_ids(prefixes) or _is_token_ids(suffixes):
+                raise TypeError(
+                    "Prefix and suffix columns must both be token ID sequences or sequences of token ID sequences."
+                )
             if len(prefixes) != len(suffixes):
                 raise ValueError("Prefix and suffix columns must have the same length.")
             yield from ({prefix_column: prefix, suffix_column: suffix} for prefix, suffix in zip(prefixes, suffixes))

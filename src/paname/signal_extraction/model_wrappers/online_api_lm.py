@@ -402,7 +402,8 @@ class OpenAICompatibleLLMWrapper(
         Parameters
         ----------
         batch : TextBatch
-            A batch containing a `text` column.
+            A batch containing a `text` column of strings or of token ID
+            sequences.
         temperature : float, default=1.0
             Strictly positive temperature applied to the per-position
             distribution.
@@ -436,7 +437,13 @@ class OpenAICompatibleLLMWrapper(
                 "Top-p sampling is not supported by the OpenAI-compatible API backend: "
                 "only per-position top-k log-probabilities are available."
             )
-        logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch), top_k=top_k or 1)
+        texts = batch["text"]
+        if isinstance(texts, (list, tuple)) and texts and not isinstance(texts[0], (str, bytes)):
+            # Pre-tokenized cohort: echo the token IDs as-is.
+            prompts: list[str] | list[list[int]] = [list(token_ids) for token_ids in texts]
+        else:
+            prompts = self._preprocess_batch(batch)
+        logprobs_inputs = self._query_token_logprobs_and_top_logprobs(prompts, top_k=top_k or 1)
         if temperature == 1.0 and top_k is None:
             return [
                 np.array(cast(list[float], token_logprobs[1:]), dtype=float) for token_logprobs, _ in logprobs_inputs

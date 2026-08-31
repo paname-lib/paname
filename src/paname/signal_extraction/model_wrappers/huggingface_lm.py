@@ -224,7 +224,7 @@ class HuggingfaceCausalLMWrapper(
         Parameters
         ----------
         batch : TextBatch
-            Input batch made of input_ids, labels and attention_mask.
+            Input batch with a `text` column of strings or token ID sequences.
         temperature : float, default=1.0
             Strictly positive temperature applied to the per-position
             distribution.
