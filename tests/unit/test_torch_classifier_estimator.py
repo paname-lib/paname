@@ -8,9 +8,8 @@ import numpy as np
 import pytest
 import torch
 import torchvision
-
-from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
-from paname.typing import TorchBatch
+from paname_core.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
+from paname_core.typing import TorchBatch
 
 
 TorchModel = torch.nn.Module

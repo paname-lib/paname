@@ -5,15 +5,14 @@
 import pytest
 import torch
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader, Dataset, IterableDataset, SequentialSampler, TensorDataset
-
-from paname.io.dataset import MIADataset
-from paname.io.torch import (
+from paname_core.io.dataset import MIADataset
+from paname_core.io.torch import (
     HuggingFaceTorchDataset,
     make_dataloader_torch,
     make_mia_dataset_torch,
     make_torch_mia_inputs,
 )
+from torch.utils.data import DataLoader, Dataset, IterableDataset, SequentialSampler, TensorDataset
 
 
 @pytest.fixture(name="train_test_split")

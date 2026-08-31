@@ -15,17 +15,17 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from paname_core.config import _CACHE_PATH, _ONNX_CACHE_DIR
+from paname_core.io.dataset import MIADataset
+from paname_core.io.torch import make_dataloader_torch, make_mia_dataset_torch
+from paname_core.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
+from paname_core.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
+from paname_core.use_case import PanameUseCase
 from torch.utils.data import DataLoader, Subset
 from torch.utils.data import Dataset as TorchDataset
-from torchvision import datasets, transforms
+from torchvision import transforms
+from torchvision.datasets import CIFAR10
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
-
-from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
-from paname.io.dataset import MIADataset
-from paname.io.torch import make_dataloader_torch, make_mia_dataset_torch
-from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
-from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
-from paname.use_case import PanameUseCase
 
 
 logger = logging.getLogger(name="paname")
@@ -51,23 +51,23 @@ _IMAGE_TRANSFORM = transforms.Compose(
 class _TorchPreprocessedDataset(TorchDataset):
     """Apply a torchvision transform to a subset on access."""
 
-    def __init__(self, dataset, transform):
+    def __init__(self, dataset, transform) -> None:
         self.dataset = dataset
         self.transform = transform
 
-    def __getitem__(self, idx):
-        x, y = self.dataset[idx]
+    def __getitem__(self, index):
+        x, y = self.dataset[index]
         if self.transform:
             x = self.transform(x)
         return x, y
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.dataset)
 
 
 @functools.lru_cache(maxsize=1)
-def _load_cifar10_train_dataset():
-    return datasets.CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=True, download=True, transform=None)
+def _load_cifar10_train_dataset() -> CIFAR10:
+    return CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=True, download=True, transform=None)
 
 
 def _build_member_subset() -> Subset:
@@ -149,7 +149,7 @@ def _export_onnx_model(model: nn.Module, batch_inputs: torch.Tensor):
         batch_inputs,  # type: ignore
         model_path,
         export_params=True,
-        opset_version=12,
+        # opset_version=12,
         do_constant_folding=True,
         input_names=["input"],
         output_names=["output"],

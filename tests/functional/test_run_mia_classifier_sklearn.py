@@ -5,16 +5,16 @@
 import numpy as np
 import pytest
 import torch
+from paname_core.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
+from paname_core.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname_core.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
+from paname_core.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname_core.metrics.mia import MIAResult
+from paname_core.mia_runner import run_mia_audit
+from paname_core.perturbators.gaussian import ScikitGaussianNoisePerturbator
+from paname_core.signal_extraction.extractors import LossExtractor
 from sklearn.exceptions import NotFittedError
 
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
-from paname.metrics.mia import MIAResult
-from paname.mia_runner import run_mia_audit
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
-from paname.signal_extraction.extractors import LossExtractor
 from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 

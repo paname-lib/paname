@@ -7,8 +7,7 @@
 import numpy as np
 import pytest
 import torch
-
-from paname.perturbators.utils.lp import lp_distance
+from paname_core.perturbators.utils.lp import lp_distance
 
 
 @pytest.mark.parametrize("norm", ["l2", "L2", 2])
@@ -92,7 +91,7 @@ def test_linf_unbatched_torch():
 
 def test_unsupported_type_raises():
     with pytest.raises(TypeError, match="Unsupported type"):
-        lp_distance([0.0, 0.0], [3.0, 4.0], norm="l2")  # pyright: ignore[reportArgumentType]
+        lp_distance([0.0, 0.0], [3.0, 4.0], norm="l2")  # type: ignore[reportArgumentType]
 
 
 def test_mismatched_framework_raises():

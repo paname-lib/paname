@@ -11,16 +11,15 @@ from typing import Any
 import numpy as np
 import pytest
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader
-
-from paname.extraction_techniques.mia.shadow_models.base import (
+from paname_core.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
     Signal,
 )
-from paname.io.dataset import MIADataset
-from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from paname_core.io.dataset import MIADataset
+from paname_core.signal_extraction.extractors import LossExtractor, SignalExtractor
+from paname_core.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from torch.utils.data import DataLoader
 
 
 ########################################################################

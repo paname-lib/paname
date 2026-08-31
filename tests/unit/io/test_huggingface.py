@@ -6,13 +6,12 @@ from typing import cast
 
 import pytest
 from datasets import Dataset
-from torch.utils.data import DataLoader, SequentialSampler
-
-from paname.io.huggingface import (
+from paname_core.io.huggingface import (
     make_dataloader_builder_huggingface,
     make_mia_dataset_huggingface,
     make_mia_inputs_huggingface,
 )
+from torch.utils.data import DataLoader, SequentialSampler
 
 
 @pytest.fixture(name="train_test_split")

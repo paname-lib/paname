@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+[project]
+name = "paname-core"
+version = "0.1"
+description = "Assess self-conformity of ML models by running extraction techniques."
+authors = [
+  { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
+]
+license = "LicenseRef-PanameLicense"
+requires-python = ">=3.11"
+
+dependencies = [
+    "numpy>=2.0.2",
+    "datasets>=4.4.1",
+    "jupyter>=1.1.1",
+    "notebook>=7.4.7",
+    "scikit-learn>=1.7.2",
+    "matplotlib>=3.10.7",
+    "protobuf>=6.33.0",
+    "transformers>=4.45.0",
+    "sentencepiece>=0.2.1",
+    "accelerate>=1.12.0",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.12.0",
+    "onnx>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "Levenshtein>=0.27.3",
+    "tyro>=1.0.11",
+    "platformdirs>=4.9.6",
+    "seaborn>=0.13.2",
+    "openai>=2.29.0",
+    "onnxscript>=0.6.2",
+    "pandas>=2.3.3",
+    "requests>=2.33.1",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+]
+
+[dependency-groups]
+dev = [
+    "pylint~=3.3",
+    #     "pylint-pydantic~=0.3",  # Uncomment if you use pydantic
+    "pytest~=8.4",
+    "pytest-cov~=6.2",
+    "pre-commit~=4.3",
+    "licensecheck>=2025.1",
+    "reuse~=5.0",
+    "pyright[nodejs]>=1.1.410",
+    "sphinx>=9.0.0",
+    "furo>=2025.12.19",
+    "ruff>=0.15.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.27,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+namespace = true

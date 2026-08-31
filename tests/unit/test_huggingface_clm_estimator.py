@@ -8,15 +8,14 @@ import numpy as np
 import pytest
 import torch
 from datasets import Dataset
+from paname_core.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname_core.typing import TextBatch
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
     PreTrainedModel,
     PreTrainedTokenizer,
 )
-
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.typing import TextBatch
 
 
 DEVICE = "cpu"

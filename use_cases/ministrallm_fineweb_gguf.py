@@ -6,11 +6,10 @@ import random
 
 from datasets import Dataset, load_dataset
 from huggingface_hub import hf_hub_download
-
-from paname.io.dataset import MIADataset
-from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
-from paname.use_case import PanameUseCase
+from paname_core.io.dataset import MIADataset
+from paname_core.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
+from paname_core.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
+from paname_core.use_case import PanameUseCase
 
 
 # =====================

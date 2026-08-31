@@ -6,6 +6,7 @@ from datasets import DatasetDict, load_dataset
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
+    DataCollator,
     PreTrainedModel,
     PreTrainedTokenizer,
     Trainer,
@@ -14,20 +15,20 @@ from transformers import (
 
 
 def load_causal_language_model_and_tokenizer(
-    model_name: str, model_max_length=None
+    model_name: str, model_max_length: int | None = None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     model = AutoModelForCausalLM.from_pretrained(model_name)
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
-    if tokenizer.pad_token is None:
+    if tokenizer and tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id  # type: ignore
     return model, tokenizer
 
 
-def load_tokenizer(model_name: str, model_max_length=None, model=None) -> PreTrainedTokenizer:
+def load_tokenizer(model_name: str, model_max_length: int | None = None, model=None) -> PreTrainedTokenizer:
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
-    if tokenizer.pad_token is None:
+    if tokenizer and tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id  # type: ignore
     return tokenizer
@@ -52,7 +53,7 @@ def finetune_language_model(
     model: PreTrainedModel,
     tokenizer: PreTrainedTokenizer,
     dataset: DatasetDict,
-    collate_fn,
+    collate_fn: DataCollator,
     output_dir: str,
     num_train_epochs: int | float | None = None,
 ) -> PreTrainedModel:

@@ -11,9 +11,8 @@ import random
 
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
-
-from paname.config import env_config
-from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
+from paname_core.config import env_config
+from paname_core.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
 
 
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

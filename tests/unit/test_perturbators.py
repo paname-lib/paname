@@ -6,11 +6,10 @@ import random
 import numpy as np
 import pytest
 import torch
-
-from paname.perturbators.base import AbstractPerturbator
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
-from paname.perturbators.text_neighbors import TextNeighborPerturbator
-from paname.typing import BatchMask
+from paname_core.perturbators.base import AbstractPerturbator
+from paname_core.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
+from paname_core.perturbators.text_neighbors import TextNeighborPerturbator
+from paname_core.typing import BatchMask
 
 
 class TestBasePerturbator:

@@ -6,8 +6,7 @@ import os
 import subprocess
 
 import pytest
-
-from paname.config import PANAME_PATH
+from paname_core.config import PANAME_PATH
 
 
 COMPATIBLE_NOTEBOOKS = [

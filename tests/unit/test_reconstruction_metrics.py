@@ -9,10 +9,9 @@ from typing import Any
 import datasets
 import numpy as np
 import pytest
+from paname_core.io.dataset import MIADataset
+from paname_core.metrics.reconstruction import ReconstructionResult
 from torch.utils.data import DataLoader
-
-from paname.io.dataset import MIADataset
-from paname.metrics.reconstruction import ReconstructionResult
 
 
 def make_mia_dataset(n_samples: int, membership: list[int]) -> MIADataset:

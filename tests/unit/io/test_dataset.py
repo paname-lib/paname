@@ -5,9 +5,8 @@
 import numpy as np
 import pytest
 from datasets import Dataset
+from paname_core.io import MIADataset
 from sklearn.datasets import make_regression
-
-from paname.io import MIADataset
 
 
 @pytest.fixture(name="data_dict")

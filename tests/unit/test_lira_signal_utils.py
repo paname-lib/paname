@@ -4,8 +4,7 @@
 
 import numpy as np
 import pytest
-
-from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution
+from paname_core.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution
 
 
 def test_estimate_gaussian_shadow_distribution_raises_on_zero_count():

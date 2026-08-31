@@ -179,4 +179,5 @@ node_modules/
 data/
 output/
 .hf_cache/
-.onnx_cache/
+.onnx_cache/**/cache/huggingface_hub/**
+**/cache/huggingface_hub/

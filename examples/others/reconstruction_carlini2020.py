@@ -7,11 +7,11 @@ from typing import cast
 import Levenshtein
 import numpy as np
 from datasets import Dataset
+from paname_core.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname_core.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
+from paname_core.io.dataset import MIADataset
+from paname_core.metrics.reconstruction import ReconstructionResult
 
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.io.dataset import MIADataset
-from paname.metrics.reconstruction import ReconstructionResult
 from use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 

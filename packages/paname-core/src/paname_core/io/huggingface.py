@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+"""Helpers for building PANAME inputs from Hugging Face datasets."""
+
+from collections.abc import Callable
+from typing import Any, TypeAlias
+
+from datasets import Dataset, concatenate_datasets
+from torch.utils.data import DataLoader
+
+from .dataset import DataloaderBuilder, MIADataset
+
+
+DEFAULT_BATCH_SIZE = 8
+HuggingfaceDataloaderBuilder: TypeAlias = DataloaderBuilder[Any]
+
+
+def _with_membership(dataset: Dataset, membership: bool) -> Dataset:
+    if MIADataset.REQUIRED_COLUMN in dataset.column_names:
+        raise ValueError("Input datasets must not already contain a 'membership' column.")
+    return dataset.add_column(MIADataset.REQUIRED_COLUMN, [membership] * len(dataset))
+
+
+def make_mia_dataset_huggingface(
+    train_dataset: Dataset | None = None,
+    test_dataset: Dataset | None = None,
+) -> MIADataset:
+    """Build an :class:`MIADataset` from Hugging Face train/test datasets.
+
+    Training samples are marked as members and test samples as non-members.
+    Their original order is preserved, with all training samples first. Either
+    split may be omitted, but the resulting dataset must contain at least one
+    sample.
+
+    Parameters
+    ----------
+    train_dataset : datasets.Dataset or None
+        Samples used to train the target model.
+    test_dataset : datasets.Dataset or None
+        Samples not used to train the target model.
+
+    Returns
+    -------
+    MIADataset
+        A dataset containing the source columns and a boolean ``membership``
+        column.
+
+    Raises
+    ------
+    ValueError
+        If both splits are omitted, the combined dataset is empty, an input
+        already has a ``membership`` column, or the split schemas differ.
+    """
+
+    if train_dataset is None and test_dataset is None:
+        raise ValueError("At least one train or test split must be provided.")
+
+    labelled_splits = []
+    if train_dataset is not None:
+        labelled_splits.append(_with_membership(train_dataset, True))
+    if test_dataset is not None:
+        labelled_splits.append(_with_membership(test_dataset, False))
+
+    if sum(len(split) for split in labelled_splits) == 0:
+        raise ValueError("The train/test split must contain at least one sample.")
+
+    try:
+        dataset = labelled_splits[0] if len(labelled_splits) == 1 else concatenate_datasets(labelled_splits)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Training and test datasets must have compatible schemas.") from error
+    return MIADataset(dataset)
+
+
+def make_dataloader_builder_huggingface(
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    collate_fn: Callable[[list[dict]], Any] | None = None,
+) -> HuggingfaceDataloaderBuilder:
+    """Create a deterministic dataloader builder for Hugging Face datasets.
+
+    Parameters
+    ----------
+    batch_size : int, default=8
+        Number of samples per batch.
+    collate_fn : callable or None, default=None
+        Optional function used to collate a list of samples into a batch.
+
+    Returns
+    -------
+    HuggingfaceDataloaderBuilder
+        A builder yielding batches in dataset order without dropping samples.
+    """
+
+    if batch_size <= 0:
+        raise ValueError("batch_size must be a positive integer.")
+
+    def dataloader_builder(dataset: MIADataset) -> DataLoader:
+        return DataLoader(
+            dataset.ds,  # type: ignore[arg-type]
+            batch_size=batch_size,
+            shuffle=False,
+            drop_last=False,
+            collate_fn=collate_fn,
+        )
+
+    return dataloader_builder
+
+
+def make_mia_inputs_huggingface(
+    train_dataset: Dataset | None = None,
+    test_dataset: Dataset | None = None,
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    collate_fn: Callable[[list[dict]], Any] | None = None,
+) -> tuple[MIADataset, HuggingfaceDataloaderBuilder]:
+    """Build both PANAME inputs needed for a Hugging Face MIA workflow.
+
+    Returns
+    -------
+    tuple[MIADataset, HuggingfaceDataloaderBuilder]
+        The membership-labelled dataset and its dataloader builder.
+    """
+
+    dataset = make_mia_dataset_huggingface(train_dataset, test_dataset)
+    dataloader = make_dataloader_builder_huggingface(batch_size=batch_size, collate_fn=collate_fn)
+    return dataset, dataloader

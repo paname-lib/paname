@@ -7,21 +7,21 @@ from typing import Any, Literal, TypeVar
 
 import pytest
 import torch
+from paname_core.extraction_techniques.mia.base import AbstractMIA, BatchT
+from paname_core.extraction_techniques.mia.lira import LiRA
+from paname_core.extraction_techniques.mia.loss import LossMIA
+from paname_core.extraction_techniques.mia.min_k_prob import MinKProbMIA
+from paname_core.extraction_techniques.mia.neighborhood import NeighborhoodMIA
+from paname_core.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
+from paname_core.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname_core.extraction_techniques.mia.reference_based import ReferenceBasedMIA
+from paname_core.extraction_techniques.mia.rmia import RMIA
+from paname_core.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
+from paname_core.extraction_techniques.mia.zlib import ZlibMIA
+from paname_core.perturbators.text_neighbors import TextNeighborPerturbator
+from paname_core.signal_extraction.extractors import LogitsExtractor
 from transformers import set_seed
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
-from paname.extraction_techniques.mia.lira import LiRA
-from paname.extraction_techniques.mia.loss import LossMIA
-from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
-from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
-from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
-from paname.extraction_techniques.mia.zlib import ZlibMIA
-from paname.perturbators.text_neighbors import TextNeighborPerturbator
-from paname.signal_extraction.extractors import LogitsExtractor
 from use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 

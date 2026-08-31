@@ -11,14 +11,13 @@ from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
 from datasets import Dataset, concatenate_datasets
+from paname_core.extraction_techniques.mia.shadow_models.base import ResamplingDetails
+from paname_core.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname_core.io.dataset import MIADataset
+from paname_core.io.sklearn import make_dataloader_builder_sklearn
+from paname_core.use_case import PanameUseCase
+from paname_core.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from sklearn.base import BaseEstimator, clone, is_classifier
-
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.io.dataset import MIADataset
-from paname.io.sklearn import make_dataloader_builder_sklearn
-from paname.use_case import PanameUseCase
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 ModelWrapperT = TypeVar("ModelWrapperT")

@@ -5,9 +5,9 @@
 
 import numpy as np
 import pytest
+from paname_core.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname_core.mia_runner import run_mia_audit
 
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.bert_wnut import BERT_WNUT17
 from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10

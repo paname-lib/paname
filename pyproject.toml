@@ -12,8 +12,8 @@ authors = [
 license = "LicenseRef-PanameLicense"
 requires-python = ">=3.11"
 
-
 dependencies = [
+    "paname-core",
     "numpy>=2.0.2",
     "datasets>=4.4.1",
     "jupyter>=1.1.1",
@@ -26,9 +26,9 @@ dependencies = [
     "accelerate>=1.12.0",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
-    "onnx >= 1.15.0",
-    "onnx2pytorch >= 0.5.3",
-    "Levenshtein >= 0.27.3",
+    "onnx>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "Levenshtein>=0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
     "seaborn>=0.13.2",
@@ -36,8 +36,8 @@ dependencies = [
     "onnxscript>=0.6.2",
     "pandas>=2.3.3",
     "requests>=2.33.1",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
+    #"torch>=2.10.0",
+    #"torchvision>=0.25",
 ]
 
 [project.optional-dependencies]
@@ -105,6 +105,8 @@ torchvision = [
   { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
+paname-core = { workspace = true }
+
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -124,28 +126,40 @@ explicit = true
 
 [dependency-groups]
 dev = [
-    "pylint ~=3.3",
-    #     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
-    "pytest ~=8.4",
-    "pytest-cov ~=6.2",
-    "pre-commit ~=4.3",
-    "licensecheck >=2025.1",
-    "reuse ~=5.0",
+    "pylint~=3.3",
+    #     "pylint-pydantic~=0.3",  # Uncomment if you use pydantic
+    "pytest~=8.4",
+    "pytest-cov~=6.2",
+    "pre-commit~=4.3",
+    "licensecheck>=2025.1",
+    "reuse~=5.0",
     "pyright[nodejs]>=1.1.410",
-    "sphinx >= 9.0.0",
+    "sphinx>=9.0.0",
     "furo>=2025.12.19",
     "ruff>=0.15.14",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel]
-# needed to include all packages under src/ in wheel (but without src/ prefix)
-# ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
-only-include = ["src/", "use_cases/"]
-sources = { "src/" = "" }
+# [tool.hatch.build.targets.wheel]
+# # needed to include all packages under src/ in wheel (but without src/ prefix)
+# # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
+# only-include = ["src/", "use_cases/"]
+# sources = { "src/" = "" }
+
+[build-system]
+requires = ["uv_build>=0.9.27,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+namespace = true
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+
 
 [tool.licensecheck]
 format = "ansi"

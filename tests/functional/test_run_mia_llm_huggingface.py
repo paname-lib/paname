@@ -4,10 +4,10 @@
 
 
 import pytest
+from paname_core.extraction_techniques.mia.reference_based import ReferenceBasedMIA
+from paname_core.mia_runner import run_mia_audit
 
 import use_cases.gpt2_imdb as gpt2_imdb_module
-from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.gpt2_imdb import GPT2_IMDB
 

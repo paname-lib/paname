@@ -14,6 +14,13 @@ The train split is used as *members* and the test split as *non-members*.
 import functools
 
 from datasets import DatasetDict, load_dataset
+from paname_core.config import _CACHE_PATH
+from paname_core.io.dataset import MIADataset
+from paname_core.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
+from paname_core.signal_extraction.model_wrappers.huggingface_token_classification import (
+    HuggingfaceTokenClassificationWrapper,
+)
+from paname_core.use_case import PanameUseCase
 from transformers import (
     AutoModelForTokenClassification,
     AutoTokenizer,
@@ -24,14 +31,6 @@ from transformers import (
     TrainingArguments,
     set_seed,
 )
-
-from paname.config import _CACHE_PATH
-from paname.io.dataset import MIADataset
-from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
-from paname.signal_extraction.model_wrappers.huggingface_token_classification import (
-    HuggingfaceTokenClassificationWrapper,
-)
-from paname.use_case import PanameUseCase
 
 
 _MODEL_NAME = "distilbert-base-uncased"

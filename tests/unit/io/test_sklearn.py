@@ -7,9 +7,8 @@ from typing import cast
 import numpy as np
 import pytest
 from datasets import Dataset
+from paname_core.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_sklearn_mia_inputs
 from torch.utils.data import DataLoader, SequentialSampler
-
-from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_sklearn_mia_inputs
 
 
 @pytest.fixture(name="train_test_split")

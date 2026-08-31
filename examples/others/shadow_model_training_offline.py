@@ -22,17 +22,16 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 import joblib
+from paname_core.config import _CACHE_PATH
+from paname_core.extraction_techniques.mia.shadow_models.base import ResamplingDetails
+from paname_core.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname_core.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname_core.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
+from paname_core.signal_extraction.extractors import LossExtractor
+from paname_core.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname_core.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
-
-from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
-from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
-from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
 BatchT = TypeVar("BatchT")

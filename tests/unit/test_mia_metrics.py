@@ -6,9 +6,8 @@ import csv
 import json
 
 import pytest
-
-from paname.metrics.metrics import average_precision, roc_auc, tpr_at_fpr
-from paname.metrics.mia import MIAResult
+from paname_core.metrics.metrics import average_precision, roc_auc, tpr_at_fpr
+from paname_core.metrics.mia import MIAResult
 
 
 METRICS = {

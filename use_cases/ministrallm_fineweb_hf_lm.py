@@ -12,6 +12,10 @@ import random
 
 import transformers
 from datasets import Dataset, load_dataset
+from paname_core.io.dataset import MIADataset
+from paname_core.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
+from paname_core.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname_core.use_case import PanameUseCase
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -23,11 +27,6 @@ from transformers import (
 from transformers.models.auto.configuration_auto import CONFIG_MAPPING
 from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING
 from transformers.models.mistral3.configuration_mistral3 import Mistral3Config
-
-from paname.io.dataset import MIADataset
-from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.use_case import PanameUseCase
 
 
 CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config  # pylint: disable=protected-access
@@ -116,7 +115,7 @@ def _load_audit_dataset() -> MIADataset:
 # MODEL
 # =====================
 def load_causal_language_model_and_tokenizer(
-    model_name: str, model_max_length=None
+    model_name: str, model_max_length: int | None = None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
 
     transformers.utils.logging.set_verbosity_info()
@@ -129,7 +128,7 @@ def load_causal_language_model_and_tokenizer(
 
     print(model, tokenizer)
 
-    if tokenizer.pad_token is None:
+    if tokenizer and tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id
 

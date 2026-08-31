@@ -8,12 +8,12 @@ Fine-tuning : NO
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from paname_core.io.dataset import MIADataset
+from paname_core.io.sklearn import make_mia_dataset_sklearn
+from paname_core.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 
-from paname.io.dataset import MIADataset
-from paname.io.sklearn import make_mia_dataset_sklearn
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
 from use_cases.sklearn_helpers import build_sklearn_use_case
 
 
