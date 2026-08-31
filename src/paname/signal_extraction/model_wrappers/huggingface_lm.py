@@ -203,14 +203,39 @@ class HuggingfaceCausalLMWrapper(
         """Shift logits and labels by one position for causal prediction."""
         return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
 
-    def get_causal_logprobs(self, batch: TextBatch, truncate: bool = True, stride: int = 512) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(
+        self,
+        batch: TextBatch,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+        truncate: bool = True,
+        stride: int = 512,
+    ) -> RaggedArraySignalBatch:
         """Compute the probability of each token in a sequence given its previous context, for each sequence in the
         batch.
+
+        With the default parameters this is the plain greedy signal. When a
+        sampling policy is requested, the per-position distribution is
+        tempered by ``temperature``, truncated by top-k or nucleus
+        (``top_p``), and renormalized, and the token probabilities are
+        computed within that distribution.
 
         Parameters
         ----------
         batch : TextBatch
             Input batch made of input_ids, labels and attention_mask.
+        temperature : float, default=1.0
+            Strictly positive temperature applied to the per-position
+            distribution.
+        top_k : int or None, default=None
+            If set, keep only the ``top_k`` highest-log-probability tokens at
+            each position and renormalize the distribution over them.
+            Mutually exclusive with ``top_p``.
+        top_p : float or None, default=None
+            If set, keep the nucleus of tokens whose cumulative probability
+            reaches ``top_p`` at each position and renormalize the
+            distribution over them. Mutually exclusive with ``top_k``.
         truncate : bool
             If true, truncate the inputs to compute the logprobs signal at once (via tokenizer truncation).
             If false, striding over the inputs and averaging.
@@ -222,6 +247,12 @@ class HuggingfaceCausalLMWrapper(
         causal_logprobs : RaggedArraySignalBatch
             List of arrays of token log-likelihoods for each input sample.
         """
+        if top_k is not None and top_p is not None:
+            raise ValueError("top_k and top_p are mutually exclusive.")
+        if temperature <= 0:
+            raise ValueError("temperature must be strictly positive.")
+        policy_active = (temperature != 1.0) or (top_k is not None) or (top_p is not None)
+
         preprocessed_batch = self._preprocess(batch)
 
         if truncate:
@@ -236,10 +267,15 @@ class HuggingfaceCausalLMWrapper(
             shift_labels = input_ids[:, 1:]
             shift_mask = attention_mask[:, 1:]
 
-            # Transpose sequence and vocab dimensions (no memory copy needed)
-            token_nll = torch.nn.functional.cross_entropy(shift_logits.transpose(1, 2), shift_labels, reduction="none")
+            if policy_active:
+                token_log_probs = self._sampling_policy_logprobs(shift_logits, shift_labels, temperature, top_k, top_p)
+            else:
+                # Transpose sequence and vocab dimensions (no memory copy needed)
+                token_nll = torch.nn.functional.cross_entropy(
+                    shift_logits.transpose(1, 2), shift_labels, reduction="none"
+                )
 
-            token_log_probs = -token_nll.view(shift_labels.shape)
+                token_log_probs = -token_nll.view(shift_labels.shape)
 
             results = []
             token_log_probs_cpu = token_log_probs.cpu().float().numpy()
@@ -281,21 +317,34 @@ class HuggingfaceCausalLMWrapper(
                 shift_logits = outputs.logits[:, :-1, :]
                 shift_labels = target_ids[:, 1:]
 
-                # Cross entropy natively accepts [Batch, Vocab, SeqLen]
-                token_nll = torch.nn.functional.cross_entropy(
-                    shift_logits.transpose(1, 2),
-                    shift_labels,
-                    ignore_index=-100,
-                    reduction="none",
-                )
+                if policy_active:
+                    # Invalid positions (label -100) are gathered at a clamped
+                    # index and filtered out afterwards.
+                    safe_labels = shift_labels.clamp(min=0)
+                    chunk_logprobs = (
+                        self._sampling_policy_logprobs(shift_logits, safe_labels, temperature, top_k, top_p)
+                        .float()
+                        .cpu()
+                    )
+                    for i in range(batch_size):
+                        valid_mask = shift_labels[i] != -100
+                        batch_token_log_likelihoods[i].append(chunk_logprobs[i][valid_mask])
+                else:
+                    # Cross entropy natively accepts [Batch, Vocab, SeqLen]
+                    token_nll = torch.nn.functional.cross_entropy(
+                        shift_logits.transpose(1, 2),
+                        shift_labels,
+                        ignore_index=-100,
+                        reduction="none",
+                    )
 
-                # NLL is now on CPU to avoid hoarding VRAM over many strides
-                token_nll_cpu = token_nll.cpu()
-                shift_labels_cpu = shift_labels.cpu()
+                    # NLL is now on CPU to avoid hoarding VRAM over many strides
+                    token_nll_cpu = token_nll.cpu()
+                    shift_labels_cpu = shift_labels.cpu()
 
-                for i in range(batch_size):
-                    valid_mask = shift_labels_cpu[i] != -100
-                    batch_token_log_likelihoods[i].append(-token_nll_cpu[i][valid_mask].float())
+                    for i in range(batch_size):
+                        valid_mask = shift_labels_cpu[i] != -100
+                        batch_token_log_likelihoods[i].append(-token_nll_cpu[i][valid_mask].float())
 
                 prev_end_loc = end_loc
                 if end_loc == seq_len:
@@ -309,6 +358,56 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+
+    @staticmethod
+    def _sampling_policy_logprobs(
+        shift_logits: torch.Tensor,
+        shift_labels: torch.Tensor,
+        temperature: float,
+        top_k: int | None,
+        top_p: float | None,
+    ) -> torch.Tensor:
+        """Gather per-token log-probabilities under a tempered, truncated and renormalized distribution.
+
+        Parameters
+        ----------
+        shift_logits : torch.Tensor
+            Causal logits of shape ``(batch, positions, vocab)``.
+        shift_labels : torch.Tensor
+            Causal labels of shape ``(batch, positions)``; entries outside the
+            valid context must already be clamped to a valid vocabulary index,
+            as they are filtered out by the caller.
+        temperature : float
+            Strictly positive temperature.
+        top_k : int or None
+            Keep only the ``top_k`` most likely tokens at each position.
+        top_p : float or None
+            Keep the nucleus of tokens whose cumulative probability reaches ``top_p``.
+
+        Returns
+        -------
+        torch.Tensor
+            Log-probability of each actual token, of shape
+            ``(batch, positions)``; ``-inf`` where a token is not among the
+            kept candidates.
+        """
+        scaled = shift_logits.float() / temperature
+        if top_k is not None:
+            num_candidates = min(top_k, scaled.shape[-1])
+            keep = torch.zeros(scaled.shape, dtype=torch.bool, device=scaled.device).scatter(
+                -1, torch.topk(scaled, num_candidates, dim=-1).indices, True
+            )
+            scaled = scaled.masked_fill(~keep, float("-inf"))
+        elif top_p is not None:
+            sorted_scaled, sorted_indices = torch.sort(scaled, dim=-1, descending=True)
+            sorted_probs = torch.softmax(sorted_scaled, dim=-1)
+            sorted_tokens_to_remove = (torch.cumsum(sorted_probs, dim=-1) - sorted_probs) >= top_p
+            tokens_to_remove = torch.zeros(sorted_scaled.shape, dtype=torch.bool, device=scaled.device).scatter(
+                -1, sorted_indices, sorted_tokens_to_remove
+            )
+            scaled = scaled.masked_fill(tokens_to_remove, float("-inf"))
+        renormalized = scaled - torch.logsumexp(scaled, dim=-1, keepdim=True)
+        return renormalized.gather(-1, shift_labels.unsqueeze(-1)).squeeze(-1)
 
     def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
         """Tokenize a batch of texts with the model tokenizer.

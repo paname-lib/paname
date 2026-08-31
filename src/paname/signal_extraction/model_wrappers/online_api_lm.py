@@ -5,6 +5,7 @@
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
 import logging
+import math
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Literal, cast
@@ -21,6 +22,12 @@ from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, ScalarSignal
 
 
 logger = logging.getLogger(name="paname")
+
+
+def _logsumexp(values: Sequence[float]) -> float:
+    """Compute a numerically stable log-sum-exp over a non-empty sequence."""
+    maximum = max(values)
+    return maximum + math.log(sum(math.exp(value - maximum) for value in values))
 
 
 class OpenAICompatibleLLMWrapper(
@@ -374,23 +381,79 @@ class OpenAICompatibleLLMWrapper(
         logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(cast(list[float], token_logprobs[1:])) for token_logprobs, _ in logprobs_inputs])
 
-    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(
+        self,
+        batch: TextBatch,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+    ) -> RaggedArraySignalBatch:
         """
         Compute the causal logprobs for each element in the batch
+
+        With the default parameters this is the plain greedy signal: the raw
+        log-probability of each echoed token. When a sampling policy is
+        requested, each per-position distribution is re-scored over the
+        candidate tokens echoed by the API, tempered by ``temperature`` and
+        renormalized over them. The renormalization is over the requested
+        candidate set, which approximates the full-vocabulary distribution
+        when ``top_k`` is small.
 
         Parameters
         ----------
         batch : TextBatch
             A batch containing a `text` column.
+        temperature : float, default=1.0
+            Strictly positive temperature applied to the per-position
+            distribution.
+        top_k : int or None, default=None
+            If set, re-score each per-position distribution over the ``top_k``
+            candidate tokens echoed by the API. Mutually exclusive with
+            ``top_p``.
+        top_p : float or None, default=None
+            Unsupported by this backend: only per-position top-k
+            log-probabilities are available.
 
         Returns
         -------
         np.ndarray
             A list of 1D NumPy arrays of length equal to the token number in the givent str
-        """
-        logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch))
 
-        return [np.array(cast(list[float], token_logprobs[1:]), dtype=float) for token_logprobs, _ in logprobs_inputs]
+        Raises
+        ------
+        ValueError
+            If ``top_k`` and ``top_p`` are both set, or if ``temperature`` is
+            not strictly positive.
+        NotImplementedError
+            If ``top_p`` is set.
+        """
+        if top_k is not None and top_p is not None:
+            raise ValueError("top_k and top_p are mutually exclusive.")
+        if temperature <= 0:
+            raise ValueError("temperature must be strictly positive.")
+        if top_p is not None:
+            raise NotImplementedError(
+                "Top-p sampling is not supported by the OpenAI-compatible API backend: "
+                "only per-position top-k log-probabilities are available."
+            )
+        logprobs_inputs = self._query_token_logprobs_and_top_logprobs(self._preprocess_batch(batch), top_k=top_k or 1)
+        if temperature == 1.0 and top_k is None:
+            return [
+                np.array(cast(list[float], token_logprobs[1:]), dtype=float) for token_logprobs, _ in logprobs_inputs
+            ]
+
+        results = []
+        for token_logprobs, top_logprobs_list in logprobs_inputs:
+            per_position_logprobs = []
+            for actual_logprob, candidates in zip(token_logprobs[1:], top_logprobs_list[1:]):
+                ranked_logprobs = list(candidates.values())
+                if actual_logprob is None or not ranked_logprobs or actual_logprob < min(ranked_logprobs) - 1e-7:
+                    per_position_logprobs.append(float("-inf"))
+                    continue
+                scaled_logprobs = [candidate / temperature for candidate in ranked_logprobs]
+                per_position_logprobs.append(actual_logprob / temperature - _logsumexp(scaled_logprobs))
+            results.append(np.array(per_position_logprobs, dtype=float))
+        return results
 
     def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
         """

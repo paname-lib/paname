@@ -205,20 +205,38 @@ class VllmModelWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
 
-    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(
+        self,
+        batch: TextBatch,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+    ) -> RaggedArraySignalBatch:
         """
         Compute the causal logprobs for each input sequence of the batch
+
+        The sampling policy parameters are accepted for protocol
+        compatibility but are not supported by the vLLM offline backend.
 
         Parameters
         ----------
         batch : TextBatch
             A batch containing a `text` column.
+        temperature : float, default=1.0
+            Not supported by the vLLM offline backend.
+        top_k : int or None, default=None
+            Not supported by the vLLM offline backend.
+        top_p : float or None, default=None
+            Not supported by the vLLM offline backend.
 
         Returns
         -------
         RaggedArraySignalBatch
             A list of 1D NumPy arrays of length equal to the token number in the given str
         """
+        if temperature != 1.0 or top_k is not None or top_p is not None:
+            raise NotImplementedError("Sampling policy parameters are not supported by the vLLM offline backend.")
+
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]

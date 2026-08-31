@@ -163,15 +163,39 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
     ``get_full_causal_logprobs`` can support.
     """
 
-    def get_causal_logprobs(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(
+        self,
+        batch: BatchT_contra,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+    ) -> RaggedArraySignalBatch:
         """Compute the log probability of each token in a sequence given its previous context, for each sequence in the
         batch.
+
+        With the default parameters this is the plain greedy signal: the log
+        probability of each token under the unmodified model distribution.
+        When a sampling policy is requested, the per-position distribution is
+        first tempered by ``temperature``, truncated by top-k or nucleus
+        (``top_p``), and renormalized, and the log probability is computed
+        within that distribution.
 
         Parameters
         ----------
 
         batch : BatchT
             Input samples.
+        temperature : float, default=1.0
+            Strictly positive temperature applied to the per-position
+            distribution.
+        top_k : int or None, default=None
+            If set, keep only the ``top_k`` highest-log-probability tokens at
+            each position and renormalize the distribution over them.
+            Mutually exclusive with ``top_p``.
+        top_p : float or None, default=None
+            If set, keep the nucleus of tokens whose cumulative probability
+            reaches ``top_p`` at each position and renormalize the
+            distribution over them. Mutually exclusive with ``top_k``.
 
         Returns
         -------

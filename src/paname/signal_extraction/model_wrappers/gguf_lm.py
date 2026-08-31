@@ -160,16 +160,31 @@ class GGUFModelWrapper(
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
-    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def get_causal_logprobs(
+        self,
+        batch: TextBatch,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        top_p: float | None = None,
+    ) -> RaggedArraySignalBatch:
         """
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
+
+        The sampling policy parameters are accepted for protocol
+        compatibility but are not supported by the GGUF backend.
 
         Parameters
         ----------
 
         batch : TextBatch
             A batch containing a `text` column.
+        temperature : float, default=1.0
+            Not supported by the GGUF backend.
+        top_k : int or None, default=None
+            Not supported by the GGUF backend.
+        top_p : float or None, default=None
+            Not supported by the GGUF backend.
 
         Returns
         -------
@@ -177,6 +192,8 @@ class GGUFModelWrapper(
         RaggedArraySignalBatch
             Loss for each individual sequence in the input batch.
         """
+        if temperature != 1.0 or top_k is not None or top_p is not None:
+            raise NotImplementedError("Sampling policy parameters are not supported by the GGUF backend.")
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
         causal_logprobs = []
