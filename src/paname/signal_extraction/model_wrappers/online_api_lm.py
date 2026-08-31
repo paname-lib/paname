@@ -15,7 +15,6 @@ from openai import OpenAI
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
-    CausalTopLogProbsWrapper,
     LossModelWrapper,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
@@ -27,7 +26,6 @@ logger = logging.getLogger(name="paname")
 class OpenAICompatibleLLMWrapper(
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
-    CausalTopLogProbsWrapper,
 ):
     """
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
@@ -456,7 +454,7 @@ class OpenAICompatibleLLMWrapper(
         -------
         list[tuple[float | None, dict[str, float]]]
             One ``(token_logprob, top_logprobs)`` entry per position, in the
-            :class:`CausalTopLogProbsWrapper` format.
+            :class:`ActualCausalLogProbsWrapper` format.
         """
         (token_logprobs, top_logprobs) = self._query_token_logprobs_and_top_logprobs([list(token_ids)], top_k=top_k)[0]
         return list(zip(token_logprobs, top_logprobs))

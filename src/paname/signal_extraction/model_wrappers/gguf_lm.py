@@ -7,7 +7,7 @@ Signal Extraction for LLM loaded through GGUF files.
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 from datasets import Dataset
@@ -25,7 +25,7 @@ from paname.signal_extraction.model_wrappers.base import (
     CausalLogitsModelWrapper,
     LossModelWrapper,
 )
-from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(__name__)
@@ -200,6 +200,32 @@ class GGUFModelWrapper(
             self.llm.reset()
 
         return causal_logprobs
+
+    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+        """
+        Tokenize a text to token IDs.
+
+        Not implemented for the GGUF backend.
+        """
+        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+
+    def get_causal_top_logprobs(
+        self, token_ids: Sequence[int], top_k: int = 1
+    ) -> list[tuple[float | None, dict[str, float]]]:
+        """
+        Compute the per-position top-k causal log-probabilities.
+
+        Not implemented for the GGUF backend.
+        """
+        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+
+    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
+        """
+        Compute the full-vocabulary causal log-probabilities.
+
+        Not implemented for the GGUF backend.
+        """
+        raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """

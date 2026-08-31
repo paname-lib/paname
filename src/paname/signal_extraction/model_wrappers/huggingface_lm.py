@@ -19,7 +19,6 @@ from transformers.generation.logits_process import LogitsProcessor
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
-    CausalTopLogProbsWrapper,
     EmbeddingsModelWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
@@ -179,7 +178,6 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
-    CausalTopLogProbsWrapper,
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -360,7 +358,7 @@ class HuggingfaceCausalLMWrapper(
         -------
         list[ArraySignalBatch or None]
             One full-vocabulary log-probability vector per position, in the
-            :class:`CausalTopLogProbsWrapper` format.
+            :class:`ActualCausalLogProbsWrapper` format.
         """
         input_ids = torch.tensor([list(token_ids)], dtype=torch.long, device=self.device)
         attention_mask = torch.ones_like(input_ids)
@@ -389,7 +387,7 @@ class HuggingfaceCausalLMWrapper(
         -------
         list[tuple[float | None, dict[str, float]]]
             One ``(token_logprob, top_logprobs)`` entry per position, in the
-            :class:`CausalTopLogProbsWrapper` format.
+            :class:`ActualCausalLogProbsWrapper` format.
         """
         all_logprobs = self.get_full_causal_logprobs(token_ids)
         results: list[tuple[float | None, dict[str, float]]] = []

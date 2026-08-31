@@ -152,7 +152,16 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
 
 
 class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
-    """Protocol for actual token log probabilities model wrappers."""
+    """Protocol for actual token log probabilities model wrappers.
+
+    Besides the batch-level causal log-probabilities, implementers expose
+    tokenization and token-ID-level causal log probabilities. These are the
+    interface used by the discoverable extraction evaluation, which scores
+    suffixes under greedy, top-k, and top-p sampling policies: the first two
+    from the per-position top-k candidates, and top-p from the
+    full-vocabulary distribution, which only backends exposing
+    ``get_full_causal_logprobs`` can support.
+    """
 
     def get_causal_logprobs(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
         """Compute the log probability of each token in a sequence given its previous context, for each sequence in the
@@ -172,38 +181,6 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
         """
         ...
 
-
-class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
-    """Protocol for causal logits model wrappers."""
-
-    def get_causal_logits(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
-        """Compute the logits of each token in a sequence given its previous context, for each sequence in the
-        batch.
-
-        Parameters
-        ----------
-
-        batch : BatchT
-            Input samples.
-
-        Returns
-        -------
-
-        RaggedArraySignalBatch
-            Causal logits for each input sample.
-        """
-        ...
-
-
-class CausalTopLogProbsWrapper(Protocol):
-    """Protocol for wrappers exposing tokenization and causal log probabilities.
-
-    Shared by local (Hugging Face) and API-served causal language model wrappers. It is the interface used by
-    the discoverable extraction evaluation, which scores suffixes under greedy, top-k, and top-p sampling
-    policies: the first two from the per-position top-k candidates, and top-p from the full-vocabulary
-    distribution, which only backends exposing ``get_full_causal_logprobs`` can support.
-    """
-
     def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
         """Tokenize a text with the model tokenizer.
 
@@ -220,23 +197,6 @@ class CausalTopLogProbsWrapper(Protocol):
 
         list[int]
             Token IDs of the text.
-        """
-        ...
-
-    def detokenize_ids(self, token_ids: Sequence[int]) -> str:
-        """Convert token IDs back to text with the model tokenizer.
-
-        Parameters
-        ----------
-
-        token_ids : Sequence[int]
-            Token IDs to convert back to text.
-
-        Returns
-        -------
-
-        str
-            Text corresponding to the token IDs.
         """
         ...
 
@@ -280,6 +240,28 @@ class CausalTopLogProbsWrapper(Protocol):
         list[ArraySignalBatch or None]
             One full-vocabulary log-probability vector per position. The first entry is ``None`` because the
             first token is not conditioned on any previous token.
+        """
+        ...
+
+
+class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for causal logits model wrappers."""
+
+    def get_causal_logits(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
+        """Compute the logits of each token in a sequence given its previous context, for each sequence in the
+        batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        RaggedArraySignalBatch
+            Causal logits for each input sample.
         """
         ...
 

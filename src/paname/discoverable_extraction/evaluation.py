@@ -14,7 +14,7 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
-from paname.signal_extraction.model_wrappers.base import CausalTopLogProbsWrapper
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import ArraySignalBatch
 
 
@@ -207,7 +207,7 @@ class DiscoverableExtraction:
     """Evaluate exact suffix extraction from a local or API-served causal LM.
 
     One evaluator for both backend families: the wrapper is typed on the
-    :class:`CausalTopLogProbsWrapper` protocol, implemented by both the
+    :class:`ActualCausalLogProbsWrapper` protocol, implemented by both the
     Hugging Face and the OpenAI-compatible wrappers, and the evaluation only
     ever calls protocol methods.
 
@@ -221,7 +221,7 @@ class DiscoverableExtraction:
 
     Parameters
     ----------
-    model_wrapper : CausalTopLogProbsWrapper
+    model_wrapper : ActualCausalLogProbsWrapper
         Wrapper of the causal language model to evaluate, e.g. a
         :class:`HuggingfaceCausalLMWrapper` or an ``OpenAICompatibleLLMWrapper``.
 
@@ -233,7 +233,7 @@ class DiscoverableExtraction:
         ``OpenAICompatibleLLMWrapper``.
     """
 
-    def __init__(self, model_wrapper: CausalTopLogProbsWrapper):
+    def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
         """Initialize the evaluator from a causal language model wrapper."""
         self.model_wrapper = model_wrapper
 
