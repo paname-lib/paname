@@ -14,14 +14,17 @@ from typing import Generic
 import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
+    FinishReasons,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
     PredictedLabelModelWrapper,
     TextGenerationWrapper,
+    TextSamplingParameters,
     TrueLabelModelWrapper,
 )
 from paname.typing import (
@@ -102,19 +105,16 @@ class EmbeddingsExtractor(SignalExtractor[BatchT, EmbeddingsModelWrapper]):
         return model_wrapper.get_embeddings(batch)
 
 
-class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
+class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper]):
     def extract(  # type: ignore
         self,
         model_wrapper: TextGenerationWrapper,
-        num_samples: int,
-        max_new_tokens: int,
-        initial_temp: float,
-        top_k: int,
-        batch: BatchT | None = None,
-        final_temp: float | None = None,
-    ) -> list[str]:
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
 
-        return model_wrapper.generate_text(batch, num_samples, max_new_tokens, initial_temp, final_temp, top_k)
+        model_wrapper.check_sampling_parameters(sampling_parameters)
+        return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)
 
 
 ## ---------------------------------------------------------

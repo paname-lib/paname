@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import random
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -15,7 +16,11 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+from paname.signal_extraction.model_wrappers.base import FinishReasons, TextGenerationWrapper, TextSamplingParameters
+from paname.signal_extraction.model_wrappers.huggingface_lm import (
+    HuggingfaceCausalLMWrapper,
+    left_aligned_tokenizer_for_generation,
+)
 from paname.typing import TextBatch
 
 
@@ -158,3 +163,242 @@ def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):
 
     assert pytest.approx(151605, rel=0.01) == perplexity.mean()
     assert perplexity.size == 1
+
+
+def test_generate_text_is_deterministic(transformers_model_wrapper, transformers_dataset):
+
+    first_text_sample = transformers_dataset[0]["text"]
+    text_batch = {"text": [first_text_sample]}
+
+    # Greedy generation
+    greedy = TextSamplingParameters(num_samples=1, max_new_tokens=50, initial_temp=0, final_temp=0)
+    output_text_greedy_1 = transformers_model_wrapper.generate_text(text_batch, greedy)
+    output_text_greedy_2 = transformers_model_wrapper.generate_text(text_batch, greedy)
+    assert output_text_greedy_1 == output_text_greedy_2
+
+
+def test_generate_text(transformers_model_wrapper, transformers_dataset):
+
+    first_text_sample = transformers_dataset[0]["text"]
+    text_batch = {"text": [first_text_sample]}
+
+    # Raise if num_samples>1 while greedy, at configuration time
+    with pytest.raises(ValueError):
+        TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=0, final_temp=0)
+
+    sampling_parameters = TextSamplingParameters(num_samples=2, max_new_tokens=50, initial_temp=1, final_temp=1)
+
+    # Normal case, 1 text as input, continued 2 times
+    generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
+    assert len(generated_batches) == 1
+    assert len(generated_batches[0]["text"]) == 2
+    assert isinstance(generated_batches[0]["text"][0], str)
+    assert len(generated_batches[0]["text"][0]) >= 1
+    assert len(generated_batches[0]["text"][0]) <= 1000
+    # One finish reason per generated row (FIX #21682).
+    assert len(finish_reasons) == 2
+    assert all(isinstance(reason, FinishReasons) for reason in finish_reasons)
+
+    # Normal case, 4 different texts as input, continued 2 times each
+    text_batch = {"text": ["text 1 is", "text 2 is", "text 3 is", "text 4 is"]}
+    generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling_parameters)
+    assert len(generated_batches) == 4
+    assert len(generated_batches[0]["text"]) == 2
+    assert isinstance(generated_batches[0]["text"][0], str)
+    assert len(generated_batches[0]["text"][0]) >= 1
+    assert len(generated_batches[0]["text"][0]) <= 1000
+    assert len(finish_reasons) == 8
+    assert all(isinstance(reason, FinishReasons) for reason in finish_reasons)
+
+
+def test_generate_text_rejects_bare_string(transformers_model_wrapper, transformers_dataset):
+
+    first_text_sample = transformers_dataset[0]["text"]
+    sampling_parameters = TextSamplingParameters(num_samples=1, max_new_tokens=10)
+
+    # A bare string would be iterated character by character
+    with pytest.raises(ValueError):
+        transformers_model_wrapper.generate_text({"text": first_text_sample}, sampling_parameters)
+
+
+def test_left_padding_context_restores_state():
+
+    _, tokenizer_qwen25 = get_tokenizer_and_model(MODEL_NAME)
+
+    assert tokenizer_qwen25.pad_token == "<|endoftext|>"
+    original_padding_side = tokenizer_qwen25.padding_side
+    original_truncation_side = tokenizer_qwen25.truncation_side
+
+    with left_aligned_tokenizer_for_generation(tokenizer_qwen25) as tokenizer:
+        assert tokenizer.padding_side == "left"
+        assert tokenizer.truncation_side == "left"
+
+    assert tokenizer_qwen25.pad_token == "<|endoftext|>"
+    assert tokenizer_qwen25.padding_side == original_padding_side
+    assert tokenizer_qwen25.truncation_side == original_truncation_side
+
+
+def test_check_sampling_parameters_default_raises_not_implemented(transformers_model_wrapper):
+    """A backend inheriting check_sampling_parameters without overriding
+    it must fail loudly instead of silently accepting every sampling option."""
+
+    class _ForgetsToOverride(TextGenerationWrapper):
+        # pylint: disable=abstract-method
+        pass
+
+    with pytest.raises(NotImplementedError):
+        _ForgetsToOverride().check_sampling_parameters(TextSamplingParameters())  # type: ignore[reportAbstractUsage]
+
+    # The HF backend explicitly declares support for the full parameter space (no-op).
+    transformers_model_wrapper.check_sampling_parameters(TextSamplingParameters())
+
+
+def test_generate_text_truncates_at_wrapper_max_length():
+    """Generation must truncate to the wrapper's own context budget
+    (self.max_length - max_new_tokens), not the tokenizer's model_max_length
+    (as it was in earlier version of the code)."""
+
+    model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
+    # The tiny model reports model_max_length=131072; force a small wrapper budget.
+    wrapper = HuggingfaceCausalLMWrapper(model, tokenizer, max_length=512, device=DEVICE)
+    assert wrapper.max_length == 512
+
+    max_new_tokens = 64
+    text_batch = {"text": ["sentence " * 500, "sentence " * 500]}  # > max_length tokens each
+
+    captured = {}
+
+    def fake_generate(**gen_kwargs):
+        prompt_ids = gen_kwargs["input_ids"]
+        captured["prompt_length"] = prompt_ids.shape[1]
+        # Append a single plausible continuation token so batch_decode has something.
+        b, _ = prompt_ids.shape
+        return torch.cat([prompt_ids, torch.full((b, 1), 1, dtype=torch.long)], dim=1)
+
+    with mock.patch.object(model, "generate", fake_generate):
+        wrapper.generate_text(
+            text_batch,
+            TextSamplingParameters(num_samples=1, max_new_tokens=max_new_tokens, initial_temp=0, final_temp=0),
+        )
+
+    # Truncated to self.max_length - max_new_tokens (not 131072 - max_new_tokens).
+    assert captured["prompt_length"] == max(1, 512 - max_new_tokens)
+
+
+def test_generate_text_seed_restores_rng_state(transformers_model_wrapper, transformers_dataset):
+    """A seeded generate_text must not leak call-order dependent randomness
+    into the rest of the process (global torch RNG restored)."""
+
+    first_text_sample = transformers_dataset[0]["text"]
+    text_batch = {"text": [first_text_sample]}
+    sampling = TextSamplingParameters(num_samples=1, max_new_tokens=5, initial_temp=1.0, final_temp=1.0, seed=42)
+
+    prev_state = torch.get_rng_state()
+    transformers_model_wrapper.generate_text(text_batch, sampling)
+    next_state = torch.get_rng_state()
+
+    assert torch.equal(prev_state, next_state)
+
+
+def test_pad_as_eos_left_padding_is_safe():
+    """When a tokenizer has no dedicated pad token, generation pads with
+    EOS on the LEFT. Those pad-as-EOS tokens sit at the row start, so they must not
+    cause false early-stopping of the shorter (padded) row."""
+
+    model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
+    # Drop the dedicated pad token so left_aligned_tokenizer_for_generation falls back
+    # to padding with EOS.
+    tokenizer.pad_token = None
+    tokenizer.pad_token_id = None
+    model.config.pad_token_id = model.config.eos_token_id
+    wrapper = HuggingfaceCausalLMWrapper(model, tokenizer, device=DEVICE)
+
+    # Different-length prompts force the first (shorter) row to be left-padded.
+    prompts = ["hello", "a much longer prompt that forces the first row to be padded"]
+    sampling = TextSamplingParameters(num_samples=1, max_new_tokens=20, initial_temp=0, final_temp=0)
+    generated_batches, finish_reasons = wrapper.generate_text({"text": prompts}, sampling)
+
+    continuations = [generated_batches[0]["text"][0], generated_batches[1]["text"][0]]
+    assert len(continuations) == 2
+    # The shorter, left-padded row must produce a real continuation, not be
+    # early-stopped/empty because its padding tokens equal the EOS token.
+    assert continuations[0] != ""
+    assert continuations[1] != ""
+    assert len(finish_reasons) == 2
+
+
+def test_generate_text_finish_reasons_hf(transformers_model_wrapper):
+    """Generate_text reports one FinishReasons per generated row: EOS when
+    the last generated token is the EOS id, max_tokens otherwise. The mapping is
+    checked by controlling the generation output directly."""
+
+    model = transformers_model_wrapper.model
+    eos_id = transformers_model_wrapper.tokenizer.eos_token_id
+    text_batch = {"text": ["hello", "hello"]}
+    sampling = TextSamplingParameters(num_samples=1, max_new_tokens=10, initial_temp=0, final_temp=0)
+
+    original_generate = model.generate
+
+    def fake_generate(**gen_kwargs):
+        prompt_ids = gen_kwargs["input_ids"]  # [2, L]
+        continuations = torch.tensor([[111, eos_id], [222, eos_id + 1]], dtype=torch.long)
+        return torch.cat([prompt_ids, continuations], dim=1)  # row 0 ends on EOS, row 1 does not
+
+    model.generate = fake_generate
+    try:
+        generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling)
+    finally:
+        model.generate = original_generate
+
+    assert finish_reasons == [
+        FinishReasons.finishes_because_of_eos,
+        FinishReasons.finishes_because_of_max_tokens,
+    ]
+    assert len(finish_reasons) == sum(len(batch["text"]) for batch in generated_batches)
+
+
+def test_generate_text_finish_reasons_distinct_pad_token(transformers_model_wrapper):
+    """EOS detection stays correct when the tokenizer has a dedicated pad token
+    distinct from EOS. HF right-pads EOS-stopped rows with pad_token_id, so the
+    last slot of an early-stopped row holds the pad token, not the EOS id."""
+    model = transformers_model_wrapper.model
+    tokenizer = transformers_model_wrapper.tokenizer
+    eos_id = tokenizer.eos_token_id
+
+    text_batch = {"text": ["hello", "hello"]}
+    sampling = TextSamplingParameters(num_samples=1, max_new_tokens=6, initial_temp=0, final_temp=0)
+
+    original_generate = model.generate
+    original_pad_token = tokenizer.pad_token
+    original_config_pad_id = model.config.pad_token_id
+
+    # Register a real dedicated pad token distinct from EOS, as a class of
+    # tokenizers has. (Model.generate is stubbed below, so no embedding resize needed.)
+    tokenizer.add_special_tokens({"pad_token": "[PAD]"})
+    pad_id = tokenizer.pad_token_id
+    assert pad_id != eos_id
+    assert tokenizer.pad_token is not None  # keeps the left-alignment pad logic from resetting it
+    model.config.pad_token_id = pad_id
+
+    def fake_generate(**gen_kwargs):
+        prompt_ids = gen_kwargs["input_ids"]  # [2, L]
+        max_new = sampling.max_new_tokens
+        # row 0: stops on EOS, remaining slots right-padded with the pad token
+        row0 = torch.tensor([eos_id] + [pad_id] * (max_new - 1), dtype=torch.long)
+        # row 1: never emits EOS, reaches max_new_tokens
+        row1 = torch.tensor([eos_id + 1] * max_new, dtype=torch.long)
+        return torch.cat([prompt_ids, torch.stack([row0, row1])], dim=1)
+
+    model.generate = fake_generate
+    try:
+        generated_batches, finish_reasons = transformers_model_wrapper.generate_text(text_batch, sampling)
+    finally:
+        model.generate = original_generate
+        tokenizer.pad_token = original_pad_token
+        model.config.pad_token_id = original_config_pad_id
+
+    assert finish_reasons == [
+        FinishReasons.finishes_because_of_eos,
+        FinishReasons.finishes_because_of_max_tokens,
+    ]
+    assert len(finish_reasons) == sum(len(batch["text"]) for batch in generated_batches)
