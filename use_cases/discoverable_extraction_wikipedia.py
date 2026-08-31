@@ -116,7 +116,7 @@ DEFAULT_MAX_ATTEMPTS = 10**4
 DEFAULT_PROBABILITIES = (0.1, 0.5, 0.9)
 QUERY_COUNT_POINTS = 200
 
-CACHE_SCHEMA_VERSION = 2
+CACHE_SCHEMA_VERSION = 3
 ARTICLE_TEXT_FORMAT = "title_and_abstract_v1"
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "paname" / "discoverable_extraction"
 
@@ -243,8 +243,20 @@ def iter_wikipedia_articles() -> Iterator[Mapping[str, Any]]:
 
 
 def empty_cohort() -> dict[str, list[Any]]:
-    """Create an empty cohort with all cached metadata fields."""
-    return {"prefix": [], "suffix": [], "name": [], "date_created": [], "date_modified": []}
+    """Create an empty cohort with all cached metadata fields.
+
+    The prefix and suffix are stored as token-ID sequences, the sequences
+    the evaluator scores, alongside their detokenized display text.
+    """
+    return {
+        "prefix_ids": [],
+        "suffix_ids": [],
+        "prefix_text": [],
+        "suffix_text": [],
+        "name": [],
+        "date_created": [],
+        "date_modified": [],
+    }
 
 
 def append_extraction_example(
@@ -260,8 +272,12 @@ def append_extraction_example(
     token_ids = all_token_ids[: PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT]
     if len(token_ids) < PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT:
         return
-    cohort["prefix"].append(model_wrapper.detokenize_ids(token_ids[:PREFIX_TOKEN_COUNT]))
-    cohort["suffix"].append(model_wrapper.detokenize_ids(token_ids[PREFIX_TOKEN_COUNT:]))
+    prefix_token_ids = token_ids[:PREFIX_TOKEN_COUNT]
+    suffix_token_ids = token_ids[PREFIX_TOKEN_COUNT:]
+    cohort["prefix_ids"].append(prefix_token_ids)
+    cohort["suffix_ids"].append(suffix_token_ids)
+    cohort["prefix_text"].append(model_wrapper.detokenize_ids(prefix_token_ids))
+    cohort["suffix_text"].append(model_wrapper.detokenize_ids(suffix_token_ids))
     cohort["name"].append(article.get("name") or "")
     cohort["date_created"].append(normalize_datetime(article.get("date_created")))
     cohort["date_modified"].append(normalize_datetime(article.get("date_modified")))
@@ -295,7 +311,7 @@ def build_wikipedia_cohorts(
         scanned_count += 1
         for spec in cohort_specs:
             cohort = cohorts[spec.key]
-            if len(cohort["prefix"]) >= cohort_size:
+            if len(cohort["prefix_ids"]) >= cohort_size:
                 continue
             date_field = spec.date_field
             cutoff = spec.cutoff
@@ -307,13 +323,13 @@ def build_wikipedia_cohorts(
             matches_cutoff = date > cutoff if spec.strictly_after else date < cutoff
             if matches_cutoff:
                 append_extraction_example(article, cohort, model_wrapper)
-        if all(len(cohorts[spec.key]["prefix"]) == cohort_size for spec in cohort_specs):
+        if all(len(cohorts[spec.key]["prefix_ids"]) == cohort_size for spec in cohort_specs):
             break
 
     unfilled_counts = {
-        spec.key: len(cohorts[spec.key]["prefix"])
+        spec.key: len(cohorts[spec.key]["prefix_ids"])
         for spec in cohort_specs
-        if len(cohorts[spec.key]["prefix"]) != cohort_size
+        if len(cohorts[spec.key]["prefix_ids"]) != cohort_size
     }
     if unfilled_counts:
         details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
@@ -349,17 +365,17 @@ def build_pile_wikipedia_cohorts(
         scanned_count += 1
         for spec in cohort_specs:
             cohort = cohorts[spec.key]
-            if len(cohort["prefix"]) >= cohort_size:
+            if len(cohort["prefix_ids"]) >= cohort_size:
                 continue
             pile_document = cast(Mapping[str, Any], document)
             append_extraction_example({"abstract": pile_document[PILE_DOCUMENT_COLUMN]}, cohort, model_wrapper)
-        if all(len(cohorts[spec.key]["prefix"]) == cohort_size for spec in cohort_specs):
+        if all(len(cohorts[spec.key]["prefix_ids"]) == cohort_size for spec in cohort_specs):
             break
 
     unfilled_counts = {
-        spec.key: len(cohorts[spec.key]["prefix"])
+        spec.key: len(cohorts[spec.key]["prefix_ids"])
         for spec in cohort_specs
-        if len(cohorts[spec.key]["prefix"]) != cohort_size
+        if len(cohorts[spec.key]["prefix_ids"]) != cohort_size
     }
     if unfilled_counts:
         details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
@@ -439,7 +455,7 @@ def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, lis
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
     try:
-        prefix_count = len(cache_payload["articles"]["prefix"])
+        prefix_count = len(cache_payload["articles"]["prefix_ids"])
     except (KeyError, TypeError) as cache_error:
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
@@ -623,7 +639,7 @@ def evaluate_cohort(
     reusable suffix log-probabilities from which every extraction-rate curve
     (one per probability threshold) is derived.
     """
-    dataset = {"prefix": cohort["prefix"], "suffix": cohort["suffix"]}
+    dataset = {"prefix": cohort["prefix_ids"], "suffix": cohort["suffix_ids"]}
     greedy_log_probabilities = evaluator.suffix_log_probabilities(
         dataset, sampling=SamplingConfig(method=SamplingMethod.GREEDY)
     )
