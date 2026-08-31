@@ -392,28 +392,28 @@ class OpenAICompatibleLLMWrapper(
 
         return [np.array(cast(list[float], token_logprobs[1:]), dtype=float) for token_logprobs, _ in logprobs_inputs]
 
-    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+    def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
         """
-        Tokenize a text with the API tokenizer (vLLM ``/tokenize`` endpoint).
+        Tokenize a batch of texts with the API tokenizer (vLLM ``/tokenize`` endpoint).
 
         Parameters
         ----------
-        text : str
-            Text to tokenize.
+        texts : Sequence[str]
+            Texts to tokenize.
         add_special_tokens : bool, default=True
             Whether to include the tokenizer special tokens.
 
         Returns
         -------
-        list[int]
-            Token IDs of the text.
+        list[list[int]]
+            Token IDs of each text.
 
         Raises
         ------
         ConnectionError
             if failure to connect
         """
-        return self._tokenize_w_api(text, add_special_tokens=add_special_tokens)
+        return [self._tokenize_w_api(text, add_special_tokens=add_special_tokens) for text in texts]
 
     def detokenize_ids(self, token_ids: Sequence[int]) -> str:
         """
@@ -437,40 +437,40 @@ class OpenAICompatibleLLMWrapper(
         return self._detokenize_w_api(list(token_ids))
 
     def get_causal_top_logprobs(
-        self, token_ids: Sequence[int], top_k: int = 1
-    ) -> list[tuple[float | None, dict[str, float]]]:
+        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
+    ) -> list[list[tuple[float | None, dict[str, float]]]]:
         """
         Compute the log probability of each token given its previous context, along with the top-k candidate
         tokens at each position, from the echoed prompt log-probabilities of the Completions API.
 
         Parameters
         ----------
-        token_ids : Sequence[int]
-            Token ID sequence to score.
+        token_ids : Sequence[Sequence[int]]
+            Token ID sequences to score.
         top_k : int, default=1
             Number of highest-log-probability candidate tokens returned at each position.
 
         Returns
         -------
-        list[tuple[float | None, dict[str, float]]]
-            One ``(token_logprob, top_logprobs)`` entry per position, in the
+        list[list[tuple[float | None, dict[str, float]]]]
+            One per-sequence result per input sequence, in the
             :class:`ActualCausalLogProbsWrapper` format.
         """
-        (token_logprobs, top_logprobs) = self._query_token_logprobs_and_top_logprobs([list(token_ids)], top_k=top_k)[0]
-        return list(zip(token_logprobs, top_logprobs))
+        results = self._query_token_logprobs_and_top_logprobs([list(sequence) for sequence in token_ids], top_k=top_k)
+        return [list(zip(token_logprobs, top_logprobs)) for token_logprobs, top_logprobs in results]
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
         """
         Compute the log probability of every vocabulary token at each position.
 
         Parameters
         ----------
-        token_ids : Sequence[int]
-            Token ID sequence to score.
+        token_ids : Sequence[Sequence[int]]
+            Token ID sequences to score.
 
         Returns
         -------
-        list[ArraySignalBatch | None]
+        list[list[ArraySignalBatch or None]]
             Never returned.
 
         Raises

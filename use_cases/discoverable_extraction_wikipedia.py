@@ -255,7 +255,8 @@ def append_extraction_example(
     text = article_text(article)
     if not text:
         return
-    token_ids = model_wrapper.tokenize_ids(text, add_special_tokens=False)[: PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT]
+    all_token_ids = model_wrapper.tokenize_ids([text], add_special_tokens=False)[0]
+    token_ids = all_token_ids[: PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT]
     if len(token_ids) < PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT:
         return
     cohort["prefix"].append(model_wrapper.detokenize_ids(token_ids[:PREFIX_TOKEN_COUNT]))

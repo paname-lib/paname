@@ -201,17 +201,17 @@ class GGUFModelWrapper(
 
         return causal_logprobs
 
-    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
+    def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
         """
-        Tokenize a text to token IDs.
+        Tokenize a batch of texts to token IDs.
 
         Not implemented for the GGUF backend.
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
     def get_causal_top_logprobs(
-        self, token_ids: Sequence[int], top_k: int = 1
-    ) -> list[tuple[float | None, dict[str, float]]]:
+        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
+    ) -> list[list[tuple[float | None, dict[str, float]]]]:
         """
         Compute the per-position top-k causal log-probabilities.
 
@@ -219,7 +219,7 @@ class GGUFModelWrapper(
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
         """
         Compute the full-vocabulary causal log-probabilities.
 

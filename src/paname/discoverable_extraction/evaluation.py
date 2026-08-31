@@ -11,7 +11,6 @@ from enum import Enum
 from typing import Any, cast
 
 import numpy as np
-from tqdm.auto import tqdm
 
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
@@ -391,6 +390,10 @@ class DiscoverableExtraction:
     ) -> tuple[float, ...]:
         """Compute suffix log-probabilities for validated examples.
 
+        The dataset is scored with one wrapper call per sampling policy: the
+        prefixes and suffixes of every example are tokenized in batch, then
+        the prefix-followed-by-suffix sequences are scored together.
+
         Parameters
         ----------
         examples : Sequence[tuple[str, str]]
@@ -402,60 +405,56 @@ class DiscoverableExtraction:
         -------
         tuple[float, ...]
             Per-example suffix log-probabilities in input order.
-        """
-
-        progress = tqdm(
-            examples,
-            desc=f"Computing {sampling.method.value} suffix log-probabilities",
-            unit="example",
-        )
-        return tuple(self._example_log_probability(prefix, suffix, sampling) for prefix, suffix in progress)
-
-    def _example_log_probability(self, prefix: str, suffix: str, sampling: SamplingConfig) -> float:
-        """Compute the suffix log-probability for one text pair.
-
-        Parameters
-        ----------
-        prefix : str
-            Text conditioning the generation.
-        suffix : str
-            Expected continuation text.
-        sampling : SamplingConfig
-            Generation distribution used to score the suffix.
-
-        Returns
-        -------
-        float
-            Log-probability of generating the complete suffix once.
 
         Raises
         ------
         ValueError
-            If the prefix tokenizes to no token.
+            If a prefix tokenizes to no token.
         NotImplementedError
             If a top-p evaluation is requested from a wrapper that does not
             expose full-vocabulary causal log-probabilities.
         """
-        prefix_ids = self.model_wrapper.tokenize_ids(prefix, add_special_tokens=True)
-        if not prefix_ids:
-            raise ValueError("The prefix must tokenize to at least one token.")
-        suffix_ids = self.model_wrapper.tokenize_ids(suffix, add_special_tokens=False)
-        if not suffix_ids:
-            return 0.0
-        all_ids = list(prefix_ids) + list(suffix_ids)
+        prefix_ids_list = self.model_wrapper.tokenize_ids([prefix for prefix, _ in examples], add_special_tokens=True)
+        for prefix_ids in prefix_ids_list:
+            if not prefix_ids:
+                raise ValueError("The prefix must tokenize to at least one token.")
+        suffix_ids_list = self.model_wrapper.tokenize_ids([suffix for _, suffix in examples], add_special_tokens=False)
+        all_ids_list = [
+            list(prefix_ids) + list(suffix_ids) for prefix_ids, suffix_ids in zip(prefix_ids_list, suffix_ids_list)
+        ]
+
         if sampling.method is SamplingMethod.TOP_P:
-            full_logprobs = self.model_wrapper.get_full_causal_logprobs(all_ids)
-            return _top_p_logprobs_suffix_log_probability(
-                full_logprobs,
-                suffix_start=len(prefix_ids),
-                suffix_ids=suffix_ids,
-                temperature=sampling.temperature,
-                top_p=cast(float, sampling.top_p),
+            full_logprobs_list = self.model_wrapper.get_full_causal_logprobs(all_ids_list)
+            return tuple(
+                (
+                    0.0
+                    if not suffix_ids
+                    else _top_p_logprobs_suffix_log_probability(
+                        full_logprobs,
+                        suffix_start=len(prefix_ids),
+                        suffix_ids=suffix_ids,
+                        temperature=sampling.temperature,
+                        top_p=cast(float, sampling.top_p),
+                    )
+                )
+                for prefix_ids, suffix_ids, full_logprobs in zip(prefix_ids_list, suffix_ids_list, full_logprobs_list)
             )
         requested_top_k = 1 if sampling.method is SamplingMethod.GREEDY else cast(int, sampling.top_k)
-        causal_top_logprobs = self.model_wrapper.get_causal_top_logprobs(all_ids, top_k=requested_top_k)
-        return _top_k_logprobs_suffix_log_probability(
-            causal_top_logprobs, suffix_start=len(prefix_ids), suffix_ids=suffix_ids, temperature=sampling.temperature
+        causal_top_logprobs_list = self.model_wrapper.get_causal_top_logprobs(all_ids_list, top_k=requested_top_k)
+        return tuple(
+            (
+                0.0
+                if not suffix_ids
+                else _top_k_logprobs_suffix_log_probability(
+                    causal_top_logprobs,
+                    suffix_start=len(prefix_ids),
+                    suffix_ids=suffix_ids,
+                    temperature=sampling.temperature,
+                )
+            )
+            for prefix_ids, suffix_ids, causal_top_logprobs in zip(
+                prefix_ids_list, suffix_ids_list, causal_top_logprobs_list
+            )
         )
 
     @staticmethod

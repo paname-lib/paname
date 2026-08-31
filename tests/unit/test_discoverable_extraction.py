@@ -148,7 +148,7 @@ class _FakeAPIWrapper(OpenAICompatibleLLMWrapper):
         # pylint: disable=super-init-not-called
         self.model = "test-model"
         self.tokenize_calls: list[tuple[str, bool]] = []
-        self.logprobs_calls: list[tuple[list[int], int]] = []
+        self.logprobs_calls: list[tuple[list[list[int]], int]] = []
 
     def _tokenize_w_api(self, prompt: str, add_special_tokens: bool = True) -> list[int]:
         self.tokenize_calls.append((prompt, add_special_tokens))
@@ -157,22 +157,25 @@ class _FakeAPIWrapper(OpenAICompatibleLLMWrapper):
     def _query_token_logprobs_and_top_logprobs(
         self, prompts: list[str] | list[list[int]], top_k: int = 1
     ) -> list[tuple[list[float | None], list[dict[str, float]]]]:
-        (token_ids,) = cast(list[list[int]], prompts)
-        self.logprobs_calls.append((list(token_ids), top_k))
-        token_logprobs: list[float | None] = [None]
-        top_logprobs_list: list[dict[str, float]] = [{}]
-        for previous_token_id, token_id in zip(token_ids, token_ids[1:]):
-            predicted_token_id = min(previous_token_id + 1, 3)
-            candidate_logprobs = {
-                candidate_token_id: (-0.1 if candidate_token_id == predicted_token_id else -2.0)
-                for candidate_token_id in (1, 2, 3)
-            }
-            ranked_candidates = sorted(candidate_logprobs.items(), key=lambda item: item[1], reverse=True)[:top_k]
-            token_logprobs.append(candidate_logprobs[token_id])
-            top_logprobs_list.append(
-                {str(candidate_token_id): value for candidate_token_id, value in ranked_candidates}
-            )
-        return [(token_logprobs, top_logprobs_list)]
+        token_ids_list = cast(list[list[int]], prompts)
+        self.logprobs_calls.append((list(token_ids_list), top_k))
+        results: list[tuple[list[float | None], list[dict[str, float]]]] = []
+        for token_ids in token_ids_list:
+            token_logprobs: list[float | None] = [None]
+            top_logprobs_list: list[dict[str, float]] = [{}]
+            for previous_token_id, token_id in zip(token_ids, token_ids[1:]):
+                predicted_token_id = min(previous_token_id + 1, 3)
+                candidate_logprobs = {
+                    candidate_token_id: (-0.1 if candidate_token_id == predicted_token_id else -2.0)
+                    for candidate_token_id in (1, 2, 3)
+                }
+                ranked_candidates = sorted(candidate_logprobs.items(), key=lambda item: item[1], reverse=True)[:top_k]
+                token_logprobs.append(candidate_logprobs[token_id])
+                top_logprobs_list.append(
+                    {str(candidate_token_id): value for candidate_token_id, value in ranked_candidates}
+                )
+            results.append((token_logprobs, top_logprobs_list))
+        return results
 
 
 def _api_evaluator():
@@ -187,7 +190,7 @@ def test_api_evaluator_reuses_wrapper_api_operations():
     evaluator.suffix_log_probabilities({"prefix": "A", "suffix": "BC"})
 
     assert wrapper.tokenize_calls == [("A", True), ("BC", False)]
-    assert wrapper.logprobs_calls == [([1, 2, 3], 1)]
+    assert wrapper.logprobs_calls == [([[1, 2, 3]], 1)]
 
 
 def test_api_evaluator_computes_top_k_suffix_probability():

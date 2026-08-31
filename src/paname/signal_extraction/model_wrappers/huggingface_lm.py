@@ -310,22 +310,22 @@ class HuggingfaceCausalLMWrapper(
 
             return log_likelihoods
 
-    def tokenize_ids(self, text: str, add_special_tokens: bool = True) -> list[int]:
-        """Tokenize a text with the model tokenizer.
+    def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
+        """Tokenize a batch of texts with the model tokenizer.
 
         Parameters
         ----------
-        text : str
-            Text to tokenize.
+        texts : Sequence[str]
+            Texts to tokenize.
         add_special_tokens : bool, default=True
             Whether to include the tokenizer special tokens.
 
         Returns
         -------
-        list[int]
-            Token IDs of the text.
+        list[list[int]]
+            Token IDs of each text.
         """
-        return cast(list[int], self.tokenizer.encode(text, add_special_tokens=add_special_tokens))
+        return [cast(list[int], self.tokenizer.encode(text, add_special_tokens=add_special_tokens)) for text in texts]
 
     def detokenize_ids(self, token_ids: Sequence[int]) -> str:
         """Convert token IDs back to text with the model tokenizer.
@@ -345,63 +345,81 @@ class HuggingfaceCausalLMWrapper(
             self.tokenizer.decode(list(token_ids), skip_special_tokens=True, clean_up_tokenization_spaces=False),
         )
 
-    def get_full_causal_logprobs(self, token_ids: Sequence[int]) -> list[ArraySignalBatch | None]:
+    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
         """Compute the log probability of every vocabulary token at each position, with one teacher-forced
-        model call.
+        model call for the whole batch.
 
         Parameters
         ----------
-        token_ids : Sequence[int]
-            Token ID sequence to score.
+        token_ids : Sequence[Sequence[int]]
+            Token ID sequences to score.
 
         Returns
         -------
-        list[ArraySignalBatch or None]
-            One full-vocabulary log-probability vector per position, in the
+        list[list[ArraySignalBatch or None]]
+            One per-sequence result per input sequence, in the
             :class:`ActualCausalLogProbsWrapper` format.
         """
-        input_ids = torch.tensor([list(token_ids)], dtype=torch.long, device=self.device)
-        attention_mask = torch.ones_like(input_ids)
+        sequences = [list(sequence) for sequence in token_ids]
+        if not sequences:
+            return []
+        max_length = max(len(sequence) for sequence in sequences)
+        pad_token_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 0
+        input_ids = np.full((len(sequences), max_length), pad_token_id, dtype=np.int64)
+        attention_mask = np.zeros_like(input_ids)
+        for row, sequence in enumerate(sequences):
+            input_ids[row, : len(sequence)] = sequence
+            attention_mask[row, : len(sequence)] = 1
+
         with torch.inference_mode():
-            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
+            outputs = self.model(
+                input_ids=torch.as_tensor(input_ids, device=self.device),
+                attention_mask=torch.as_tensor(attention_mask, device=self.device),
+            )
         logits = cast(torch.Tensor, outputs.logits if hasattr(outputs, "logits") else outputs["logits"])
-        results: list[ArraySignalBatch | None] = [None]
-        for position in range(1, len(token_ids)):
-            results.append(torch.log_softmax(logits[0, position - 1].float(), dim=-1).cpu().numpy())
+        results: list[list[ArraySignalBatch | None]] = []
+        for row, sequence in enumerate(sequences):
+            sequence_results: list[ArraySignalBatch | None] = [None]
+            for position in range(1, len(sequence)):
+                sequence_results.append(torch.log_softmax(logits[row, position - 1].float(), dim=-1).cpu().numpy())
+            results.append(sequence_results)
         return results
 
     def get_causal_top_logprobs(
-        self, token_ids: Sequence[int], top_k: int = 1
-    ) -> list[tuple[float | None, dict[str, float]]]:
+        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
+    ) -> list[list[tuple[float | None, dict[str, float]]]]:
         """Compute the log probability of each token given its previous context, along with the top-k candidate
-        tokens at each position.
+        tokens at each position, for each sequence of the batch.
 
         Parameters
         ----------
-        token_ids : Sequence[int]
-            Token ID sequence to score.
+        token_ids : Sequence[Sequence[int]]
+            Token ID sequences to score.
         top_k : int, default=1
             Number of highest-log-probability candidate tokens returned at each position.
 
         Returns
         -------
-        list[tuple[float | None, dict[str, float]]]
-            One ``(token_logprob, top_logprobs)`` entry per position, in the
+        list[list[tuple[float | None, dict[str, float]]]]
+            One per-sequence result per input sequence, in the
             :class:`ActualCausalLogProbsWrapper` format.
         """
         all_logprobs = self.get_full_causal_logprobs(token_ids)
-        results: list[tuple[float | None, dict[str, float]]] = []
-        for logprobs, token_id in zip(all_logprobs, token_ids):
-            if logprobs is None:
-                results.append((None, {}))
-                continue
-            num_candidates = min(top_k, logprobs.shape[-1])
-            candidate_logprobs, candidate_ids = torch.topk(torch.from_numpy(logprobs), num_candidates, dim=-1)
-            top_logprobs = {
-                cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(candidate_logprob)
-                for candidate_logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())
-            }
-            results.append((float(logprobs[int(token_id)].item()), top_logprobs))
+        results: list[list[tuple[float | None, dict[str, float]]]] = []
+        for sequence, sequence_logprobs in zip(token_ids, all_logprobs):
+            sequence_results: list[tuple[float | None, dict[str, float]]] = []
+            for logprobs, token_id in zip(sequence_logprobs, sequence):
+                if logprobs is None:
+                    sequence_results.append((None, {}))
+                    continue
+                num_candidates = min(top_k, logprobs.shape[-1])
+                candidate_logprobs, candidate_ids = torch.topk(torch.from_numpy(logprobs), num_candidates, dim=-1)
+                top_logprobs = {
+                    cast(str, self.tokenizer.convert_ids_to_tokens(int(candidate_id))): float(candidate_logprob)
+                    for candidate_logprob, candidate_id in zip(candidate_logprobs.tolist(), candidate_ids.tolist())
+                }
+                sequence_results.append((float(logprobs[int(token_id)].item()), top_logprobs))
+            results.append(sequence_results)
         return results
 
 
