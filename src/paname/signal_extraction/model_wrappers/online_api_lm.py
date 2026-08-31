@@ -18,7 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     LossModelWrapper,
 )
-from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")
@@ -505,54 +505,6 @@ class OpenAICompatibleLLMWrapper(
             if failure to connect
         """
         return self._detokenize_w_api(list(token_ids))
-
-    def get_causal_top_logprobs(
-        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
-    ) -> list[list[tuple[float | None, dict[str, float]]]]:
-        """
-        Compute the log probability of each token given its previous context, along with the top-k candidate
-        tokens at each position, from the echoed prompt log-probabilities of the Completions API.
-
-        Parameters
-        ----------
-        token_ids : Sequence[Sequence[int]]
-            Token ID sequences to score.
-        top_k : int, default=1
-            Number of highest-log-probability candidate tokens returned at each position.
-
-        Returns
-        -------
-        list[list[tuple[float | None, dict[str, float]]]]
-            One per-sequence result per input sequence, in the
-            :class:`ActualCausalLogProbsWrapper` format.
-        """
-        results = self._query_token_logprobs_and_top_logprobs([list(sequence) for sequence in token_ids], top_k=top_k)
-        return [list(zip(token_logprobs, top_logprobs)) for token_logprobs, top_logprobs in results]
-
-    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
-        """
-        Compute the log probability of every vocabulary token at each position.
-
-        Parameters
-        ----------
-        token_ids : Sequence[Sequence[int]]
-            Token ID sequences to score.
-
-        Returns
-        -------
-        list[list[ArraySignalBatch or None]]
-            Never returned.
-
-        Raises
-        ------
-        NotImplementedError
-            Always: the OpenAI-compatible API only serves per-position top-k log-probabilities, so the
-            full-vocabulary distribution cannot be retrieved.
-        """
-        raise NotImplementedError(
-            "Full-vocabulary causal log-probabilities are not available from an OpenAI-compatible API: "
-            "it only serves per-position top-k log-probabilities, so top-p sampling cannot be scored."
-        )
 
     def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
         """

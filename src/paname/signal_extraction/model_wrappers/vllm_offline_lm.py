@@ -5,7 +5,7 @@
 """Signal extraction for vLLM instantiated language models."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 import numpy as np
 from datasets import Dataset
@@ -20,12 +20,7 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
-from paname.typing import (
-    ArraySignalBatch,
-    RaggedArraySignalBatch,
-    ScalarSignalBatch,
-    TextBatch,
-)
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(name="paname")
@@ -240,32 +235,6 @@ class VllmModelWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
-
-    def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
-        """
-        Tokenize a batch of texts to token IDs.
-
-        Not implemented for the vLLM offline backend.
-        """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
-
-    def get_causal_top_logprobs(
-        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
-    ) -> list[list[tuple[float | None, dict[str, float]]]]:
-        """
-        Compute the per-position top-k causal log-probabilities.
-
-        Not implemented for the vLLM offline backend.
-        """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
-
-    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
-        """
-        Compute the full-vocabulary causal log-probabilities.
-
-        Not implemented for the vLLM offline backend.
-        """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
 
     def get_all_logprobs(self, batch: TextBatch) -> None:
         """

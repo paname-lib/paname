@@ -6,7 +6,6 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
-from collections.abc import Sequence
 from typing import Protocol
 
 from paname.typing import ArraySignalBatch, BatchT_contra, LabelSignalBatch, RaggedArraySignalBatch, ScalarSignalBatch
@@ -152,16 +151,7 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
 
 
 class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
-    """Protocol for actual token log probabilities model wrappers.
-
-    Besides the batch-level causal log-probabilities, implementers expose
-    tokenization and token-ID-level causal log probabilities. These are the
-    interface used by the discoverable extraction evaluation, which scores
-    suffixes under greedy, top-k, and top-p sampling policies: the first two
-    from the per-position top-k candidates, and top-p from the
-    full-vocabulary distribution, which only backends exposing
-    ``get_full_causal_logprobs`` can support.
-    """
+    """Protocol for actual token log probabilities model wrappers."""
 
     def get_causal_logprobs(
         self,
@@ -203,70 +193,6 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
 
         RaggedArraySignalBatch
             Causal probabilities for each input sample.
-        """
-        ...
-
-    def tokenize_ids(self, texts: Sequence[str], add_special_tokens: bool = True) -> list[list[int]]:
-        """Tokenize a batch of texts with the model tokenizer.
-
-        Parameters
-        ----------
-
-        texts : Sequence[str]
-            Texts to tokenize.
-        add_special_tokens : bool, default=True
-            Whether to include the tokenizer special tokens.
-
-        Returns
-        -------
-
-        list[list[int]]
-            Token IDs of each text.
-        """
-        ...
-
-    def get_causal_top_logprobs(
-        self, token_ids: Sequence[Sequence[int]], top_k: int = 1
-    ) -> list[list[tuple[float | None, dict[str, float]]]]:
-        """Compute the log probability of each token in a batch of sequences given its previous context, along
-        with the top-k candidate tokens at each position.
-
-        Parameters
-        ----------
-
-        token_ids : Sequence[Sequence[int]]
-            Token ID sequences to score.
-        top_k : int, default=1
-            Number of highest-log-probability candidate tokens returned at each position.
-
-        Returns
-        -------
-
-        list[list[tuple[float | None, dict[str, float]]]]
-            One per-sequence result per input sequence, each with one
-            ``(token_logprob, top_logprobs)`` entry per position: the log-probability of the actual token
-            (``None`` for the first position, which is not conditioned on any previous token) and a mapping of
-            up to ``top_k`` candidate tokens to their log-probabilities, sorted by decreasing log-probability
-            (empty for the first position).
-        """
-        ...
-
-    def get_full_causal_logprobs(self, token_ids: Sequence[Sequence[int]]) -> list[list[ArraySignalBatch | None]]:
-        """Compute the log probability of every vocabulary token at each position of a batch of sequences.
-
-        Parameters
-        ----------
-
-        token_ids : Sequence[Sequence[int]]
-            Token ID sequences to score.
-
-        Returns
-        -------
-
-        list[list[ArraySignalBatch or None]]
-            One per-sequence result per input sequence, each with one
-            full-vocabulary log-probability vector per position. The first entry is ``None`` because the
-            first token is not conditioned on any previous token.
         """
         ...
 
