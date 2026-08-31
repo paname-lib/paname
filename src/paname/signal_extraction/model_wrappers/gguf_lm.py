@@ -8,30 +8,71 @@ Signal Extraction for LLM loaded through GGUF files.
 
 import logging
 from collections.abc import Callable
+from typing import Any, Literal
 
 import numpy as np
 from datasets import Dataset
 
 
 try:
-    from llama_cpp import Llama, llama_supports_gpu_offload  # pyright: ignore[reportMissingImports]
+    from llama_cpp import Llama, LogitsProcessorList, llama_supports_gpu_offload
 except ImportError as e:
     raise ImportError(
         "`llama_cpp` is not available, install project with right extras including `--extra gguf-llm`"
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
+    FinishReasons,
     LossModelWrapper,
+    TextGenerationWrapper,
+    TextSamplingParameters,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 
 logger = logging.getLogger(__name__)
 
 
+class _DecayingTemperatureLogitsProcessor:
+    """
+    Custom LogitsProcessor to apply a linearly decaying temperature
+    during llama.cpp text generation.
+
+    The processor modifies logit scores by dividing them by a temperature
+    that linearly decreases from ``initial_temp`` to ``final_temp`` over
+    ``max_steps`` generation steps.
+
+    Parameters
+    ----------
+    initial_temp : float
+        Starting temperature.
+    final_temp : float
+        Final temperature after ``max_steps`` steps.
+    max_steps : int
+        Number of generation steps over which to decay.
+    """
+
+    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
+        self.initial_temp = initial_temp
+        self.final_temp = final_temp
+        self.max_steps = max_steps
+        self.step = 0
+
+    def __call__(self, input_ids: np.ndarray, scores: np.ndarray) -> np.ndarray:
+        current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
+        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
+        scores = scores / current_temp  # type: ignore
+        self.step += 1
+        return scores
+
+
 class GGUFModelWrapper(
+    TextGenerationWrapper,
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
@@ -62,6 +103,10 @@ class GGUFModelWrapper(
     encoding : str, optional
         Text encoding used for inputs.
 
+    last_n_tokens_size : int, default=64
+        Size of the trailing window over which ``repetition_penalty`` applies.
+        llama.cpp's own default; pinned so the value is explicit.
+
     custom_preprocess_batch : callable, optional
         Function to override default batch preprocessing.
     """
@@ -73,6 +118,7 @@ class GGUFModelWrapper(
         n_batch: int,
         n_threads: int,
         encoding: str = "utf-8",
+        last_n_tokens_size: int = 64,
         custom_preprocess_batch: Callable[[TextBatch], list[list[int]]] | None = None,
     ):
         self.gpu_supported = llama_supports_gpu_offload()
@@ -91,11 +137,20 @@ class GGUFModelWrapper(
             logits_all=True,
             flash_attn=True,
             offload_kqv=True,
+            # llama.cpp applies repeat_penalty over a trailing window only, where HF and
+            # vLLM use the full context. Pinned so the value is explicit.
+            last_n_tokens_size=last_n_tokens_size,
         )
 
         self.encoding = encoding
 
-    def _preprocess_batch(self, batch: TextBatch) -> list[list[int]]:
+    def _bos_seed_tokens(self) -> list[int]:
+        """Seed prompt for unconditional generation."""
+        return [resolve_seed_token_id(self.llm.token_bos(), self.llm.token_eos(), self.llm.model_path)]
+
+    def _preprocess_batch(
+        self, batch: TextBatch, max_length: int | None = None, truncation_side: Literal["right", "left"] = "right"
+    ) -> list[list[int]]:
         """
         Preprocessing function that transforms a batch of texts into
         a list of tokenized input sequences.
@@ -126,11 +181,13 @@ class GGUFModelWrapper(
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
 
-        # tokenizing prompts
+        max_length = self.llm.n_ctx() if max_length is None else max_length
+
         tokenized_prompts = []
         for text in texts:
-            tmp_result = self.llm.tokenize(text.encode(self.encoding))
-            tokenized_prompts.append(tmp_result[: self.llm.n_ctx()])
+            tokens = self.llm.tokenize(text.encode(self.encoding))
+            tokens = tokens[:max_length] if truncation_side == "right" else tokens[-max_length:]
+            tokenized_prompts.append(tokens)
 
         return tokenized_prompts
 
@@ -217,6 +274,127 @@ class GGUFModelWrapper(
         """
         logprobs_inputs = self.get_causal_logprobs(batch)
         return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
+
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """GGUF supports the full ``TextSamplingParameters`` space."""
+        return None
+
+    def generate_text(
+        self,
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
+        """
+        Generate text continuations.
+
+        Parameters
+        ----------
+        batch : TextBatch | None
+            Input text to condition on. If None, defaults to a single empty text (unconditional).
+        sampling_parameters : TextSamplingParameters
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
+
+        Returns
+        -------
+        generated_texts : list[TextBatch]
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index)
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``: ``finishes_because_of_eos`` when
+            llama.cpp reports ``finish_reason="stop"``, else
+            ``finishes_because_of_max_tokens`` (FIX #21682).
+        """
+
+        ## 1. Preprocess (pad, truncation) of input ------------------
+        texts, unconditional_generation = normalize_texts(batch)
+        if unconditional_generation:
+            prompts = [self._bos_seed_tokens()]
+        else:
+            max_prompt_length = max(1, self.llm.n_ctx() - sampling_parameters.max_new_tokens)
+            prompts = self._preprocess_batch(
+                {"text": texts},
+                max_length=max_prompt_length,
+                truncation_side="left",
+            )
+
+        ## 2. Sampling parameters (backend specific)
+
+        def _build_logits_processor() -> LogitsProcessorList | None:
+            """Build a new logit processor per sequence as the decay schedule is stateful"""
+
+            if sampling_parameters.use_decaying_temp:
+                logits_processors = LogitsProcessorList(
+                    [
+                        _DecayingTemperatureLogitsProcessor(
+                            initial_temp=sampling_parameters.initial_temp,
+                            final_temp=sampling_parameters.resolved_final_temp,
+                            max_steps=sampling_parameters.max_new_tokens,
+                        )
+                    ]
+                )
+            else:
+                logits_processors = None
+            return logits_processors
+
+        ## 3. Run generation and truncate to keep only generated part
+
+        completion_kwargs: dict[str, Any] = {
+            "max_tokens": sampling_parameters.max_new_tokens,
+            "temperature": sampling_parameters.backend_temperature,
+            "echo": False,  # Exclude the prompt prefix from the output
+            # `create_completion` defaults `repeat_penalty` to 1.1, and llama.cpp applies penalties
+            # before the greedy argmax. Left unset, greedy decoding here would be a repetition
+            # penalised greedy, unlike the other backends.
+            "repeat_penalty": sampling_parameters.repetition_penalty,
+        }
+
+        # llama.cpp skips the truncation samplers entirely at temperature 0, so these are
+        # sampling-only in practice.
+        if sampling_parameters.do_sample:
+            completion_kwargs["top_k"] = sampling_parameters.top_k
+            completion_kwargs["top_p"] = sampling_parameters.top_p
+            completion_kwargs["min_p"] = sampling_parameters.min_p
+            completion_kwargs["typical_p"] = sampling_parameters.typical_p
+
+        # TODO does not batch for now.
+        generated_texts: list[str] = []
+        finish_reasons: list[FinishReasons] = []
+        for prompt_tokens in prompts:
+            for sample_idx in range(sampling_parameters.num_samples):
+                self.llm.reset()
+
+                if sampling_parameters.seed is not None:
+                    completion_kwargs["seed"] = sampling_parameters.seed + sample_idx
+
+                completion = self.llm.create_completion(
+                    prompt=prompt_tokens, stream=False, logits_processor=_build_logits_processor(), **completion_kwargs
+                )
+                if not isinstance(completion, dict):
+                    raise TypeError("expected non-streaming completion for gguf.")
+                generated_texts.append(completion["choices"][0]["text"])
+                # llama.cpp finish_reason: "stop" (hit a stop token) or "length" (max tokens).
+                finish_reason = completion["choices"][0].get("finish_reason")
+                finish_reasons.append(
+                    FinishReasons.finishes_because_of_eos
+                    if finish_reason == "stop"
+                    else FinishReasons.finishes_because_of_max_tokens
+                )
+
+        return (
+            [
+                {
+                    "text": generated_texts[
+                        i * sampling_parameters.num_samples : (i + 1) * sampling_parameters.num_samples
+                    ]
+                }
+                for i in range(len(prompts))
+            ],
+            finish_reasons,
+        )
 
     def close(self) -> None:
         """

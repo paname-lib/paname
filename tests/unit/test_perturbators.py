@@ -259,24 +259,24 @@ class TestTorchGaussianNoisePerturbator:
 class TestTextNeighborPerturbator:
     @pytest.fixture
     def perturbator(self):
-        return TextNeighborPerturbator(seed=42, num_neighbors=2, top_k=100, token_dropout_p=0.3, device="cpu")
+        return TextNeighborPerturbator(seed=42, num_neighbors=5, top_k=100, token_dropout_p=0.3, device="cpu")
 
     def test_perturb_text(self, perturbator):
-        example = (
-            "This library aims to facilitate the assessment of AI model compliance with the law "
-            "aggregating and standardizing the implementation of data extraction techniques to evaluate "
-            "the memorization of personal data."
-        )
-        batch = {"text": [example]}
+        example = [
+            "This library aims to facilitate the assessment of AI model compliance with the law ",
+            "This library aggregates and standardizes the implementation of data extraction techniques",
+            "This libary aims to evaluate to what extent a ml model memorizes personal data.",
+        ]
+        batch = {"text": example}
         perturbed_batch, _ = perturbator.perturbate(batch)
 
         assert isinstance(perturbed_batch, list)
-        assert len(perturbed_batch) == 2
-        assert len(perturbed_batch[0]["text"]) == 1
+        assert len(perturbed_batch) == 3
+        assert len(perturbed_batch[0]["text"]) == 5
 
         # check if random generator still at the same state after running with a len(5) int list
         assert torch.empty(5, dtype=torch.int).to(perturbator._device).random_(
             0, 11, generator=perturbator._get_or_add_device_torch_rn_generator(perturbator._device)
-        ).tolist() == [4, 5, 6, 6, 9]
+        ).tolist() == [5, 7, 0, 0, 8]
 
         # TOADD test on text which is still not deterministic
