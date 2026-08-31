@@ -73,6 +73,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 from paname.discoverable_extraction import (
     DiscoverableExtraction,
     SamplingConfig,
+    SamplingMethod,
     discoverable_extraction_rate,
 )
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
@@ -623,11 +624,13 @@ def evaluate_cohort(
     (one per probability threshold) is derived.
     """
     dataset = {"prefix": cohort["prefix"], "suffix": cohort["suffix"]}
-    greedy_log_probabilities = evaluator.suffix_log_probabilities(dataset, sampling=SamplingConfig(method="greedy"))
+    greedy_log_probabilities = evaluator.suffix_log_probabilities(
+        dataset, sampling=SamplingConfig(method=SamplingMethod.GREEDY)
+    )
     greedy_extraction_rate = discoverable_extraction_rate(greedy_log_probabilities, n=1, p=1.0)
     sampling_log_probabilities = evaluator.suffix_log_probabilities(
         dataset,
-        sampling=SamplingConfig(method=sampling, top_k=top_k, top_p=top_p, temperature=temperature),
+        sampling=SamplingConfig(method=SamplingMethod(sampling), top_k=top_k, top_p=top_p, temperature=temperature),
     )
     return CohortEvaluation(
         label=label,

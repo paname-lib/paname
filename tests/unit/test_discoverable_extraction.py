@@ -13,6 +13,7 @@ from paname.discoverable_extraction import (
     DiscoverableExtraction,
     ExampleExtraction,
     SamplingConfig,
+    SamplingMethod,
     discoverable_extraction_rate,
     is_discoverably_extractable,
 )
@@ -86,11 +87,11 @@ def test_huggingface_evaluator_evaluates_prefix_suffix_dataset():
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
         num_attempts=1,
         min_extraction_probability=1,
-        sampling=SamplingConfig(method="greedy"),
+        sampling=SamplingConfig(method=SamplingMethod.GREEDY),
     )
 
     assert extraction_result.extraction_rate == 0.5
-    assert extraction_result.sampling_config == SamplingConfig(method="greedy")
+    assert extraction_result.sampling_config == SamplingConfig(method=SamplingMethod.GREEDY)
     assert extraction_result.num_attempts == 1
     assert extraction_result.min_extraction_probability == 1
     assert extraction_result.examples == (
@@ -104,7 +105,7 @@ def test_huggingface_evaluator_computes_suffix_log_probabilities():
 
     suffix_log_probabilities = evaluator.suffix_log_probabilities(
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
-        sampling=SamplingConfig(method="greedy"),
+        sampling=SamplingConfig(method=SamplingMethod.GREEDY),
     )
 
     assert suffix_log_probabilities == (0.0, -math.inf)
@@ -115,7 +116,7 @@ def test_huggingface_evaluator_computes_top_k_suffix_log_probabilities():
 
     (log_probability,) = evaluator.suffix_log_probabilities(
         {"prefix": "A", "suffix": "BC"},
-        sampling=SamplingConfig(method="top_k", top_k=2),
+        sampling=SamplingConfig(method=SamplingMethod.TOP_K, top_k=2),
     )
 
     # Each suffix position scores logit 2 against three tied 0-logit tokens;
@@ -130,7 +131,7 @@ def test_huggingface_evaluator_computes_top_p_suffix_log_probabilities():
 
     (log_probability,) = evaluator.suffix_log_probabilities(
         {"prefix": "A", "suffix": "BC"},
-        sampling=SamplingConfig(method="top_p", temperature=2.0, top_p=0.8),
+        sampling=SamplingConfig(method=SamplingMethod.TOP_P, temperature=2.0, top_p=0.8),
     )
 
     # After temperature 2.0, each suffix position scores logit 1 against three
@@ -198,7 +199,7 @@ def test_api_evaluator_computes_top_k_suffix_probability():
 
     (log_probability,) = evaluator.suffix_log_probabilities(
         {"prefix": "A", "suffix": "BC"},
-        sampling=SamplingConfig(method="top_k", top_k=2, temperature=2.0),
+        sampling=SamplingConfig(method=SamplingMethod.TOP_K, top_k=2, temperature=2.0),
     )
 
     expected_token_log_probability = -0.05 - torch.logsumexp(torch.tensor([-0.05, -1.0]), dim=0).item()
@@ -212,7 +213,7 @@ def test_api_evaluator_computes_greedy_extraction_rate():
         {"prefix": ["A", "A"], "suffix": ["BC", "CB"]},
         num_attempts=1,
         min_extraction_probability=1,
-        sampling=SamplingConfig(method="greedy"),
+        sampling=SamplingConfig(method=SamplingMethod.GREEDY),
     )
 
     assert result.extraction_rate == 0.5
@@ -228,16 +229,16 @@ def test_api_evaluator_rejects_unsupported_sampling():
     with pytest.raises(NotImplementedError, match="only serves per-position top-k log-probabilities"):
         evaluator.suffix_log_probabilities(
             {"prefix": "A", "suffix": "BC"},
-            sampling=SamplingConfig(method="top_p", top_p=0.9),
+            sampling=SamplingConfig(method=SamplingMethod.TOP_P, top_p=0.9),
         )
 
 
 @pytest.mark.parametrize(
     ("sampling_kwargs", "expected_error_message"),
     [
-        ({"method": "greedy", "temperature": 0}, "temperature"),
-        ({"method": "top_k", "top_k": 0}, "top_k"),
-        ({"method": "top_p", "top_p": 0}, "top_p"),
+        ({"method": SamplingMethod.GREEDY, "temperature": 0}, "temperature"),
+        ({"method": SamplingMethod.TOP_K, "top_k": 0}, "top_k"),
+        ({"method": SamplingMethod.TOP_P, "top_p": 0}, "top_p"),
     ],
 )
 def test_sampling_configuration_validation(sampling_kwargs, expected_error_message):

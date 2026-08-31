@@ -29,7 +29,7 @@ class SamplingMethod(str, Enum):
 class SamplingConfig:
     """Configuration of the generation distribution."""
 
-    method: SamplingMethod | str = SamplingMethod.GREEDY
+    method: SamplingMethod = SamplingMethod.GREEDY
     temperature: float = 1.0
     top_k: int | None = None
     top_p: float | None = None
