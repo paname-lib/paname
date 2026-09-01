@@ -147,6 +147,26 @@ def test_causal_logprobs_top_k(make_wrapper):
     assert fake.params[0].kwargs["prompt_logprobs"] == 2
 
 
+def test_causal_logprobs_top_k_larger_than_echoed_candidates(make_wrapper):
+    """``top_k`` larger than the number of candidates echoed by the backend.
+
+    vLLM may echo fewer than ``top_k`` candidates for a position (e.g. a
+    small vocabulary). The wrapper must then clamp the top-k cutoff to the
+    smallest echoed candidate instead of indexing past the echoed list,
+    keep the actual token, and re-score over the echoed candidates only.
+    """
+    # Only 2 candidates are echoed per position although 3 were requested.
+    fake = FakeVllmLLM({"a": _output([10, 11], [None, {11: _lp(-0.5), 21: _lp(-0.9)}])})
+    wrapper = make_wrapper(fake)
+
+    (result,) = wrapper.get_causal_logprobs({"text": ["a"]}, top_k=3)
+
+    # The backend was really asked for 3 candidates.
+    assert fake.params[0].kwargs["prompt_logprobs"] == 3
+    # The actual token is kept and re-scored over the 2 echoed candidates.
+    assert result[0] == pytest.approx(-0.5 - np.log(np.exp(-0.5) + np.exp(-0.9)))
+
+
 def test_causal_logprobs_temperature_and_top_k(make_wrapper):
     fake = FakeVllmLLM({"a": _output([10, 11], [None, {11: _lp(-0.5), 21: _lp(-0.9)}])})
     wrapper = make_wrapper(fake)
