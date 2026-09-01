@@ -22,7 +22,7 @@ _N_MEMBERS = 150
 
 
 def _build_dataset() -> MIADataset:
-    result = make_regression(n_samples=600, n_features=5, n_informative=5, noise=10.0, random_state=0)  # type: ignore
+    result = make_regression(n_samples=600, n_features=5, n_informative=5, noise=10.0, random_state=0)
     X, y = result[:2]  # to avoid pylint worrying about unbalanced tuple unpacking
     return make_mia_dataset_sklearn(X[:_N_MEMBERS], y[:_N_MEMBERS], X[_N_MEMBERS:], y[_N_MEMBERS:])
 

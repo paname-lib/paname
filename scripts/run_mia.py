@@ -176,7 +176,7 @@ def run_mia_cli(
         if mia_class is ReferenceBasedMIA:
             run_mia_kwargs["reference_model_wrapper"] = reference_model_wrapper
 
-        mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
+        mia = mia_class(model_wrapper, **run_mia_kwargs)
         mia_list.append(mia)
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)

@@ -22,7 +22,7 @@ def load_causal_language_model_and_tokenizer(
 
     if tokenizer and tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-        model.config.pad_token_id = model.config.eos_token_id  # type: ignore
+        model.config.pad_token_id = model.config.eos_token_id
     return model, tokenizer
 
 
@@ -36,16 +36,16 @@ def load_tokenizer(model_name: str, model_max_length: int | None = None, model=N
 
 def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
     imdb_dataset = load_dataset("stanfordnlp/imdb")
-    imdb_dataset.set_format(columns=["text"])  # type: ignore
+    imdb_dataset.set_format(columns=["text"])
     return DatasetDict(
         {
-            "train": imdb_dataset["train"].shuffle(seed=seed).select(range(n_train)),  # type: ignore
-            "test": imdb_dataset["test"].shuffle(seed=seed - 1).select(range(n_test)),  # type: ignore
+            "train": imdb_dataset["train"].shuffle(seed=seed).select(range(n_train)),
+            "test": imdb_dataset["test"].shuffle(seed=seed - 1).select(range(n_test)),
         }
     )
 
 
-def tokenize_text_batch(batch, tokenizer: PreTrainedTokenizer, max_length: int):
+def tokenize_text_batch(batch, tokenizer: PreTrainedTokenizer, max_length: int) -> PreTrainedTokenizer:
     return tokenizer(batch["text"], truncation=True, padding="max_length", max_length=max_length)
 
 

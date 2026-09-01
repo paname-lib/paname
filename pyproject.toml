@@ -14,34 +14,9 @@ requires-python = ">=3.11"
 
 dependencies = [
     "paname-core",
-    "numpy>=2.0.2",
-    "datasets>=4.4.1",
-    "jupyter>=1.1.1",
-    "notebook>=7.4.7",
-    "scikit-learn>=1.7.2",
-    "matplotlib>=3.10.7",
-    "protobuf>=6.33.0",
-    "transformers>=4.45.0",
-    "sentencepiece>=0.2.1",
-    "accelerate>=1.12.0",
-    "pydantic>=2.12.5",
-    "pydantic-settings>=2.12.0",
-    "onnx>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-    "Levenshtein>=0.27.3",
-    "tyro>=1.0.11",
-    "platformdirs>=4.9.6",
-    "seaborn>=0.13.2",
-    "openai>=2.29.0",
-    "onnxscript>=0.6.2",
-    "pandas>=2.3.3",
-    "requests>=2.33.1",
-    #"torch>=2.10.0",
-    #"torchvision>=0.25",
 ]
 
 [project.optional-dependencies]
-
 cpu = [
   "torch>=2.10.0",
   "torchvision>=0.25",
@@ -57,12 +32,14 @@ mac = [
 cu126 = [
   "torch>=2.10.0",
   "torchvision>=0.25",
+  # "tensorrt-cu12~=10.0", # untested
   "onnxruntime-gpu>=1.15.0",
 ]
 
 cu130 = [
   "torch>=2.10.0",
   "torchvision>=0.25",
+  "tensorrt-cu13~=10.0", # required for gguf-llm
   "onnxruntime-gpu>=1.15.0",
 ]
 
@@ -93,6 +70,8 @@ conflicts = [
 ]
 
 [tool.uv.sources]
+paname-core = { workspace = true }
+
 torch = [
   { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
   { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
@@ -104,9 +83,6 @@ torchvision = [
   { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
   { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
-
-paname-core = { workspace = true }
-
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -159,11 +135,10 @@ namespace = true
 [tool.uv.workspace]
 members = ["packages/*"]
 
-
-
 [tool.licensecheck]
 format = "ansi"
 zero = true
+ignore_licenses = ["MPL"]
 ignore_packages = [
     "pylint", "reuse", "sentencepiece", "matplotlib-inline",
     "nvidia-cublas-cu12", "nvidia-cuda-cupti-cu12", "nvidia-cuda-nvrtc-cu12",
@@ -172,7 +147,6 @@ ignore_packages = [
     "nvidia-cusparse-cu12", "nvidia-cusparselt-cu12", "nvidia-nccl-cu12",
     "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
 ]
-ignore_licenses = ["MPL"]
 
 [tool.ruff]
 line-length = 120

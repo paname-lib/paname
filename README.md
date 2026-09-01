@@ -12,9 +12,6 @@
 # Clone repository and navigate to project
 git clone https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname.git
 cd paname
-
-# Dependency installation via uv==0.9.11
-python -m venv .venv
 ```
 
 Comme Paname a recourt à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec l'extra adapté à sa configuration :
@@ -42,9 +39,9 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ## Vérifier l'installation
 ```bash
-uv run pytest tests/ # ne pas oublier l'extra si besoin --extra cu130
+uv run pytest  # ne pas oublier l'extra si besoin --extra cu130
 
-uv run pytest tests/ -k "not huggingface" # pour run uniquement les tests qui ne font pas recours à huggingface
+uv run pytest -k "not huggingface"  # pour run uniquement les tests qui ne font pas recours à huggingface
 ```
 
 ## Examples d'utilisation
