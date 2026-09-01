@@ -31,6 +31,27 @@ from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 logger = logging.getLogger(__name__)
 
 
+def _softmax(logits: np.ndarray, axis: int = -1) -> np.ndarray:
+    """
+    Compute a numerically stable softmax along the given axis.
+
+    Parameters
+    ----------
+    logits : np.ndarray
+        Input logits.
+    axis : int, default=-1
+        Axis along which the softmax is computed.
+
+    Returns
+    -------
+    np.ndarray
+        Probabilities of the same shape as ``logits``.
+    """
+    shifted = logits - np.max(logits, axis=axis, keepdims=True)
+    exp_shifted = np.exp(shifted)
+    return exp_shifted / np.sum(exp_shifted, axis=axis, keepdims=True)
+
+
 class GGUFModelWrapper(
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
@@ -157,6 +178,7 @@ class GGUFModelWrapper(
             self.llm.eval(tokens)
             output.append(self.llm._scores[: len(tokens)].copy())  # pylint: disable=protected-access
             # mandatory to access protected scores of llama.cpp hence pylint disable
+            self.llm.reset()
 
         return output  # for each input sequence, list of logits (self.llmm.n_vocab()) for each token
 
@@ -171,8 +193,12 @@ class GGUFModelWrapper(
         Standardized access to the causal logprobs.
         Mainly used to compute perplexity. Truncates the inputs to the context size.
 
-        The sampling policy parameters are accepted for protocol
-        compatibility but are not supported by the GGUF backend.
+        With the default parameters this is the plain greedy signal: the log
+        probability of each token under the unmodified model distribution.
+        When a sampling policy is requested, the per-position distribution is
+        first tempered by ``temperature``, truncated by top-k or nucleus
+        (``top_p``), and renormalized, and the log probability is computed
+        within that distribution. A token excluded by the policy yields ``-inf``.
 
         Parameters
         ----------
@@ -180,20 +206,34 @@ class GGUFModelWrapper(
         batch : TextBatch
             A batch containing a `text` column.
         temperature : float, default=1.0
-            Not supported by the GGUF backend.
+            Strictly positive temperature applied to the per-position
+            distribution.
         top_k : int or None, default=None
-            Not supported by the GGUF backend.
+            If set, keep only the ``top_k`` highest-log-probability tokens at
+            each position and renormalize the distribution over them.
+            Mutually exclusive with ``top_p``.
         top_p : float or None, default=None
-            Not supported by the GGUF backend.
+            If set, keep the nucleus of tokens whose cumulative probability
+            reaches ``top_p`` at each position and renormalize the
+            distribution over them. Mutually exclusive with ``top_k``.
 
         Returns
         -------
 
         RaggedArraySignalBatch
             Loss for each individual sequence in the input batch.
+
+        Raises
+        ------
+        ValueError
+            If ``top_k`` and ``top_p`` are both set, or if ``temperature`` is
+            not strictly positive.
         """
-        if temperature != 1.0 or top_k is not None or top_p is not None:
-            raise NotImplementedError("Sampling policy parameters are not supported by the GGUF backend.")
+        if top_k is not None and top_p is not None:
+            raise ValueError("top_k and top_p are mutually exclusive.")
+        if temperature <= 0:
+            raise ValueError("temperature must be strictly positive.")
+        policy_active = (temperature != 1.0) or (top_k is not None) or (top_p is not None)
 
         batched_tokenized_prompts = self._preprocess_batch(batch)
         causal_logprobs = []
@@ -204,19 +244,78 @@ class GGUFModelWrapper(
             # Keep logits as a NumPy array
             logits = self.llm._scores[: len(tokens)]  # pylint: disable=protected-access
             # mandatory to access protected scores of llama.cpp hence pylint disable
-            logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
-
-            # Use NumPy advanced indexing to fetch exactly the target token logprobs
             target_tokens = tokens[1:]
-            seq_indices = np.arange(len(target_tokens))
 
-            # This instantly returns a 1D array of shape [len(target_tokens)]
-            tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
+            if policy_active:
+                # Position i predicts token i+1, so only the first
+                # len(tokens) - 1 causal rows are needed.
+                tmp_causal_logprobs = self._sampling_policy_logprobs(
+                    logits[:-1], np.asarray(target_tokens), temperature, top_k, top_p
+                )
+            else:
+                logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
+
+                # Use NumPy advanced indexing to fetch exactly the target token logprobs
+                seq_indices = np.arange(len(target_tokens))
+
+                # This instantly returns a 1D array of shape [len(target_tokens)]
+                tmp_causal_logprobs = logprobs[seq_indices, target_tokens]
 
             causal_logprobs.append(tmp_causal_logprobs.astype(float))
             self.llm.reset()
 
         return causal_logprobs
+
+    @staticmethod
+    def _sampling_policy_logprobs(
+        logits: np.ndarray,
+        target_tokens: np.ndarray,
+        temperature: float,
+        top_k: int | None,
+        top_p: float | None,
+    ) -> np.ndarray:
+        """Gather per-token log-probabilities under a tempered, truncated and renormalized distribution.
+
+        Mirrors the sampling policy applied by the HuggingFace backend,
+        computed with NumPy over the raw per-position logits.
+
+        Parameters
+        ----------
+        logits : np.ndarray
+            Causal logits of shape ``(positions, vocab)``; row ``i`` scores the
+            token following position ``i``.
+        target_tokens : np.ndarray
+            Actual target token ids of shape ``(positions,)``.
+        temperature : float
+            Strictly positive temperature applied to the logits.
+        top_k : int or None
+            If set, keep only the ``top_k`` most likely tokens at each position.
+        top_p : float or None
+            If set, keep the nucleus of tokens whose cumulative probability reaches ``top_p``.
+
+        Returns
+        -------
+        np.ndarray
+            Log-probability of each actual token, of shape ``(positions,)``;
+            ``-inf`` where a token is not among the kept candidates.
+        """
+        scaled = logits / temperature
+        if top_k is not None:
+            num_candidates = min(top_k, scaled.shape[-1])
+            keep_indices = np.argpartition(-scaled, num_candidates - 1, axis=-1)[:, :num_candidates]
+            keep = np.zeros(scaled.shape, dtype=bool)
+            np.put_along_axis(keep, keep_indices, True, axis=-1)
+            scaled[~keep] = float("-inf")
+        elif top_p is not None:
+            sorted_indices = np.argsort(-scaled, axis=-1)
+            sorted_scaled = np.take_along_axis(scaled, sorted_indices, axis=-1)
+            sorted_probs = _softmax(sorted_scaled, axis=-1)
+            sorted_tokens_to_remove = (np.cumsum(sorted_probs, axis=-1, dtype=np.float64) - sorted_probs) >= top_p
+            tokens_to_remove = np.zeros(scaled.shape, dtype=bool)
+            np.put_along_axis(tokens_to_remove, sorted_indices, sorted_tokens_to_remove, axis=-1)
+            scaled[tokens_to_remove] = float("-inf")
+        renormalized = scaled - np.logaddexp.reduce(scaled, axis=-1, keepdims=True)
+        return renormalized[np.arange(len(target_tokens)), target_tokens]
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
