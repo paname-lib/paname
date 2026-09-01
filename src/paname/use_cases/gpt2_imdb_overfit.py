@@ -15,7 +15,7 @@ from transformers import (
     set_seed,
 )
 
-from use_cases.huggingface_text_helpers import (
+from paname.use_cases.huggingface_text_helpers import (
     finetune_language_model,
     load_causal_language_model_and_tokenizer,
     load_imdb_dataset,

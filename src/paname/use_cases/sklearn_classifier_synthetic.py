@@ -14,7 +14,7 @@ from paname_core.signal_extraction.model_wrappers.sklearn import ScikitClassifie
 from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 
-from use_cases.sklearn_helpers import build_sklearn_use_case
+from paname.use_cases.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 600

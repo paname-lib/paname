@@ -22,7 +22,7 @@ from paname_core.perturbators.text_neighbors import TextNeighborPerturbator
 from paname_core.signal_extraction.extractors import LogitsExtractor
 from transformers import set_seed
 
-from use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
+from paname.use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 
 ModelWrapperT = TypeVar("ModelWrapperT")

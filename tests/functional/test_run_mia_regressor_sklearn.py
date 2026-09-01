@@ -9,7 +9,7 @@ from paname_core.extraction_techniques.mia.abstract_shadow_mia import AbstractSh
 from paname_core.mia_runner import run_mia_audit
 
 from tests.functional.conftest import build_mia_registry
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 @pytest.fixture(name="regressor_use_case")

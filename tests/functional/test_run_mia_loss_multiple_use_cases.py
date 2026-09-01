@@ -9,10 +9,10 @@ from paname_core.extraction_techniques.mia.abstract_shadow_mia import AbstractSh
 from paname_core.mia_runner import run_mia_audit
 
 from tests.functional.conftest import build_mia_registry
-from use_cases.bert_wnut import BERT_WNUT17
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname.use_cases.bert_wnut import BERT_WNUT17
+from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 @pytest.mark.parametrize(

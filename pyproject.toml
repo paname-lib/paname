@@ -14,6 +14,7 @@ requires-python = ">=3.11"
 
 dependencies = [
     "paname-core",
+    "tyro>=1.0.16",
 ]
 
 [project.optional-dependencies]
@@ -114,6 +115,9 @@ dev = [
     "furo>=2025.12.19",
     "ruff>=0.15.14",
 ]
+
+[project.scripts]
+paname = "paname.scripts.run_mia:main"
 
 # [build-system]
 # requires = ["hatchling"]

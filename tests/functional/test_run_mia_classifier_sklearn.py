@@ -16,7 +16,7 @@ from paname_core.signal_extraction.extractors import LossExtractor
 from sklearn.exceptions import NotFittedError
 
 from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 _DEFAULT_STD_RATIO = 0.1

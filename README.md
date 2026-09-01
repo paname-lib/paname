@@ -67,7 +67,7 @@ Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de donn�
 
 ```
 # Run CLI example
-uv run python scripts/run_mia.py run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
 ```
 
 ## Documentation

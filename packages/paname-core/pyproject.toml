@@ -28,7 +28,6 @@ dependencies = [
     "onnx>=1.15.0",
     "onnx2pytorch>=0.5.3",
     "Levenshtein>=0.27.3",
-    "tyro>=1.0.11",
     "platformdirs>=4.9.6",
     "seaborn>=0.13.2",
     "openai>=2.29.0",

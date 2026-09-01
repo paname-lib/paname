@@ -14,7 +14,7 @@ from paname_core.signal_extraction.model_wrappers.sklearn import ScikitRegressor
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 
-from use_cases.sklearn_helpers import build_sklearn_use_case
+from paname.use_cases.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 600

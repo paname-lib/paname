@@ -24,21 +24,21 @@ from paname_core.mia_runner import run_mia_audit
 from paname_core.reporting.report import generate_mia_report
 from paname_core.signal_extraction.extractors import LogitsExtractor
 
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.gpt2_imdb import GPT2_IMDB
-from use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname.use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname.use_cases.gpt2_imdb import GPT2_IMDB
+from paname.use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname.use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from paname.use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+from paname.use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname.use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 try:
-    from use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+    from paname.use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 except ImportError:
     MINISTRAL_FINEWEB_GGUF = None
 try:
-    from use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
+    from paname.use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 
@@ -189,7 +189,7 @@ def run_mia_cli(
     )
 
 
-if __name__ == "__main__":
+def main() -> None:
     tyro.extras.subcommand_cli_from_dict(
         {
             "list-use-cases": list_paname_use_cases,
@@ -197,3 +197,7 @@ if __name__ == "__main__":
             "run-mia": run_mia_cli,
         }
     )
+
+
+if __name__ == "__main__":
+    main()
