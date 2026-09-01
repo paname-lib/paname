@@ -264,7 +264,11 @@ def append_extraction_example(
     cohort: dict[str, list[Any]],
     model_wrapper: HuggingfaceCausalLMWrapper,
 ) -> None:
-    """Append one article to a cohort if it yields a full prefix/suffix split."""
+    """Append one article to a cohort if it yields a full prefix/suffix split.
+
+    Only the token-ID sequences and metadata are stored here; the detokenized
+    display texts are filled in one batched call by the cohort builders.
+    """
     text = article_text(article)
     if not text:
         return
@@ -276,11 +280,19 @@ def append_extraction_example(
     suffix_token_ids = token_ids[PREFIX_TOKEN_COUNT:]
     cohort["prefix_ids"].append(prefix_token_ids)
     cohort["suffix_ids"].append(suffix_token_ids)
-    cohort["prefix_text"].append(model_wrapper.detokenize_ids(prefix_token_ids))
-    cohort["suffix_text"].append(model_wrapper.detokenize_ids(suffix_token_ids))
     cohort["name"].append(article.get("name") or "")
     cohort["date_created"].append(normalize_datetime(article.get("date_created")))
     cohort["date_modified"].append(normalize_datetime(article.get("date_modified")))
+
+
+def _fill_cohort_display_texts(
+    cohorts: dict[str, dict[str, list[Any]]],
+    model_wrapper: HuggingfaceCausalLMWrapper,
+) -> None:
+    """Batch-detokenize every cohort's stored prefix/suffix ids into display texts."""
+    for cohort in cohorts.values():
+        cohort["prefix_text"] = model_wrapper.detokenize_ids_batch(cohort["prefix_ids"])
+        cohort["suffix_text"] = model_wrapper.detokenize_ids_batch(cohort["suffix_ids"])
 
 
 def build_wikipedia_cohorts(
@@ -334,6 +346,7 @@ def build_wikipedia_cohorts(
     if unfilled_counts:
         details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
         raise ValueError(f"Could not fill every cohort after scanning {scanned_count:,} articles: {details}.")
+    _fill_cohort_display_texts(cohorts, model_wrapper)
     return cohorts, scanned_count
 
 
@@ -380,6 +393,7 @@ def build_pile_wikipedia_cohorts(
     if unfilled_counts:
         details = ", ".join(f"{key}={count:,}" for key, count in sorted(unfilled_counts.items()))
         raise ValueError(f"Could not fill every cohort after scanning {scanned_count:,} Pile documents: {details}.")
+    _fill_cohort_display_texts(cohorts, model_wrapper)
     return cohorts, scanned_count
 
 

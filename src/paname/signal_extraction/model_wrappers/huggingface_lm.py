@@ -439,9 +439,28 @@ class HuggingfaceCausalLMWrapper(
         str
             Text corresponding to the token IDs, without special tokens.
         """
+        return self.detokenize_ids_batch([token_ids])[0]
+
+    def detokenize_ids_batch(self, token_ids_list: Sequence[Sequence[int]]) -> list[str]:
+        """Convert token ID sequences back to texts with a single batched tokenizer call.
+
+        Parameters
+        ----------
+        token_ids_list : Sequence[Sequence[int]]
+            Token ID sequences to convert back to texts.
+
+        Returns
+        -------
+        list[str]
+            Texts corresponding to the token ID sequences, without special tokens.
+        """
         return cast(
-            str,
-            self.tokenizer.decode(list(token_ids), skip_special_tokens=True, clean_up_tokenization_spaces=False),
+            list[str],
+            self.tokenizer.batch_decode(
+                [list(token_ids) for token_ids in token_ids_list],
+                skip_special_tokens=True,
+                clean_up_tokenization_spaces=False,
+            ),
         )
 
 
