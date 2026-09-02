@@ -46,3 +46,5 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     calibration_dataset_factory: Callable[[], MIADataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
     reference_model_wrapper_factory: Callable[[], ModelWrapperT] | None = None
+    target_attributes: list | None = None
+

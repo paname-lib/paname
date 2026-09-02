@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Protocol, cast
 
 import datasets
+import pandas as pd
 import numpy as np
 from torch.utils.data import Dataset as TorchDataset
 
@@ -121,6 +122,96 @@ class MIADataset:
         """
         return self.ds[item]
 
+
+@dataclass
+class AIADataset:
+    """
+    TODO
+    """
+
+    ds: pandas.DataFrame #TODO tensor (no columns) ? hf dataset (check compatibility)?
+    y_attribute: str #TODO for now only column index, also column name ?
+    y_attribute_values: list
+    target_attributes_values: dict
+
+    def __post_init__(self):
+        self._ensure_sensitive_attributes()
+
+    def _ensure_sensitive_attributes(self) -> None:
+        """
+        TODO
+        """
+
+        #TODO tests -> do sensitive attributes exist in the dataset ?
+        return
+
+    # methods to behave like wrapped dataset
+    def __len__(self):
+        """Return the number of samples in the dataset.
+
+        Returns
+        -------
+
+        res : int
+            The length of the dataset.
+        """
+        return len(self.ds)
+
+    def __getitem__(self, item):
+        """Retrieve a sample or slice from the dataset.
+
+        Parameters
+        ----------
+
+        item : int or slice
+            The index or slice of the data to retrieve.
+
+        Returns
+        -------
+
+        res : dict or list of dict
+            The data sample(s).
+        """
+        return self.ds[item]
+
+    def drop_y_column(self):
+        """Retrieve the dataset without the y column.
+
+        Returns
+        -------
+
+        res : pandas.DataFrame
+            The dataset without the y column.
+        """
+        return self.ds.drop(columns=self.y_attribute)
+    
+    def get_y_column(self):
+        """Retrieve the y column.
+
+        Returns
+        -------
+
+        res : pandas.DataFrame
+            The y column.
+        """
+        return self[self.y_attribute]
+
+    def get_column_index(self, column):
+        """Retrieve a column index from a column name.
+
+        Parameters
+        ----------
+
+        column : str
+            The name of the column to retrieve the index of.
+
+        Returns
+        -------
+
+        res : int
+            The index of the column.
+        """
+        return self.ds.columns.get_loc(column)
 
 class DataloaderBuilder(Protocol[BatchT_co]):
     """
