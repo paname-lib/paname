@@ -110,7 +110,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
-    ):
+    ) -> None:
         """
         Parameters
         ----------
@@ -237,9 +237,8 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
 
         Returns
         -------
-        scores : np.ndarray
+        scores : ReconstructionScore
             The MIA scores associated with each candidate sequence.
         """
 
-        all_scores = self.mia_evaluator.compute_mia_score(dataset, dataloader_builder)  # type: ignore
-        return all_scores
+        return self.mia_evaluator.compute_mia_score(dataset, dataloader_builder)

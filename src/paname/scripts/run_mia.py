@@ -50,6 +50,7 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 # Registry of use-cases & MIAs
 # TODO leverage tyro for mia and/or use-cases parameters ?
 # TODO define registry automatically from files ?
+# TODO use plugins to discover use-cases ?
 
 MIAName = Literal[
     # Simple score based attacks
@@ -158,9 +159,12 @@ def run_mia_cli(
         shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
-            raise ValueError(
-                f"Use case {use_case_name} does not define a reference model, so it cannot run the Reference-based MIA."
+            message = (
+                f"Use case {use_case_name} does not define a reference model, "
+                "so it cannot run the reference-based MIA."
             )
+            raise ValueError(message)
+
         reference_model_wrapper = use_case.reference_model_wrapper_factory()
     target_model_name = use_case.target_model_name
 

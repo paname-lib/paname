@@ -26,10 +26,10 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         The target model or model wrapper which conformity we want to assess.
     """
 
-    def __init__(self, model_wrapper: ModelWrapperT):
+    def __init__(self, model_wrapper: ModelWrapperT) -> None:
         self._model_wrapper = model_wrapper
 
-    def reconstruct(self, **kwargs) -> tuple[MIADataset, ReconstructionScore]:
+    def reconstruct(self, **kwargs: object) -> tuple[MIADataset, ReconstructionScore]:
         """Reconstruct training samples and score them.
 
         This is the main entry point for reconstruction attacks. Subclasses
@@ -59,7 +59,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         return candidates, scores
 
     @abstractmethod
-    def _generate_candidate(self, **kwargs) -> MIADataset:
+    def _generate_candidate(self, **kwargs: object) -> MIADataset:
         """Generate candidate reconstructed samples.
 
         Parameters

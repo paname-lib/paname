@@ -26,7 +26,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
 
-    def __init__(self, model_wrapper: ModelWrapperT):
+    def __init__(self, model_wrapper: ModelWrapperT) -> None:
         self._model_wrapper = model_wrapper
 
     @property
@@ -123,7 +123,8 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
         # MIA must be already fitted if it requires fitting
         if self.requires_fitting and not self.is_fitted:
-            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
+            message = f"{self.__class__.__name__} must be fitted first."
+            raise NotFittedError(message)
 
         # User provided dataloader builder for arrow table dataset
         dataloader = dataloader_builder(mia_dataset)

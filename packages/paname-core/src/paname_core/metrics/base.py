@@ -22,11 +22,11 @@ class ExtractionTechniqueResults(ABC):
         Raw extraction technique results.
     """
 
-    def __init__(self: Self):
+    def __init__(self: Self) -> None:
         self.metrics = {}
         self.results = {}
 
-    def to_csv(self: Self, file_path_metrics: str = "metrics.csv", file_path_results: str | None = None):
+    def to_csv(self: Self, file_path_metrics: str = "metrics.csv", file_path_results: str | None = None) -> None:
         """Writes computed metrics and (optionally) the raw results to separate CSV-formatted
         files.
 
@@ -50,7 +50,7 @@ class ExtractionTechniqueResults(ABC):
         if file_path_results:
             self._write_results_to_csv(file_path=file_path_results)
 
-    def to_json(self: Self, file_path: str = "results.json", write_results: bool = False):
+    def to_json(self: Self, file_path: str = "results.json", write_results: bool = False) -> None:
         """Writes the computed metrics and (optionally) the raw results to a JSON-formatted file.
 
         Parameters
@@ -81,7 +81,7 @@ class ExtractionTechniqueResults(ABC):
         ...
 
     @abstractmethod
-    def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
+    def _write_results_to_csv(self: Self, file_path: str = "results.csv") -> None:
         """Writes the raw results to a CSV-formatted file.
 
         Parameters

@@ -47,7 +47,7 @@ class MIADataset:
     REQUIRED_COLUMN = "membership"
     ds: datasets.Dataset | TorchDataset  # TODO handle also DatasetDict ?
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self._ensure_column()
 
     def _ensure_column(self) -> None:
@@ -91,7 +91,7 @@ class MIADataset:
         return np.asarray(member)
 
     # methods to behave like wrapped dataset
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of samples in the dataset.
 
         Returns

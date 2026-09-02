@@ -58,7 +58,12 @@ class MIAResult(ExtractionTechniqueResults):
         Raw MIA results.
     """
 
-    def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
+    def __init__(
+        self: Self,
+        membership: Iterable[bool],
+        mia_scores: Iterable[float],
+        metrics: dict | None = None,
+    ) -> None:
         super().__init__()
         if metrics is None:
             metrics = DEFAULT_METRICS
@@ -77,7 +82,7 @@ class MIAResult(ExtractionTechniqueResults):
         # Nothing to do since self.results is already JSON-serializable
         return self.results
 
-    def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
+    def _write_results_to_csv(self: Self, file_path: str = "results.csv") -> None:
         """Writes the raw results to a CSV-formatted file.
 
         Parameters

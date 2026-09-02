@@ -39,9 +39,9 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ## Vérifier l'installation
 ```bash
-uv run pytest  # ne pas oublier l'extra si besoin --extra cu130
+uv run --no-sync pytest  
 
-uv run pytest -k "not huggingface"  # pour run uniquement les tests qui ne font pas recours à huggingface
+uv run --no-sync pytest -k "not huggingface"  # pour run uniquement les tests qui ne font pas recours à huggingface
 ```
 
 ## Examples d'utilisation
