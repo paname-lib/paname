@@ -23,7 +23,6 @@ class CSMIA(AbstractAIA[LogitsModelWrapper, BatchT]):
 
     def __init__(self, model_wrapper: LogitsModelWrapper):
         super().__init__(model_wrapper)
-        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
     def fit_aia(self, aia_dataset: AIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
