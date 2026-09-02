@@ -4,8 +4,6 @@
 
 from pathlib import Path
 
-import numpy as np
-
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.metrics.mia import MIAResult
 from paname.use_case import PanameUseCase
@@ -35,12 +33,11 @@ def run_mia_audit(
     dataset_audit = use_case.audit_dataset_factory()
     dataset_calibration = use_case.calibration_dataset_factory() if use_case.calibration_dataset_factory else None
     dataloader_builder = use_case.dataloader_builder
-    membership_audit = np.array(dataset_audit["membership"])
+    membership_audit = dataset_audit.membership
 
     # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
-
         # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(

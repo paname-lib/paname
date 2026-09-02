@@ -4,24 +4,33 @@
 
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 
 import numpy as np
 import torch
-from transformers import (
-    BatchEncoding,
-    DataCollatorForLanguageModeling,
-    PreTrainedModel,
-    PreTrainedTokenizer,
-)
-from transformers.generation.logits_process import LogitsProcessor
+from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
+from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
+    FinishReasons,
+    TextGenerationWrapper,
+    TextSamplingParameters,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
+
+
+logger = logging.getLogger(name="paname")
+
+_DEFAULT_CONTEXT_LENGTH = 1024
+_MAX_CONTEXT_LENGTH = 1_000_000
 
 
 class DecayingTemperatureWarper(LogitsProcessor):
@@ -38,11 +47,54 @@ class DecayingTemperatureWarper(LogitsProcessor):
 
     def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
         current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, 1e-5)  # Prevent division by zero
+        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
 
         scores = scores / current_temp  # type: ignore
         self.step += 1
         return scores
+
+
+@contextmanager
+def left_aligned_tokenizer_for_generation(tokenizer: PreTrainedTokenizer) -> Generator[PreTrainedTokenizer]:
+    """
+    Temporarily change a tokenizer for left-padded batch generation, in order to to continuations from text tokens
+    (left padding) instead of pad tokens (right padding).
+
+    Parameters
+    ----------
+    tokenizer : PreTrainedTokenizer
+        Tokenizer to reconfigure in place. Yielded back for convenience.
+
+    Yields
+    ------
+    PreTrainedTokenizer
+        The same instance, configured for left-padded generation.
+
+    """
+
+    original_padding_side = tokenizer.padding_side
+    original_truncation_side = tokenizer.truncation_side
+    original_pad_token = tokenizer.pad_token
+
+    if tokenizer.pad_token is None:
+        if tokenizer.eos_token is None:
+            raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
+        tokenizer.pad_token = tokenizer.eos_token
+        # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
+        # With LEFT padding the pad-as-EOS tokens sit at the row START and HF's EOS
+        # early-stop only inspects each row's rightmost generated token, so pad-as-EOS
+        # cannot trigger false early-stopping; the attention mask handles the pad region.
+        # Covered by test_pad_as_eos_left_padding_is_safe (FIX #21681, see #21624).
+
+    tokenizer.padding_side = "left"
+    tokenizer.truncation_side = "left"
+
+    try:
+        yield tokenizer
+    finally:
+        tokenizer.padding_side = original_padding_side
+        tokenizer.truncation_side = original_truncation_side
+        tokenizer.pad_token = original_pad_token
 
 
 # pylint: disable=duplicate-bases
@@ -122,6 +174,10 @@ class AbstractHuggingfaceLMWrapper(
             Tokenized and collated batch.
         """
         texts = batch["text"]
+
+        if isinstance(texts, str):
+            raise ValueError("batch['text'] must be an iterable of string, not a string.")
+
         if not isinstance(texts, list):
             texts = list(texts)
 
@@ -174,6 +230,7 @@ class AbstractHuggingfaceLMWrapper(
 
 # pylint: disable=duplicate-bases
 class HuggingfaceCausalLMWrapper(
+    TextGenerationWrapper,
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
@@ -308,6 +365,176 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+
+    def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
+        """Seed prompt for unconditional generation, shape ``(1, 1)``."""
+        # Some tokenizers expose BOS/EOS as lists or strings, but seed generation
+        # needs a scalar token id, so only accept integer ids.
+        bos_token_id = tokenizer.bos_token_id if isinstance(tokenizer.bos_token_id, int) else None
+        eos_token_id = tokenizer.eos_token_id if isinstance(tokenizer.eos_token_id, int) else None
+        token_id = resolve_seed_token_id(
+            bos_token_id,
+            eos_token_id,
+            tokenizer.__class__.__name__,  # type:ignore
+        )
+        return torch.full((1, 1), token_id, dtype=torch.long, device=self.device)
+
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """HuggingFace supports the full ``TextSamplingParameters`` space."""
+        return None
+
+    def generate_text(
+        self,
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
+        """Generate text continuations.
+
+        Parameters
+        ----------
+        batch : TextBatch | None
+            Input text to condition on. If None, defaults to a single empty text (unconditional)
+        sampling_parameters : TextSamplingParameters
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
+
+        Returns
+        -------
+        generated_texts : list[TextBatch]
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index)
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``: ``finishes_because_of_eos`` if the
+            generated span contains the EOS id (correct even when the tokenizer has a
+            dedicated pad token distinct from EOS, since early-stopped rows are
+            right-padded), else ``finishes_because_of_max_tokens`` (FIX #21682).
+        """
+
+        ## 1. Preprocess (pad, truncation) of input ------------------
+
+        # Use the wrapper's own context budget
+        # so generation truncates at self.max_length - max_new_tokens
+        max_context_length = self.max_length
+        if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
+            logger.warning(
+                "self.max_length invalid (%s); falling back to %s to prevent runtime errors.",
+                max_context_length,
+                _DEFAULT_CONTEXT_LENGTH,
+            )
+            max_context_length = _DEFAULT_CONTEXT_LENGTH
+
+        # Setup text batch
+        texts, unconditional_generation = normalize_texts(batch)
+
+        # Left-pad the input_ids for text continuation
+        with left_aligned_tokenizer_for_generation(self.tokenizer) as tokenizer:
+            # Save it to feed later in the gen_kwargs
+            pad_token_id = tokenizer.pad_token_id
+            eos_token_id = tokenizer.eos_token_id
+
+            # if empty, provide explicitly a fallback BOS token
+            if unconditional_generation:
+                input_ids = self._bos_seed_input(tokenizer)
+                attention_mask = torch.ones_like(input_ids)
+            else:
+                # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context
+                # for the generation
+                max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
+                inputs = tokenizer(
+                    texts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=max_prompt_length,
+                )
+                input_ids = inputs["input_ids"].to(self.device)
+                attention_mask = inputs["attention_mask"].to(self.device)
+
+        ## 2. Sampling parameters (backend specific)
+        processors = LogitsProcessorList()
+        if sampling_parameters.use_decaying_temp:
+            processors.append(
+                DecayingTemperatureWarper(
+                    sampling_parameters.initial_temp,
+                    sampling_parameters.resolved_final_temp,
+                    max_steps=sampling_parameters.max_new_tokens,
+                )
+            )
+
+        gen_kwargs = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "pad_token_id": pad_token_id,
+            "eos_token_id": eos_token_id,
+            "max_new_tokens": sampling_parameters.max_new_tokens,
+            "do_sample": sampling_parameters.do_sample,
+            "num_return_sequences": sampling_parameters.num_samples,
+            "use_cache": True,
+            "repetition_penalty": sampling_parameters.repetition_penalty,
+        }
+
+        if sampling_parameters.do_sample:
+            gen_kwargs["top_k"] = sampling_parameters.top_k
+            gen_kwargs["temperature"] = sampling_parameters.backend_temperature
+            gen_kwargs["top_p"] = sampling_parameters.top_p
+            gen_kwargs["min_p"] = sampling_parameters.min_p
+            gen_kwargs["typical_p"] = sampling_parameters.typical_p
+
+        if len(processors) > 0:
+            gen_kwargs["logits_processor"] = processors
+
+        ## 3. Run generation and truncate to keep only generated part
+        with torch.no_grad():
+            # Save/restore the global torch RNG to not mutate behaviour for bith CPU/GPU
+            prev_rng_state = torch.get_rng_state() if sampling_parameters.seed is not None else None
+            prev_cuda_rng_states = (
+                torch.cuda.get_rng_state_all()
+                if sampling_parameters.seed is not None and torch.cuda.is_available()
+                else None
+            )
+            if sampling_parameters.seed is not None:
+                torch.manual_seed(sampling_parameters.seed)
+            try:
+                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
+                outputs = self.model.generate(**gen_kwargs)  # type: ignore
+            finally:
+                if prev_rng_state is not None:
+                    torch.set_rng_state(prev_rng_state)
+                if prev_cuda_rng_states is not None:
+                    torch.cuda.set_rng_state_all(prev_cuda_rng_states)
+
+        prompt_length = input_ids.shape[1]
+        generated_tokens = outputs[:, prompt_length:]
+        generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
+
+        # A row finished on EOS when the EOS id appears in its generated span.
+        # HF stops generation at the first EOS, right-pads the remaining positions
+        # of early-stopped rows with pad_token_id, and leaves rows that hit
+        # max_new_tokens unpadded.
+        finished_on_eos = (generated_tokens == eos_token_id).any(dim=1)
+        finish_reasons = [
+            (
+                FinishReasons.finishes_because_of_eos
+                if finished_on_eos[i]
+                else FinishReasons.finishes_because_of_max_tokens
+            )
+            for i in range(generated_tokens.shape[0])
+        ]
+
+        return (
+            [
+                {
+                    "text": generated_texts[
+                        i * sampling_parameters.num_samples : (i + 1) * sampling_parameters.num_samples
+                    ]
+                }
+                for i in range(input_ids.shape[0])
+            ],
+            finish_reasons,
+        )
 
 
 # pylint: disable=duplicate-bases

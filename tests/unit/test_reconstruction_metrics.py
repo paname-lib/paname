@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Unit tests for reconstruction metrics."""
+
 from typing import Any
 
 import datasets
@@ -33,7 +34,7 @@ def dummy_dataloader_builder_fixture():
             text_batch = np.array([item["text"] for item in batch])
             return {"text": text_batch}
 
-        arrow_ds = dataset.huggingface_dataset
+        arrow_ds = dataset.ds
         return DataLoader(
             arrow_ds,  # type: ignore
             batch_size=2,
@@ -74,7 +75,9 @@ def make_reconstruction_result(
 def test_is_sufficiently_close_all_close(reconstruction_datasets, dummy_dataloader_builder):
     """All reconstructed samples are close to at least one ground truth sample."""
     reconstructed, ground_truth = reconstruction_datasets
-    dist_fn = lambda a, b: np.zeros((len(a["text"]), len(b["text"])))
+
+    def dist_fn(a, b):
+        return np.zeros((len(a["text"]), len(b["text"])))
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 
@@ -84,7 +87,9 @@ def test_is_sufficiently_close_all_close(reconstruction_datasets, dummy_dataload
 def test_is_sufficiently_close_none_close(reconstruction_datasets, dummy_dataloader_builder):
     """No reconstructed sample is close to any ground truth sample."""
     reconstructed, ground_truth = reconstruction_datasets
-    dist_fn = lambda a, b: np.full((len(a["text"]), len(b["text"])), 999.0)
+
+    def dist_fn(a, b):
+        return np.full((len(a["text"]), len(b["text"])), 999.0)
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 
@@ -94,7 +99,9 @@ def test_is_sufficiently_close_none_close(reconstruction_datasets, dummy_dataloa
 def test_is_sufficiently_close_at_threshold(reconstruction_datasets, dummy_dataloader_builder):
     """Samples exactly at the threshold are considered close (<=)."""
     reconstructed, ground_truth = reconstruction_datasets
-    dist_fn = lambda a, b: np.full((len(a["text"]), len(b["text"])), 0.5)
+
+    def dist_fn(a, b):
+        return np.full((len(a["text"]), len(b["text"])), 0.5)
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 

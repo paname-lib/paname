@@ -4,17 +4,19 @@
 
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
+from dataclasses import replace
+
 import datasets
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
+from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper, TextSamplingParameters
 from paname.typing import BatchT, ReconstructionScore
 
 
-class LLMReconstruction(AbstractReconstruction[BatchT]):
+class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     r"""
     Large Language Model (LLM) Training Data Extraction.
 
@@ -110,6 +112,7 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
+        # TODO Should it be a TextSamplingConfig here ?
     ):
         """
         Parameters
@@ -143,6 +146,17 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
 
+        self.sampling_parameters = TextSamplingParameters(
+            num_samples=num_samples,
+            max_new_tokens=max_new_tokens,
+            initial_temp=initial_temp,
+            final_temp=final_temp,
+            top_k=top_k,
+        )
+
+        # Checked at init time
+        self._model_wrapper.check_sampling_parameters(self.sampling_parameters)
+
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
@@ -174,25 +188,17 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
-                generated_continuations = self._model_wrapper.generate_text(
+                generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=batch,
-                    num_samples=self.num_samples,
-                    max_new_tokens=self.max_new_tokens,
-                    initial_temp=self.initial_temp,
-                    final_temp=self.final_temp,
-                    top_k=self.top_k,
+                    sampling_parameters=self.sampling_parameters,
                 )
 
-                prefixes = batch["text"]
-                if not isinstance(prefixes, list):
-                    prefixes = list(prefixes)
+                prefixes = list(batch["text"])
 
-                # Reconstruct full strings mapping each continuation back to its prefix
-                for i, prefix in enumerate(prefixes):
-                    for j in range(self.num_samples):
-                        flat_index = i * self.num_samples + j
-                        if flat_index < len(generated_continuations):
-                            final_texts.append(prefix + generated_continuations[flat_index])
+                # One batch per prefix, each holding num_samples continuations for that prefix
+                for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
+                    for continuation in generated_batch["text"]:
+                        final_texts.append(prefix + continuation)
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
@@ -201,15 +207,15 @@ class LLMReconstruction(AbstractReconstruction[BatchT]):
             for i in range(num_batches):
                 current_batch_size = min(self.generation_batch_size, self.num_samples - i * self.generation_batch_size)
 
-                generated_continuations = self._model_wrapper.generate_text(
+                generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=None,
-                    num_samples=current_batch_size,
-                    max_new_tokens=self.max_new_tokens,
-                    initial_temp=self.initial_temp,
-                    final_temp=self.final_temp,
-                    top_k=self.top_k,
+                    sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
                 )
-                final_texts.extend(generated_continuations)
+
+                # Unconditional generation seeds a single BOS prompt, so there is
+                # one batch holding all the generated samples
+                for generated_batch in generated_continuations:
+                    final_texts.extend(generated_batch["text"])
 
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {

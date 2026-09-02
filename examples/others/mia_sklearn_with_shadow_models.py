@@ -22,7 +22,6 @@ import pickle
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
@@ -31,13 +30,13 @@ from paname.config import _CACHE_PATH, _OUTPUT_PATH
 from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
-from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, sklearn_dataloader_builder
 
 
 RANDOM_STATE = 42
@@ -83,10 +82,7 @@ def main() -> None:
         random_state=RANDOM_STATE,
     )
 
-    indexes = np.arange(len(X))
-    X_train, X_test, y_train, y_test, idx_train, idx_test = train_test_split(
-        X, y, indexes, test_size=0.5, random_state=42
-    )
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=42)
 
     # Step 1: the user trains a target model outside PANAME's registry.
     target_model = sklearn_model_factory()
@@ -121,8 +117,7 @@ def main() -> None:
     ########################### USER DEFINED : Paname Adapters #############################
 
     # MIADataset : PANAME needs datasets with membership labels.
-    membership = [i in idx_train for i in range(len(X))]
-    mia_dataset = build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
+    mia_dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
     # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
     calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
 
@@ -158,12 +153,13 @@ def main() -> None:
     )
 
     # fit the attack on the calibration data, then score the member dataset.
+    sklearn_dataloader_builder = make_dataloader_builder_sklearn()
     mia.fit_mia(calibration_dataset, sklearn_dataloader_builder)
     mia_scores = mia.compute_mia_score(audit_dataset, sklearn_dataloader_builder)
     print("Binary classifier probabilities (first 10):", mia_scores[:10])
 
     # Step 7 generate report
-    membership_audit = np.array(audit_dataset["membership"])
+    membership_audit = audit_dataset.membership
     mia_result = MIAResult(membership_audit, mia_scores)
 
     print(f"AUC : {mia_result.metrics['AUC']}")

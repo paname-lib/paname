@@ -5,13 +5,11 @@
 
 import numpy as np
 import pytest
-from datasets import Dataset as ArrowDataset
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
-from paname.io.dataset import MIADataset
+from paname.io.sklearn import make_sklearn_mia_inputs
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
-from use_cases.sklearn_helpers import sklearn_dataloader_builder
 
 
 def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:
@@ -57,14 +55,8 @@ def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tupl
 
     X, y = synthetic_data_member
 
-    # Use MIADataset
-    dataset = ArrowDataset.from_dict({"x": X, "y": y})
-    # Add the membership information and build the MIADataset
-    dataset = dataset.map(lambda sample: {"membership": 1})
-    dataset = MIADataset(dataset)
-
-    # Build dataloader & get first batch
-    dataloader = sklearn_dataloader_builder(dataset)
+    dataset, dataloader_builder = make_sklearn_mia_inputs(X, y)
+    dataloader = dataloader_builder(dataset)
     batch = next(iter(dataloader))
 
     # Compute loss

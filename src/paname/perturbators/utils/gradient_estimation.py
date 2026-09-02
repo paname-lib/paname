@@ -5,7 +5,7 @@
 
 """Signal extraction for PyTorch classifiers."""
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 import torch
@@ -27,7 +27,6 @@ def get_gradient_estimate_wrt_input(
     max_batch_size: int = 256,
     seed: int | None = None,
 ):
-
     # TODO: extend the function to cover other input types (eg. np arrays)
 
     """Estimate the gradient of the decision boundary w.r.t. the input for a batch of samples.

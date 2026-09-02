@@ -98,7 +98,7 @@ class AbstractAIA(ABC, Generic[ModelWrapperT, BatchT]):
         dataloader = dataloader_builder(aia_dataset)
 
         # compute mia score for each batch separately
-        batch_scores = [self.compute_batch_aia_attribute(batch, aia_dataset.ds.columns.get_loc(target_attribute), aia_dataset.target_attributes_values[target_attribute]) for batch in dataloader]
+        batch_scores = [self.compute_batch_aia_attribute(batch, aia_dataset.get_column_index(target_attribute), aia_dataset.target_attributes_values[target_attribute]) for batch in dataloader]
 
         # Concatenate batches
         return np.concatenate(batch_scores)

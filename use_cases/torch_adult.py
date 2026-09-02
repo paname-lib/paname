@@ -51,8 +51,8 @@ class TorchDataset(Dataset):
 
 
 def train_DNN(dataset):
-    y = dataset[dataset.ds.columns[dataset.y_attribute]]
-    X = dataset.ds.drop(columns=dataset.ds.columns[dataset.y_attribute])
+    y = dataset.get_y_column() 
+    X = dataset.drop_y_column() 
 
     torch_ds = TorchDataset(X, y)
     loader = DataLoader(torch_ds, batch_size=64, shuffle=True)
@@ -123,8 +123,8 @@ def _load_audit_dataset() -> AIADataset:
 
 
 def _dataloader_builder(dataset: AIADataset, batch_size: int = 8) -> DataLoader:
-    y = dataset.ds[dataset.y_attribute]
-    X = dataset.ds.drop(columns=dataset.y_attribute)
+    y = dataset.get_y_column() 
+    X = dataset.drop_y_column() 
 
     return tqdm(
         DataLoader(

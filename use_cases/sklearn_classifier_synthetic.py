@@ -12,8 +12,9 @@ from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 
 from paname.io.dataset import MIADataset
+from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from use_cases.sklearn_helpers import build_mia_dataset_from_x_y_membership, build_sklearn_use_case
+from use_cases.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 600
@@ -30,8 +31,7 @@ def _build_dataset() -> MIADataset:
         flip_y=0.2,
         random_state=0,
     )
-    membership = [True] * _N_MEMBERS + [False] * (_N_SAMPLES - _N_MEMBERS)
-    return build_mia_dataset_from_x_y_membership(X, y, membership)  # type: ignore
+    return make_mia_dataset_sklearn(X[:_N_MEMBERS], y[:_N_MEMBERS], X[_N_MEMBERS:], y[_N_MEMBERS:])
 
 
 SKLEARN_CLASSIFIER_SYNTHETIC = build_sklearn_use_case(

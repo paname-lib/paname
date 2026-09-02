@@ -21,7 +21,6 @@ logger = logging.getLogger(name="scripts")
 
 
 if __name__ == "__main__":
-
     ########################### USER USE-CASE #############################
 
     # Text Dataset
