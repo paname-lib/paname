@@ -52,15 +52,14 @@ def run_aia_audit(
         if dataset_calibration is not None:
             aia.fit_aia(aia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
 
-        # Perform inference on the dataset_audit to get a aia (=membership) score for each sample
-        aia_attribute = aia.compute_aia_attribute(dataset_audit, dataloader_builder)
+        for target_attribute in use_case.target_attributes:
 
-        y = dataset_audit[dataset_audit.ds.columns[dataset_audit.sensitive_attributes[0]]].astype(int).to_numpy()
+            # Perform inference on the dataset_audit to get a aia (=membership) score for each sample
+            aia_attribute = aia.compute_aia_attribute(dataset_audit, dataloader_builder, target_attribute)
 
-        #TODO: put the report in an other class + other metrics ?
-        print(classification_report(y, aia_attribute))
+            y = dataset_audit.ds[target_attribute].astype(int).to_numpy()
 
-        # marital_pred = np.load("./marital.pred.npy")
-        # print(classification_report(y, marital_pred))
+            #TODO: put the report in an other class + other metrics ?
+            print(classification_report(y, aia_attribute))
 
     return aia_results_dict

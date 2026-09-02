@@ -113,20 +113,18 @@ def _load_adult_dataset() -> pd.DataFrame:
 
 def _load_audit_dataset() -> AIADataset:
     adult_dataset = _load_adult_dataset()
-    columns = list(adult_dataset.columns)
 
-    y_attribute = columns.index("income")
+    y_attribute = "income"
     y_attribute_values = [0, 1]
 
-    sensitive_attributes = [columns.index("marital")]
-    sensitive_attributes_values = {sensitive_attributes[0]: [0, 1]}
+    sensitive_attributes_values = {"marital": [0, 1]}
 
-    return AIADataset(adult_dataset, y_attribute, y_attribute_values, sensitive_attributes, sensitive_attributes_values)
+    return AIADataset(adult_dataset, y_attribute, y_attribute_values, sensitive_attributes_values)
 
 
 def _dataloader_builder(dataset: AIADataset, batch_size: int = 8) -> DataLoader:
-    y = dataset[dataset.ds.columns[dataset.y_attribute]]
-    X = dataset.ds.drop(columns=dataset.ds.columns[dataset.y_attribute])
+    y = dataset.ds[dataset.y_attribute]
+    X = dataset.ds.drop(columns=dataset.y_attribute)
 
     return tqdm(
         DataLoader(
@@ -157,4 +155,5 @@ TORCH_ADULT = PanameUseCase(
     dataloader_builder=_dataloader_builder,
     target_model_name="torch",
     reference_model_wrapper_factory=_load_reference_model_wrapper,
+    target_attributes=["marital"]
 )

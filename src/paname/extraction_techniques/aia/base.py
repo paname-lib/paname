@@ -69,7 +69,7 @@ class AbstractAIA(ABC, Generic[ModelWrapperT, BatchT]):
         raise NotImplementedError
 
     def compute_aia_attribute(
-        self, aia_dataset: AIADataset, dataloader_builder: DataloaderBuilder[BatchT]
+        self, aia_dataset: AIADataset, dataloader_builder: DataloaderBuilder[BatchT], target_attribute: str
     ) -> AIAAttribute:
         """TODO
 
@@ -88,9 +88,6 @@ class AbstractAIA(ABC, Generic[ModelWrapperT, BatchT]):
         TODO
         """
 
-        self.sensitive_attributes = aia_dataset.sensitive_attributes #TODO best way to get the information ?
-
-        self.sensitive_attributes_values = aia_dataset.sensitive_attributes_values #TODO best way to get the information ?
         self.y_attribute_values = aia_dataset.y_attribute_values #TODO maybe we do not need this information, might need optimisation to delete it
 
         # AIA must be already fitted if it requires fitting
@@ -101,7 +98,7 @@ class AbstractAIA(ABC, Generic[ModelWrapperT, BatchT]):
         dataloader = dataloader_builder(aia_dataset)
 
         # compute mia score for each batch separately
-        batch_scores = [self.compute_batch_aia_attribute(batch) for batch in dataloader]
+        batch_scores = [self.compute_batch_aia_attribute(batch, aia_dataset.ds.columns.get_loc(target_attribute), aia_dataset.target_attributes_values[target_attribute]) for batch in dataloader]
 
         # Concatenate batches
         return np.concatenate(batch_scores)

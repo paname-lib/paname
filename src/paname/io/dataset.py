@@ -112,10 +112,9 @@ class AIADataset:
     """
 
     ds: pandas.DataFrame #TODO tensor (no columns) ? hf dataset (check compatibility)?
-    y_attribute: int #TODO for now only column index, also column name ?
+    y_attribute: str #TODO for now only column index, also column name ?
     y_attribute_values: list
-    sensitive_attributes: list #TODO for now only column index, also column name ?
-    sensitive_attributes_values: dict
+    target_attributes_values: dict
 
     def __post_init__(self):
         self._ensure_sensitive_attributes()
@@ -125,9 +124,8 @@ class AIADataset:
         TODO
         """
 
-        #TODO more tests -> do sensitive attributes exist in the dataset ?
-        if self.sensitive_attributes is None or len(self.sensitive_attributes) == 0:
-            raise KeyError("Dataset has no sensitive attributes to infer.")
+        #TODO tests -> do sensitive attributes exist in the dataset ?
+        return
 
     # methods to behave like wrapped dataset
     def __len__(self):
