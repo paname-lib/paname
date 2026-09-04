@@ -6,6 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 import torch
+from datasets import Dataset
 from PIL import Image
 
 
@@ -100,3 +101,11 @@ def test_generate_images_unconditional(wrapper, mock_pipeline):
     assert kwargs["prompt"] == [""]
     assert kwargs["num_images_per_prompt"] == 3
     assert isinstance(kwargs["generator"], torch.Generator)
+
+
+def test_generate_images_accepts_dataset_batch(wrapper, mock_pipeline):
+    images = wrapper.generate_images(Dataset.from_dict({"text": ["a cat"]}))
+
+    assert images == mock_pipeline.return_value.images
+    _, kwargs = mock_pipeline.call_args
+    assert kwargs["prompt"] == ["a cat"]

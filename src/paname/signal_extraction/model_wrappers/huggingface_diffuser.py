@@ -19,14 +19,14 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
+from paname.typing import TextBatch
 
 
-HuggingfaceTextBatch = dict[str, Any]  # Typically contains a 'text' key and an optional 'seed' key
 HuggingfaceDiffusionGenerations = list[Image.Image]
 
 
 class DiffusersTextToImageWrapper(
-    ImageGenerationWrapper[HuggingfaceTextBatch, HuggingfaceDiffusionGenerations],
+    ImageGenerationWrapper[TextBatch, HuggingfaceDiffusionGenerations],
 ):
     """Wrapper to abstract text-to-image generation for HuggingFace diffusion pipelines.
 
@@ -56,14 +56,14 @@ class DiffusersTextToImageWrapper(
         # Move the entire pipeline to the target device
         self.pipeline.to(self.device)
 
-    def _preprocess(self, batch: HuggingfaceTextBatch) -> dict[str, Any]:
+    def _preprocess(self, batch: TextBatch) -> dict[str, Any]:
         """Choose whether to use a custom preprocess function or the default preprocess function."""
         if self.custom_preprocess_batch:
             return self.custom_preprocess_batch(batch)
         else:
             return self._preprocess_batch(batch)
 
-    def _preprocess_batch(self, batch: HuggingfaceTextBatch) -> dict[str, Any]:
+    def _preprocess_batch(self, batch: TextBatch) -> dict[str, Any]:
         """Extract and format the text prompts and optional parameters from the batch."""
         texts = batch["text"]
         if isinstance(texts, str):
@@ -85,7 +85,7 @@ class DiffusersTextToImageWrapper(
 
     def generate_images(
         self,
-        batch: HuggingfaceTextBatch | None,
+        batch: TextBatch | None,
         num_samples: int = 1,
         num_inference_steps: int = 30,
         guidance_scale: float | None = None,
@@ -98,8 +98,9 @@ class DiffusersTextToImageWrapper(
 
         Parameters
         ----------
-        batch : HuggingfaceTextBatch or None, default=None
-            If provided, must contain a "text" key with a list of prompts.
+        batch : TextBatch or None, default=None
+            If provided, must contain a "text" key with a list of prompts, and an optional
+            "seed" key (int or list of ints) to pin the generator.
             If None, generates unconditionally using empty prompts.
         num_samples : int, default=1
             If batch is None, this is the total number of images to generate.
