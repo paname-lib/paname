@@ -8,8 +8,15 @@ from collections.abc import Callable
 from typing import Any
 
 import torch
-from diffusers import DiffusionPipeline
 from PIL import Image
+
+
+try:
+    from diffusers.pipelines.pipeline_utils import DiffusionPipeline
+except ImportError as e:
+    raise ImportError(
+        "`diffusers` is not available, install project with right extras including `--extra diffusion`"
+    ) from e
 
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 
@@ -18,7 +25,6 @@ HuggingfaceTextBatch = dict[str, Any]  # Typically contains a 'text' key and an 
 HuggingfaceDiffusionGenerations = list[Image.Image]
 
 
-# pylint: disable=duplicate-bases
 class DiffusersTextToImageWrapper(
     ImageGenerationWrapper[HuggingfaceTextBatch, HuggingfaceDiffusionGenerations],
 ):
@@ -41,13 +47,11 @@ class DiffusersTextToImageWrapper(
         device: str = "auto",
     ):
         self.pipeline = pipeline
-
-        super().__init__(
-            model=pipeline,
-            tokenizer=getattr(pipeline, "tokenizer", None),
-            custom_preprocess_batch=custom_preprocess_batch,
-            device=device,
-        )
+        if device == "auto":
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        else:
+            self.device = device
+        self.custom_preprocess_batch = custom_preprocess_batch
 
         # Move the entire pipeline to the target device
         self.pipeline.to(self.device)
@@ -62,10 +66,12 @@ class DiffusersTextToImageWrapper(
     def _preprocess_batch(self, batch: HuggingfaceTextBatch) -> dict[str, Any]:
         """Extract and format the text prompts and optional parameters from the batch."""
         texts = batch["text"]
+        if isinstance(texts, str):
+            raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
         if not isinstance(texts, list):
             texts = list(texts)
 
-        processed = {"prompt": texts}
+        processed: dict[str, Any] = {"prompt": texts}
 
         # Resolve PyTorch generator seed if provided in the batch
         if "seed" in batch:
@@ -82,7 +88,7 @@ class DiffusersTextToImageWrapper(
         batch: HuggingfaceTextBatch | None,
         num_samples: int = 1,
         num_inference_steps: int = 30,
-        guidance_scale: float = 7.0,
+        guidance_scale: float | None = None,
         height: int | None = None,
         width: int | None = None,
         seed: int | None = None,
@@ -100,8 +106,8 @@ class DiffusersTextToImageWrapper(
             If batch is provided, this is the number of images to generate *per prompt*.
         num_inference_steps : int, default=30
             The number of denoising steps used in the diffusion process.
-        guidance_scale : float, default=7.0
-            Classifier-free guidance scale.
+        guidance_scale : float or None, default=None
+            Classifier-free guidance scale. If None, uses the pipeline's default.
         height : int | None, default=None
             The height of the generated image(s) in pixels. If None, uses the model's default.
         width : int | None, default=None
@@ -132,10 +138,11 @@ class DiffusersTextToImageWrapper(
         # 2. Build Pipeline Arguments
         generation_kwargs: dict[str, Any] = {
             "num_inference_steps": num_inference_steps,
-            "guidance_scale": guidance_scale,
             "num_images_per_prompt": num_samples,
         }
 
+        if guidance_scale is not None:
+            generation_kwargs["guidance_scale"] = guidance_scale
         if height is not None:
             generation_kwargs["height"] = height
         if width is not None:
@@ -145,6 +152,6 @@ class DiffusersTextToImageWrapper(
 
         # 3. Execute Pipeline
         with torch.no_grad():
-            output = self.pipeline(prompt=prompts, **generation_kwargs)
+            output = self.pipeline(prompt=prompts, **generation_kwargs)  # type: ignore
 
         return output.images
