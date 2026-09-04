@@ -87,7 +87,7 @@ licensing:
 linting:
   extends: .check
   script:
-    - "$UV sync --extra cu126 --extra vllm-llm --extra gguf-llm"
+    - "$UV sync --extra cu126 --extra vllm-llm --extra gguf-llm --extra diffusion"
     - "$UV run --no-sync ruff check ."
     - "$UV run --no-sync ruff format --check ."
     - "$UV run --no-sync pylint src tests use_cases"
