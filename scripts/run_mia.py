@@ -25,6 +25,8 @@ from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
 from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from use_cases.cifar10_resnet_lira import CIFAR10_RESNET_LIRA
+from use_cases.cifar100_resnet_lira import CIFAR100_RESNET_LIRA
 from use_cases.gpt2_imdb import GPT2_IMDB
 from use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
@@ -97,6 +99,8 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_SAFETENSORS",
     "MINISTRAL_FINEWEB_GGUF",
     "PYTHIA_MIMIR_PILE_13_0_8",
+    "CIFAR10_RESNET_LIRA",
+    "CIFAR100_RESNET_LIRA",
 ]
 
 PANAME_USE_CASE_REGISTRY = {
@@ -110,6 +114,8 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_SAFETENSORS": MINISTRAL_FINEWEB_SAFETENSORS,
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
     "PYTHIA_MIMIR_PILE_13_0_8": PYTHIA_MIMIR_PILE_13_0_8,
+    "CIFAR10_RESNET_LIRA": CIFAR10_RESNET_LIRA,
+    "CIFAR100_RESNET_LIRA": CIFAR100_RESNET_LIRA,
 }
 
 FILTERED_PANAME_USE_CASE_REGISTRY = {}
