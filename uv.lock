@@ -2011,6 +2011,28 @@ wheels = [
 ]
 
 [[package]]
+name = "diffusers"
+version = "0.40.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "filelock" },
+    { name = "httpx" },
+    { name = "huggingface-hub" },
+    { name = "importlib-metadata" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-vllm-llm') or (python_full_version >= '3.13' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm') or (sys_platform == 'darwin' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac')" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and sys_platform == 'darwin') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (python_full_version == '3.12.*' and sys_platform != 'darwin' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra != 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm') or (python_full_version >= '3.13' and sys_platform != 'darwin' and extra != 'extra-6-paname-cpu' and extra != 'extra-6-paname-cu126' and extra != 'extra-6-paname-cu130' and extra == 'extra-6-paname-vllm-llm') or (python_full_version < '3.12' and extra == 'extra-6-paname-cpu') or (python_full_version < '3.12' and extra == 'extra-6-paname-mac') or (python_full_version < '3.12' and extra != 'extra-6-paname-vllm-llm') or (python_full_version < '3.12' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (sys_platform == 'darwin' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (sys_platform == 'darwin' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
+    { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and sys_platform == 'darwin') or (python_full_version >= '3.12' and extra == 'extra-6-paname-cpu') or (python_full_version >= '3.12' and extra != 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (python_full_version >= '3.12' and extra != 'extra-6-paname-cu126' and extra != 'extra-6-paname-vllm-llm') or (python_full_version >= '3.12' and extra == 'extra-6-paname-cu126' and extra != 'extra-6-paname-cu130' and extra != 'extra-6-paname-mac' and extra != 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
+    { name = "pillow" },
+    { name = "regex" },
+    { name = "requests" },
+    { name = "safetensors" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/59/32/b9c6a198812e2a7d2c2828a850dba384306f9af285eac23e35e89d5b008a/diffusers-0.40.0.tar.gz", hash = "sha256:49f112ce52ff6d332ab68afec01f79a53e6489b42cb69104444c98b4a2f64af8", size = 4886420, upload-time = "2026-08-20T14:30:40.923Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/db/df/ffb593ebed2a068d2d6be44261283f39a6b809c0fcdfdcafbd448cbeec77/diffusers-0.40.0-py3-none-any.whl", hash = "sha256:5b5da7c3ddb62152fa4afc577f02e050af688c797375c34fb2d01006da3f3541", size = 5911654, upload-time = "2026-08-20T14:30:38.422Z" },
+]
+
+[[package]]
 name = "dill"
 version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2967,6 +2989,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6c/e6/7bf14eeb8f8b7251141944835abd42eb20a658d89084b7e1f3e5fe394090/imagesize-2.0.0.tar.gz", hash = "sha256:8e8358c4a05c304f1fccf7ff96f036e7243a189e9e42e90851993c558cfe9ee3", size = 1773045, upload-time = "2026-03-03T14:18:29.941Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5f/53/fb7122b71361a0d121b669dcf3d31244ef75badbbb724af388948de543e2/imagesize-2.0.0-py2.py3-none-any.whl", hash = "sha256:5667c5bbb57ab3f1fa4bc366f4fbc971db3d5ed011fd2715fd8001f782718d96", size = 9441, upload-time = "2026-03-03T14:18:27.892Z" },
+]
+
+[[package]]
+name = "importlib-metadata"
+version = "9.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "zipp" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6f/7e/1e7e8dc30634b93ebb3d58a3dea569ad146e656218d3960ab04f62047b29/importlib_metadata-9.0.1.tar.gz", hash = "sha256:ab830580bc0ef3db61ce8fae716389e5462b67e033018bab6d8f80ef17172f99", size = 59124, upload-time = "2026-08-28T15:30:34.646Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/55/ecca97ae19075f1fac62def77731e7f535e6c1fb8f92ff08160c5e6dade8/importlib_metadata-9.0.1-py3-none-any.whl", hash = "sha256:bba5600596a7e21f3eef53281cf28d6a5195634d2f2b78ff9501a3272c6eaab0", size = 27920, upload-time = "2026-08-28T15:30:33.433Z" },
 ]
 
 [[package]]
@@ -6349,6 +6383,9 @@ cu130 = [
     { name = "torchvision", version = "0.26.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-6-paname-cu130') or (sys_platform == 'win32' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
     { name = "torchvision", version = "0.28.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-6-paname-cu130') or (sys_platform == 'linux' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (sys_platform == 'win32' and extra == 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu126') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-mac') or (extra == 'extra-6-paname-cpu' and extra == 'extra-6-paname-vllm-llm') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-cu130') or (extra == 'extra-6-paname-cu126' and extra == 'extra-6-paname-mac') or (extra != 'extra-6-paname-cu130' and extra == 'extra-6-paname-mac' and extra == 'extra-6-paname-vllm-llm')" },
 ]
+diffusion = [
+    { name = "diffusers" },
+]
 gguf-llm = [
     { name = "llama-cpp-python" },
 ]
@@ -6382,6 +6419,7 @@ dev = [
 requires-dist = [
     { name = "accelerate", specifier = ">=1.12.0" },
     { name = "datasets", specifier = ">=4.4.1" },
+    { name = "diffusers", marker = "extra == 'diffusion'", specifier = ">=0.31.0" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "levenshtein", specifier = ">=0.27.3" },
     { name = "llama-cpp-python", marker = "extra == 'gguf-llm'", specifier = ">=0.3.18" },
@@ -6425,7 +6463,7 @@ requires-dist = [
     { name = "tyro", specifier = ">=1.0.11" },
     { name = "vllm", marker = "sys_platform != 'darwin' and extra == 'vllm-llm'", specifier = ">=0.18.0" },
 ]
-provides-extras = ["cpu", "mac", "cu126", "cu130", "gguf-llm", "vllm-llm"]
+provides-extras = ["cpu", "mac", "cu126", "cu130", "gguf-llm", "vllm-llm", "diffusion"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -11315,4 +11353,13 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/bf/2e/0b49f7e4e53817cfb09a0f6585012b782dfe0b666e8abefcb4fac0570606/z3_solver-4.15.4.0-py3-none-manylinux_2_34_aarch64.whl", hash = "sha256:62c7e9cbdd711932301f29919ad9158de9b2f58b4d281dd259bbcd0a2f408ba1", size = 27226534, upload-time = "2025-10-29T18:11:55.59Z" },
     { url = "https://files.pythonhosted.org/packages/26/91/33de49538444d4aafbe47415c450c2f9abab1733e1226f276b496672f46c/z3_solver-4.15.4.0-py3-none-win32.whl", hash = "sha256:be3bc916545c96ffbf89e00d07104ff14f78336e55db069177a1bfbcc01b269d", size = 13191672, upload-time = "2025-10-29T18:11:58.424Z" },
     { url = "https://files.pythonhosted.org/packages/03/d6/a0b135e4419df475177ae78fc93c422430b0fd8875649486f9a5989772e6/z3_solver-4.15.4.0-py3-none-win_amd64.whl", hash = "sha256:00e35b02632ed085ea8199fb230f6015e6fc40554a6680c097bd5f060e827431", size = 16259597, upload-time = "2025-10-29T18:12:01.14Z" },
+]
+
+[[package]]
+name = "zipp"
+version = "4.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b9/d8/eab98a517c14134c0b2eb4e2387bc5f457334293ec5d2dd3857ec2966802/zipp-4.1.0.tar.gz", hash = "sha256:4cb57381f544315db7688e976e922a2b18cdb513d21cc194eb42232ba2a3e602", size = 26214, upload-time = "2026-05-18T20:08:57.967Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3a/13/547360d81e6d88d58492968ffda9f9542854f11310ee556fef14260cc886/zipp-4.1.0-py3-none-any.whl", hash = "sha256:25ad4e16390cd314347dd8f1de67a2ac538ae658ed4ab9db16029c07c188e97f", size = 10238, upload-time = "2026-05-18T20:08:57.045Z" },
 ]
