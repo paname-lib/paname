@@ -13,6 +13,7 @@ from typing import Protocol
 from paname.typing import (
     ArraySignalBatch,
     BatchT_contra,
+    ImageBatchT,
     LabelSignalBatch,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -445,5 +446,47 @@ class TextGenerationWrapper(Protocol):
             ``generated_texts[i]["text"][s]``. ``finishes_because_of_eos`` when the
             sequence hit an EOS/stop token, ``finishes_because_of_max_tokens`` when it
             ran out of ``max_new_tokens``.
+        """
+        ...
+
+
+class ImageGenerationWrapper(Protocol[BatchT_contra, ImageBatchT]):
+    def generate_images(
+        self,
+        batch: BatchT_contra | None,
+        num_samples: int,
+        num_inference_steps: int,
+        guidance_scale: float,
+        height: int | None,
+        width: int | None,
+        seed: int | None,
+    ) -> ImageBatchT:
+        """
+        Generates images from provided text prompts or unconditionally.
+
+        Parameters
+        ----------
+        batch : BatchT or None, default=None
+            If provided, must contain a "text" key with a list of prompts.
+            If None, generates unconditionally (e.g., using a blank or default prompt).
+        num_samples : int, default=1
+            If batch is None, this is the total number of images to generate.
+            If batch is provided, this is the number of images to generate *per prompt*.
+        num_inference_steps : int, default=30
+            The number of denoising steps used in the diffusion process.
+        guidance_scale : float, default=7.0
+            Classifier-free guidance scale. Higher values force the model to follow
+            the prompt more strictly at the potential cost of image diversity.
+        height : int | None, default=None
+            The height of the generated image(s) in pixels. If None, uses the model's default.
+        width : int | None, default=None
+            The width of the generated image(s) in pixels. If None, uses the model's default.
+        seed : int | None, default=None
+            A random seed to ensure reproducibility of the generation process.
+
+        Returns
+        -------
+        generated_images : ImageBatchT
+            The generated images (e.g., a list of PIL Images, NumPy arrays, or PyTorch tensors).
         """
         ...

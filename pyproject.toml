@@ -74,6 +74,10 @@ vllm-llm = [
     "vllm>=0.18.0 ; sys_platform != 'darwin'",
 ]
 
+diffusion = [
+  "diffusers>=0.31.0"
+]
+
 [tool.uv]
 conflicts = [
   [
