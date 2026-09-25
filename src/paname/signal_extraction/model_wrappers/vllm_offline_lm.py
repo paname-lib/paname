@@ -60,7 +60,7 @@ class VllmModelWrapper(
         GPU memory allocation percentage
     max_logprobs : int, default=20
         Maximum number of logprobs vLLM returns per position, i.e. the largest ``k`` of
-        ``get_causal_top_logprobs`` (vLLM's own default).
+        ``get_causal_topk_logprobs`` (vLLM's own default).
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
@@ -319,7 +319,9 @@ class VllmModelWrapper(
 
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
 
-    def get_causal_top_logprobs(self, batch: TextBatch, k: int) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+    def get_causal_topk_logprobs(
+        self, batch: TextBatch, k: int
+    ) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
         """
         Compute the actual next-token logprobs and the ``k`` highest ones at each position.
 

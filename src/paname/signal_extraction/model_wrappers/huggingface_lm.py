@@ -368,7 +368,9 @@ class HuggingfaceCausalLMWrapper(
 
             return log_likelihoods
 
-    def get_causal_top_logprobs(self, batch: TextBatch, k: int) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+    def get_causal_topk_logprobs(
+        self, batch: TextBatch, k: int
+    ) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
         """Compute the actual next-token log probabilities and the ``k`` highest ones at each position.
 
         Inputs are truncated to ``self.max_length`` as in ``get_causal_logprobs`` with ``truncate=True``.
@@ -392,16 +394,16 @@ class HuggingfaceCausalLMWrapper(
         ValueError
             If ``k`` is not in ``[1, vocab_size]``.
         """
+        vocab_size = self.model.config.vocab_size
+        if not 1 <= k <= vocab_size:
+            raise ValueError(f"k must be in [1, {vocab_size}] (vocab_size), got {k}.")
+
         preprocessed_batch = self._preprocess(batch)
         input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
         attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
 
         with torch.no_grad():
             logits = self.model(input_ids, attention_mask=attention_mask).logits
-
-        vocab_size = logits.shape[-1]
-        if not 1 <= k <= vocab_size:
-            raise ValueError(f"k must be in [1, {vocab_size}], got {k}.")
 
         # Actual and top log probabilities are read from the same tensor so that membership in the top k is exact
         log_probs = torch.log_softmax(logits[:, :-1, :].float(), dim=-1)

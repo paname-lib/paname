@@ -260,7 +260,9 @@ class GGUFModelWrapper(
 
         return causal_logprobs
 
-    def get_causal_top_logprobs(self, batch: TextBatch, k: int) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+    def get_causal_topk_logprobs(
+        self, batch: TextBatch, k: int
+    ) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
         """
         Standardized access to the actual next-token logprobs and the ``k`` highest ones at each position.
         Truncates the inputs to the context size.
@@ -287,7 +289,7 @@ class GGUFModelWrapper(
             If ``k`` is not in ``[1, n_vocab]``.
         """
         if not 1 <= k <= self.llm.n_vocab():
-            raise ValueError(f"k must be in [1, {self.llm.n_vocab()}], got {k}.")
+            raise ValueError(f"k must be in [1, {self.llm.n_vocab()}] (n_vocab), got {k}.")
 
         actual_logprobs = []
         top_logprobs = []

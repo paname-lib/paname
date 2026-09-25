@@ -8,7 +8,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from paname.typing import (
     ArraySignalBatch,
@@ -207,6 +207,8 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
         """
         ...
 
+
+@runtime_checkable
 class TopkCausalLogProbsWrapper(Protocol[BatchT_contra]):
     """Protocol for model wrappers exposing, at each position, the highest next-token log probabilities."""
 
@@ -239,7 +241,8 @@ class TopkCausalLogProbsWrapper(Protocol[BatchT_contra]):
         Raises
         ------
         ValueError
-            If ``k`` is not strictly positive or exceeds what the backend can serve.
+            If ``k`` is not strictly positive or exceeds what the backend can serve (vocabulary size,
+            vLLM ``max_logprobs``, API caps). Checked before any forward pass.
         """
         ...
 
