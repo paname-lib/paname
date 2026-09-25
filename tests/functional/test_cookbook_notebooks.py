@@ -17,6 +17,7 @@ COMPATIBLE_NOTEBOOKS = [
 ]
 
 
+@pytest.mark.notebook
 @pytest.mark.parametrize("notebook_path", COMPATIBLE_NOTEBOOKS)
 def test_notebook_runs(notebook_path, tmp_path):
 
