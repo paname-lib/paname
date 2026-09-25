@@ -1,33 +1,42 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import warnings
 from collections.abc import Callable
 from pathlib import Path
-from typing import Union
+from typing import Literal, TypeAlias, overload
 
 import numpy as np
 import onnx
 import onnxruntime as ort
 import torch
 
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsModelWrapper,
+    LossModelWrapper,
+)
+from paname.typing import ArraySignalBatch, ONNXBatch, ScalarSignalBatch
 
 
-ONNXBatch = dict[str, Union[np.ndarray, torch.Tensor]]
-ONNXBatchLoss = np.ndarray
-ONNXBatchLogits = np.ndarray
-ONNXBatchLossGradient = np.ndarray
-ONNXModelLike = Union[str, Path, onnx.ModelProto, ort.InferenceSession]
+ONNXModelLike: TypeAlias = str | Path | onnx.ModelProto | ort.InferenceSession
 
-DEFAULT_INPUT_PROCESS = lambda input_dict: input_dict
-DEFAULT_OUTPUT_PROCESS = lambda y, y_hat: (torch.from_numpy(y), torch.from_numpy(y_hat))
+
+def _default_input_process(input_dict):
+    return input_dict
+
+
+def _default_output_process(y, y_hat):
+    return (torch.from_numpy(y), torch.from_numpy(y_hat))
+
+
+DEFAULT_INPUT_PROCESS = _default_input_process
+DEFAULT_OUTPUT_PROCESS = _default_output_process
 
 
 class ONNXWrapper(
-    LossModelWrapper[ONNXBatch, ONNXBatchLoss],
-    LogitsModelWrapper[ONNXBatch, ONNXBatchLogits],
+    LossModelWrapper[ONNXBatch],
+    LogitsModelWrapper[ONNXBatch],
 ):
     """Standardized access to signal extractors for ONNX models.
 
@@ -56,22 +65,48 @@ class ONNXWrapper(
         model: ONNXModelLike,
         providers: list[str] | None = None,
         target_key: str = "output",
-        criterion: Callable = torch.nn.CrossEntropyLoss(reduction="none"),
+        criterion: Callable | None = None,
         input_process_fn: Callable = DEFAULT_INPUT_PROCESS,
         output_process_fn: Callable = DEFAULT_OUTPUT_PROCESS,
     ):
+        if criterion is None:
+            criterion = torch.nn.CrossEntropyLoss(reduction="none")
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
         self.criterion = criterion
         self.input_process_fn = input_process_fn
         self.output_process_fn = output_process_fn
+        # Cache input names at initialization to avoid pybind11 overhead during inference
+        self._input_names = [i.name for i in self.model_session.get_inputs()]
 
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
-            warnings.warn("Using default processing functions. Please specify custom functions if needed.", UserWarning)
+            warnings.warn(
+                "Using default processing functions. Please specify custom functions if needed.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         # NOTE: no self.model
 
-    def _load_model(self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True):
+    # Helper method to safely and efficiently handle memory conversions
+    def _to_numpy(self, val: np.ndarray | torch.Tensor) -> np.ndarray:
+        if isinstance(val, torch.Tensor):
+            return val.detach().cpu().numpy()
+        return np.asarray(val)  # Zero-copy if already a NumPy array
+
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: Literal[True] = True
+    ) -> ort.InferenceSession: ...
+
+    @overload
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None, load_session: Literal[False]
+    ) -> onnx.ModelProto: ...
+
+    def _load_model(
+        self, model: ONNXModelLike, providers: list[str] | None = None, load_session: bool = True
+    ) -> ort.InferenceSession | onnx.ModelProto:
         if providers is None:
             providers = ort.get_available_providers()
 
@@ -103,7 +138,7 @@ class ONNXWrapper(
         else:
             raise TypeError("Expected an onnxruntime.InferenceSession, an onnx.ModelProto, or a path to an ONNX file")
 
-    def get_logits(self, batch: ONNXBatch) -> ONNXBatchLogits:
+    def get_logits(self, batch: ONNXBatch) -> ArraySignalBatch:
         """Compute logits for each sample in the batch.
 
         Parameters
@@ -115,22 +150,20 @@ class ONNXWrapper(
         Returns
         -------
 
-        logits : ONNXBatchLogits
+        logits : ArraySignalBatch
             Logits of the model for each sample in the input batch.
         """
 
-        input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
-        output_names = [i.name for i in self.model_session.get_outputs()]  # type: ignore
+        # Zero-copy conversion where possible
+        x = self.input_process_fn({k: self._to_numpy(batch[k]) for k in self._input_names})
 
-        # process inputs
-        x = self.input_process_fn({k: np.array(batch[k]) for k in input_names})
+        # Ask ONNX Runtime to ONLY compute the target_key.
+        # This completely skips computing hidden_states/attentions/etc. and saves massive memory.
+        [y_hat] = self.model_session.run([self.target_key], x)
 
-        # forward pass
-        outputs = self.model_session.run(None, x)  # type: ignore
-        outputs_dict = dict(zip(output_names, outputs))
-        return np.array(outputs_dict[self.target_key])
+        return np.asarray(y_hat)
 
-    def get_loss(self, batch: ONNXBatch) -> ONNXBatchLoss:
+    def get_loss(self, batch: ONNXBatch) -> ScalarSignalBatch:
         """Compute the loss for each sample in the batch.
 
         Parameters
@@ -142,25 +175,20 @@ class ONNXWrapper(
         Returns
         -------
 
-        loss : ONNXBatchLoss
+        loss : ScalarSignalBatch
             Loss for each sample in the input batch.
         """
 
-        input_names = [i.name for i in self.model_session.get_inputs()]  # type: ignore
-        output_names = [i.name for i in self.model_session.get_outputs()]  # type: ignore
+        # Zero-copy conversion where possible
+        x = self.input_process_fn({k: self._to_numpy(batch[k]) for k in self._input_names})
 
-        # process inputs
-        x = self.input_process_fn({k: np.array(batch[k]) for k in input_names})
-
-        # process targets
         y = batch[self.target_key]
 
-        # forward pass
-        outputs = self.model_session.run(None, x)  # type: ignore
-        outputs_dict = dict(zip(output_names, outputs))
-        y_hat = outputs_dict[self.target_key]  # Extract the relevant output for the loss computation
+        # Only compute the target_key.
+        [y_hat] = self.model_session.run([self.target_key], x)
 
         y, y_hat = self.output_process_fn(y, y_hat)
-        loss = self.criterion(y_hat, y)  # type: ignore
+        loss = self.criterion(y_hat, y)
 
-        return np.array(loss)
+        # Ensure loss is safely converted to numpy if the criterion returned a tensor
+        return self._to_numpy(loss)

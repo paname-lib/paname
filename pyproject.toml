@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 [project]
 name = "paname"
@@ -9,50 +9,137 @@ description = "Assess self-conformity of ML models by running extraction techniq
 authors = [
   { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
 ]
-license = "MIT"
-requires-python = ">= 3.11"
+license = "LicenseRef-PanameLicense"
+requires-python = ">=3.11"
 
 
 dependencies = [
-    "numpy>=2.3.4",
+    "numpy>=2.0.2",
     "datasets>=4.4.1",
     "jupyter>=1.1.1",
     "notebook>=7.4.7",
     "scikit-learn>=1.7.2",
     "matplotlib>=3.10.7",
     "protobuf>=6.33.0",
-    "transformers>=4.57.1",
+    "transformers>=4.45.0",
     "sentencepiece>=0.2.1",
     "accelerate>=1.12.0",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
     "onnx >= 1.15.0",
-    "onnxruntime >= 1.15.0",
     "onnx2pytorch >= 0.5.3",
-    
-    # PyTorch dependencies (cpu source by default cf below)
-    "torch>=2.8.0",
-    "torchvision==0.23",
+    "Levenshtein >= 0.27.3",
+    "tyro>=1.0.11",
+    "platformdirs>=4.9.6",
     "seaborn>=0.13.2",
+    "openai>=2.29.0",
+    "onnxscript>=0.6.2",
+    "pandas>=2.3.3",
+    "requests>=2.33.1",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
 ]
+
+[project.optional-dependencies]
+
+cpu = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime>=1.15.0",
+]
+
+mac = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime>=1.15.0",
+]
+
+cu126 = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime-gpu>=1.15.0",
+]
+
+cu130 = [
+  "torch>=2.10.0",
+  "torchvision>=0.25",
+  "onnxruntime-gpu>=1.15.0",
+]
+
+gguf-llm = [
+    "llama-cpp-python>=0.3.18",
+]
+
+vllm-llm = [
+    "vllm>=0.18.0 ; sys_platform != 'darwin'",
+]
+
+diffusion = [
+  "diffusers>=0.31.0"
+]
+
+[tool.uv]
+conflicts = [
+  [
+    { extra = "cpu" },
+    { extra = "mac" },
+    { extra = "cu130" },
+    { extra = "cu126" },
+  ],
+  [ # mac is incompatible with vllm-llm
+    { extra = "mac" },
+    { extra = "vllm-llm" },
+  ],
+  [ # cpu is incompatible with vllm-llm
+    { extra = "cpu" },
+    { extra = "vllm-llm" },
+  ]
+]
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
+]
+
+torchvision = [
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+# mac torch get automatically to the right wheels
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [dependency-groups]
 dev = [
-    "flake8 ~=7.3",
-    "black[jupyter] ~=25.1",
     "pylint ~=3.3",
-#     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
+    #     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
     "pytest ~=8.4",
     "pytest-cov ~=6.2",
     "pre-commit ~=4.3",
     "licensecheck >=2025.1",
     "reuse ~=5.0",
-    "pyright[nodejs] ~=1.1",
-    "isort ~=6.0",
+    "pyright[nodejs]>=1.1.410",
     "sphinx >= 9.0.0",
+    "furo>=2025.12.19",
+    "ruff>=0.15.14",
 ]
-
-
 
 [build-system]
 requires = ["hatchling"]
@@ -61,13 +148,8 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 # needed to include all packages under src/ in wheel (but without src/ prefix)
 # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
-only-include = ["src/"]
+only-include = ["src/", "use_cases/"]
 sources = { "src/" = "" }
-
-
-
-[tool.black]
-line-length = 120
 
 [tool.licensecheck]
 format = "ansi"
@@ -81,6 +163,29 @@ ignore_packages = [
     "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
 ]
 ignore_licenses = ["MPL"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "SIM", # simplify
+]
+per-file-ignores = { "*.ipynb" = ["F821"] }
+
+[tool.ruff.lint.isort]
+no-lines-before = ["local-folder"]
+lines-after-imports = 2
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.pylint.main]
 fail-under = 9.0
@@ -112,6 +217,7 @@ disable = [
   "R",  # refactor
   "C",  # convention
   "fixme",
+  "unnecessary-ellipsis", # issue with protocols and clearer
 ]
 
 [tool.pytest.ini_options]
@@ -122,6 +228,9 @@ log_cli_date_format = "%F|%T"
 
 [tool.coverage.run]
 branch = true
+omit = [
+    "*/examples/*",
+]
 
 [tool.coverage.report]
 exclude_also = [
@@ -139,10 +248,3 @@ exclude_also = [
 # ref: https://github.com/microsoft/pyright/blob/main/docs/configuration.md
 # TODO[squelette]: Uncomment the following line to activate strict type checking (recommended)
 # typeCheckingMode = "strict"
-
-[tool.isort]
-profile = "black"
-line_length = 120
-no_lines_before = ["LOCALFOLDER"]
-skip_gitignore = true
-lines_after_imports = 2

@@ -1,25 +1,33 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Signal extraction for PyTorch classifiers."""
 
-import numpy as np
+import logging
+
 import torch
 
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ArraySignalBatch,
+    LabelSignalBatch,
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    ScalarSignalBatch,
+    TrueAndPredictedLabelModelWrapper,
+)
+from paname.typing import TorchBatch
 
 
-TorchBatch = tuple[torch.Tensor, torch.Tensor]
-TorchBatchLoss = np.ndarray
-TorchBatchLogits = np.ndarray
-TorchBatchLossGradient = np.ndarray
+logger = logging.getLogger(name="paname")
 
 
 class TorchClassifierWrapper(
-    LossModelWrapper[TorchBatch, TorchBatchLoss],
-    LossGradientModelWrapper[TorchBatch, TorchBatchLossGradient],
-    LogitsModelWrapper[TorchBatch, TorchBatchLogits],
+    LossModelWrapper[TorchBatch],
+    LossGradientModelWrapper[TorchBatch],
+    LogitsModelWrapper[TorchBatch],
+    TrueAndPredictedLabelModelWrapper[TorchBatch],
 ):
     """Paname allowed methods on target models for PyTorch classifiers.
 
@@ -32,36 +40,38 @@ class TorchClassifierWrapper(
         Loss function.
     """
 
-    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module):
+    def __init__(self, model: torch.nn.Module, criterion: torch.nn.Module) -> None:
         self.model = model
         self.model.eval()
         self.criterion = criterion
-        # TODO no device for now
 
-    def get_loss(self, batch: TorchBatch) -> TorchBatchLoss:
-        """Compute the loss for each sample in the batch, returned as a 1D array.
+    @property
+    def device(self):
+        """Dynamically infer the device from the model's parameters."""
+        return next(self.model.parameters()).device
+
+    def get_true_labels(self, batch: TorchBatch) -> LabelSignalBatch:
+        """Returns the true label included in the batch.
 
         Parameters
         ----------
 
-        batch : tuple[Tensor, Tensor]
+        batch : TorchBatch
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
 
         Returns
         -------
 
-        batch_loss : ndarray of shape (n_samples,)
-            Loss for each input sample.
+        y : ScalarSignalBatch
+            Ground truth labels of the batch.
         """
-        x, y = batch
-        with torch.no_grad():
-            out = self.model(x)
-            losses = self.criterion(out, y)
-        return losses.cpu().detach().numpy()
+        _, y = batch
+        y = y.to(self.device)
+        return y.cpu().detach().numpy()
 
-    def get_logits(self, batch: TorchBatch) -> TorchBatchLogits:
-        """Compute logits for each sample in the batch.
+    def get_predicted_labels(self, batch: TorchBatch) -> LabelSignalBatch:
+        """Computes labels for each sample in the batch.
 
         Parameters
         ----------
@@ -74,15 +84,84 @@ class TorchClassifierWrapper(
         Returns
         -------
 
-        batch_logits : ndarray of shape (n_samples, n_classes)
+        batch_labels : ndarray of shape (n_samples,)
+            Labels for each input sample.
+        """
+        x, _ = batch
+        x = x.to(self.device)
+
+        with torch.no_grad():
+            predicted_labels = self.model(x).argmax(dim=-1)
+        return predicted_labels.cpu().detach().numpy()
+
+    def get_loss(self, batch: TorchBatch) -> ScalarSignalBatch:
+        """Compute the loss for each sample in the batch, returned as a 1D array.
+
+        Parameters
+        ----------
+
+        batch : TorchBatch
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+
+        batch_loss : ScalarSignalBatch
+            Loss for each input sample.
+        """
+        x, y = batch
+        x, y = x.to(self.device), y.to(self.device)
+
+        with torch.no_grad():
+            out = self.model(x)
+            # Handle cases where the user provided a 'mean' reduction criterion
+            if getattr(self.criterion, "reduction", None) != "none":
+                logger.warning(
+                    "self.criterion used, but missing attribute 'reduction'. "
+                    "Criterion modified to output sample-wise signal, as required by Paname."
+                )
+                # Most standard losses (CrossEntropy, MSE, etc) support functional version
+                # If it's a standard class, we use the functional equivalent to force reduction='none'
+                if isinstance(self.criterion, torch.nn.CrossEntropyLoss):
+                    losses = torch.nn.functional.cross_entropy(out, y, reduction="none")
+                elif isinstance(self.criterion, torch.nn.MSELoss):
+                    losses = torch.nn.functional.mse_loss(out, y, reduction="none").mean(dim=-1)
+                else:
+                    # Fallback: This is slower but preserves compatibility with custom criteria
+                    # if they don't support reduction='none'
+                    losses = torch.stack(
+                        [self.criterion(o.unsqueeze(0), label.unsqueeze(0)) for o, label in zip(out, y, strict=True)]
+                    )
+            else:
+                losses = self.criterion(out, y)
+
+        return losses.cpu().numpy()
+
+    def get_logits(self, batch: TorchBatch) -> ArraySignalBatch:
+        """Compute logits for each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : TorchBatch
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+
+        Returns
+        -------
+
+        batch_logits : ArraySignalBatch
             Logits for each input sample.
         """
         x, _ = batch
+        x = x.to(self.device)
         with torch.no_grad():
             out = self.model(x)
         return out.cpu().detach().numpy()
 
-    def get_loss_gradient_wrt_last_layer(self, batch: TorchBatch) -> TorchBatchLossGradient:
+    def get_loss_gradient_wrt_last_layer(self, batch: TorchBatch) -> ArraySignalBatch:
         """Compute the gradient of the loss w.r.t. the last layer for each sample in the batch.
 
         The last layer should be an instance of ``torch.nn.Linear``.
@@ -90,49 +169,63 @@ class TorchClassifierWrapper(
         Parameters
         ----------
 
-        batch : tuple[Tensor, Tensor]
+        batch : TorchBatch
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
 
         Returns
         -------
 
-        batch_loss_gradient : ndarray of shape (n_samples, n_hidden + 1, n_classes)
+        batch_loss_gradient : ArraySignalBatch, shape (n_samples, n_hidden + 1, n_classes)
             [Bias, weights]-concatenated loss gradients for each input sample.
         """
         x, y = batch
-        last_layer_name = None
+        x, y = x.to(self.device), y.to(self.device)
+
+        # Find the last layer
         last_layer = None
-        for name, module in reversed(list(self.model.named_modules())):
-            params = list(module.parameters(recurse=False))
-            if any(p.requires_grad for p in params):  # Look for last trainable layer
+        for _, module in reversed(list(self.model.named_modules())):
+            if isinstance(module, torch.nn.Linear):
                 last_layer = module
-                last_layer_name = name
                 break
-        assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
+        assert last_layer is not None
 
-        def compute_loss(params, buffers, x, y):
-            x = x.unsqueeze(0)
-            y = y.unsqueeze(0)
-            out = torch.func.functional_call(self.model, (params, buffers), (x,))
-            loss = self.criterion(out, y)
-            return loss.sum()
+        # Hook to capture the input to the last layer (x_in)
+        input_container = []
 
-        buffers = {k: v.detach() for k, v in self.model.named_buffers()}
-        last_layer_params = {
-            f"{last_layer_name}.{k}": v.clone().detach().requires_grad_(True)
-            for k, v in last_layer.named_parameters(recurse=False)
-        }
+        def hook(_m, i, _o):
+            input_container.append(i[0])
 
-        ft_compute_grad = torch.func.grad(compute_loss)
-        ft_compute_sample_grad = torch.func.vmap(ft_compute_grad, in_dims=(None, None, 0, 0))
-        ft_per_sample_grads = ft_compute_sample_grad(last_layer_params, buffers, x, y)
+        handle = last_layer.register_forward_hook(hook)
 
-        weights_grad = ft_per_sample_grads[f"{last_layer_name}.weight"]
-        try:
-            bias_grad = ft_per_sample_grads[f"{last_layer_name}.bias"]
-            last_layer_gradients = torch.cat((bias_grad.unsqueeze(-1), weights_grad), dim=-1)
-        except KeyError:
-            last_layer_gradients = weights_grad
+        # Forward pass (only compute logits, but keep graph for autograd)
+        # Note: We don't use no_grad here because we need the gradient wrt logits
+        out = self.model(x)
+        handle.remove()
+        x_in = input_container[0]  # Shape: [Batch, Hidden]
 
-        return last_layer_gradients.cpu().detach().numpy()
+        # Compute per-sample gradient of loss wrt logits (dL/dout)
+        # We use 'none' to get per-sample loss, then backprop
+        if getattr(self.criterion, "reduction", None) == "none":
+            losses = self.criterion(out, y)
+        else:
+            # Re-implementing reduction='none' to get per-sample gradients
+            losses = torch.nn.functional.cross_entropy(out, y, reduction="none")
+
+        # grad of sum of per-sample losses wrt logits
+        # gives the vectorized per-sample gradients
+        grad_out = torch.autograd.grad(losses.sum(), out)[0]  # Shape: [Batch, Classes]
+
+        # Analytical Per-Sample Gradients using batched matrix multiplication
+        # grad_W = grad_out[Batch, Classes, 1] @ x_in[Batch, 1, Hidden]
+        grad_w = torch.bmm(grad_out.unsqueeze(2), x_in.unsqueeze(1))
+
+        if last_layer.bias is not None:
+            grad_b = grad_out.unsqueeze(2)  # Bias grad is just the grad_out
+            last_layer_gradients = torch.cat((grad_b, grad_w), dim=2)
+        else:
+            last_layer_gradients = grad_w
+
+        # Note: Shape is [Batch, Classes, Hidden + 1]
+        # If your base class strictly requires [Batch, Hidden + 1, Classes], add .transpose(1, 2)
+        return last_layer_gradients.detach().cpu().numpy()

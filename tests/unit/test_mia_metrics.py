@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import csv
 import json
@@ -47,9 +47,9 @@ def test_tpr_at_fpr(mia_labels_predictions):
     """Check constant behavior of tpr_at_fpr for dummy inputs"""
 
     labels, predictions = mia_labels_predictions
-    assert pytest.approx(0.2, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.2)
-    assert pytest.approx(0.6, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.4)
-    assert pytest.approx(0.8, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.8)
+    assert pytest.approx(0.6, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.2)
+    assert pytest.approx(0.8, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.4)
+    assert pytest.approx(1.0, abs=1e-4) == tpr_at_fpr(labels, predictions, fpr=0.8)
 
 
 def test_average_precision(mia_labels_predictions):
@@ -81,10 +81,10 @@ def test_to_csv(tmp_path, mia_labels_predictions):
     # Check that results can be recovered
     content = file_path_results.read_text().split("\n")[1:-1]
     reader = csv.reader(content)
-    saved_labels, saved_predictions = zip(*[(label, prediction) for prediction, label in reader])
-    for original, saved in zip([labels, predictions], [saved_labels, saved_predictions]):
+    saved_labels, saved_predictions = zip(*[(label, prediction) for prediction, label in reader], strict=True)
+    for original, saved in zip([labels, predictions], [saved_labels, saved_predictions], strict=True):
         assert len(original) == len(saved)
-        for val_original, val_saved in zip(original, saved):
+        for val_original, val_saved in zip(original, saved, strict=True):
             assert pytest.approx(val_original, abs=1e-4) == float(val_saved)
 
 
@@ -121,9 +121,9 @@ def test_to_json(tmp_path, mia_labels_predictions):
 
     # Check that results can be recovered
     results = content_dict["results"]
-    for key, original in zip(["membership", "mia_scores"], [labels, predictions]):
+    for key, original in zip(["membership", "mia_scores"], [labels, predictions], strict=True):
         assert len(original) == len(results[key])
-        for val_original, val_saved in zip(original, results[key]):
+        for val_original, val_saved in zip(original, results[key], strict=True):
             assert pytest.approx(val_original, abs=1e-4) == float(val_saved)
 
 

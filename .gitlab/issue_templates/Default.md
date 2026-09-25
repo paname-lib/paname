@@ -17,3 +17,5 @@ This is the default template. Please select the "Bug" template if it is more app
 /label ~feature-request
 
 cc @rcouronne
+cc @bmarion
+cc @nberkouk

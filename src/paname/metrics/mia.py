@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Computation, storing, and export of performance metrics for MIAs."""
 
@@ -16,6 +16,16 @@ DEFAULT_METRICS = {
     "AUC": roc_auc,
     "TPR@1%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-2),
     "TPR@0.01%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-4),
+}
+
+DESCRIBE_METRICS = {
+    "AUC": "Illustrates the performance of the classifier : formally, it is the area under the TPR@FPR curve for "
+    "different values of FPR. Probabilistically, one can interpret that as the probability, given a "
+    "{member, non-member} pair, that the mia score of the member is higher than the mia score of the non-member",
+    "TPR@1%": "Fraction of members that are classified as such when choosing an operating point"
+    " where only 1% of actual non-members are classified as members",
+    "TPR@0.01%": "Fraction of members that are classified as such when choosing an operating point"
+    " where only 0.01% of actual non-members are classified as members",
 }
 
 
@@ -49,6 +59,7 @@ class MIAResult(ExtractionTechniqueResults):
     """
 
     def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
+        super().__init__()
         if metrics is None:
             metrics = DEFAULT_METRICS
         self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}
@@ -78,5 +89,5 @@ class MIAResult(ExtractionTechniqueResults):
         with open(file_path, "w", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=["MIA score", "Membership"])
             writer.writeheader()
-            for score, label in zip(self.results["mia_scores"], self.results["membership"]):
+            for score, label in zip(self.results["mia_scores"], self.results["membership"], strict=True):
                 writer.writerow({"MIA score": score, "Membership": label})

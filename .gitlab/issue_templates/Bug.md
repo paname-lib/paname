@@ -21,3 +21,5 @@
 /label ~bug
 
 cc @rcouronne
+cc @bmarion
+cc @nberkouk

@@ -1,94 +1,150 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Signal extraction for HuggingFace language models."""
+"""Signal extraction for HuggingFace language models (CLM and MLM)."""
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 
 import numpy as np
 import torch
-import torch.nn as nn
-from datasets import Dataset
-from transformers import (
-    BatchEncoding,
-    DataCollatorForLanguageModeling,
-    PreTrainedModel,
-    PreTrainedTokenizer,
-)
+from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
+from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
-    LogitsModelWrapper,
-    LossGradientModelWrapper,
-    LossModelWrapper,
-    PerplexityModelWrapper,
+    DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
+    ActualCausalLogProbsWrapper,
+    EmbeddingsModelWrapper,
+    FinishReasons,
+    TextGenerationWrapper,
+    TextSamplingParameters,
 )
+from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
+from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
 
 
-HuggingfaceBatch = Dataset | dict
-HuggingfaceBatchLoss = np.ndarray
-HuggingfaceBatchLogits = np.ndarray
-HuggingfaceBatchLossGradient = np.ndarray
-HuggingfaceBatchPerplexity = np.ndarray
+logger = logging.getLogger(name="paname")
+
+_DEFAULT_CONTEXT_LENGTH = 1024
+_MAX_CONTEXT_LENGTH = 1_000_000
 
 
-class HuggingfaceLanguageModelingWrapper(
-    LossModelWrapper[HuggingfaceBatch, HuggingfaceBatchLoss],
-    LogitsModelWrapper[HuggingfaceBatch, HuggingfaceBatchLogits],
-    PerplexityModelWrapper[HuggingfaceBatch, HuggingfaceBatchPerplexity],
-    LossGradientModelWrapper[HuggingfaceBatch, HuggingfaceBatchLossGradient],
+class DecayingTemperatureWarper(LogitsProcessor):
+    """
+    Custom LogitsProcessor to apply a linearly decaying temperature
+    during Hugging Face text generation.
+    """
+
+    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
+        self.initial_temp = initial_temp
+        self.final_temp = final_temp
+        self.max_steps = max_steps
+        self.step = 0
+
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
+        current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
+        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
+
+        scores = scores / current_temp  # type: ignore
+        self.step += 1
+        return scores
+
+
+@contextmanager
+def left_aligned_tokenizer_for_generation(tokenizer: PreTrainedTokenizer) -> Generator[PreTrainedTokenizer]:
+    """
+    Temporarily change a tokenizer for left-padded batch generation, in order to to continuations from text tokens
+    (left padding) instead of pad tokens (right padding).
+
+    Parameters
+    ----------
+    tokenizer : PreTrainedTokenizer
+        Tokenizer to reconfigure in place. Yielded back for convenience.
+
+    Yields
+    ------
+    PreTrainedTokenizer
+        The same instance, configured for left-padded generation.
+
+    """
+
+    original_padding_side = tokenizer.padding_side
+    original_truncation_side = tokenizer.truncation_side
+    original_pad_token = tokenizer.pad_token
+
+    if tokenizer.pad_token is None:
+        if tokenizer.eos_token is None:
+            raise ValueError(f"Tokenizer {tokenizer.__class__.__name__} has neither a pad token nor an EOS token.")
+        tokenizer.pad_token = tokenizer.eos_token
+        # NOTE: does it alter the text generation if we pad multiple eos_tokens ?
+        # With LEFT padding the pad-as-EOS tokens sit at the row START and HF's EOS
+        # early-stop only inspects each row's rightmost generated token, so pad-as-EOS
+        # cannot trigger false early-stopping; the attention mask handles the pad region.
+        # Covered by test_pad_as_eos_left_padding_is_safe (FIX #21681, see #21624).
+
+    tokenizer.padding_side = "left"
+    tokenizer.truncation_side = "left"
+
+    try:
+        yield tokenizer
+    finally:
+        tokenizer.padding_side = original_padding_side
+        tokenizer.truncation_side = original_truncation_side
+        tokenizer.pad_token = original_pad_token
+
+
+# pylint: disable=duplicate-bases
+class AbstractHuggingfaceLMWrapper(
+    AbstractHuggingfaceWrapper,
+    # Additional signal shared by both CLM & MLM that inherit from AbstractHuggingfaceLMWrapper
+    EmbeddingsModelWrapper[TextBatch],
 ):
-    """Signal extractor for HuggingFace language models.
+    """Shared base for causal and masked language model wrappers.
 
-    This class provides a standardized interface to extract underlying probabilistic
-    and statistical signals—such as logits, cross-entropy loss, and perplexity—from
-    HuggingFace `PreTrainedModel` instances.
+    Adds a ``DataCollatorForLanguageModeling`` and the text-based preprocessing
+    shared by both CLM and MLM wrappers.
 
     Parameters
     ----------
 
     model : PreTrainedModel
-        The HuggingFace pretrained model to use.
+        The HuggingFace pretrained language model.
     tokenizer : PreTrainedTokenizer
-        The HuggingFace tokenizer associated with the model.
-    mlm : bool, default=False
-        Whether the model is a masked language model.
+        The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
-        Optional custom preprocessing function sent by the user.
+        Optional custom preprocessing function.
     device : str, default="auto"
-        The device to map the model to (e.g., "auto", "cpu", "cuda").
+        Device to map the model to.
     """
+
+    mlm: bool
 
     def __init__(
         self,
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
-        mlm: bool = False,
-        custom_preprocess_batch: Callable = None,  # type: ignore
+        custom_preprocess_batch: Callable | None = None,
+        max_length: int = 1024,
         device: str = "auto",
     ):
-        self.model = model
-        if device == "auto":
-            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        else:
-            self.device = device
-        self.model.to(self.device)  # type: ignore
-        # TODO multi gpu
-        self.model.eval()
-        self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
-        self.mlm = mlm
-        self.tokenizer = tokenizer
+        super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
-    def _preprocess(self, batch: HuggingfaceBatch) -> BatchEncoding:
+        self.max_length = min(max_length, self.tokenizer.model_max_length)
+
+    def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
+        batch : TextBatch
             A batch containing a `text` key.
 
         Returns
@@ -102,14 +158,14 @@ class HuggingfaceLanguageModelingWrapper(
         else:
             return self._preprocess_batch(batch)
 
-    def _preprocess_batch(self, batch: HuggingfaceBatch) -> BatchEncoding:
-        """Preprocessing function that transforms a batch of texts into tokenized and collated data.
+    def _preprocess_batch(self, batch: TextBatch) -> BatchEncoding:
+        """Tokenize a batch of texts and apply the language-modeling data collator.
 
         Parameters
         ----------
 
-        batch : HuggingfaceBatch
-            A batch containing a `text` key.
+        batch : TextBatch
+            A batch containing a ``text`` key.
 
         Returns
         -------
@@ -117,12 +173,15 @@ class HuggingfaceLanguageModelingWrapper(
         result : BatchEncoding
             Tokenized and collated batch.
         """
-
         texts = batch["text"]
-        if not isinstance(texts, list):
-            texts = list(texts)  # useful when a Dataset is used as batch
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.tokenizer.model_max_length)
+        if isinstance(texts, str):
+            raise ValueError("batch['text'] must be an iterable of string, not a string.")
+
+        if not isinstance(texts, list):
+            texts = list(texts)
+
+        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
         result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
@@ -130,219 +189,371 @@ class HuggingfaceLanguageModelingWrapper(
 
         return result
 
-    def get_loss(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLoss:
-        """Standardized access to the loss.
+    def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
+        """Mask special tokens in labels before gradient computation."""
+        for idx in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
+            y[y == idx] = -100
+        return y
+
+    def get_embeddings(self, batch: TextBatch) -> ArraySignalBatch:
+        """
+        Standardized access to the embeddings.
 
         Parameters
         ----------
-
-        batch : HuggingfaceBatch
+        batch : TextBatch
             A batch containing a `text` column.
 
         Returns
         -------
-
-        losses : HuggingfaceBatchLoss
-            Loss (self.criterion) for each individual sequence in the input batch.
+        ArraySignalBatch
+            Embedding of the model for each token in the input batch.
         """
-        preprocessed_batch = self._preprocess(batch)
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        y = preprocessed_batch["labels"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
 
-        # forward pass
-        with torch.no_grad():
-            output = self.model(input_ids=x, attention_mask=attention_mask)
-            y_hat = output["logits"]
+        embed_layer = None
+        for name, layer in self.model.named_modules():
+            if name.split(".")[-1] == "embeddings":
+                embed_layer = layer
 
-        if not self.mlm:
-            # Shift for causal prediction setup
-            y_hat = y_hat[..., :-1, :].contiguous()
-            y = y[..., 1:].contiguous()
+        if embed_layer is None:
+            raise NotImplementedError(f"Cannot access embeddings for type {type(self.model)}!")
 
-        losses = []
-        for i in range(x.size(0)):
-            loss_sample = self.criterion(y_hat[i], y[i])
-            losses.append(loss_sample.float().detach().item())
-
-        return np.array(losses, dtype=np.float32)
-
-    def get_logits(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLogits:
-        """Standardized access to the logits.
-
-        Parameters
-        ----------
-
-        batch : HuggingfaceBatch
-            A batch containing a `text` column.
-
-        Returns
-        -------
-
-        logits : HuggingfaceBatchLogits
-            Logits of the model for each token in the input batch.
-        """
         preprocessed_batch = self._preprocess(batch)
 
         x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
 
-        # forward pass
         with torch.no_grad():
-            output = self.model(input_ids=x, attention_mask=attention_mask)
-        return output["logits"].float().cpu().detach().numpy()
+            embeddings = embed_layer(x)
 
-    def get_perplexity(self, batch: HuggingfaceBatch, stride: int = 512) -> HuggingfaceBatchPerplexity:
-        """Compute perplexity for each sequence in the batch.
+        return embeddings.cpu().detach().numpy()
 
-        See: https://huggingface.co/docs/transformers/perplexity
+
+# pylint: disable=duplicate-bases
+class HuggingfaceCausalLMWrapper(
+    TextGenerationWrapper,
+    AbstractHuggingfaceLMWrapper,
+    # Additional signal for causal language model
+    ActualCausalLogProbsWrapper[TextBatch],
+):
+    """Signal extractor for HuggingFace causal language models.
+
+    Applies the standard causal shift (logits and labels shifted by one position)
+    and provides ``get_causal_logprobs`` for token-level log-likelihood computation.
+
+    Parameters
+    ----------
+
+    model : PreTrainedModel
+        A causal language model (e.g. GPT-2).
+    tokenizer : PreTrainedTokenizer
+        The tokenizer associated with the model.
+    custom_preprocess_batch : Callable or None, default=None
+        Optional custom preprocessing function.
+    device : str, default="auto"
+        Device to map the model to.
+    """
+
+    mlm = False
+
+    def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Shift logits and labels by one position for causal prediction."""
+        return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
+
+    def get_causal_logprobs(self, batch: TextBatch, truncate: bool = True, stride: int = 512) -> RaggedArraySignalBatch:
+        """Compute the probability of each token in a sequence given its previous context, for each sequence in the
+        batch.
 
         Parameters
         ----------
-
-        batch : HuggingfaceBatch
+        batch : TextBatch
             Input batch made of input_ids, labels and attention_mask.
+        truncate : bool
+            If true, truncate the inputs to compute the logprobs signal at once (via tokenizer truncation).
+            If false, striding over the inputs and averaging.
         stride : int, default=512
             Size of the context window, must be less than self.model's context length.
 
         Returns
         -------
-
-        perplexities : HuggingfaceBatchPerplexity
-            Perplexity for each individual sequence in the input batch.
+        causal_logprobs : RaggedArraySignalBatch
+            List of arrays of token log-likelihoods for each input sample.
         """
-        # TODO this is the reason there should be a subclass, MLM is not PerplexityModelWrapper while CLM is.
-        if self.mlm:
-            raise ValueError(
-                "Perplexity applies specifically to causal language models "
-                "and is not well defined for masked language models like BERT."
-            )
-
         preprocessed_batch = self._preprocess(batch)
 
-        batch_size = preprocessed_batch["input_ids"].shape[0]  # type: ignore
+        if truncate:
+            input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
+            attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
 
-        perplexities = np.zeros(batch_size)
+            with torch.no_grad():
+                outputs = self.model(input_ids, attention_mask=attention_mask)
+                logits = outputs.logits  # Shape: [batch_size, seq_len, vocab_size]
 
-        for i in range(batch_size):
+            shift_logits = logits[:, :-1, :]
+            shift_labels = input_ids[:, 1:]
+            shift_mask = attention_mask[:, 1:]
 
-            seq_len = preprocessed_batch["input_ids"][i].shape[0]  # type: ignore
+            # Transpose sequence and vocab dimensions (no memory copy needed)
+            token_nll = torch.nn.functional.cross_entropy(shift_logits.transpose(1, 2), shift_labels, reduction="none")
 
-            nll_sum = 0.0
-            n_tokens = 0
+            token_log_probs = -token_nll.view(shift_labels.shape)
+
+            results = []
+            token_log_probs_cpu = token_log_probs.cpu().float().numpy()
+            shift_mask_cpu = shift_mask.cpu().numpy()
+
+            for i in range(token_log_probs_cpu.shape[0]):
+                valid_probs = token_log_probs_cpu[i][shift_mask_cpu[i] == 1]
+                results.append(valid_probs)
+
+            return results
+
+        else:  # if not truncate : striding
+            batch_size = torch.as_tensor(preprocessed_batch["input_ids"]).shape[0]
+
+            # Send the entire batch to the GPU exactly once
+            full_input_ids = torch.as_tensor(preprocessed_batch["input_ids"], device=self.device)
+            full_attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"], device=self.device)
+            seq_len = full_input_ids.shape[1]
+
+            # Track likelihoods for each sequence in the batch concurrently
+            batch_token_log_likelihoods = [[] for _ in range(batch_size)]
             prev_end_loc = 0
-            for begin_loc in range(0, seq_len, stride):
-                end_loc = min(begin_loc + self.tokenizer.model_max_length, seq_len)
-                trg_len = end_loc - prev_end_loc  # may be different from stride on last loop
-                input_ids = preprocessed_batch["input_ids"][i].unsqueeze(0).to(self.device)  # type: ignore
-                input_ids = input_ids[:, begin_loc:end_loc]
-                attention_mask = torch.tensor(
-                    preprocessed_batch["attention_mask"][i], device=self.device  # type: ignore
-                )
-                attention_mask = attention_mask[begin_loc:end_loc]
 
-                target_ids = input_ids.clone()
+            for begin_loc in range(0, seq_len, stride):
+                end_loc = min(begin_loc + self.max_length, seq_len)
+                trg_len = end_loc - prev_end_loc
+
+                # Slice across the entire batch natively on the GPU
+                chunk_input_ids = full_input_ids[:, begin_loc:end_loc]
+                chunk_attention_mask = full_attention_mask[:, begin_loc:end_loc]
+
+                target_ids = chunk_input_ids.clone()
                 target_ids[:, :-trg_len] = -100
-                # padding tokens are excluded from the loss computation
-                target_ids[target_ids == self.tokenizer.pad_token_id] = -100
+                target_ids.masked_fill_(chunk_attention_mask == 0, -100)
 
                 with torch.no_grad():
-                    outputs = self.model(input_ids, attention_mask=attention_mask, labels=target_ids)
+                    outputs = self.model(chunk_input_ids, attention_mask=chunk_attention_mask)
 
-                    # loss is calculated using CrossEntropyLoss which averages over valid labels
-                    # N.B. the model only calculates loss over trg_len - 1 labels, because it internally shifts the
-                    # labels to the left by 1.
-                    neg_log_likelihood = outputs.loss
+                shift_logits = outputs.logits[:, :-1, :]
+                shift_labels = target_ids[:, 1:]
 
-                # Accumulate the total negative log-likelihood and the total number of tokens
-                num_valid_tokens = (target_ids != -100).sum().item()  # number of valid tokens in target_ids
-                # subtract target_ids size due to internal label shift
-                num_loss_tokens = num_valid_tokens - target_ids.size(0)
-                nll_sum += neg_log_likelihood * num_loss_tokens
-                n_tokens += num_loss_tokens
+                # Cross entropy natively accepts [Batch, Vocab, SeqLen]
+                token_nll = torch.nn.functional.cross_entropy(
+                    shift_logits.transpose(1, 2),
+                    shift_labels,
+                    ignore_index=-100,
+                    reduction="none",
+                )
+
+                # NLL is now on CPU to avoid hoarding VRAM over many strides
+                token_nll_cpu = token_nll.cpu()
+                shift_labels_cpu = shift_labels.cpu()
+
+                for i in range(batch_size):
+                    valid_mask = shift_labels_cpu[i] != -100
+                    batch_token_log_likelihoods[i].append(-token_nll_cpu[i][valid_mask].float())
 
                 prev_end_loc = end_loc
                 if end_loc == seq_len:
                     break
 
-            avg_nll = nll_sum / n_tokens
-            # average negative log-likelihood per token
+            log_likelihoods = []
+            for i in range(batch_size):
+                if not batch_token_log_likelihoods[i]:
+                    log_likelihoods.append(np.array([0.0]))
+                else:
+                    log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
-            perplexities[i] = torch.exp(avg_nll).squeeze().cpu().detach().numpy()  # type: ignore
+            return log_likelihoods
 
-        return perplexities
+    def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
+        """Seed prompt for unconditional generation, shape ``(1, 1)``."""
+        # Some tokenizers expose BOS/EOS as lists or strings, but seed generation
+        # needs a scalar token id, so only accept integer ids.
+        bos_token_id = tokenizer.bos_token_id if isinstance(tokenizer.bos_token_id, int) else None
+        eos_token_id = tokenizer.eos_token_id if isinstance(tokenizer.eos_token_id, int) else None
+        token_id = resolve_seed_token_id(
+            bos_token_id,
+            eos_token_id,
+            tokenizer.__class__.__name__,  # type:ignore
+        )
+        return torch.full((1, 1), token_id, dtype=torch.long, device=self.device)
 
-    def get_loss_gradient_wrt_last_layer(self, batch: HuggingfaceBatch) -> HuggingfaceBatchLossGradient:
-        """Compute the gradient of the loss w.r.t. the model's last layer.
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """HuggingFace supports the full ``TextSamplingParameters`` space."""
+        return None
+
+    def generate_text(
+        self,
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
+        """Generate text continuations.
 
         Parameters
         ----------
-
-        batch : HuggingfaceBatch
-            Input batch made of features and labels.
+        batch : TextBatch | None
+            Input text to condition on. If None, defaults to a single empty text (unconditional)
+        sampling_parameters : TextSamplingParameters
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
 
         Returns
         -------
-
-        loss_gradients : HuggingfaceBatchLossGradient
-            [b,w] concatenated gradients of the model's last layer for each sample in the input batch.
+        generated_texts : list[TextBatch]
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index)
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``: ``finishes_because_of_eos`` if the
+            generated span contains the EOS id (correct even when the tokenizer has a
+            dedicated pad token distinct from EOS, since early-stopped rows are
+            right-padded), else ``finishes_because_of_max_tokens`` (FIX #21682).
         """
 
-        # Get the params with grad
-        last_layer = None
-        for _, module in reversed(list(self.model.named_modules())):
-            params = list(module.parameters(recurse=False))
-            if any(p.requires_grad for p in params):  # Look for last trainable layer
-                last_layer = module
-                break
-        assert isinstance(last_layer, torch.nn.Linear), "Expected last layer to be an instance of torch.nn.Linear"
+        ## 1. Preprocess (pad, truncation) of input ------------------
 
-        for p in self.model.parameters():
-            p.requires_grad = False
-        for p in last_layer.parameters():
-            p.requires_grad = True
+        # Use the wrapper's own context budget
+        # so generation truncates at self.max_length - max_new_tokens
+        max_context_length = self.max_length
+        if max_context_length is None or max_context_length <= 0 or max_context_length > _MAX_CONTEXT_LENGTH:
+            logger.warning(
+                "self.max_length invalid (%s); falling back to %s to prevent runtime errors.",
+                max_context_length,
+                _DEFAULT_CONTEXT_LENGTH,
+            )
+            max_context_length = _DEFAULT_CONTEXT_LENGTH
 
-        # Preprocess Data
-        preprocessed_batch = self._preprocess(batch)
-        x = preprocessed_batch["input_ids"].to(self.device)  # type: ignore
-        y = preprocessed_batch["labels"].to(self.device).clone()  # type: ignore
-        attention_mask = torch.tensor(preprocessed_batch["attention_mask"], device=self.device)
+        # Setup text batch
+        texts, unconditional_generation = normalize_texts(batch)
 
-        assert x is not None
-        assert y is not None
-        assert attention_mask is not None
-        for id in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id]:
-            y[y == id] = -100
+        # Left-pad the input_ids for text continuation
+        with left_aligned_tokenizer_for_generation(self.tokenizer) as tokenizer:
+            # Save it to feed later in the gen_kwargs
+            pad_token_id = tokenizer.pad_token_id
+            eos_token_id = tokenizer.eos_token_id
 
-        # Model inference
-        output = self.model(input_ids=x, attention_mask=attention_mask)
-        y_hat = output.logits if hasattr(output, "logits") else output[0]
-
-        # Label transformation (TODO subclass MLM/CLM)
-        if not self.mlm:
-            y_hat = y_hat[..., :-1, :].contiguous()
-            y = y[..., 1:].contiguous()
-
-        # Vmap is not compatible with sdpa implementation of LLMs AM.
-        # Loop over each sample and use autograd to compute gradient (for the moment)
-        # TODO Optimize loop
-        loss_gradients = []
-        for i in range(x.size(0)):
-            last_layer.zero_grad()
-            loss_sample = self.criterion(y_hat[i], y[i])
-            if last_layer.bias is not None:
-                grads = torch.autograd.grad(
-                    loss_sample,
-                    [last_layer.weight, last_layer.bias],
-                    retain_graph=False,
-                )
-
-                loss_gradients.append(
-                    torch.cat((grads[1].unsqueeze(-1), grads[0]), dim=-1).float().cpu().detach().clone()
-                )  # Concatenate bias grad and weight grads in the form [b,w]
-
+            # if empty, provide explicitly a fallback BOS token
+            if unconditional_generation:
+                input_ids = self._bos_seed_input(tokenizer)
+                attention_mask = torch.ones_like(input_ids)
             else:
-                grads = torch.autograd.grad(loss_sample, last_layer.weight)
-                loss_gradients.append(grads[0].float().cpu().detach().clone())
+                # Truncate / Pad the texts, ensuring there are at least max_new_tokens available in context
+                # for the generation
+                max_prompt_length = max(1, max_context_length - sampling_parameters.max_new_tokens)
+                inputs = tokenizer(
+                    texts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=max_prompt_length,
+                )
+                input_ids = inputs["input_ids"].to(self.device)
+                attention_mask = inputs["attention_mask"].to(self.device)
 
-        return np.array(loss_gradients, dtype=np.float32)
+        ## 2. Sampling parameters (backend specific)
+        processors = LogitsProcessorList()
+        if sampling_parameters.use_decaying_temp:
+            processors.append(
+                DecayingTemperatureWarper(
+                    sampling_parameters.initial_temp,
+                    sampling_parameters.resolved_final_temp,
+                    max_steps=sampling_parameters.max_new_tokens,
+                )
+            )
+
+        gen_kwargs = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "pad_token_id": pad_token_id,
+            "eos_token_id": eos_token_id,
+            "max_new_tokens": sampling_parameters.max_new_tokens,
+            "do_sample": sampling_parameters.do_sample,
+            "num_return_sequences": sampling_parameters.num_samples,
+            "use_cache": True,
+            "repetition_penalty": sampling_parameters.repetition_penalty,
+        }
+
+        if sampling_parameters.do_sample:
+            gen_kwargs["top_k"] = sampling_parameters.top_k
+            gen_kwargs["temperature"] = sampling_parameters.backend_temperature
+            gen_kwargs["top_p"] = sampling_parameters.top_p
+            gen_kwargs["min_p"] = sampling_parameters.min_p
+            gen_kwargs["typical_p"] = sampling_parameters.typical_p
+
+        if len(processors) > 0:
+            gen_kwargs["logits_processor"] = processors
+
+        ## 3. Run generation and truncate to keep only generated part
+        with torch.no_grad():
+            # Save/restore the global torch RNG to not mutate behaviour for bith CPU/GPU
+            prev_rng_state = torch.get_rng_state() if sampling_parameters.seed is not None else None
+            prev_cuda_rng_states = (
+                torch.cuda.get_rng_state_all()
+                if sampling_parameters.seed is not None and torch.cuda.is_available()
+                else None
+            )
+            if sampling_parameters.seed is not None:
+                torch.manual_seed(sampling_parameters.seed)
+            try:
+                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
+                outputs = self.model.generate(**gen_kwargs)  # type: ignore
+            finally:
+                if prev_rng_state is not None:
+                    torch.set_rng_state(prev_rng_state)
+                if prev_cuda_rng_states is not None:
+                    torch.cuda.set_rng_state_all(prev_cuda_rng_states)
+
+        prompt_length = input_ids.shape[1]
+        generated_tokens = outputs[:, prompt_length:]
+        generated_texts = self.tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)
+
+        # A row finished on EOS when the EOS id appears in its generated span.
+        # HF stops generation at the first EOS, right-pads the remaining positions
+        # of early-stopped rows with pad_token_id, and leaves rows that hit
+        # max_new_tokens unpadded.
+        finished_on_eos = (generated_tokens == eos_token_id).any(dim=1)
+        finish_reasons = [
+            (
+                FinishReasons.finishes_because_of_eos
+                if finished_on_eos[i]
+                else FinishReasons.finishes_because_of_max_tokens
+            )
+            for i in range(generated_tokens.shape[0])
+        ]
+
+        return (
+            [
+                {
+                    "text": generated_texts[
+                        i * sampling_parameters.num_samples : (i + 1) * sampling_parameters.num_samples
+                    ]
+                }
+                for i in range(input_ids.shape[0])
+            ],
+            finish_reasons,
+        )
+
+
+# pylint: disable=duplicate-bases
+class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
+    """Signal extractor for HuggingFace masked language models.
+
+    No causal shift is applied. Causal probabilities are not available for MLM.
+
+    Parameters
+    ----------
+
+    model : PreTrainedModel
+        A masked language model (e.g. BERT).
+    tokenizer : PreTrainedTokenizer
+        The tokenizer associated with the model.
+    custom_preprocess_batch : Callable or None, default=None
+        Optional custom preprocessing function.
+    device : str, default="auto"
+        Device to map the model to.
+    """
+
+    mlm = True

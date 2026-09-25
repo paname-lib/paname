@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -41,7 +41,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_wrapper : Callable[[LocalModelT], WrappedModelT]
         A function that wraps the loaded model into a Paname-compatible format
         (e.g., a Huggingface wrapper, a Sklearn wrapper, etc.) that may inherit
-        from AbstractModelWrapper (e.g., LossModelWrapper, LogitsModelWrapper).
+        from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper).
 
     resampling_details : ResamplingDetails
         Inherited from AbstractShadowModelPool. Contains the masks and
