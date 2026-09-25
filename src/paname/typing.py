@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-from typing import Any, TypeAlias, TypeVar
+from typing import Any, Sequence, TypeAlias, TypeVar
 
 import numpy as np
 import numpy.typing as npt
@@ -27,6 +27,7 @@ ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 
 MIAScore: TypeAlias = np.ndarray
 ReconstructionScore = np.ndarray
+DiscoverableExtractionScore: TypeAlias = np.ndarray
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
