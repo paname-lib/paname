@@ -16,6 +16,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.typing import DiscoverableExtractionScore, RaggedArraySignalBatch, TextBatch
 
+
 VANILLA_SAMPLING = TextSamplingParameters(initial_temp=1.0, top_k=0)
 
 
@@ -181,8 +182,7 @@ class DiscoverableExtraction:
         # if self.topk is None we will query ActualCausalLogProbsWrapper
         if self.top_k is None and not isinstance(model_wrapper, ActualCausalLogProbsWrapper):
             raise NotImplementedError(
-                f"{type(model_wrapper).__name__} does not implement get_causal_logprobs, "
-                "required by vanilla sampling."
+                f"{type(model_wrapper).__name__} does not implement get_causal_logprobs, required by vanilla sampling."
             )
 
         # if self.topk is not None we will query TopkCausalLogProbsWrapper

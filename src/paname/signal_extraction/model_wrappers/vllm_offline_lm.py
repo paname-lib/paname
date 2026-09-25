@@ -24,11 +24,11 @@ except ImportError as e:
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
-    TopkCausalLogProbsWrapper,
     FinishReasons,
     LossModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopkCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch

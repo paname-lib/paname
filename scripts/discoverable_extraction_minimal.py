@@ -14,6 +14,7 @@ from paname.extraction_techniques.discoverable_extraction import (
 )
 from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 
+
 if __name__ == "__main__":
     model_wrapper = PYTHIA_MIMIR_PILE_13_0_8.model_wrapper_factory()
     audit_dataset = PYTHIA_MIMIR_PILE_13_0_8.audit_dataset_factory()

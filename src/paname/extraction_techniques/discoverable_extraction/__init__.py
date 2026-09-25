@@ -10,4 +10,5 @@ from paname.extraction_techniques.discoverable_extraction.discoverable_extractio
 )
 from paname.extraction_techniques.discoverable_extraction.metrics import extraction_probability, extraction_rate
 
+
 __all__ = ["VANILLA_SAMPLING", "DiscoverableExtraction", "extraction_probability", "extraction_rate"]

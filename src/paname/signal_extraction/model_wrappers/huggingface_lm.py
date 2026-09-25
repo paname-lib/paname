@@ -17,11 +17,11 @@ from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
-    TopkCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopkCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
