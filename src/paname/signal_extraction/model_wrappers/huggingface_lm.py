@@ -17,6 +17,7 @@ from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
+    TopkCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
     TextGenerationWrapper,
@@ -232,8 +233,9 @@ class AbstractHuggingfaceLMWrapper(
 class HuggingfaceCausalLMWrapper(
     TextGenerationWrapper,
     AbstractHuggingfaceLMWrapper,
-    # Additional signal for causal language model
+    # Additional signals for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
+    TopkCausalLogProbsWrapper[TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -365,6 +367,49 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+
+    def get_causal_top_logprobs(self, batch: TextBatch, k: int) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+        """Compute the actual next-token log probabilities and the ``k`` highest ones at each position.
+
+        Inputs are truncated to ``self.max_length`` as in ``get_causal_logprobs`` with ``truncate=True``.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a ``text`` key.
+        k : int
+            Number of highest log probabilities to return at each position.
+
+        Returns
+        -------
+        actual_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1,)``.
+        top_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1, k)``, sorted in decreasing order along the last axis.
+
+        Raises
+        ------
+        ValueError
+            If ``k`` is not in ``[1, vocab_size]``.
+        """
+        preprocessed_batch = self._preprocess(batch)
+        input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
+        attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
+
+        with torch.no_grad():
+            logits = self.model(input_ids, attention_mask=attention_mask).logits
+
+        vocab_size = logits.shape[-1]
+        if not 1 <= k <= vocab_size:
+            raise ValueError(f"k must be in [1, {vocab_size}], got {k}.")
+
+        # Actual and top log probabilities are read from the same tensor so that membership in the top k is exact
+        log_probs = torch.log_softmax(logits[:, :-1, :].float(), dim=-1)
+        actual = log_probs.gather(-1, input_ids[:, 1:].unsqueeze(-1)).squeeze(-1).cpu().numpy()
+        top = log_probs.topk(k, dim=-1).values.cpu().numpy()
+        shift_mask = attention_mask[:, 1:].cpu().numpy() == 1
+
+        return [actual[i][shift_mask[i]] for i in range(len(actual))], [top[i][shift_mask[i]] for i in range(len(top))]
 
     def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
         """Seed prompt for unconditional generation, shape ``(1, 1)``."""

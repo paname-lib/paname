@@ -26,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
+    TopkCausalLogProbsWrapper,
     FinishReasons,
     LossModelWrapper,
     TextGenerationWrapper,
@@ -76,6 +77,7 @@ class GGUFModelWrapper(
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
+    TopkCausalLogProbsWrapper[TextBatch],
 ):
     """
     Signal extractor for GGUF-based language models.
@@ -257,6 +259,53 @@ class GGUFModelWrapper(
             self.llm.reset()
 
         return causal_logprobs
+
+    def get_causal_top_logprobs(self, batch: TextBatch, k: int) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+        """
+        Standardized access to the actual next-token logprobs and the ``k`` highest ones at each position.
+        Truncates the inputs to the context size.
+
+        Parameters
+        ----------
+
+        batch : TextBatch
+            A batch containing a `text` column.
+        k : int
+            Number of highest logprobs to return at each position.
+
+        Returns
+        -------
+
+        actual_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1,)``, as in ``get_causal_logprobs``.
+        top_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1, k)``, sorted in decreasing order along the last axis.
+
+        Raises
+        ------
+        ValueError
+            If ``k`` is not in ``[1, n_vocab]``.
+        """
+        if not 1 <= k <= self.llm.n_vocab():
+            raise ValueError(f"k must be in [1, {self.llm.n_vocab()}], got {k}.")
+
+        actual_logprobs = []
+        top_logprobs = []
+
+        for tokens in self._preprocess_batch(batch):
+            self.llm.eval(tokens)
+
+            # Positions 0..L-2 predict the target tokens 1..L-1
+            logits = self.llm._scores[: len(tokens) - 1]  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
+            logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
+
+            actual_logprobs.append(logprobs[np.arange(len(tokens) - 1), tokens[1:]].astype(float))
+            top = np.partition(logprobs, -k, axis=-1)[:, -k:]
+            top_logprobs.append(-np.sort(-top, axis=-1).astype(float))
+            self.llm.reset()
+
+        return actual_logprobs, top_logprobs
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
