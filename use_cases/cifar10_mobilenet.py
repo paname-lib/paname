@@ -149,7 +149,8 @@ def _export_onnx_model(model: nn.Module, batch_inputs: torch.Tensor):
         batch_inputs,  # type: ignore
         model_path,
         export_params=True,
-        opset_version=12,
+        # NOTE: fix the version depends on the installed backend
+        # opset_version=12,
         do_constant_folding=True,
         input_names=["input"],
         output_names=["output"],

@@ -189,7 +189,7 @@ def run_mia_cli(
     )
 
 
-if __name__ == "__main__":
+def main() -> None:
     tyro.extras.subcommand_cli_from_dict(
         {
             "list-use-cases": list_paname_use_cases,
@@ -197,3 +197,7 @@ if __name__ == "__main__":
             "run-mia": run_mia_cli,
         }
     )
+
+
+if __name__ == "__main__":
+    main()
