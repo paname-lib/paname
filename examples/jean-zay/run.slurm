@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=mono_gpu          # nom du job
-#SBATCH -A fva@h100
+#SBATCH -A bev@h100
 #SBATCH -C h100                      # partition gpu_p5 : noeud octo-GPU H100 80 Go
 # Ici, reservation de 8 CPU (pour 1 tache) et d'un GPU sur un seul noeud :
 #SBATCH --nodes=1                    # on demande un noeud
