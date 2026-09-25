@@ -33,3 +33,31 @@ def disable_huggingface():
 @pytest.fixture(autouse=True)
 def suppress_pil_logs():
     logging.getLogger("PIL").setLevel(logging.WARNING)
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--run-all",
+        action="store_true",
+        default=False,
+        help="Run all tests, including manual and notebook tests.",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    # --run-all: run everything.
+    if config.getoption("--run-all"):
+        return
+
+    # Explicit -m expression: let pytest select the tests.
+    if config.getoption("-m"):
+        return
+
+    # Default: only run tests that are neither manual nor notebook.
+    skip_special = pytest.mark.skip(
+        reason=("manual and notebook tests are excluded by default; use -m manual, -m notebook, or --run-all")
+    )
+
+    for item in items:
+        if "manual" in item.keywords or "notebook" in item.keywords:
+            item.add_marker(skip_special)

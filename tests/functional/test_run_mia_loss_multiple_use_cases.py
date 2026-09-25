@@ -15,30 +15,7 @@ from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
-@pytest.mark.parametrize(
-    "use_case, auc_expected",
-    [
-        (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
-        (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
-        (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
-        (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
-        (BERT_WNUT17, 0.71),
-    ],
-    ids=[
-        # LLMs
-        # "huggingface_bert_imdb",
-        # "huggingface_gpt2_wikitext",
-        # Sklearn
-        "sklearn_synthetic",
-        "sklearn_regressor_synthetic",
-        # Vision
-        "torch_cifar10",
-        "onnx_cifar10",
-        # NER
-        "bert_wnut17",
-    ],
-)
-def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
+def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
 
     MIA_NAME = "Loss"
 
@@ -77,3 +54,41 @@ def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     # Check metrics
     auc = mia_result.metrics["AUC"]
     assert auc_expected == pytest.approx(auc, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    "use_case, auc_expected",
+    [
+        (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
+        (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
+        (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
+        (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
+    ],
+    ids=[
+        # LLMs
+        # "huggingface_bert_imdb",
+        # "huggingface_gpt2_wikitext",
+        # Sklearn
+        "sklearn_synthetic",
+        "sklearn_regressor_synthetic",
+        # Vision
+        "torch_cifar10",
+        "onnx_cifar10",
+    ],
+)
+def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
+    _run_mia_multiple_use_case(use_case, auc_expected, tmp_path)
+
+
+@pytest.mark.manual
+@pytest.mark.parametrize(
+    "use_case, auc_expected",
+    [
+        (BERT_WNUT17, 0.71),
+    ],
+    ids=[
+        "bert_wnut17",
+    ],
+)
+def test_run_mia_multiple_use_case_ner(use_case, auc_expected, tmp_path):
+    _run_mia_multiple_use_case(use_case, auc_expected, tmp_path)
