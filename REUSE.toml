@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 # Ref: https://reuse.software/spec-3.3/#reusetoml
 version = 1
@@ -11,26 +11,41 @@ SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <c
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = ["notebooks/*.ipynb"]
+path = ["examples/**/*.ipynb"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
+
+[[annotations]]
+path = ["examples/*.py"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
+
+[[annotations]]
+path = ["examples/notebooks/*.ipynb"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
+
+[[annotations]]
+path = ["examples/*.py"]
+SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = [".gitlab/issue_templates/*.md"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = [".gitlab/merge_request_templates/*.md"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = ["docs/videos/*.webm"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = ["docs/videos/*.mp4"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "MIT"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"

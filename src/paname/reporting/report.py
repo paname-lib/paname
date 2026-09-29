@@ -1,19 +1,25 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+from subprocess import CalledProcessError, check_output
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
-from paname.metrics.mia import MIAResult
+from paname.metrics.mia import DESCRIBE_METRICS, MIAResult
 
+
+logger = logging.getLogger(name="paname")
 
 sns.set_theme(style="whitegrid")
 
@@ -23,7 +29,10 @@ def generate_mia_report(
     output_dir: str | Path = ".",
     filename: str = "mia_report",
     title: str = "MIA Report",
-    target_model_name: str | None = None,
+    generated_by: str | None = "Entity name not specified",
+    model_wrapper: str | None = "Model Wrapper not specified",
+    target_model_name: str | None = "Target model not specified",
+    random_state: int | None = None,
 ) -> Path:
     """Generate a MIA report from a dictionary of named results.
 
@@ -40,7 +49,14 @@ def generate_mia_report(
         Base name for generated files.
     title : str, default ``"MIA Report"``
         Heading used in the Markdown file.
-
+    generated_by : str, default ``"Entity name not provided"``
+        Name of the entity generating the report
+    model_wrapper : str, default ``""``
+        Model wrapper class used
+    target_model_name : str, default ``""``
+        Name of the target model class
+    random_state : int or None, default None
+        Random seed used across the experiment, for reproducibility
     Returns
     -------
     Path
@@ -48,19 +64,27 @@ def generate_mia_report(
     """
     report = _MIAReport(
         title=title,
+        generated_by=generated_by,
+        model_wrapper=model_wrapper,
         target_model_name=target_model_name,
+        random_state=random_state,
         results=results,
     )
-    return report._generate(output_dir=output_dir, filename=filename)
+    return report.generate(output_dir=output_dir, filename=filename)
 
 
 @dataclass
 class _MIAReport:
     title: str = "MIA Report"
-    target_model_name: str | None = None
+    generated_by: str | None = "Entity name not specified"
+    model_wrapper: str | None = "Model Wrapper not specified"
+    target_model_name: str | None = "Target model not specified"
+    random_state: int | None = None
     results: dict[str, MIAResult] = field(default_factory=dict)
 
-    def _generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
+    def generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
+
+        logger.info("Generating report")
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -71,8 +95,58 @@ class _MIAReport:
         self._write_roc_figure(output_dir / roc_filename)
         self._write_scores_figure(output_dir / scores_filename)
         md_path = self._write_markdown(output_dir / md_filename, roc_filename, scores_filename)
+        logger.info("Report generated and saved at %s", str(output_dir / md_filename))
 
         return md_path
+
+    def _get_metadata(self) -> dict[str, dict]:
+
+        def _get_commit() -> str:
+            try:
+                return check_output("git rev-parse HEAD", shell=True).decode("utf-8").strip()
+            except CalledProcessError:
+                logger.warning("Could not retrieve commit hash because git command failed")
+                return "Could not retrieve"
+            except FileNotFoundError:
+                logger.warning("Could not retrieve commit hash because git is not installed or not found")
+                return "Could not retrieve"
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                # we do not want our method to fail here so we catch a broad exception
+                logger.warning(
+                    "Error attempting to retrieve commit hash: %s (%s)", str(e), type(e).__name__, exc_info=True
+                )
+                return "Could not retrieve"
+
+        execution_metadata = {
+            "Used Paname commit": _get_commit(),
+            "Report generation date": str(date.today()),
+            "Random state": self.random_state or "Random state not specified",
+        }
+
+        def _get_audit_set_infos(results) -> str:
+            if self.results:
+                membership = next(iter(results.values())).results["membership"]
+                n_members = sum(membership)
+                n_non_members = len(membership) - n_members
+                return f"{len(membership)} samples ({n_members} members / {n_non_members} non-members)"
+            else:
+                return "Unknown"
+
+        use_case_metadata = {
+            "Target model": self.target_model_name,
+            "Model wrapper": self.model_wrapper,
+            "Audit set": _get_audit_set_infos(self.results),
+        }
+
+        operator_metadata = {"Generated_by": self.generated_by}
+
+        metadata = {
+            "Operator Metadata": operator_metadata,
+            "Execution Metadata": execution_metadata,
+            "Use-case Metadata": use_case_metadata,
+        }
+
+        return metadata
 
     def _write_roc_figure(self, path: Path) -> None:
 
@@ -83,8 +157,10 @@ class _MIAReport:
             scores = np.array(result.results["mia_scores"])
             fpr, tpr, _ = roc_curve(labels, scores)
             auc = result.metrics.get("AUC", float("nan"))
-            sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
-            sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
+            ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            # sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
+            # sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
 
         ax_linear.plot([0, 1], [0, 1], "k--", linewidth=0.8, label="Chance level")
         ax_linear.set_xlabel("False Positive Rate")
@@ -114,15 +190,17 @@ class _MIAReport:
         n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 4), squeeze=False)
 
-        for ax, (name, result) in zip(axes[0], self.results.items()):
+        for ax, (name, result) in zip(axes[0], self.results.items(), strict=True):
             labels = np.array(result.results["membership"])
             scores = np.array(result.results["mia_scores"])
-            sns.histplot(scores[labels == 1], bins=30, alpha=0.6, label="Members", ax=ax)
-            sns.histplot(scores[labels == 0], bins=30, alpha=0.6, label="Non-members", ax=ax)
+            label_names = np.where(labels == 1, "Member", "Non-Member")
+
+            results_df = pd.DataFrame({"Membership": label_names, "mia_scores": scores})
+            sns.histplot(results_df, x="mia_scores", bins=60, alpha=0.6, ax=ax, hue="Membership")
+
             ax.set_title(name)
             ax.set_xlabel("MIA Score")
             ax.set_ylabel("Count")
-            ax.legend()
 
         fig.tight_layout()
         fig.savefig(path, dpi=150)
@@ -131,22 +209,15 @@ class _MIAReport:
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
         lines = [f"# {self.title}", ""]
 
-        # Context table (built from structured fields + results)
-        context: dict[str, str] = {}
-        if self.target_model_name is not None:
-            context["Target model"] = self.target_model_name
-        if self.results:
-            membership = next(iter(self.results.values())).results["membership"]
-            n_members = sum(membership)
-            n_non_members = len(membership) - n_members
-            context["Audit set"] = f"{len(membership)} samples ({n_members} members / " f"{n_non_members} non-members)"
         # NOTE: include information on ShadowModelPool ?
         # if self.n_shadow_models is not None and self.shadow_population_size is not None:
         #     context["Shadow models"] = f"{self.n_shadow_models} models, population size {self.shadow_population_size}"
-        if context:
-            lines += ["## Context", ""]
+
+        lines += ["## Metadata", ""]
+        for metadata_name, metadata_value in self._get_metadata().items():
+            lines += [f"### {metadata_name}", ""]
             lines += ["| | |", "|---|---|"]
-            for key, value in context.items():
+            for key, value in metadata_value.items():
                 lines.append(f"| **{key}** | {value} |")
             lines.append("")
 
@@ -159,6 +230,9 @@ class _MIAReport:
         for name, result in self.results.items():
             values = " | ".join(f"{result.metrics[m]:.4f}" for m in metric_names)
             lines.append(f"| {name} | {values} |")
+        lines.append("")
+        for metric_name in metric_names:
+            lines.append(f"- **{metric_name}**: {DESCRIBE_METRICS[metric_name]}")
         lines.append("")
 
         # ROC curves

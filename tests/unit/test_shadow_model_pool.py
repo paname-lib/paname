@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 # pylint: disable=redefined-outer-name
 
@@ -123,7 +123,7 @@ def dummy_dataloader_builder():
             x_batch = np.array([item["x"] for item in batch])
             return {"x": x_batch}
 
-        arrow_ds = dataset.huggingface_dataset
+        arrow_ds = dataset.ds
         return DataLoader(
             arrow_ds,  # type: ignore
             batch_size=batch_size,
@@ -136,7 +136,6 @@ def dummy_dataloader_builder():
 
 
 class TestAbstractShadowModelPool:
-
     def test_assert_same_training_dataset_size_passes(self, fake_shadow_pool, mia_dataset_20):
         fake_shadow_pool.assert_same_training_dataset_size(mia_dataset_20)
 

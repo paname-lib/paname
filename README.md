@@ -1,84 +1,160 @@
 <!--
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 -->
 
-
-# Paname documentation
-
-## Context
-
-According to the opinion of 17/12/2024 from EDPB : 
-- AI models trained on personal data cannot, in all cases be considered anonymous
-- As a consequence, a conformity assessement should be conducted to demonstrate that the model is anonymous
-- In practice, this conformity assessment will rely on running extraction techniques on ai models
-- The level of tests to consider may depend on the development & deployment of the ai model.
-
-
-## Description
-
-Paname aims at facilitating conformity assessment of ML models to RGPD, by aggregating and standardizing extraction techniques.
-
-To this end the library is meant to
-- define and implement abstractions for the different extraction techniques
-- facilitate running extraction technique on production ml models at lower cost
-- allow contribution and standardization of new extraction technique from the academic community
-
-In practice, extraction techniques are segmented in 3 types : 
-- **Membership Inference Attacks (MIA)** : guess if a sample was present in the training data (binary classification).
-- **Attribute Inference Attacks (AIA)** : infer information on a sensitive data column.
-- **Reconstruction Attacks (RA)** : reconstruct training samples. <!-- TODO is this rather called m-inv ?-->
-
-These extraction techniques require more or less priors and access on training data and the ai model, denoted as the **Threat Model**.
-Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
-
-
+# Prise en main 
 
 ## Installation
 
 ```bash
 # Clone repository and navigate to project
-git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+git clone https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname.git
 cd paname
-
-# Dependency installation via uv==0.9.11
-python -m venv .venv
-uv sync
-
-# Check installation by running test
-uv run pytest tests/
 ```
 
-## Use
+Comme Paname a recourt à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec le group adapté à sa configuration 
+via `uv` (v0.9.11):
+- `uv sync --group cpu`
+- `uv sync --group mac` sur macOS
+- `uv sync --group cu126` si CUDA 12
+- `uv sync --group cu130` si CUDA 13
 
-See scripts/ for examples : 
-- [scripts/get_loss_huggingface_clm.py](scripts/get_loss_huggingface_clm.py) : Huggingface CLM model
-- [scripts/get_loss_huggingface_mlm.py](scripts/get_loss_huggingface_mlm.py) : Huggingface MLM model
-- [scripts/get_loss_scikitlearn_regressor.py](scripts/get_loss_scikitlearn_regressor.py) : Scikit-learn Regression
-- [scripts/get_loss_torch_image_classifier.py](scripts/get_loss_torch_image_classifier.py) : Torch image classification
+Pour installer les dépendances pour contribuer ajouter : `--dev --group reporting --group docs`
 
+### Cas particulier pour les attaques de diffusion
+
+Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` en complément d'un groupe :
+
+```bash
+uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+``` 
+
+### Cas particulier des moteurs d'inférence de LLM
+Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
+- `transformers` (repose sur `torch`) qui est installée par défaut 
+- avec des API "OpenAI compatibles", aussi installé par défaut
+- des modèles au format GGUF via llama.cpp : il faut installer manuellement avec `--extra gguf-llm` (pour installer une version GPU compatible de llama.cpp, il faut le _build flag_ `CMAKE_ARGS="-DGGML_CUDA=ON"`)
+- des modèles instanciés via vLLM en "offline inference" (non en API, ⚠️ **indisponible** pour MacOS et pour CPU) : là aussi il faut installer avec `--extra vllm-llm`
+
+## Vérifier l'installation
+```bash
+uv run pytest # exécute la plupart des tests ; adapté aux configurations CPU (attention pas de tests de notebooks)
+
+uv run pytest --run-all # exécute tous les tests, ce qui n'est possible qu'avec CUDA en raison des dépendances
+
+uv run pytest -k "not huggingface" # exécute uniquement les tests qui ne font pas recours à huggingface
+```
+
+## Examples d'utilisation
+
+### Notebooks (`examples/notebooks`)
+
+Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
+Il faut installer la bibliothèque avec l'option `--group reporting` pour lancer `jupyter`.
+
+L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
+
+Pour l’instant, trois notebooks expliquent le processus de construction de cas d’usage et d’adaptateurs Paname :
+- [`examples/cookbook/quickstart/1.mias_clm.ipynb`](examples/cookbook/quickstart/1.mias_clm.ipynb) : exécute une MIA basée sur le score faw sur un LLM. Dans ce cas simple, la MIA est réalisée via une vérification de surapprentissage grâce à la perplexité (une perplexité plus élevée = moins susceptible d’appartenir à l’ensemble d’entraînement). Il existe aussi [`examples/cookbook/quickstart/1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb), qui est le même notebook mais accédant au modèle de langage via une API et [`examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb)
+- [`examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb) : exécute une attaque par modèle fantôme sur un classificateur d’images basé sur torch.
+
+---
+
+### Cas d’usage enregistrés
+
+Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propose des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
+
+Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) lancer la ligne de commande suivante après avoir installé Paname avec l'option `--group reporting` :
+
+```
+# Run CLI example
+uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+```
 
 ## Documentation
 
-To generate the API documentation using Sphinx:
+Afin de générer la documentation Sphinx du repo, lancez les commandes suivantes:
+
 ```bash
 cd docs/
-make html
+
+#uncomment for cleaning previously generated doc
+# uv run make clean 
+uv run make html
 ```
 
-## DINUM Tests
 
-* [Introduction to the theory](theory/Introduction.md) of privacy attacks, to understand the context of PANAME
-* [Guide and instructions](theory/guide_dinum.md) for running the tests
-* Feedbacks : you can provide feedback by creating issues, and/or writing a report (feel free to do as you feel)
+# Présentation de PANAME
 
+## Contexte
+
+**Selon [l'avis 28/2024 du 17/12/2024 du CEPD](https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-art-64/opinion-282024-certain-data-protection-aspects_en) et [les fiches pratiques de la CNIL](https://www.cnil.fr/fr/ia-analyser-le-statut-dun-modele-dia-au-regard-du-rgpd) :**
+
+*   Les modèles d’IA entraînés sur des données à caractère personnel ne peuvent pas, dans tous les cas, être considérés comme anonymes.
+*   Dans la plupart des cas, une évaluation doit être menée si le responsable du traitement souhaite conclure au caractère anonyme de son modèle.
+*   En pratique, cette évaluation doit s’appuyer sur les moyens raisonnablement susceptibles d’être utilisés pour réidentifier les données personnelles, ce qui peut inclure des techniques d’extraction telles que :
+    *   les attaques par inférence d’appartenance (*Membership Inference Attacks*) ;
+    *   les attaques par inférence d’attributs (*Attribute Inference Attacks*) ;
+    *   les attaques par reconstruction (*Reconstruction Attacks*).
+*   Le niveau de tests à envisager peut dépendre du contexte de développement et de déploiement du modèle d’IA.
+
+
+
+## Description
+
+Paname vise à faciliter l'évaluation de la conformité des modèles d'IA au RGPD, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction pour évaluer la mémorisation de données personnelles.
+
+À cette fin, la bibliothèque est conçue pour :
+- définir et implémenter des abstractions visant à factoriser l'implémentation des différentes techniques d'extraction ;
+- faciliter l'exécution de techniques d'extraction sur des modèles d'IA en production à moindre coût ;
+- permettre la contribution et la standardisation de nouvelles techniques d'extraction provenant de la communauté académique.
+
+En pratique, les techniques d'extraction sont segmentées en 3 types : 
+- **Attaques par inférence d'appartenance (*Membership Inference Attacks - MIA*)** : deviner si un échantillon était présent dans les données d'entraînement (classification binaire).
+- **Attaques par inférence d'attributs (*Attribute Inference Attacks - AIA*)** : inférer des informations sur une colonne de données potentiellement sensibles.
+- **Attaques par reconstruction (*Reconstruction Attacks - RA*)** : reconstruire des échantillons d'entraînement. 
+
+Ces techniques d'extraction nécessitent plus ou moins de connaissances préalables (*priors*) et d'accès aux données d'entraînement ainsi qu'au modèle d'IA, ce que l'on appelle le **Modèle de Menace** (*Threat Model*).
+La performance des techniques d'extraction peut varier en fonction du Modèle de Menace, ce qui peut aider à orienter les mécanismes d'atténuation (*mitigation*) dans les systèmes d'IA.
+
+
+
+## Introduction théorique
+
+Une note d'introduction à la théorie des tests d'extraction est disponible à [ce lien](theory/Introduction.md).
+
+## Comment reporter un Bug ?
+
+Pour reporter un Bug d'installation ou d'utilisation, vous pouvez créer un ticket directement à travers le repo Gitlab principal (public à tous les testeurs) ou sur votre bifurcation (fork) locales (visible par vous et les administrateurs systèmes du PEReN).
+
+
+## Comment contribuer ?
+
+1. Créer une bifurcation (fork) à l'aide du bouton "Créer une birfucation" de l'interface Gitlab
+2. S'assurer que le fork local est à jour par rapport au repo principal 
+
+```bash
+git remote add upstream-paname https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname
+git fetch upstream-paname
+git merge upstream-paname/main
+```
+3. Pousser vos changements sur votre bifurcation locale
+4. Depuis l'interface Gitlab de votre bifurcation, ouvrez une requête de fusion vers le repo PANAME principal
+
+## Retours de la phase de tests
+
+- Les retours finaux sont à envoyer à l'aide du [formulaire de retours](others/formulaire_retours_tests.odt) avant le 15 Juin 2026
+- L'envoi aura lieu à travers la plateforme sécurisée d'échange de la CNIL. Un lien de transfert vous sera envoyé au début du mois de Juin 2026.
+- Un évènement de restitution aura lieu en visio le 29 Juin de 14h à 16h
+- Si vous souhaitez y présenter vos retours, merci de nous transmettre, en même temps que votre formulaire de retours, une présentation d'environ 5  transparents / 10 minutes.
 
 ## Licence
 
-Ce projet est sous licence MIT. Une copie intégrale du texte
-de la licence se trouve dans le fichier [`LICENSES/MIT.txt`](LICENSES/MIT.txt).
+Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
+de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
 
-## Funding
+## PANAME Consortium
 
-Paname is a joint project of ANSSI, CNIL, INRIA and PEReN.
+PANAME est un projet conjoint de l'ANSSI, la CNIL, INRIA (Projet iPoP) et du PEReN.

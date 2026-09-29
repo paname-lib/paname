@@ -1,40 +1,13 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Performance metric implementations."""
 
 from collections.abc import Iterable
 
 import numpy as np
-from sklearn.metrics import average_precision_score, roc_auc_score
-
-
-def calibrate_decision_threshold(scores_negatives: np.ndarray, fpr: float = 0.01) -> float:
-    """Computes the decision threshold leading to a specific False Positive Rate (FPR).
-
-    Parameters
-    ----------
-    scores_negatives : ndarray of shape (n_samples,), dtype=floating
-        Scores of negative samples (a higher score means a higher likelihood
-        of belonging to the positive class).
-    fpr : float, default=0.01
-        Target false positive rate.
-
-    Returns
-    -------
-    threshold : float
-        Decision threshold leading to the target FPR.
-    """
-
-    # Ensure not empty
-    if not len(scores_negatives):
-        raise ValueError("scores for threshold calibration should not be empty.")
-
-    # Default quantile method uses interpolation, we set it to higher for strict fpr guarantee
-    threshold = float(np.quantile(scores_negatives, q=1 - fpr, method="higher"))
-
-    return threshold
+from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
 
 
 def average_precision(labels: Iterable[bool], predictions: Iterable[float]) -> float:
@@ -109,9 +82,8 @@ def tpr_at_fpr(labels: Iterable[bool], predictions: Iterable[float], fpr: float 
     if fpr < 0 or fpr > 1:
         raise ValueError(f"FPR should be between 0 and 1; got {fpr}")
 
-    threshold = calibrate_decision_threshold(predictions[labels == 0], fpr=fpr)
-    n_true_positives = labels[predictions >= threshold].sum()
-    return n_true_positives / labels.sum()
+    fprs, tprs, _thresholds = roc_curve(labels, predictions, pos_label=1)
+    return float(tprs[fprs <= fpr][-1])
 
 
 def _check_binary_classification_inputs(
@@ -144,7 +116,7 @@ def _check_binary_classification_inputs(
     if not len(predictions):
         raise ValueError("len(predictions) should be >= 1")
     if len(labels) != len(predictions):
-        raise ValueError("labels and predictions have different lengths " f"({len(labels)} and {len(predictions)})")
+        raise ValueError(f"labels and predictions have different lengths ({len(labels)} and {len(predictions)})")
     label_values = np.unique(labels).tolist()
     if len(label_values) == 1:
         raise ValueError("All elements have the same label")

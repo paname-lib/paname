@@ -1,22 +1,25 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Miscellaneous functions."""
 
 import numpy as np
 
 
-MIAScore = np.ndarray
-
-
 def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> list[list[int]]:
     """Resample so that each sample is in exactly half of the shadow model training sets.
+
+    .. note::
+        **Reference:**
+        Zarifzadeh, S., Liu, R., & Shokri, R. (2023).
+        *Low-Cost High-Power Membership Inference Attacks*.
+        `arXiv:2303.17563 <https://arxiv.org/abs/2303.17563>`_
 
     Parameters
     ----------
     n_models : int
-        Number of shadow models to train.
+        Number of shadow models to train (must be even).
     n_pop : int
         Number of samples in the entire population.
     seed : int, default=0
@@ -30,6 +33,9 @@ def resampling_indices_strict_half(n_models: int, n_pop: int, seed: int = 0) -> 
     """
 
     rng = np.random.default_rng(seed)
+
+    if n_models % 2 != 0:
+        raise ValueError("n_models must be even for balanced sample-wise shadow models attributions.")
 
     half_k = n_models // 2
 

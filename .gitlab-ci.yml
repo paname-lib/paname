@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 stages:
   - check
@@ -12,15 +12,20 @@ variables:
   # could be overwritten in Settings > CI/CD > Variables
   PYTHON_VERSION: "3.11-bookworm"
   UV_VERSION: "0.9.11"
+  # large wheels (torch, vllm, nvidia-* deps) exceed the 30s uv default on the CI network
+  UV_HTTP_TIMEOUT: "600"
   # Speedup caching of node modules
   # see https://gitlab.com/gitlab-org/gitlab-runner/-/merge_requests/2684
   FF_USE_FASTZIP: 1
   CACHE_COMPRESSION_LEVEL: "fastest"
-  # HUGGINGFACE_CACHE_DIR: "$CI_PROJECT_DIR/.cache/huggingface"
+  XDG_CACHE_HOME: "$CI_PROJECT_DIR/.cache" # force userwide cache dir for CIFAR10 dl
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   PIPX_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pipx"
   UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
   UV: "/root/.local/bin/uv"
+  HF_CACHE_DIR: "$CI_PROJECT_DIR/.cache/huggingface"
+  HF_HOME: "$HF_CACHE_DIR" # setting explicitely the cache dir for HF
+  CIFAR10_CACHE_DIR: "$CI_PROJECT_DIR/.cache/paname/data/cifar10"
 
 workflow:
   rules:
@@ -51,9 +56,14 @@ default:
         - $PIP_CACHE_DIR
         - $PIPX_CACHE_DIR
         - $UV_CACHE_DIR
+    - key: test_models_n_datasets
+      paths:
+       - $HF_CACHE_DIR
+       - $CIFAR10_CACHE_DIR
   before_script:
     - *download_uv
-    - "$UV sync --all-extras"
+    # need a venv with cuda extra and llm extras for linting checks (cpu is incompatible with vllm)
+    - "$UV sync"
 
 .check:
   stage: check
@@ -77,11 +87,11 @@ licensing:
 linting:
   extends: .check
   script:
-    - "$UV run isort --check ."
-    - "$UV run black --check ."
-    - "$UV run flake8 ."
-    - "$UV run pyright ."
-    - "$UV run pylint ."
+    - "$UV sync --group cu126 --group reporting --extra vllm-llm --extra gguf-llm --extra diffusion"
+    - "$UV run --no-sync ruff check ."
+    - "$UV run --no-sync ruff format --check ."
+    - "$UV run --no-sync pylint src tests use_cases"
+    - "$UV run --no-sync pyright src tests use_cases"
 
 .test:
   stage: test
@@ -98,17 +108,11 @@ test:
     - exists:
       - tests/**/test_*.py
       - tests/**/*_test.py
-  # TODO: proposal for caching HF models used for tests
-  # cache:
-  #   - key:
-  #       files:
-  #         - tests/conftest.py # e.g. where we define fixture that loads model
-  #     paths:
-  #       - $HUGGINGFACE_CACHE_DIR
   script:
-    - "$UV run pytest --cov=paname --junitxml=report.xml tests/"
-    - "$UV run coverage xml"
-    - "$UV run coverage html"
+    - "$UV sync --group cpu --group reporting" # test are only done on CPU as CI is cpu only
+    - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/"
+    - "$UV run --no-sync coverage xml"
+    - "$UV run --no-sync coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
   artifacts:
     paths:

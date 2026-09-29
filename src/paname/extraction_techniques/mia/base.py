@@ -1,36 +1,32 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import AbstractModelWrapper
+from paname.typing import BatchT, MIAScore, ModelWrapperT
 
 
-MIAScore = np.ndarray
-BatchT = TypeVar("BatchT")
-
-
-class AbstractMIA(ABC, Generic[BatchT]):
+class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     """MIAs score the likelihood that a data sample was member of a model's training set.
 
     Parameters
     ----------
 
-    model_wrapper:AbstractModelWrapper
+    model_wrapper : ModelWrapperT
         The target model or model wrapper which conformity we want to assess.
     """
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
 
-    def __init__(self, model_wrapper: AbstractModelWrapper):
+    def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
 
     @property
@@ -54,7 +50,7 @@ class AbstractMIA(ABC, Generic[BatchT]):
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.
         """
-        pass
+        ...
 
     @abstractmethod
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:

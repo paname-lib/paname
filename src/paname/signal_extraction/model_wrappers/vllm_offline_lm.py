@@ -1,0 +1,418 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+"""Signal extraction for vLLM instantiated language models."""
+
+import logging
+from collections.abc import Callable
+from typing import Literal, TypeAlias
+
+import numpy as np
+from datasets import Dataset
+
+
+try:
+    from vllm import LLM, SamplingParams
+    from vllm.inputs import TokensPrompt
+except ImportError as e:
+    raise ImportError(
+        "`vllm` is not available, install project with with right extras including `--extra vllm-llm` "
+        "(note that this inference backend is not -yet- available and incompatible with 'mac' and 'cpu')"
+    ) from e
+
+from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    ActualCausalLogProbsWrapper,
+    FinishReasons,
+    LossModelWrapper,
+    TextGenerationWrapper,
+    TextSamplingParameters,
+)
+from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
+from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+
+
+logger = logging.getLogger(name="paname")
+
+PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
+
+
+class VllmModelWrapper(
+    TextGenerationWrapper,
+    ActualCausalLogProbsWrapper[TextBatch],
+    LossModelWrapper[TextBatch],
+):
+    """
+    Signal extractor for vLLM instantiated language models with safetensors weights.
+    Extracts causal logprobs and loss on a given batch of prompts.
+
+    Parameters
+    ----------
+
+    model_path : str
+        Path to the model folder where the safetensors are stored.
+    model_max_length : int
+        Maximum number of tokens the model can process.
+    gpu_memory_utilization : float, optional
+        GPU memory allocation percentage
+    handling_long_prompts : Literal["truncation"], optional
+        Strategy for inputs exceeding `model_max_length`:
+        - "truncation": truncate at the token level.
+
+    Notes
+    -----
+    Prompts are tokenized once, and passed to vLLM as token ids (``TokensPrompt``).
+    Special tokens are added **before** truncation.
+    """
+
+    def __init__(
+        self,
+        model_path: str,
+        model_max_length: int,
+        tokenizer_name: str | None = None,
+        gpu_memory_utilization: float = 0.7,
+        custom_preprocess_batch: Callable[[TextBatch], list[str]] | None = None,
+    ):
+        self.custom_preprocess_batch = custom_preprocess_batch
+        self.model_max_length = model_max_length
+
+        if tokenizer_name:
+            self.llm = LLM(
+                model=model_path,
+                tokenizer=tokenizer_name,
+                max_model_len=model_max_length,
+                gpu_memory_utilization=gpu_memory_utilization,
+            )
+        else:
+            self.llm = LLM(
+                model=model_path, max_model_len=model_max_length, gpu_memory_utilization=gpu_memory_utilization
+            )
+
+        self.tokenizer = self.llm.get_tokenizer()
+        self.handling_long_prompts = "truncation_w_tokenizer"  # truncates out of context prompts
+
+    @staticmethod
+    def _extract_texts(batch: TextBatch) -> list[str]:
+        """
+        Get the ``text`` column out of a TextBatch and normalize empty strings.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            Input data, either a ``datasets.Dataset``, a mapping with a ``text`` key, or a
+            plain sequence of strings.
+
+        Returns
+        -------
+        list[str]
+            One non-empty string per sample (empty strings become a single space, which
+            keeps the prompt tokenizable).
+        """
+        if isinstance(batch, Dataset):
+            texts = batch["text"]
+        elif isinstance(batch, dict):
+            texts = batch.get("text", [])
+        else:
+            texts = batch
+
+        return [str(e) if str(e) != "" else " " for e in texts]
+
+    def _tokenize_batch(
+        self,
+        texts: list[str],
+        max_length: int | None = None,
+        truncation_side: Literal["right", "left"] = "right",
+    ) -> list[list[int]]:
+        """
+        Tokenize texts and truncate at the token level.
+
+        Special tokens are added first, then the sequence is truncated.
+        Thus, an over-long prompt that is left-truncated drops its BOS token (same
+        behaviour in HF/GGUF).
+
+        Parameters
+        ----------
+        texts : list[str]
+            Already normalized input texts.
+        max_length : int | None, default=None
+            Token budget for the prompt. Defaults to the full context minus two tokens
+            (one for the token to be generated, one of slack).
+        truncation_side : {"right", "left"}, default="right"
+            Which end of an over-long prompt to drop. Generation uses ``"left"`` so the
+            continuation starts from the end of the text.
+
+        Returns
+        -------
+        list[list[int]]
+            One list of token ids per sample.
+        """
+        encodings = self.tokenizer(texts, add_special_tokens=True)
+        token_ids: list[list[int]] = [list(ids) for ids in encodings["input_ids"]]  # type: ignore[index]
+
+        if self.handling_long_prompts != "truncation_w_tokenizer":
+            return token_ids
+
+        if max_length is None:
+            # removing two tokens : one for the generated token, one of slack
+            max_length = self.model_max_length - 2
+        max_length = max(1, max_length)
+
+        if truncation_side == "left":
+            return [ids[-max_length:] for ids in token_ids]
+        return [ids[:max_length] for ids in token_ids]
+
+    def _preprocess_batch(
+        self,
+        batch: TextBatch,
+        max_length: int | None = None,
+        truncation_side: Literal["right", "left"] = "right",
+    ) -> PromptBatch:
+        """
+        Convert a batch of inputs into prompts consumable by vLLM, truncated to the
+        maximum context length.
+
+        The default path returns ``TokensPrompt`` objects built from our own tokenizer
+        output. Passing token ids avoids a decode/re-encode round-trip: vLLM consumes the
+        exact ids we truncated, so nothing drifts between what we measured and what the
+        engine runs. A user-supplied ``custom_preprocess_batch`` still returns text, and
+        vLLM tokenizes it with its own defaults.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            Input data.
+        max_length : int | None, default=None
+            Token budget for the prompt. Defaults to the full context minus two tokens.
+        truncation_side : {"right", "left"}, default="right"
+            Which end of an over-long prompt to drop. Generation uses ``"left"`` so the
+            continuation starts from the end of the text.
+
+        Returns
+        -------
+        PromptBatch
+            A list of ``TokensPrompt``, or a list of strings when
+            ``custom_preprocess_batch`` is set.
+        """
+        if self.custom_preprocess_batch:
+            return self.custom_preprocess_batch(batch)
+
+        texts = self._extract_texts(batch)
+        token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
+
+        return [TokensPrompt(prompt_token_ids=ids) for ids in token_ids]
+
+    def _bos_seed_tokens(self) -> TokensPrompt:
+        """Seed prompt for unconditional generation."""
+        token_id = resolve_seed_token_id(
+            self.tokenizer.bos_token_id, self.tokenizer.eos_token_id, self.tokenizer.__class__.__name__
+        )
+        return TokensPrompt(prompt_token_ids=[token_id])
+
+    def _query_logprobs_inputs(self, prompts: PromptBatch, temperature=1.0) -> list[list[float]]:
+        """
+        Get the logprobs of all the predicted token for each input token.
+
+        Parameters
+        ----------
+
+        prompts : PromptBatch
+            The list of prompts, as token prompts or (custom preprocessing only) strings.
+        temperature : float, optional
+            The temperature of the model.
+
+        Returns
+        -------
+
+        logprobs_list :  list[list[float]]
+            list of logprobs for all input token for each individual element in the batch
+        """
+        max_tokens = 1  # minimal number of tokens to properly generate with vllm
+        params = SamplingParams(max_tokens=max_tokens, prompt_logprobs=1, temperature=temperature)
+        outputs = self.llm.generate(prompts, params)
+
+        logprobs_list = []
+
+        for output in outputs:
+            if output.prompt_logprobs is not None:
+                current_logprobs = []
+                if output.prompt_token_ids and output.prompt_logprobs is not None:
+                    for token_id, lp in zip(output.prompt_token_ids[1:], output.prompt_logprobs[1:], strict=True):
+                        if lp is not None and token_id in lp:
+                            current_logprobs.append(lp[token_id].logprob)
+
+                logprobs_list.append(current_logprobs)
+            else:
+                logprobs_list.append([])
+
+        return logprobs_list
+
+    def _query_more_logprobs_inputs(
+        self, prompts: list[str], logprobs=1, max_tokens=0, temperature=1.0
+    ) -> list[list[dict[int, float]]]:
+        """
+        Get a the top logprobs for each token of the input sequence. Not implemented yet.
+
+        Parameters
+        ----------
+
+        prompts : list[str]
+            The list of prompts.
+        logprobs : int
+            The number of logprobs we want for each token.
+        max_tokens : int
+            The number of tokens to generate after the prompt.
+        temperature : float
+            The temperature of the model.
+
+        Returns
+        -------
+
+        logprobs_list :  list[list[float]]
+            list of logprobs for all input token for each individual element in the batch
+        """
+        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+
+    def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
+        """
+        Compute the loss of a batch of input sequences.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+        ScalarSignalBatch
+            A 1D NumPy array of shape (batch_size, 1) with losses.
+        """
+        logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
+        return np.array([-np.nanmean(logprobs_input) for logprobs_input in logprobs_inputs])
+
+    def get_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+        """
+        Compute the causal logprobs for each input sequence of the batch
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a `text` column.
+
+        Returns
+        -------
+        RaggedArraySignalBatch
+            A list of 1D NumPy arrays of length equal to the token number in the given str
+        """
+        logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
+
+        return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
+
+    def get_all_logprobs(self, batch: TextBatch) -> None:
+        """
+        Not implemented as no downstream use for all logprobs/logits at once.
+        Prefer causalprobs wrapper if prob of actual outputed token is enough for downstream tasks.
+        """
+        raise NotImplementedError("Since no real downstream use for now, not implemented yet.")
+
+    def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        if sampling_parameters.use_decaying_temp:
+            raise NotImplementedError(
+                "Decaying temperature is not supported in the vLLM wrapper "
+                "due to engine-level batch-sampling constraints."
+            )
+        if sampling_parameters.typical_p != 1.0:
+            raise NotImplementedError("vLLM SamplingParams has no `typical_p` equivalent.")
+
+    def generate_text(
+        self,
+        batch: TextBatch | None = None,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
+        """
+        Generates text either unconditionally (from BOS) or continuing from provided prefixes.
+        Supports fixed temperature sampling only: decaying temperature and typical-p raise
+        ``NotImplementedError`` here, unlike the HF and GGUF wrappers.
+
+        Parameters
+        ----------
+        batch : TextBatch or None, default=None
+            If provided, must contain a "text" key with a list of prefixes (prompts).
+            If None, generates unconditionally using the model's BOS token.
+        sampling_parameters : TextSamplingParameters
+            How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
+
+        Returns
+        -------
+        generated_texts : list[TextBatch]
+            ``batch_size`` batches, one per input text. Batch ``i`` holds the
+            ``num_samples`` continuations generated for input ``i`` (layout
+            ``B x num_samples``, matching :class:`AbstractPerturbator.perturbate`).
+            For unconditional generation there is a single batch.
+        finish_reasons : list[FinishReasons]
+            One reason per generated row (input-major then sample index)
+            ``finish_reasons[i * num_samples + s]`` corresponds to
+            ``generated_texts[i]["text"][s]``: ``finishes_because_of_eos`` when vLLM
+            reports finish_reason="stop", else ``finishes_because_of_max_tokens``.
+        """
+
+        self.check_sampling_parameters(sampling_parameters)
+
+        ## 1. Preprocess of input ------------------
+        texts, unconditional_generation = normalize_texts(batch)
+        prompts: PromptBatch
+        if unconditional_generation:
+            prompts = [self._bos_seed_tokens()]
+        else:
+            # Truncate left to keep tail, with enough token space to to the generation
+            max_prompt_length = max(1, self.model_max_length - sampling_parameters.max_new_tokens)
+            prompts = self._preprocess_batch(
+                {"text": texts},
+                max_length=max_prompt_length,
+                truncation_side="left",
+            )
+
+        ## 2. Sampling parameters (backend specific)
+        sampling_kwargs = {
+            "n": sampling_parameters.num_samples,
+            "max_tokens": sampling_parameters.max_new_tokens,
+            "temperature": sampling_parameters.backend_temperature,
+            "repetition_penalty": sampling_parameters.repetition_penalty,
+        }
+
+        if sampling_parameters.do_sample:
+            sampling_kwargs["top_k"] = sampling_parameters.top_k if sampling_parameters.top_k > 0 else -1
+            sampling_kwargs["top_p"] = sampling_parameters.top_p
+            sampling_kwargs["min_p"] = sampling_parameters.min_p
+            if sampling_parameters.seed is not None:
+                sampling_kwargs["seed"] = sampling_parameters.seed
+
+        params = SamplingParams(**sampling_kwargs)
+
+        ## 3. Run generation (vLLM returns outputs in prompt order, and completions in sample order)
+        outputs = self.llm.generate(prompts, params)
+
+        generated_texts: list[str] = []
+        finish_reasons: list[FinishReasons] = []
+        for output in outputs:
+            for completion in output.outputs:
+                generated_texts.append(completion.text)
+                # vLLM CompletionOutput.finish_reason: "stop" or "length".
+                finish_reason = getattr(completion, "finish_reason", None)
+                finish_reasons.append(
+                    FinishReasons.finishes_because_of_eos
+                    if finish_reason == "stop"
+                    else FinishReasons.finishes_because_of_max_tokens
+                )
+
+        return (
+            [
+                {
+                    "text": generated_texts[
+                        i * sampling_parameters.num_samples : (i + 1) * sampling_parameters.num_samples
+                    ]
+                }
+                for i in range(len(prompts))
+            ],
+            finish_reasons,
+        )

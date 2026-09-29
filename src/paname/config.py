@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 """Configuration and logging setup for the project.
 
@@ -13,91 +13,77 @@ import json
 import logging.config
 from pathlib import Path
 
+from platformdirs import user_cache_dir, user_data_dir
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
+# Constants for platform-specific directories
+APP_NAME = "paname"
+
 PACKAGE_PATH = Path(__file__).resolve().parent
-
-"""Path: The absolute path to the package directory."""
-
-
 SRC_PATH = PACKAGE_PATH.parent
+PANAME_PATH = SRC_PATH.parent
 
-"""Path: The absolute path to the source directory."""
+EPSILON = 1e-15
+DIV_EPSILON = 1e-6
 
+# Use platformdir
+_LOGS_PATH = PANAME_PATH / "logs"
+_CACHE_PATH = Path(user_cache_dir(APP_NAME))
+_HF_CACHE_DIR = _CACHE_PATH / "hf_cache"
+_ONNX_CACHE_DIR = _CACHE_PATH / "onnx_cache"
+_OUTPUT_PATH = Path(user_data_dir(APP_NAME)) / "output"
 
-_ROOT_PATH = PACKAGE_PATH.parent.parent  # Accessible from clone of the project, not from package
-_LOGS_PATH = _ROOT_PATH / "logs"
-_HF_CACHE_DIR = _ROOT_PATH / ".hf_cache"
-_ONNX_CACHE_DIR = _ROOT_PATH / ".onnx_cache"
+# Ensure directories exist
+for path in [_LOGS_PATH, _CACHE_PATH, _OUTPUT_PATH]:
+    path.mkdir(parents=True, exist_ok=True)
 
-DEFAULT_LOGGING_CONF = (
-    """
-    {
-        "version": 1,
-        "disable_existing_loggers": false,
-        "formatters": {
-            "simple": {
-                "class": "logging.Formatter",
-                "format": "%(asctime)s %(levelname)s [%(name)s] %(message)s",
-                "datefmt": "%Y/%m/%d %H:%M:%S"
-            }
-        },
-        "handlers": {
-            "scripts_file": {
-                "class": "logging.FileHandler",
-                "mode": "a",
-                "formatter": "simple","""
-    + f""" "filename": "{_LOGS_PATH / 'scripts.log'}","""
-    + """
-                "encoding": "utf-8",
-                "level": "INFO"
-            },
-            "paname_file": {
-                "class": "logging.FileHandler",
-                "mode": "a",
-                "formatter": "simple","""
-    + f""" "filename": "{_LOGS_PATH / 'paname.log'}","""
-    + """
-                "encoding": "utf-8",
-                "level": "INFO"
-            },
-            "console_warning": {
-                "class": "logging.StreamHandler",
-                "formatter": "simple",
-                "level": "WARNING"
-            }
-        },
-        "loggers": {
-            "scripts": {"handlers": ["scripts_file"], "level": "INFO"},
-            "paname": {"handlers": ["paname_file", "console_warning"], "level": "INFO"}
+DEFAULT_LOGGING_CONF_DICT = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simple": {
+            "class": "logging.Formatter",
+            "format": "%(asctime)s %(levelname)s [%(name)s] %(message)s",
+            "datefmt": "%Y/%m/%d %H:%M:%S",
         }
-    }
-"""
-)
+    },
+    "handlers": {
+        "scripts_file": {
+            "class": "logging.FileHandler",
+            "mode": "a",
+            "formatter": "simple",
+            "filename": str(_LOGS_PATH / "scripts.log"),
+            "encoding": "utf-8",
+            "level": "INFO",
+        },
+        "paname_file": {
+            "class": "logging.FileHandler",
+            "mode": "a",
+            "formatter": "simple",
+            "filename": str(_LOGS_PATH / "paname.log"),
+            "encoding": "utf-8",
+            "level": "INFO",
+        },
+        "console_warning": {"class": "logging.StreamHandler", "formatter": "simple", "level": "WARNING"},
+    },
+    "loggers": {
+        "scripts": {"handlers": ["scripts_file"], "level": "INFO"},
+        "paname": {"handlers": ["paname_file", "console_warning"], "level": "INFO"},
+    },
+}
 
-"""str: The default logging configuration in JSON format."""
+DEFAULT_LOGGING_CONF = json.dumps(DEFAULT_LOGGING_CONF_DICT)
 
 
 class Config(BaseSettings):
-    """Configuration settings for the application.
-
-    This class loads settings from environment variables or uses defaults defined
-    in the code.
-
-    Parameters
-    ----------
-
-    logging_conf_str : str, default=DEFAULT_LOGGING_CONF
-        Logging configuration as a json str.
-    """
+    """Configuration settings for the application."""
 
     logging_conf_str: str = Field(default=DEFAULT_LOGGING_CONF, description="Logging config as a json str")
 
 
 env_config = Config()
-"""Config: The instantiated configuration object."""
 
-_LOGS_PATH.mkdir(exist_ok=True)
+# Initialize logging
 logging.config.dictConfig(json.loads(env_config.logging_conf_str))

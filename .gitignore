@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
 
@@ -9,6 +9,8 @@
 # Logs
 logs/
 *.log
+*.stderr
+*.stdout
 
 # Build / Cache
 dist/
@@ -75,6 +77,7 @@ mypy.xml
 *.py,cover
 .hypothesis/
 .pytest_cache/
+.ruff_cache/
 cover/
 
 ## Flask stuff:
