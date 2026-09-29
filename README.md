@@ -38,6 +38,21 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 - des modèles au format GGUF via llama.cpp : il faut installer manuellement avec `--extra gguf-llm` (pour installer une version GPU compatible de llama.cpp, il faut le _build flag_ `CMAKE_ARGS="-DGGML_CUDA=ON"`)
 - des modèles instanciés via vLLM en "offline inference" (non en API, ⚠️ **indisponible** pour MacOS et pour CPU) : là aussi il faut installer avec `--extra vllm-llm`
 
+### Environnement Docker
+
+Pour reproduire l'environnement de développement (PEReN & CI) nous fournissons un Dockerfile : python 3.11, uv 0.9.11.
+
+```bash
+# décommentez la ligne suivante pour utiliser podman au lieu de docker
+# https://docs.podman.io/en/latest/#what-is-podman
+# alias docker=podman
+docker build -t paname .
+# utilisez l'image que vous venez de construire
+docker container run -it --rm paname:latest
+# puis, à l'intérieur du conteneur, installez les dépendances :
+# uv sync --group cpu --dev --group reporting --group docs
+```
+
 ## Vérifier l'installation
 ```bash
 uv run pytest # exécute la plupart des tests ; adapté aux configurations CPU (attention pas de tests de notebooks)
