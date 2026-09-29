@@ -1,3 +1,9 @@
+<!--
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+-->
+
 # AGENTS.md — PANAME
 
 PANAME audits ML models for training-data leakage: membership inference attacks (MIAs) and
