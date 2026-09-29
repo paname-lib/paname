@@ -17,33 +17,27 @@ This page is a guide for all contributors to the Paname library.
 
 ### Internal Communications
 
-- Meetings
-  - Development groupe - every 2 weeks wednesday 15h-16h
-  - Technical Specifications - at least a month
-- Instant Messaging in Tchap : Paname space, [GTDev channel](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.education.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr)
+- Dev Meeting (GT-Dev) : every week wednesday 15h-16h
+- Tchap : Paname space, [GTDev channel](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.education.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr)
 - Mailing list : paname-developpement@inria.fr
-- [Docs on Resana](https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683)
+- [Resana shared file storage](https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683)
 
 ### Visualize ongoing development
 
-Since all identified tasks have been reported to issues. Issues can be viewed in : 
-
 - [raw ticket list](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/?sort=milestone_due_desc&state=opened&first_page_size=50).
-- [Gitlab's Board of issues](https://code.peren.gouv.fr/peren/2025-paname/paname/-/boards) kanban.We propose to order tickets for chronological view from left to right : Open / <span class="label" style="background-color: lightblue; color: white;">status::ready_to_contribute</span> / <span class="label" style="background-color: blue; color: white;">status::wip</span> / <span class="label" style="background-color: green; color: white;">review::ready</span> / Closed
-- [GANTT](https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683?information=44078943) based on tickets & identified dependencies is available in Resana, and provide an estimate of the development schedule.
-- [mermaid dependency diagram](https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/slidev/docs/slidev/public/mermaids/Overall_Roadmap.md?ref_type=heads) automatically generated from the tickets, and segmented by milestones in [latest pdf slides (slides 5-11)](https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/slidev/docs/slidev/GTDev-latest.pdf?ref_type=heads). Note that Mermaid code can also be copied in https://mermaid.live for easier visualization.
-
+- [Gitlab's Board of issues](https://code.peren.gouv.fr/peren/2025-paname/paname/-/boards) 
 
 ## Issues
 
 ### Creating an issue
 
-To create an issue, use one of the existing templates : `Bug` or `Feature` (Default).
+To create an issue, use one of the existing templates : `Bug`, `Feature` (Default) or `Refactoring_or_fix`.
 
 ### Assignees
 
-- For `Bug` issues : any contributor may add one using the dedicated template.
-- For `Feature` issues : a member of the PEReN team assigns issues to interested contributors. These issues can be discussed in the [Tchap GTDev canal](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr&via=agent.education.tchap.gouv.fr).
+- `Bug` Any contributor may open.
+- `Feature` : PEReN team assigns issues.
+- `Refactoring_or_fix` : PEReN team assigns issues.
 
 
 ### Issue labels
@@ -67,8 +61,8 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 **issue priority labels**
 
-- <span class="label" style="background-color: #ff7800; color: white;">priority::high</span> : core library elements
-- <span class="label" style="background-color: #ffa348; color: #1F1E24;">priority::medium</span>
+- <span class="label" style="background-color: #ff7800; color: white;">priority::high</span>
+- <span class="label" style="background-color: #ffa348; color: #1F1E24;">priority::medium</span> 
 - <span class="label" style="background-color: #ffbe6f; color: #1F1E24;">priority::low</span>
 - <span class="label" style="background-color: #ffbe6f; color: #1F1E24;">priority::on-hold</span>
 
@@ -99,6 +93,8 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 Each contribution must be made via a merge request. Each merge request must be associated to an existing issue.
 
+MRs that affect the main interfaces are critical, please scope a limited MR to the proposed interface changed.
+
 Our current convention for branch names is the following: `<issue_number>-<summary>` (where `<summary>` simplified summary of the contents of the git branch), e.g. `git checkout -b 28-add-dockerfile`
 
 <details> <summary>Creating a branch</summary>
@@ -116,8 +112,9 @@ When creating a merge request, abide by an existing MR template and make sure to
 
 <details> <summary>Merge conflicts</summary>
 
-If there are conflicts between changes made in your branch and in the `origin/main` branch, you will need to resolve them before you can perform the merge.  
-Information on how to resolve such conflicts can be found in [the GitLab documentation](https://docs.gitlab.com/user/project/merge_requests/conflicts/). One possible workflow could be as follows:
+If there are conflicts with `origin/main`, you will need to resolve them before you can perform the merge (see [the GitLab documentation](https://docs.gitlab.com/user/project/merge_requests/conflicts/) for details).
+
+One possible workflow could be as follows:
 
 ```bash
 # Ensure main is up to date
@@ -125,7 +122,7 @@ git checkout main
 git pull
 
 # Merge on main & solve potential conflicts
-git checkout -b <issue_number>-<branch_name>
+git checkout -b my_current_branch
 git merge main
 
 # Open MR on Gitlab
@@ -183,6 +180,7 @@ To run the static analysis tools (checkers and fix), use:
 
 ```bash
 uv run ruff check . # runs ruff linter
+uv run ruff check . --fix
 uv run pylint . # runs pylint for code analysis & scoring
 uv run pyright . # runs pyright for type checking. Use # type: ignore to ignore a specific line
 ```

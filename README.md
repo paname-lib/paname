@@ -66,7 +66,7 @@ uv run pytest -k "not huggingface" # exécute uniquement les tests qui ne font p
 
 ### Notebooks (`examples/notebooks`)
 
-Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
+Des notebooks de prise en main de la librairie sont disponible dans le dossier `examples/cookbook/quickstart/`.
 Il faut installer la bibliothèque avec l'option `--group reporting` pour lancer `jupyter`.
 
 L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
@@ -135,35 +135,10 @@ Ces techniques d'extraction nécessitent plus ou moins de connaissances préalab
 La performance des techniques d'extraction peut varier en fonction du Modèle de Menace, ce qui peut aider à orienter les mécanismes d'atténuation (*mitigation*) dans les systèmes d'IA.
 
 
-
 ## Introduction théorique
 
 Une note d'introduction à la théorie des tests d'extraction est disponible à [ce lien](theory/Introduction.md).
 
-## Comment reporter un Bug ?
-
-Pour reporter un Bug d'installation ou d'utilisation, vous pouvez créer un ticket directement à travers le repo Gitlab principal (public à tous les testeurs) ou sur votre bifurcation (fork) locales (visible par vous et les administrateurs systèmes du PEReN).
-
-
-## Comment contribuer ?
-
-1. Créer une bifurcation (fork) à l'aide du bouton "Créer une birfucation" de l'interface Gitlab
-2. S'assurer que le fork local est à jour par rapport au repo principal 
-
-```bash
-git remote add upstream-paname https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname
-git fetch upstream-paname
-git merge upstream-paname/main
-```
-3. Pousser vos changements sur votre bifurcation locale
-4. Depuis l'interface Gitlab de votre bifurcation, ouvrez une requête de fusion vers le repo PANAME principal
-
-## Retours de la phase de tests
-
-- Les retours finaux sont à envoyer à l'aide du [formulaire de retours](others/formulaire_retours_tests.odt) avant le 15 Juin 2026
-- L'envoi aura lieu à travers la plateforme sécurisée d'échange de la CNIL. Un lien de transfert vous sera envoyé au début du mois de Juin 2026.
-- Un évènement de restitution aura lieu en visio le 29 Juin de 14h à 16h
-- Si vous souhaitez y présenter vos retours, merci de nous transmettre, en même temps que votre formulaire de retours, une présentation d'environ 5  transparents / 10 minutes.
 
 ## Licence
 

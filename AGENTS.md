@@ -101,4 +101,5 @@ See @CONTRIBUTING.md for details
 - Don't duplicate helpers across `src/paname/use_cases/` or `examples/` — factor them into
   a shared helpers module in `src/paname/use_cases/` or into `src/paname/utils/`.
 - Don't bypass hooks with `--no-verify`.
-- Don't edit docs, generated reports or `docs/source/conf.py` unless asked.
+
+<!-- How to handle knowledge / documentation ? Split what can be modified by AI and what should stay full human ? -->
