@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, validate_signal_requirements
 from paname.metrics.mia import MIAResult
 from paname.use_case import PanameUseCase
 
@@ -57,5 +57,68 @@ def run_mia_audit(
         # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
         mia_results = MIAResult(membership_audit, mia_scores)
         mia_results_dict[mia.__class__.__name__] = mia_results
+
+    return mia_results_dict
+
+def run_mia_audit_from_signals(
+    mia_list: list[AbstractMIA],
+    signals_by_mia: dict[str, dict[str, np.ndarray]],
+    membership: np.ndarray,
+    output_dir: Path,
+) -> dict[str, MIAResult]:
+    """Score pre-fitted MIAs from externally computed signals. No model access.
+
+    Each MIA is looked up by ``type(mia).__name__`` in ``signals_by_mia`` and scored
+    via ``mia.compute_mia_score_from_signals(**signals)``. This is the signal-only twin
+    of :func:`run_mia_audit` for users who already hold the precomputed signals and
+    must not touch the model wrappers.
+
+    Parameters
+    ----------
+    mia_list : list[AbstractMIA]
+        MIAs to score. Stateful MIAs (``requires_fitting = True``) must already be
+        fitted; only the scoring pass is signal-driven.
+    signals_by_mia : dict[str, dict[str, np.ndarray]]
+        Precomputed signals keyed by MIA class name (``type(mia).__name__``), then by
+        the parameter names declared in ``mia.signal_requirements``.
+    membership : np.ndarray
+        Ground-truth membership labels used to build :class:`MIAResult`.
+    output_dir : Path
+        Directory in which to save the report.
+
+    Returns
+    -------
+    mia_results : dict[str, MIAResult]
+        MIA results keyed by MIA class name, matching :func:`run_mia_audit`.
+
+    Raises
+    ------
+    ValueError
+        If an MIA does not support signal scoring, if its signals are missing, or if
+        extra unexpected keys are provided.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    mia_results_dict: dict[str, MIAResult] = {}
+    for mia in mia_list:
+        name = type(mia).__name__
+
+        if not mia.supports_signal_scoring:
+            raise ValueError(f"{name} does not support scoring from precomputed signals.")
+        validate_signal_requirements(mia)
+
+        if name not in signals_by_mia:
+            raise ValueError(f"No signals provided for {name}.")
+        signals = signals_by_mia[name]
+
+        missing = set(mia.signal_requirements) - set(signals)
+        if missing:
+            raise ValueError(f"{name}: missing signals {sorted(missing)}.")
+        extra = set(signals) - set(mia.signal_requirements)
+        if extra:
+            raise ValueError(f"{name}: unexpected extra signals {sorted(extra)}.")
+
+        mia_scores = mia.compute_mia_score_from_signals(**signals)
+        mia_results_dict[name] = MIAResult(membership, mia_scores)
 
     return mia_results_dict

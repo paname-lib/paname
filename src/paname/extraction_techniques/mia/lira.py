@@ -11,14 +11,21 @@ from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import (
+    AbstractONOFFShadowMIA,
+)
 from paname.extraction_techniques.mia.base import MIAScore
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_models.local_model import (
+    LocalModelShadowModelPool,
+)
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
-
+from paname.signal_extraction.signal_formatting import (
+    estimate_gaussian_shadow_distribution,
+    rescale_logits,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 
 logger = logging.getLogger(name="paname")
 
@@ -122,11 +129,11 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     # Raw (cacheable) signals only: rescaling is a cheap transform applied inside
     # compute_mia_score_from_signals. target_logits and shadow_logits share the same
     # extractor applied to different models (target model vs each model of the shadow
-    # pool, stacked on axis 0): the model role is encoded in the key name for now.
+    # pool, stacked on axis 0).
     signal_requirements = {
-        "target_logits": LogitsExtractor(),
-        "shadow_logits": LogitsExtractor(),
-        "labels": TrueLabelExtractor(),
+        "target_logits": SignalSpec(LogitsExtractor()),
+        "shadow_logits": SignalSpec(LogitsExtractor(), source="shadow_pool", stack_axis=0),
+        "labels": SignalSpec(TrueLabelExtractor()),
     }
 
     def __init__(
@@ -227,6 +234,22 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
+        if self.online and out_mask is None:
+            raise ValueError(
+                "Online LiRA requires out_mask (shadow-pool membership metadata). "
+                "Pass out_mask=~pool.resampling_details.membership_masks_array, "
+                "or instantiate with online=False."
+            )
+        if not self.online and out_mask is not None:
+            logger.warning("out_mask provided to an offline LiRA; ignoring it.")
+
+        if shadow_logits.ndim != 3:
+            raise ValueError(f"shadow_logits must be (n_shadow, n_samples, n_classes), got {shadow_logits.shape}")
+        if target_logits.shape[0] != labels.shape[0] or shadow_logits.shape[1] != labels.shape[0]:
+            raise ValueError("target_logits, shadow_logits and labels disagree on n_samples")
+        if out_mask is not None and out_mask.shape != shadow_logits.shape[:2]:
+            raise ValueError("out_mask must have shape (n_shadow, n_samples)")
+
         target_rescaled_logits = rescale_logits(target_logits, labels)
         shadow_rescaled_logits = np.stack(
             [rescale_logits(shadow_logits[i], labels) for i in range(shadow_logits.shape[0])]

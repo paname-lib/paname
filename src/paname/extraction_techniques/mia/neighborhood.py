@@ -12,7 +12,10 @@ import torch
 from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, MIAScore
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsAndLossModelWrapper,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 from paname.utils.text_neighbors import TextNeighborGenerator
 
 
@@ -92,10 +95,13 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
     requires_fitting: bool = False
 
     # Same extractor applied to different datasets: the audited samples for original_loss,
-    # the generated neighbors of each sample for neighbor_losses. The dataset role is
-    # encoded in the key name for now (a runner precomputing neighbor_losses must use the
-    # same neighbor generator).
-    signal_requirements = {"original_loss": LossExtractor(), "neighbor_losses": LossExtractor()}
+    # the generated neighbors of each sample for neighbor_losses. neighbor_losses is an
+    # MIA-owned derivative of the audit set (stacked on axis 1 -> shape (n_samples, n_neighbors))
+    # that only the MIA itself can produce.
+    signal_requirements = {
+        "original_loss": SignalSpec(LossExtractor()),
+        "neighbor_losses": SignalSpec(LossExtractor(), dataset="neighbors", stack_axis=1),
+    }
 
     def __init__(
         self,
@@ -112,7 +118,6 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
 
         self._neighbors_batch_size = neighbors_batch_size
         self._path_logs = path_logs
-        self._loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """No-op for NeighborhoodMIA."""
@@ -178,8 +183,10 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
             of membership. Shape: ``(n_samples,)``.
         """
 
+        loss_extractor = self.signal_requirements["original_loss"].extractor
+
         # Calculate Target LLM Loss for Originals
-        original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
+        original_losses = loss_extractor.extract(self._model_wrapper, batch)
 
         # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
         neighbors = self._neighbor_generator.generate_neighbors(batch)
@@ -195,7 +202,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, Batch
         # Process the flattened array in optimal chunk sizes
         for i in range(0, len(flat_neighbors), self._neighbors_batch_size):
             chunk_texts = flat_neighbors[i : i + self._neighbors_batch_size]
-            chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
+            chunk_losses = loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
             flat_neighbor_losses[i : i + self._neighbors_batch_size] = chunk_losses
 
         # Vectorized Math

@@ -7,16 +7,19 @@ from datasets import Dataset
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor, TextExtractor
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, RaggedArraySignalBatch
+from paname.signal_extraction.extractors import (
+    ActualCausalLogProbsExtractor,
+    TextExtractor,
+)
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    RaggedArraySignalBatch,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 from paname.utils.modality_specific import get_zlib_entropy
-
 
 MIAScore = np.ndarray
 HuggingfaceBatch = Dataset | dict
-
-_CAUSAL_LOGPROBS_EXTRACTOR = ActualCausalLogProbsExtractor()
-_TEXT_EXTRACTOR = TextExtractor()
 
 
 class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, HuggingfaceBatch]):
@@ -85,7 +88,10 @@ class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, HuggingfaceBatch]):
 
     requires_fitting: bool = False
 
-    signal_requirements = {"causal_logprobs": _CAUSAL_LOGPROBS_EXTRACTOR, "text": _TEXT_EXTRACTOR}
+    signal_requirements = {
+        "causal_logprobs": SignalSpec(ActualCausalLogProbsExtractor()),
+        "text": SignalSpec(TextExtractor(), source="dataset"),
+    }
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[HuggingfaceBatch]) -> None: ...
 
@@ -117,6 +123,8 @@ class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, HuggingfaceBatch]):
 
     def compute_batch_mia_score(self, batch: HuggingfaceBatch) -> MIAScore:
         """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""
-        causal_logprobs = _CAUSAL_LOGPROBS_EXTRACTOR.extract(self._model_wrapper, batch)
-        text = _TEXT_EXTRACTOR.extract(self._model_wrapper, batch)
+        logprob_extractor = self.signal_requirements["causal_logprobs"].extractor
+        text_extractor = self.signal_requirements["text"].extractor
+        causal_logprobs = logprob_extractor.extract(self._model_wrapper, batch)
+        text = text_extractor.extract(self._model_wrapper, batch)
         return self.compute_mia_score_from_signals(causal_logprobs, text)

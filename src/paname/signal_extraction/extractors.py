@@ -10,7 +10,8 @@ Formatting is delegated in signal_utils.py.
 
 
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from dataclasses import dataclass
+from typing import Generic, TypeAlias, TypeVar
 
 import numpy as np
 
@@ -26,9 +27,10 @@ from paname.signal_extraction.model_wrappers.base import (
     TrueLabelModelWrapper,
 )
 
-
 BatchT = TypeVar("BatchT")
 ModelWrapperT = TypeVar("ModelWrapperT")
+
+Signal: TypeAlias = np.ndarray | RaggedArraySignalBatch | list[str]
 
 
 class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
@@ -37,7 +39,7 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
     """
 
     @abstractmethod
-    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> np.ndarray:
+    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> Signal:
         """
         Extracts the signal for a single batch.
 
@@ -50,8 +52,9 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
 
         Returns
         -------
-        np.ndarray
-            Signal on the form of a np.ndarray of shape (batch_size, D)
+        Signal
+            Signal on the form of a np.ndarray of shape (batch_size, D), a ragged
+            array of per-token log-probabilities, or a list of raw text.
         """
         ...
 
@@ -71,11 +74,14 @@ class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper
         return model_wrapper.get_predicted_labels(batch)
 
 
+@dataclass(frozen=True)
 class TextExtractor(SignalExtractor[BatchT, object]):
     """Extracts the raw text column from the batch (no inference performed)."""
 
-    def extract(self, model_wrapper: object, batch: BatchT) -> list[str]:  # type: ignore
-        return batch["text"]  # type: ignore[index]
+    column: str = "text"
+
+    def extract(self, model_wrapper: object, batch: BatchT) -> list[str]:
+        return batch[self.column]  # type: ignore[index]
 
 
 ## ---------------------------------------------------------
@@ -102,9 +108,7 @@ class ActualCausalLogProbsExtractor(SignalExtractor[BatchT, ActualCausalLogProbs
     """Extracts per-token causal (next-token) log-probabilities for each sequence in the batch.
     The result is ragged: one 1D array per sequence, as sequences have different lengths."""
 
-    def extract(  # type: ignore
-        self, model_wrapper: ActualCausalLogProbsWrapper, batch: BatchT
-    ) -> RaggedArraySignalBatch:
+    def extract(self, model_wrapper: ActualCausalLogProbsWrapper, batch: BatchT) -> RaggedArraySignalBatch:
         return model_wrapper.get_causal_logprobs(batch)
 
 
@@ -115,7 +119,7 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrappe
 
 
 class TextGenerationExtractor(SignalExtractor[BatchT, TextGenerationWrapper]):
-    def extract(  # type: ignore
+    def extract(
         self,
         model_wrapper: TextGenerationWrapper,
         num_samples: int,

@@ -4,18 +4,15 @@
 
 """Base classes for membership inference attacks."""
 
+import inspect
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-
-
-if TYPE_CHECKING:
-    from paname.signal_extraction.extractors import SignalExtractor
-
+from paname.signal_extraction.signal_spec import SignalSpec
 
 MIAScore = np.ndarray
 BatchT = TypeVar("BatchT")
@@ -34,10 +31,9 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
 
-    # Signals this MIA consumes, keyed by the parameter names of compute_mia_score_from_signals.
-    # MIAs that declare their requirements here can be scored from precomputed signals
-    # (mia.compute_mia_score_from_signals(**signals)) without access to the model wrapper.
-    signal_requirements: dict[str, "SignalExtractor"] = {}
+    # Signals consumed by compute_mia_score_from_signals, keyed by its parameter names.
+    # Empty dict => this MIA does not support signal-only scoring.
+    signal_requirements: dict[str, SignalSpec] = {}
 
     def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
@@ -45,6 +41,38 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     @property
     def is_fitted(self) -> bool:
         return False
+
+    @property
+    def supports_signal_scoring(self) -> bool:
+        """True if this MIA declares signal requirements (i.e. can be scored from
+        precomputed signals via ``compute_mia_score_from_signals``)."""
+        return bool(self.signal_requirements)
+
+    def compute_mia_score_from_signals(self, **signals: Any) -> MIAScore:
+        """Score precomputed signals without touching the model wrapper.
+
+        Subclasses that support this MUST declare ``signal_requirements`` whose keys
+        exactly match this method's required (non-defaulted) parameter names, so a
+        caller can do ``mia.compute_mia_score_from_signals(**signals)``.
+
+        For MIAs with ``requires_fitting = True``, the fitted state must already exist;
+        only the scoring pass is signal-driven.
+
+        Parameters
+        ----------
+
+        **signals : Any
+            Precomputed signals, keyed as declared in ``signal_requirements``.
+
+        Returns
+        -------
+
+        mia_scores : MIAScore
+            A 1D array of MIA scores. Shape: ``(n_samples,)``.
+        """
+        raise NotImplementedError(
+            f"{type(self).__name__} does not support scoring from precomputed signals."
+        )
 
     @abstractmethod
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
@@ -146,3 +174,36 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
 
         # Concatenate batches
         return np.concatenate(batch_scores)
+
+
+def required_signal_parameters(mia: AbstractMIA | type[AbstractMIA]) -> set[str]:
+    """Names of ``compute_mia_score_from_signals`` parameters that must be supplied.
+
+    Excludes ``self``, defaulted parameters (such as non-signal metadata like a
+    shadow-pool ``out_mask``) and ``*args``/``**kwargs``.
+    """
+    signature = inspect.signature(mia.compute_mia_score_from_signals)
+    return {
+        name
+        for name, p in signature.parameters.items()
+        if name != "self"
+        and p.default is inspect.Parameter.empty
+        and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
+    }
+
+
+def validate_signal_requirements(mia: AbstractMIA | type[AbstractMIA]) -> None:
+    """Raise ``ValueError`` if ``signal_requirements`` does not match the method signature.
+
+    The declared requirement keys must exactly equal the required parameter names of
+    ``compute_mia_score_from_signals``, so that a caller can do
+    ``mia.compute_mia_score_from_signals(**signals)``.
+    """
+    declared = set(mia.signal_requirements)
+    required = required_signal_parameters(mia)
+    if declared != required:
+        raise ValueError(
+            f"{getattr(mia, '__name__', type(mia).__name__)}: signal_requirements "
+            f"{sorted(declared)} != required parameters {sorted(required)} "
+            f"(missing={sorted(required - declared)}, extra={sorted(declared - required)})"
+        )

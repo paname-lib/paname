@@ -13,7 +13,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-
+from paname.signal_extraction.signal_spec import SignalSpec
 
 logger = logging.getLogger(name="paname")
 
@@ -95,9 +95,11 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
     requires_fitting: bool = False
 
     # Same extractor applied to two different models: the audited target model for
-    # target_loss, the reference model for reference_loss. The model role is encoded
-    # in the key name for now.
-    signal_requirements = {"target_loss": LossExtractor(), "reference_loss": LossExtractor()}
+    # target_loss, the reference model for reference_loss.
+    signal_requirements = {
+        "target_loss": SignalSpec(LossExtractor()),
+        "reference_loss": SignalSpec(LossExtractor(), source="reference"),
+    }
 
     def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)
@@ -148,7 +150,7 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
             A 1D array of MIA scores per input in the batch.
         """
 
-        loss_extractor = self.signal_requirements["target_loss"]
+        loss_extractor = self.signal_requirements["target_loss"].extractor
         target_losses = loss_extractor.extract(self._model_wrapper, batch)
         reference_losses = loss_extractor.extract(self.reference_model_wrapper, batch)
 

@@ -11,14 +11,21 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
+from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import (
+    AbstractONOFFShadowMIA,
+)
 from paname.extraction_techniques.mia.base import MIAScore
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_models.local_model import (
+    LocalModelShadowModelPool,
+)
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.signal_extraction.signal_formatting import compute_expected_prob, get_confidences
-
+from paname.signal_extraction.signal_formatting import (
+    compute_expected_prob,
+    get_confidences,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 
 logger = logging.getLogger(name="paname")
 
@@ -128,11 +135,11 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     # Raw (cacheable) signals only: the softmax/temperature confidence transform is
     # applied inside compute_mia_score_from_signals. Same declaration as LiRA, so cached
     # raw logits and labels are shared between both attacks. The model role (target model
-    # vs each model of the shadow pool, stacked on axis 0) is encoded in the key name.
+    # vs each model of the shadow pool, stacked on axis 0) is declared in each SignalSpec.
     signal_requirements = {
-        "target_logits": LogitsExtractor(),
-        "shadow_logits": LogitsExtractor(),
-        "labels": TrueLabelExtractor(),
+        "target_logits": SignalSpec(LogitsExtractor()),
+        "shadow_logits": SignalSpec(LogitsExtractor(), source="shadow_pool", stack_axis=0),
+        "labels": SignalSpec(TrueLabelExtractor()),
     }
 
     def __init__(
@@ -330,6 +337,17 @@ class RMIA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         MIAScore
             Membership inference scores. Shape: ``(n_samples,)``.
         """
+        if self.online:
+            raise NotImplementedError(
+                "Online RMIA scoring from precomputed signals is not supported "
+                "(requires shadow-pool membership metadata). Use fit_compute_mia_score()."
+            )
+
+        if shadow_logits.ndim != 3:
+            raise ValueError(f"shadow_logits must be (n_shadow, n_samples, n_classes), got {shadow_logits.shape}")
+        if target_logits.shape[0] != labels.shape[0] or shadow_logits.shape[1] != labels.shape[0]:
+            raise ValueError("target_logits, shadow_logits and labels disagree on n_samples")
+
         ratio_x = self._compute_ratios_from_signals(target_logits, shadow_logits, labels, mask=None)
         return self._score_ratios(ratio_x, self.state.ratio_z)
 

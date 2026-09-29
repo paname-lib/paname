@@ -12,7 +12,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-
+from paname.signal_extraction.signal_spec import SignalSpec
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
@@ -72,7 +72,7 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    signal_requirements = {"loss": LossExtractor()}
+    signal_requirements = {"loss": SignalSpec(LossExtractor())}
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
 
@@ -117,5 +117,6 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
             Shape: `(n_samples,)`.
         """
 
-        loss_batch = self.signal_requirements["loss"].extract(self._model_wrapper, batch)
+        loss_extractor = self.signal_requirements["loss"].extractor
+        loss_batch = loss_extractor.extract(self._model_wrapper, batch)
         return self.compute_mia_score_from_signals(loss_batch)

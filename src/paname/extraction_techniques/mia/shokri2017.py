@@ -17,7 +17,9 @@ from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, MIAScore
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_models.local_model import (
+    LocalModelShadowModelPool,
+)
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.model_wrappers.base import (
@@ -27,8 +29,11 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
-from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
-
+from paname.signal_extraction.signal_formatting import (
+    format_shadow_signals,
+    format_target_signals,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 
 logger = logging.getLogger(name="paname")
 
@@ -102,7 +107,7 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
 
         # Instance-level (not class-level as in signal-only MIAs) because the signal
         # consumed by the attack model is chosen by the user at construction time.
-        self.signal_requirements = {"target_signals": signal_extractor}
+        self.signal_requirements = {"target_signals": SignalSpec(signal_extractor)}
 
         # Check it predicts probability
         if attack_model_blueprint is not None:
@@ -112,6 +117,23 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         # Possibly Fitted  Attributes
         self._state: StateT | None = None
         self._attack_model_blueprint = attack_model_blueprint
+
+    @property
+    def signal_extractor(self) -> SignalExtractor:
+        """The signal extractor consumed by the attack model.
+
+        .. deprecated:: 0.0.0
+            Use the private ``_signal_extractor`` attribute instead. This public alias
+            will be removed in a future release.
+        """
+        import warnings
+
+        warnings.warn(
+            "Access to `signal_extractor` is deprecated; use `_signal_extractor` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._signal_extractor
 
     @property
     def state(self) -> StateT:

@@ -47,11 +47,16 @@ import numpy as np
 from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
 from paname.extraction_techniques.mia.base import MIAScore
 from paname.extraction_techniques.mia.shadow_models.base import Signal
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
-from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
+from paname.extraction_techniques.mia.shadow_models.local_model import (
+    LocalModelShadowModelPool,
+)
+from paname.io.dataset import (
+    DataloaderBuilder,
+    MIADataset,
+    raise_if_non_deterministic_dataloader,
+)
+from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-
 
 logger = logging.getLogger(name="paname")
 
@@ -97,8 +102,6 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         super().__init__(model_wrapper, shadow_model_pool)
         self.online = online
         self._state = None
-        self._logits_extractor = LogitsExtractor()
-        self._true_labels_extractor = TrueLabelExtractor()
 
     @property
     def is_fitted(self) -> bool:
@@ -168,10 +171,18 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
         Notes
         -----
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
+        - Memory: the cacheable artifact grows from ``(n_shadow, n_samples)`` scalar
+          signals to ``(n_shadow, n_samples, n_classes)`` raw logits, and rescaling
+          stacks per-model transforms which can double peak RAM. Persisting this for e.g.
+          a 64-model pool at 1000 classes should account for that shape.
         """
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
-        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
+        labels_extractor = self.signal_requirements["labels"].extractor
+        logits_extractor = self.signal_requirements["target_logits"].extractor
+        shadow_extractor = self.signal_requirements["shadow_logits"].extractor
+
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, labels_extractor)
+        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, logits_extractor)
+        shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, shadow_extractor)
         return target_logits, shadow_logits, labels
 
     def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:

@@ -9,13 +9,14 @@ import numpy as np
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, RaggedArraySignalBatch
-
+from paname.signal_extraction.model_wrappers.base import (
+    ActualCausalLogProbsWrapper,
+    RaggedArraySignalBatch,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
-
-_CAUSAL_LOGPROBS_EXTRACTOR = ActualCausalLogProbsExtractor()
 
 
 class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
@@ -81,7 +82,7 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    signal_requirements = {"causal_logprobs": _CAUSAL_LOGPROBS_EXTRACTOR}
+    signal_requirements = {"causal_logprobs": SignalSpec(ActualCausalLogProbsExtractor())}
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
         """
@@ -130,5 +131,6 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, BatchT]):
             A 1D array where higher values (closer to 0) indicate higher
             membership probability. Shape: ``(n_samples,)``.
         """
-        causal_logprobs = _CAUSAL_LOGPROBS_EXTRACTOR.extract(self._model_wrapper, batch)
+        extractor = self.signal_requirements["causal_logprobs"].extractor
+        causal_logprobs = extractor.extract(self._model_wrapper, batch)
         return self.compute_mia_score_from_signals(causal_logprobs)

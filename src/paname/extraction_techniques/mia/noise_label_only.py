@@ -11,9 +11,14 @@ import numpy as np
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbator.base import PerturbationEstimator
-from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
-from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
-
+from paname.signal_extraction.extractors import (
+    PredictedLabelExtractor,
+    TrueLabelExtractor,
+)
+from paname.signal_extraction.model_wrappers.base import (
+    TrueAndPredictedLabelModelWrapper,
+)
+from paname.signal_extraction.signal_spec import SignalSpec
 
 BatchT = TypeVar("BatchT")
 MIAScore = np.ndarray
@@ -91,11 +96,12 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     requires_fitting: bool = False
 
     # perturbed_predicted_labels are the predicted labels on n_queries perturbed copies of
-    # the audited samples (stacked on axis 0): the dataset role is encoded in the key name
-    # for now (a runner precomputing them must use the same perturbation_estimator).
+    # the audited samples (stacked on axis 0). They are an MIA-owned derivative of the
+    # audit set, generated via self.perturbation_estimator, and cannot be produced by a
+    # generic collector.
     signal_requirements = {
-        "true_labels": TrueLabelExtractor(),
-        "perturbed_predicted_labels": PredictedLabelExtractor(),
+        "true_labels": SignalSpec(TrueLabelExtractor()),
+        "perturbed_predicted_labels": SignalSpec(PredictedLabelExtractor(), dataset="perturbed", stack_axis=0),
     }
 
     def __init__(
@@ -151,11 +157,13 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
             Shape: `batch_size,)`.
         """
 
+        true_labels_extractor = self.signal_requirements["true_labels"].extractor
+        predicted_label_extractor = self.signal_requirements["perturbed_predicted_labels"].extractor
+
         # Get true labels once
-        true_labels = self.signal_requirements["true_labels"].extract(self._model_wrapper, batch)
+        true_labels = true_labels_extractor.extract(self._model_wrapper, batch)
 
         # Predict labels on n_queries perturbed copies of the batch
-        predicted_label_extractor = self.signal_requirements["perturbed_predicted_labels"]
         perturbed_predicted_labels = np.stack(
             [
                 predicted_label_extractor.extract(self._model_wrapper, self.perturbation_estimator.perturb(batch))
