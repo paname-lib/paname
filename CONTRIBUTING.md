@@ -31,13 +31,13 @@ This page is a guide for all contributors to the Paname library.
 
 ### Creating an issue
 
-To create an issue, use one of the existing templates : `Bug`, `Feature` (Default) or `Refactoring_or_fix`.
+To create an issue, use one of the existing templates : `Bug`, `Feature` (Default) or `Refactoring`.
 
 ### Assignees
 
 - `Bug` Any contributor may open.
 - `Feature` : PEReN team assigns issues.
-- `Refactoring_or_fix` : PEReN team assigns issues.
+- `Refactoring` : PEReN team assigns issues.
 
 
 ### Issue labels
@@ -52,11 +52,13 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 #### issue template
 
-- <span class="label" style="background-color: #9400d3; color: white;">feature-request</span> : discuss in meeting/tchap, issue created by PEReN. Automatically set to issues with `Feature` (default) template.
-- <span class="label" style="background-color: #c21e56; color: white;">bug</span> : can be added by any contributor encountering a bug. Automatically set to issues with `Bug` template.
-- <span class="label" style="background-color: #c21e56; color: white;">bug::install</span> : installation-related bug
-- <span class="label" style="background-color: #c21e56; color: white;">bug::dataset-io</span> : dataset I/O related bug
-- <span class="label" style="background-color: #c813ec; color: white;">refacto-ou-fix</span> : refactor or small fix
+**issue type**
+
+- <span class="label" style="background-color: #9400d3; color: white;">type::feature-request</span> : discuss in meeting/tchap, issue created by PEReN. Automatically set to issues with `Feature` (default) template.
+- <span class="label" style="background-color: #c21e56; color: white;">type::bug</span> : can be added by any contributor encountering a bug. Automatically set to issues with `Bug` template.
+- <span class="label" style="background-color: #c21e56; color: white;">type::bug::install</span> : installation-related bug
+- <span class="label" style="background-color: #c21e56; color: white;">type::bug::dataset-io</span> : dataset I/O related bug
+- <span class="label" style="background-color: #c813ec; color: white;">type::refacto-ou-fix</span> : refactor or small fix
 
 
 **issue priority labels**
@@ -76,7 +78,7 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 - <span class="label" style="background-color: #e6e6fa; color: #1F1E24;">task::documentation-tutorial</span> : tutorials
 - <span class="label" style="background-color: #330066; color: white;">task::meeting</span> : meetings
 
-**issue work status labels**
+**issue work advancement status labels**
 
 - <span class="label" style="background-color: #8ff0a4; color: #1F1E24;">status::wip</span> : issues currently being worked on
 - <span class="label" style="background-color: #57e389; color: #1F1E24;">status::review-welcome</span> : MR related to issue is open to optional review
