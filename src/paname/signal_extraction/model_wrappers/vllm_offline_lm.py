@@ -28,6 +28,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopkCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
 from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
@@ -41,6 +42,7 @@ PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
 class VllmModelWrapper(
     TextGenerationWrapper,
     ActualCausalLogProbsWrapper[TextBatch],
+    TopkCausalLogProbsWrapper[TextBatch],
     LossModelWrapper[TextBatch],
 ):
     """
@@ -56,6 +58,9 @@ class VllmModelWrapper(
         Maximum number of tokens the model can process.
     gpu_memory_utilization : float, optional
         GPU memory allocation percentage
+    max_logprobs : int, default=20
+        Maximum number of logprobs vLLM returns per position, i.e. the largest ``k`` of
+        ``get_causal_topk_logprobs`` (vLLM's own default).
     handling_long_prompts : Literal["truncation"], optional
         Strategy for inputs exceeding `model_max_length`:
         - "truncation": truncate at the token level.
@@ -73,9 +78,11 @@ class VllmModelWrapper(
         tokenizer_name: str | None = None,
         gpu_memory_utilization: float = 0.7,
         custom_preprocess_batch: Callable[[TextBatch], list[str]] | None = None,
+        max_logprobs: int = 20,
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.model_max_length = model_max_length
+        self.max_logprobs = max_logprobs
 
         if tokenizer_name:
             self.llm = LLM(
@@ -83,10 +90,14 @@ class VllmModelWrapper(
                 tokenizer=tokenizer_name,
                 max_model_len=model_max_length,
                 gpu_memory_utilization=gpu_memory_utilization,
+                max_logprobs=max_logprobs,
             )
         else:
             self.llm = LLM(
-                model=model_path, max_model_len=model_max_length, gpu_memory_utilization=gpu_memory_utilization
+                model=model_path,
+                max_model_len=model_max_length,
+                gpu_memory_utilization=gpu_memory_utilization,
+                max_logprobs=max_logprobs,
             )
 
         self.tokenizer = self.llm.get_tokenizer()
@@ -307,6 +318,62 @@ class VllmModelWrapper(
         logprobs_inputs = self._query_logprobs_inputs(self._preprocess_batch(batch))
 
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
+
+    def get_causal_topk_logprobs(
+        self, batch: TextBatch, k: int
+    ) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+        """
+        Compute the actual next-token logprobs and the ``k`` highest ones at each position.
+
+        vLLM returns, at each prompt position, the ``k`` highest logprobs plus the actual token's.
+        If it returns fewer than ``k`` candidates (vocabulary smaller than ``k``), the missing ones
+        are padded with ``-inf``: they have zero probability.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a `text` column.
+        k : int
+            Number of highest logprobs to return at each position.
+
+        Returns
+        -------
+        actual_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1,)``, as in ``get_causal_logprobs``.
+        top_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1, k)``, sorted in decreasing order along the last axis.
+
+        Raises
+        ------
+        ValueError
+            If ``k`` is not in ``[1, max_logprobs]``.
+        """
+        if not 1 <= k <= self.max_logprobs:
+            raise ValueError(f"k must be in [1, {self.max_logprobs}] (max_logprobs), got {k}.")
+
+        # minimal number of tokens to properly generate with vllm
+        params = SamplingParams(max_tokens=1, prompt_logprobs=k)
+        outputs = self.llm.generate(self._preprocess_batch(batch), params)
+
+        actual_logprobs = []
+        top_logprobs = []
+        for output in outputs:
+            actual, top = [], []
+            token_ids = output.prompt_token_ids or []
+            prompt_logprobs = output.prompt_logprobs or [None] * len(token_ids)
+            # The first prompt token has no logprob
+            for token_id, lp in zip(token_ids[1:], prompt_logprobs[1:], strict=True):
+                if lp is None:
+                    continue
+                actual.append(lp[token_id].logprob)
+                # The actual token may be one extra candidate outside the top k: keep the k highest
+                highest = sorted((candidate.logprob for candidate in lp.values()), reverse=True)[:k]
+                top.append(highest + [-np.inf] * (k - len(highest)))
+
+            actual_logprobs.append(np.array(actual, dtype=float))
+            top_logprobs.append(np.array(top, dtype=float).reshape(-1, k))
+
+        return actual_logprobs, top_logprobs
 
     def get_all_logprobs(self, batch: TextBatch) -> None:
         """

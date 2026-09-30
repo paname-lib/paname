@@ -8,7 +8,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from paname.typing import (
     ArraySignalBatch,
@@ -164,6 +164,7 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
 ## ---------------------------------------------------------
 
 
+@runtime_checkable
 class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
     """Protocol for actual token log probabilities model wrappers."""
 
@@ -204,6 +205,45 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
 
         RaggedArraySignalBatch
             Causal logits for each input sample.
+        """
+        ...
+
+
+@runtime_checkable
+class TopkCausalLogProbsWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers exposing, at each position, the highest next-token log probabilities."""
+
+    def get_causal_topk_logprobs(
+        self, batch: BatchT_contra, k: int
+    ) -> tuple[RaggedArraySignalBatch, RaggedArraySignalBatch]:
+        """Compute, at each position of each sequence, in a single forward pass, both:
+        - the log probability of the actual next token
+        - the ``k`` highest next-token log probabilities.
+
+        Both are read from the same distribution, so the actual token is in the top ``k`` if and only if its
+        log probability is at least the ``k``-th highest one.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        k : int
+            Number of highest log probabilities to return at each position.
+
+        Returns
+        -------
+
+        actual_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1,)``, as in ``get_causal_logprobs``.
+        top_logprobs : RaggedArraySignalBatch
+            Element ``i`` has shape ``(L_i - 1, k)``, sorted in decreasing order along the last axis.
+
+        Raises
+        ------
+        ValueError
+            If ``k`` is not strictly positive or exceeds what the backend can serve (vocabulary size,
+            vLLM ``max_logprobs``, API caps). Checked before any forward pass.
         """
         ...
 

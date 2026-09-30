@@ -358,3 +358,88 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             (either very negative or the min logprob in the top n) and only the first n highest logprobs
         """
         raise NotImplementedError("Since no real downstream use for now, not implemented.")
+
+    def get_topk_next_token_logprobs(self, prompt: str, top_k: int = 5, temperature: float = 1.0) -> dict[str, float]:
+        """
+        Get the top-k logprobs of the first generated token after `prompt`.
+ 
+        Uses `max_tokens=1`, so the context is identical whatever the sampled token is: the distribution
+        returned only depends on the prompt (and on `temperature` if the backend applies it to logprobs).
+ 
+        Parameters
+        ----------
+        prompt : str
+            Text to condition on.
+        top_k : int
+            Number of alternatives to return (the completions API caps this, 20 for OpenAI, 5 on legacy models).
+        temperature : float
+            Sampling temperature sent to the API. Must be > 0 (0 is greedy and bypasses the scaling we want to probe).
+ 
+        Returns
+        -------
+        dict[str, float]
+            token string -> logprob, the `top_k` highest ones, ordered from most to least likely.
+            The sampled token (that some backends, like vLLM, add to the dict) is dropped if it is not in the top-k.
+        """
+        if temperature <= 0:
+            raise ValueError("temperature must be > 0 to probe logprobs scaling")
+ 
+        response = self.client.completions.create(
+            model=self.model, prompt=prompt, max_tokens=1, logprobs=top_k, temperature=temperature
+        )
+        logp = response.choices[0].logprobs
+        assert logp is not None and logp.top_logprobs, f"No top_logprobs returned for prompt: '{prompt}'"
+ 
+        step = logp.top_logprobs[0]
+        ranked = sorted(step.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
+        return dict(ranked)
+ 
+ 
+    def check_logprobs_temperature_invariance(
+        self,
+        prompt: str,
+        temperatures: tuple[float, ...] = (0.2, 1.0, 2.0),
+        top_k: int = 5,
+        atol: float = 1e-2,
+    ) -> dict:
+        """
+        Check whether the logprobs returned by the API are computed *before* temperature scaling.
+ 
+        Sends the same prompt at several temperatures and compares the top-k logprobs of the first token.
+        If the logprobs are pre-temperature (raw model distribution, vLLM default `raw_logprobs`), they are the same
+        at every temperature (up to GPU numerical noise, hence `atol`). If they are post-temperature
+        (vLLM `--logprobs-mode processed_logprobs`), they change: at T<1 the top-1 gets closer to 0, at T>1 further.
+ 
+        Parameters
+        ----------
+        prompt : str
+            Text to condition on. Better to use a prompt that gives a non degenerate distribution
+            (if the top-1 has p~1, scaling barely moves it and the test is not informative).
+        temperatures : tuple[float, ...]
+            Temperatures to compare, all > 0. The first one is the reference.
+        top_k : int
+            Number of alternatives compared.
+        atol : float
+            Max absolute logprob difference tolerated to consider two values equal.
+ 
+        Returns
+        -------
+        dict
+            - `invariant` (bool): True if logprobs are identical across temperatures (=> pre-temperature).
+            - `max_abs_diff` (float): worst gap to the reference over the tokens common to both lists.
+            - `logprobs_by_temperature` (dict[float, dict[str, float]]): raw results, for inspection.
+        """
+        if len(temperatures) < 2:
+            raise ValueError("Need at least two temperatures to compare")
+ 
+        by_temp = {t: self.get_topk_next_token_logprobs(prompt, top_k=top_k, temperature=t) for t in temperatures}
+ 
+        ref = by_temp[temperatures[0]]
+        max_diff = 0.0
+        for t in temperatures[1:]:
+            common = ref.keys() & by_temp[t].keys()
+            if not common:
+                raise RuntimeError(f"No common top-k tokens between T={temperatures[0]} and T={t}, cannot compare")
+            max_diff = max(max_diff, max(abs(ref[tok] - by_temp[t][tok]) for tok in common))
+ 
+        return {"invariant": max_diff <= atol, "max_abs_diff": max_diff, "logprobs_by_temperature": by_temp}

@@ -12,7 +12,8 @@ import requests
 from datasets import Dataset
 
 from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
-
+import os
+import math
 
 @pytest.fixture
 def mock_openai_client():
@@ -411,3 +412,110 @@ class TestQueryAPI:
         wrapper._tokenize_w_api = MagicMock(return_value=[1, 2, 5, 6, 7])
         wrapper._detokenize_w_api = MagicMock(side_effect=lambda tokens: "x" * len(tokens))
         assert wrapper._preprocess_batch(transformers_dataset) == ["xx"]  # testing joining the right number of tokens
+
+
+BASE_LOGITS = {" the": 2.0, " a": 1.0, " an": 0.5, " this": 0.0, " that": -0.5, " one": -1.0}
+
+
+def _logprobs_from_logits(logits: dict[str, float], temperature: float) -> dict[str, float]:
+    """Log-softmax of logits / temperature (what a 'processed_logprobs' backend would return)."""
+    scaled = {tok: v / temperature for tok, v in logits.items()}
+    log_z = math.log(sum(math.exp(v) for v in scaled.values()))
+    return {tok: v - log_z for tok, v in scaled.items()}
+
+
+def _make_create(processed: bool, extra_sampled_token: bool = False):
+    """Fake completions.create returning top_logprobs, optionally scaled by temperature."""
+
+    def create(model="", prompt="", logprobs=None, max_tokens=0, temperature=1.0, **_):
+        # 'raw' backends ignore temperature when reporting logprobs
+        step = _logprobs_from_logits(BASE_LOGITS, temperature if processed else 1.0)
+        top = dict(sorted(step.items(), key=lambda kv: kv[1], reverse=True)[:logprobs])
+        if extra_sampled_token:  # vLLM adds the sampled token to the dict, even when it is outside the top-k
+            top[" one"] = step[" one"]
+        choice = MagicMock()
+        choice.logprobs.top_logprobs = [top]
+        response = MagicMock()
+        response.choices = [choice]
+        return response
+
+    return create
+
+
+@pytest.fixture(name="wrapper")
+def fixture_wrapper(mock_openai_client):
+    return OpenAICompatibleLLMWrapper(model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost")
+
+
+class TestTemperatureProbe:
+    def test_topk_is_sorted_and_trimmed(self, wrapper, mock_openai_client):
+        mock_openai_client[1].completions.create.side_effect = _make_create(processed=False, extra_sampled_token=True)
+        result = wrapper.get_topk_next_token_logprobs("The cat sat on", top_k=3)
+
+        assert list(result) == [" the", " a", " an"]  # sampled " one" dropped, ordered by likelihood
+        assert all(v <= 0 for v in result.values())
+
+    def test_topk_sends_expected_params(self, wrapper, mock_openai_client):
+        mock_openai_client[1].completions.create.side_effect = _make_create(processed=False)
+        wrapper.get_topk_next_token_logprobs("hello", top_k=4, temperature=0.7)
+
+        kwargs = mock_openai_client[1].completions.create.call_args.kwargs
+        assert kwargs["max_tokens"] == 1
+        assert kwargs["logprobs"] == 4
+        assert kwargs["temperature"] == 0.7
+
+    def test_topk_rejects_zero_temperature(self, wrapper):
+        with pytest.raises(ValueError, match="temperature"):
+            wrapper.get_topk_next_token_logprobs("hello", temperature=0)
+
+    def test_pre_temperature_logprobs_detected(self, wrapper, mock_openai_client):
+        mock_openai_client[1].completions.create.side_effect = _make_create(processed=False)
+        report = wrapper.check_logprobs_temperature_invariance("The cat sat on")
+
+        assert report["invariant"] is True
+        assert report["max_abs_diff"] == pytest.approx(0.0, abs=1e-9)
+
+    def test_post_temperature_logprobs_detected(self, wrapper, mock_openai_client):
+        mock_openai_client[1].completions.create.side_effect = _make_create(processed=True)
+        report = wrapper.check_logprobs_temperature_invariance("The cat sat on", temperatures=(1.0, 0.2))
+
+        assert report["invariant"] is False
+        assert report["max_abs_diff"] > 0.1
+        by_temp = report["logprobs_by_temperature"]
+        assert by_temp[0.2][" the"] > by_temp[1.0][" the"]  # T<1 sharpens: top-1 logprob closer to 0
+
+    def test_needs_two_temperatures(self, wrapper):
+        with pytest.raises(ValueError, match="at least two"):
+            wrapper.check_logprobs_temperature_invariance("hello", temperatures=(1.0,))
+
+
+# ----------------------------------------------------------------------
+# Opt-in llm_api test against a real server (local vLLM or the team instance).
+# Skipped unless LLM_TEST_URL and LLM_TEST_MODEL are set, so CI stays offline and green.
+#
+#   LLM_TEST_URL=http://localhost:8000 LLM_TEST_MODEL=Qwen/Qwen2.5-0.5B pytest -m llm_api -s
+#   (optional) LLM_EXPECT_TEMPERATURE_INVARIANT=1  -> assert pre-temperature (vLLM default raw_logprobs)
+#                                                  =0  -> assert post-temperature (processed_logprobs)
+# ----------------------------------------------------------------------
+@pytest.mark.llm_api
+@pytest.mark.skipif(
+    not (os.environ.get("LLM_TEST_URL") and os.environ.get("LLM_TEST_MODEL")),
+    reason="set LLM_TEST_URL and LLM_TEST_MODEL to run against a real OpenAI-compatible server",
+) 
+def test_real_server_logprobs_temperature():
+    wrapper = OpenAICompatibleLLMWrapper(
+        model=os.environ["LLM_TEST_MODEL"],
+        backend="vllm",
+        url=os.environ["LLM_TEST_URL"],
+        api_key=os.environ.get("LLM_TEST_API_KEY"), #TODO force the use of an API Key ?
+        model_max_length=int(os.environ.get("LLM_TEST_MAX_LEN", "1024")),
+    )
+    # open-ended prompt => spread-out distribution, so temperature scaling would be clearly visible
+    report = wrapper.check_logprobs_temperature_invariance("My favourite thing to do on a rainy day is", top_k=5)
+    print(f"\ninvariant={report['invariant']} max_abs_diff={report['max_abs_diff']:.4f}")
+    for t, lp in report["logprobs_by_temperature"].items():
+        print(f"  T={t}: {lp}")
+
+    expected = os.environ.get("LLM_EXPECT_TEMPERATURE_INVARIANT")
+    if expected is not None:
+        assert report["invariant"] is (expected == "1")
