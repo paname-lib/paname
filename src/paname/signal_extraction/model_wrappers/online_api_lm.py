@@ -362,10 +362,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
     def get_topk_next_token_logprobs(self, prompt: str, top_k: int = 5, temperature: float = 1.0) -> dict[str, float]:
         """
         Get the top-k logprobs of the first generated token after `prompt`.
- 
+
         Uses `max_tokens=1`, so the context is identical whatever the sampled token is: the distribution
         returned only depends on the prompt (and on `temperature` if the backend applies it to logprobs).
- 
+
         Parameters
         ----------
         prompt : str
@@ -374,7 +374,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             Number of alternatives to return (the completions API caps this, 20 for OpenAI, 5 on legacy models).
         temperature : float
             Sampling temperature sent to the API. Must be > 0 (0 is greedy and bypasses the scaling we want to probe).
- 
+
         Returns
         -------
         dict[str, float]
@@ -383,18 +383,17 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         """
         if temperature <= 0:
             raise ValueError("temperature must be > 0 to probe logprobs scaling")
- 
+
         response = self.client.completions.create(
             model=self.model, prompt=prompt, max_tokens=1, logprobs=top_k, temperature=temperature
         )
         logp = response.choices[0].logprobs
         assert logp is not None and logp.top_logprobs, f"No top_logprobs returned for prompt: '{prompt}'"
- 
+
         step = logp.top_logprobs[0]
         ranked = sorted(step.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
         return dict(ranked)
- 
- 
+
     def check_logprobs_temperature_invariance(
         self,
         prompt: str,
@@ -404,12 +403,12 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
     ) -> dict:
         """
         Check whether the logprobs returned by the API are computed *before* temperature scaling.
- 
+
         Sends the same prompt at several temperatures and compares the top-k logprobs of the first token.
         If the logprobs are pre-temperature (raw model distribution, vLLM default `raw_logprobs`), they are the same
         at every temperature (up to GPU numerical noise, hence `atol`). If they are post-temperature
         (vLLM `--logprobs-mode processed_logprobs`), they change: at T<1 the top-1 gets closer to 0, at T>1 further.
- 
+
         Parameters
         ----------
         prompt : str
@@ -421,7 +420,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             Number of alternatives compared.
         atol : float
             Max absolute logprob difference tolerated to consider two values equal.
- 
+
         Returns
         -------
         dict
@@ -431,9 +430,9 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         """
         if len(temperatures) < 2:
             raise ValueError("Need at least two temperatures to compare")
- 
+
         by_temp = {t: self.get_topk_next_token_logprobs(prompt, top_k=top_k, temperature=t) for t in temperatures}
- 
+
         ref = by_temp[temperatures[0]]
         max_diff = 0.0
         for t in temperatures[1:]:
@@ -441,5 +440,5 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             if not common:
                 raise RuntimeError(f"No common top-k tokens between T={temperatures[0]} and T={t}, cannot compare")
             max_diff = max(max_diff, max(abs(ref[tok] - by_temp[t][tok]) for tok in common))
- 
+
         return {"invariant": max_diff <= atol, "max_abs_diff": max_diff, "logprobs_by_temperature": by_temp}

@@ -5,6 +5,8 @@
 # pylint: skip-file
 
 import logging
+import math
+import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -12,8 +14,7 @@ import requests
 from datasets import Dataset
 
 from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
-import os
-import math
+
 
 @pytest.fixture
 def mock_openai_client():
@@ -501,13 +502,13 @@ class TestTemperatureProbe:
 @pytest.mark.skipif(
     not (os.environ.get("LLM_TEST_URL") and os.environ.get("LLM_TEST_MODEL")),
     reason="set LLM_TEST_URL and LLM_TEST_MODEL to run against a real OpenAI-compatible server",
-) 
+)
 def test_real_server_logprobs_temperature():
     wrapper = OpenAICompatibleLLMWrapper(
         model=os.environ["LLM_TEST_MODEL"],
         backend="vllm",
         url=os.environ["LLM_TEST_URL"],
-        api_key=os.environ.get("LLM_TEST_API_KEY"), #TODO force the use of an API Key ?
+        api_key=os.environ.get("LLM_TEST_API_KEY"),  # TODO force the use of an API Key ?
         model_max_length=int(os.environ.get("LLM_TEST_MAX_LEN", "1024")),
     )
     # open-ended prompt => spread-out distribution, so temperature scaling would be clearly visible
