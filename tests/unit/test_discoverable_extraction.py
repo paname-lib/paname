@@ -7,8 +7,8 @@
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.discoverable_extraction import (
-    DiscoverableExtraction,
+from paname.extraction_techniques.discoverable_extraction.discoverable_extraction import DiscoverableExtraction
+from paname.extraction_techniques.discoverable_extraction.metrics import (
     extraction_probability,
     extraction_rate,
 )
