@@ -9,7 +9,7 @@ from typing import Literal, TypeAlias, overload
 
 import numpy as np
 import onnx
-import onnxruntime as ort
+import onnxruntime as ort  # pyright: ignore[reportMissingImports]
 import torch
 
 from paname.signal_extraction.model_wrappers.base import (
