@@ -13,8 +13,8 @@ from datasets import Dataset
 
 
 try:
-    from vllm import LLM, SamplingParams
-    from vllm.inputs import TokensPrompt
+    from vllm import LLM, SamplingParams  # pyright: ignore[reportMissingImports]
+    from vllm.inputs import TokensPrompt  # pyright: ignore[reportMissingImports]
 except ImportError as e:
     raise ImportError(
         "`vllm` is not available, install project with with right extras including `--extra vllm-llm` "
