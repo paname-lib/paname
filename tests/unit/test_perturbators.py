@@ -7,10 +7,9 @@ import numpy as np
 import pytest
 import torch
 
-from paname.perturbators.base import AbstractPerturbator
+from paname.perturbators.base import AbstractPerturbator, PerturbationResult
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
-from paname.typing import BatchMask
 
 
 class TestBasePerturbator:
@@ -36,8 +35,8 @@ class TestBasePerturbator:
         """Test the retrieval or creation of a PyTorch generator for a specific device."""
 
         class ConcreteAbstractPerturbator(AbstractPerturbator[list[str]]):  # dummy implem
-            def perturbate(self, batch: list[str]) -> tuple[list[str], BatchMask]:
-                return batch, np.ones(len(batch), dtype=bool)
+            def perturbate(self, data: list[str]) -> PerturbationResult[list[str]]:
+                return PerturbationResult([data], None)
 
         dummy_pertubator = ConcreteAbstractPerturbator(1999)
         generator = dummy_pertubator._get_or_add_device_torch_rn_generator("cpu")
@@ -70,21 +69,23 @@ class TestScikitGaussianNoisePerturbator:
     def test_perturb_shape_preservation(self, perturbator):
         x = np.random.rand(10, 5)
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, perturbed_y = perturbed_batch
+        variations, masks = perturbator.perturbate(data, 1)
+        perturbed_x, perturbed_y = variations[0]
 
+        assert len(variations) == 1
+        assert masks is None
         assert perturbed_x.shape == x.shape
         assert np.array_equal(perturbed_y, y)
 
     def test_perturb_dtype_preservation(self, perturbator):
         x = np.random.rand(10, 5).astype(np.float32)
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, _ = perturbed_batch
+        variations, _ = perturbator.perturbate(data)
+        perturbed_x, _ = variations[0]
 
         assert perturbed_x.dtype == x.dtype
 
@@ -94,9 +95,10 @@ class TestScikitGaussianNoisePerturbator:
         x = np.random.rand(20, 5)
         y = np.arange(20)
 
-        perturbed_x, _ = perturbator.perturbate((x, y))
+        variations, _ = perturbator.perturbate((x, y))
+        perturbed_x, _ = variations[0]
 
-        assert np.array_equal(perturbed_x[0], x)
+        assert np.array_equal(perturbed_x, x)
 
     def test_perturb_reproducibility(self):
         perturbator1 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
@@ -106,10 +108,10 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         batch = (x, y)
 
-        perturbed_batch1, _ = perturbator1.perturbate(batch)
-        perturbed_batch2, _ = perturbator2.perturbate(batch)
+        variations1, _ = perturbator1.perturbate(batch)
+        variations2, _ = perturbator2.perturbate(batch)
 
-        assert np.allclose(perturbed_batch1[0], perturbed_batch2[0])
+        assert np.allclose(variations1[0][0], variations2[0][0])
 
     def test_perturb_different_seeds(self):
         perturbator1 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
@@ -117,30 +119,30 @@ class TestScikitGaussianNoisePerturbator:
 
         x = np.zeros((10, 5))
         y = np.arange(10)
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_x1, _ = perturbator1.perturbate(batch)
-        perturbed_x2, _ = perturbator2.perturbate(batch)
+        variations1, _ = perturbator1.perturbate(data)
+        variations2, _ = perturbator2.perturbate(data)
 
-        assert not np.allclose(perturbed_x1[0], perturbed_x2[0])
+        assert not np.allclose(variations1[0][0], variations2[0][0])
 
     def test_perturb_successive_calls_different(self, perturbator):
         x = np.zeros((10, 5))
         y = np.arange(10)
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_x1, _ = perturbator.perturbate(batch)
-        perturbed_x2, _ = perturbator.perturbate(batch)
+        variations1, _ = perturbator.perturbate(data)
+        variations2, _ = perturbator.perturbate(data)
 
-        assert not np.allclose(perturbed_x1[0], perturbed_x2[0])
+        assert not np.allclose(variations1[0][0], variations2[0][0])
 
     def test_perturb_noise_magnitude(self, perturbator):
         x = np.zeros((1000, 5))
         y = np.array([0] * 1000)
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, _ = perturbed_batch
+        variations, _ = perturbator.perturbate(data)
+        perturbed_x, _ = variations[0]
 
         # Check that the empirical std is close to the specified std
         empirical_std = np.std(perturbed_x)
@@ -149,13 +151,24 @@ class TestScikitGaussianNoisePerturbator:
     def test_perturb_empty_batch(self, perturbator):
         x = np.array([]).reshape(0, 5)
         y = np.array([])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, perturbed_y = perturbed_batch
+        variations, _ = perturbator.perturbate(data)
+        perturbed_x, perturbed_y = variations[0]
 
         assert perturbed_x.shape == x.shape
         assert np.array_equal(perturbed_y, y)
+
+    def test_perturb_multiples_perturbs(self):
+        perturbator = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
+
+        x = np.random.rand(10, 5)
+        y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+        data = (x, y)
+
+        variations, _ = perturbator.perturbate(data, n_perturb=2)
+
+        assert not np.allclose(variations[0][0], variations[1][0])
 
 
 class TestTorchGaussianNoisePerturbator:
@@ -166,21 +179,21 @@ class TestTorchGaussianNoisePerturbator:
     def test_perturb_shape_preservation(self, perturbator):
         x = torch.rand(10, 5)
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, perturbed_y = perturbed_batch
+        perturbed_data, _ = perturbator.perturbate(data)
+        perturbed_x, y_copy = perturbed_data[0]
 
         assert perturbed_x.shape == x.shape
-        assert torch.equal(perturbed_y, y)
+        assert torch.equal(y, y_copy)
 
     def test_perturb_dtype_preservation(self, perturbator):
         x = torch.rand(10, 5, dtype=torch.float32)
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, _ = perturbed_batch
+        perturbed_data, _ = perturbator.perturbate(data)
+        perturbed_x, _ = perturbed_data[0]
 
         assert perturbed_x.dtype == x.dtype
 
@@ -190,12 +203,12 @@ class TestTorchGaussianNoisePerturbator:
 
         x = torch.rand(10, 5)
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_batch1, _ = perturbator1.perturbate(batch)
-        perturbed_batch2, _ = perturbator2.perturbate(batch)
+        perturbed_data1, _ = perturbator1.perturbate(data)
+        perturbed_data2, _ = perturbator2.perturbate(data)
 
-        assert torch.allclose(perturbed_batch1[0][0], perturbed_batch2[0][0])
+        assert torch.allclose(perturbed_data1[0][0], perturbed_data2[0][0])
 
     def test_perturb_different_seeds(self):
         perturbator1 = TorchGaussianNoisePerturbator(std=0.1, seed=42)
@@ -203,12 +216,12 @@ class TestTorchGaussianNoisePerturbator:
 
         x = torch.zeros(10, 5)
         y = torch.arange(10)
-        batch = (x, y)
+        data = (x, y)
 
-        perturbed_x1, _ = perturbator1.perturbate(batch)
-        perturbed_x2, _ = perturbator2.perturbate(batch)
+        perturbed_x1, _ = perturbator1.perturbate(data)
+        perturbed_x2, _ = perturbator2.perturbate(data)
 
-        assert not torch.allclose(perturbed_x1[0], perturbed_x2[0])
+        assert not torch.allclose(perturbed_x1[0][0], perturbed_x2[0][0])
 
     def test_perturb_successive_calls_different(self, perturbator):
         x = torch.zeros(10, 5)
@@ -218,15 +231,15 @@ class TestTorchGaussianNoisePerturbator:
         perturbed_x1, _ = perturbator.perturbate(batch)
         perturbed_x2, _ = perturbator.perturbate(batch)
 
-        assert not torch.allclose(perturbed_x1[0], perturbed_x2[0])
+        assert not torch.allclose(perturbed_x1[0][0], perturbed_x2[0][0])
 
     def test_perturb_noise_magnitude(self, perturbator):
         x = torch.zeros(1000, 5)
         y = torch.tensor([0] * 1000)
         batch = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, _ = perturbed_batch
+        perturbed_data, _ = perturbator.perturbate(batch)
+        perturbed_x, _ = perturbed_data[0]
 
         # Check that the empirical std is close to the specified std
         empirical_std = torch.std(perturbed_x)
@@ -238,8 +251,8 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], device=device)
         batch = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, perturbed_y = perturbed_batch
+        perturbed_data, _ = perturbator.perturbate(batch)
+        perturbed_x, perturbed_y = perturbed_data[0]
 
         assert perturbed_x.device == x.device
         assert perturbed_y.device == y.device
@@ -249,11 +262,22 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.empty(0, dtype=torch.long)
         batch = (x, y)
 
-        perturbed_batch, _ = perturbator.perturbate(batch)
-        perturbed_x, perturbed_y = perturbed_batch
+        perturbed_data, _ = perturbator.perturbate(batch)
+        perturbed_x, perturbed_y = perturbed_data[0]
 
         assert perturbed_x.shape == x.shape
         assert torch.equal(perturbed_y, y)
+
+    def test_perturb_multiples_perturbs(self):
+        perturbator = TorchGaussianNoisePerturbator(std=0.1, seed=42)
+
+        x = torch.zeros(10, 5)
+        y = torch.arange(10)
+        data = (x, y)
+
+        perturbed, _ = perturbator.perturbate(data, n_perturb=2)
+
+        assert not torch.allclose(perturbed[0][0], perturbed[1][0])
 
 
 class TestTextNeighborPerturbator:
