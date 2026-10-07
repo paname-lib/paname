@@ -69,7 +69,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbation_estimator : GaussianNoisePerturbator
+    pertubator : GaussianNoisePerturbator
         The component responsible for applying noise (e.g., Gaussian,
         adversarial) to the input batches.
     n_queries : int, default=25
@@ -88,11 +88,11 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbation_estimator: GaussianNoisePerturbator[BatchT],
+        pertubator: GaussianNoisePerturbator[BatchT],
         n_queries: int = 25,
     ):
         super().__init__(model_wrapper)
-        self.perturbation_estimator = perturbation_estimator
+        self.pertubator = pertubator
         self.n_queries = n_queries
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
@@ -127,7 +127,7 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         correct_counts = np.zeros_like(true_labels, dtype=int)
         for _ in range(self.n_queries):
             # Create Gaussian noise
-            perturbed_batch, _ = self.perturbation_estimator.perturbate(batch)
+            perturbed_batch = self.pertubator.perturbate(batch, num_perturb=1).variations[0]
 
             # Predict labels on perturbed batch
             predicted_labels = self._predicted_label_extractor.extract(self._model_wrapper, perturbed_batch)
