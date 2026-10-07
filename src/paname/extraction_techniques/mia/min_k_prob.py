@@ -2,16 +2,25 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from itertools import chain
+from typing import Any, NamedTuple
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, RaggedArraySignal, TextData
 
 
-class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
+class MinKProbSignals(NamedTuple):
+    """Signals extracted by :class:`MinKProbMIA._acquire_signals`."""
+
+    target_model_causal_logprobs: RaggedArraySignal
+
+
+class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -68,7 +77,7 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         The model wrapper capable of extracting causal (next-token) probabilities.
     k : int, default=10
         The percentage of tokens with the lowest probabilities to consider
-        (e.g., ``k=10`` for the Min-10% Prob attack).
+        (e.g., `k=10` for the Min-10% Prob attack).
 
     See Also
     --------
@@ -79,40 +88,84 @@ class MinKProbMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     requires_fitting: bool = False
 
     def __init__(self, model_wrapper: ActualCausalLogProbsWrapper, k: int = 10):
-        super().__init__(model_wrapper)
-        self.k = k
-        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
+        super().__init__(model_wrapper)
+        self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
+        self.k = k
+
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        r"""
-        Compute the Min-K% Prob score for a batch of sequences.
+    @property
+    def _parameters(self) -> dict[str, Any]:
+        """Expose the ``k`` tuning knob to :meth:`compute_mia_score_from_signals`.
 
-        For each sequence in the batch, the tokens are sorted by probability,
-        and the mean of the $k\%$ least likely tokens is returned.
+        The base :meth:`compute_mia_score` forwards these parameters to
+        :meth:`compute_mia_score_from_signals` alongside the raw signals, so that the
+        ``k`` configured at instantiation is actually honoured.
+        """
+        return {"k": self.k}
+
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[TextData]
+    ) -> MinKProbSignals:
+        """Acquire the per-token causal log-probabilities of the target model on the audited dataset.
 
         Parameters
         ----------
-        batch : TextBatch
-            The batch of data to evaluate.
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[TextData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        signals : MinKProbSignals
+            A NamedTuple holding :
+            - `target_model_causal_logprobs`: per-token causal log-probabilities of the audited
+              sequences, as extracted by
+              :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+              One 1D array per sequence.
+
+            Note that the ``k`` parameter is not part of the (cacheable) signals: it is
+            a tuning knob forwarded separately through :meth:`_parameters`.
+        """
+        causal_logprobs = [
+            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+            for batch in dataloader_builder(mia_dataset)
+        ]
+
+        return MinKProbSignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
+
+    @staticmethod
+    def compute_mia_score_from_signals(target_model_causal_logprobs: RaggedArraySignal, k: int = 10) -> MIAScore:  # pylint: disable=arguments-differ
+        r"""Compute the Min-K% Prob score from precomputed causal log-probabilities.
+
+        For each sequence, the tokens are sorted by probability, and the mean of
+        the $k\%$ least likely tokens is returned.
+
+        Parameters
+        ----------
+        target_model_causal_logprobs: RaggedArraySignal
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
+        k: int
+            The percentage of least-likely tokens to consider.
 
         Returns
         -------
         min_k_probs : np.ndarray
-            A 1D array of Min-K% scores for the batch.
-            Shape: ``(n_samples,)``.
+            A 1D array of Min-K% scores. Shape: `(n_samples,)`.
         """
-        causal_probs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        for probs in causal_probs:
-            probs.sort()
-        # Sort ascending: least likely tokens have the most negative log-likelihood
-        min_k_probs = np.zeros(len(causal_probs))
-        for i, probs in enumerate(causal_probs):
-            n_kept = max(1, int(len(probs) * self.k / 100))
-            min_k_probs[i] = probs[:n_kept].mean()
+        # Sort ascending: least likely tokens have the most negative log-likelihood.
+        # np.sort copies: precomputed signals are caller-owned (possibly cached) and must not be mutated.
+        min_k_probs = np.zeros(len(target_model_causal_logprobs))
+        for i, logprobs in enumerate(target_model_causal_logprobs):
+            sorted_logprobs = np.sort(logprobs)
+            n_kept = max(1, int(len(sorted_logprobs) * k / 100))
+            min_k_probs[i] = sorted_logprobs[:n_kept].mean()
         return min_k_probs

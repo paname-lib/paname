@@ -4,7 +4,6 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Generic
 
 import numpy as np
 from scipy.stats import norm
@@ -16,7 +15,7 @@ from paname.extraction_techniques.mia.shadow_models.local_model import LocalMode
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
-from paname.typing import BatchT, MIAScore
+from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
 logger = logging.getLogger(name="paname")
@@ -35,7 +34,7 @@ class LiRAState:
     shadow_model_pool: LocalModelShadowModelPool
 
 
-class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
+class LiRA(AbstractONOFFShadowMIA[DataT]):
     r"""
     Likelihood Ratio Attack (LiRA) for Membership Inference.
 
@@ -108,8 +107,6 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     state : LiRAState or None
         The fitted state of LiRA. None if not fitted.
 
-
-
     See Also
     --------
     :class:`paname.extraction_techniques.mia.abstract_onoff_shadow_mia.AbstractONOFFShadowMIA`
@@ -148,7 +145,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     def fit_mia(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
+        dataloader_builder: DataloaderBuilder[DataT],
     ) -> None:
         """Fit the MIA using the provided dataset.
 
@@ -160,7 +157,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         ----------
         mia_dataset : MIADataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
 
         Notes
@@ -178,23 +175,32 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
         self._state = LiRAState(shadow_model_pool=self.shadow_model_pool)
 
-    def _compute_lira_score(
-        self,
-        target_rescaled_logits: np.ndarray,
-        shadow_rescaled_logits: np.ndarray,
-        out_mask: np.ndarray | None,
+    @staticmethod
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
+        target_logits: ArraySignal,
+        shadow_logits: tuple[ArraySignal, ...],
+        labels: LabelSignal,
+        online: bool,
+        out_mask: np.ndarray | None = None,  # TODO a kwarg ? Attack setting ?
     ) -> MIAScore:
-        """Compute LiRA score from pre-computed signals via Gaussian estimation.
+        """Compute LiRA score from pre-computed signals.
 
         Parameters
         ----------
-        target_rescaled_logits : np.ndarray
-            Rescaled logits from the target model. Shape: ``(n_samples,)``.
-        shadow_rescaled_logits : np.ndarray
-            Rescaled logits from shadow models. Shape: ``(n_shadow, n_samples)``.
-        out_mask : np.ndarray or None
+        target_logits : ArraySignal
+            logits from the target model. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : tuple[ArraySignal, ...]
+            logits from shadow models. Shape: ``(n_shadow, n_samples, n_classes)``.
+        labels : LabelSignal
+            True class labels. Shape: ``(n_samples,)``.
+        online : bool, default=False
+            Whether to compute the online version of the score (using IN and OUT distributions).
+            If False, only the OUT distribution is used.
+        out_mask : np.ndarray or None, optional
             Boolean mask selecting OUT shadow models per sample.
-            Shape: ``(n_shadow, n_samples)``. If None, all models are treated as OUT.
+            Shape: ``(n_shadow, n_samples)``. If None (default, offline case), all models
+            are treated as OUT. Not a signal: this is shadow-pool metadata, only needed in
+            the transductive online case.
 
         Returns
         -------
@@ -206,7 +212,10 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
-        if self.online and out_mask is not None:
+        target_rescaled_logits = rescale_logits(target_logits, labels)
+        shadow_rescaled_logits = np.stack([rescale_logits(shadow_logits[i], labels) for i in range(len(shadow_logits))])
+
+        if online and out_mask is not None:
             # Online: 2-sided test, IN vs OUT
             mean_in, std_in = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=~out_mask)
             mean_out, std_out = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=out_mask)
@@ -223,7 +232,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
     def compute_mia_score(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
+        dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Compute membership inference score for a non-transductive dataset.
         Requires fitting the model before.
@@ -232,7 +241,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         ----------
         mia_dataset : MIADataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
 
         Returns
@@ -265,18 +274,18 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
                 "Use fit_compute_mia_score() for the transductive case."
             )
 
-        # Acquire signals & rescale
-        target_rescaled_logits, shadow_rescaled_logits, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, rescale_logits
-        )
+        # Acquire raw signals
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
 
         # All shadow models assumed to be OUT in offline case => no membership mask filtering
-        return self._compute_lira_score(target_rescaled_logits, shadow_rescaled_logits, out_mask=None)
+        return self.compute_mia_score_from_signals(
+            target_logits, shadow_logits, labels, online=self.online, out_mask=None
+        )
 
     def fit_compute_mia_score(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
+        dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Fit and compute membership inference score on the same dataset (transductive).
 
@@ -284,7 +293,7 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
         ----------
         mia_dataset : MIADataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
 
         Returns
@@ -303,9 +312,9 @@ class LiRA(AbstractONOFFShadowMIA[BatchT], Generic[BatchT]):
 
         out_mask = ~self.shadow_model_pool.resampling_details.membership_masks_array
 
-        # Acquire signals & rescale
-        target_rescaled_logits, shadow_rescaled_logits, _ = self._acquire_signals(
-            mia_dataset, dataloader_builder, rescale_logits
-        )
+        # Acquire raw signals (rescaling happens inside compute_mia_score_from_signals)
+        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
 
-        return self._compute_lira_score(target_rescaled_logits, shadow_rescaled_logits, out_mask=out_mask)
+        return self.compute_mia_score_from_signals(
+            target_logits, shadow_logits, labels, out_mask=out_mask, online=self.online
+        )

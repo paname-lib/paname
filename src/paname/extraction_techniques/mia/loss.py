@@ -4,14 +4,24 @@
 
 """Loss-based membership inference attacks."""
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from typing import NamedTuple
+
+import numpy as np
+
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import DataT, MIAScore, ScalarSignal
 
 
-class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
+class LossSignals(NamedTuple):
+    """Signals extracted by :class:`LossMIA._acquire_signals`."""
+
+    target_model_loss: ScalarSignal
+
+
+class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     r"""Membership Inference Attack (MIA) based on the loss of the target model.
 
     This MIA assumes that members of the training set have lower loss values
@@ -65,31 +75,48 @@ class LossMIA(AbstractMIA[LossModelWrapper, BatchT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: LossModelWrapper):
-        super().__init__(model_wrapper)
-        self._loss_extractor = LossExtractor()
+    _loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute the MIA score for a batch of data.
-
-        The MIA score is defined as the opposite of the loss, so that higher scores
-        indicate a higher likelihood of membership.
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[DataT]) -> LossSignals:
+        """Acquire the loss signals of the target model on the audited dataset.
 
         Parameters
         ----------
-
-        batch : BatchT
-            The batch of data to evaluate.
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[BatchT]
+            A callable that returns an iterable dataloader over the dataset.
 
         Returns
         -------
-
-        batch_scores : np.ndarray
-            A 1D array of MIA scores for the batch.
-            Shape: `(n_samples,)`.
+        signals : LossSignals
+            A NamedTuple holding the per-sample target-model loss, as extracted by
+            :class:`~paname.signal_extraction.extractors.LossExtractor`.
+            Shape of target_model_loss: (n_samples,).
         """
+        loss = [self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)]
 
-        loss_batch = self._loss_extractor.extract(self._model_wrapper, batch)
-        return -loss_batch
+        return LossSignals(target_model_loss=np.concat(loss))
+
+    @staticmethod
+    def compute_mia_score_from_signals(target_model_loss: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ
+        """Compute the MIA score from a precomputed loss signal.
+
+        The MIA score is the opposite of the loss, so that higher scores indicate a
+        higher likelihood of membership.
+
+        Parameters
+        ----------
+        target_model_loss : ScalarSignal
+            Loss of the target model on the audited samples, as extracted by
+            :class:`~paname.signal_extraction.extractors.LossExtractor`.
+            Shape: (n_samples,).
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (negated loss). Shape: (n_samples,).
+        """
+        return -target_model_loss

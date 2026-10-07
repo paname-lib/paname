@@ -12,99 +12,147 @@ authors = [
 license = "LicenseRef-PanameLicense"
 requires-python = ">=3.11"
 
-
 dependencies = [
     "numpy>=2.0.2",
     "datasets>=4.4.1",
-    "jupyter>=1.1.1",
-    "notebook>=7.4.7",
     "scikit-learn>=1.7.2",
-    "matplotlib>=3.10.7",
     "protobuf>=6.33.0",
     "transformers>=4.45.0",
     "sentencepiece>=0.2.1",
-    "accelerate>=1.12.0",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
-    "onnx >= 1.15.0",
-    "onnx2pytorch >= 0.5.3",
-    "Levenshtein >= 0.27.3",
+    "onnx>=1.15.0",
+    "Levenshtein>=0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
-    "seaborn>=0.13.2",
     "openai>=2.29.0",
     "onnxscript>=0.6.2",
     "pandas>=2.3.3",
     "requests>=2.33.1",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
+    "networkx>=3.0",
+    "matplotlib>=3.11.2",
+    "seaborn>=0.13.2",
 ]
 
-[project.optional-dependencies]
-
+[dependency-groups]
 cpu = [
-  "torch>=2.10.0",
-  "torchvision>=0.25",
-  "onnxruntime>=1.15.0",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "onnxruntime>=1.15.0",
+    "onnx2pytorch>=0.5.3",
 ]
 
 mac = [
-  "torch>=2.10.0",
-  "torchvision>=0.25",
-  "onnxruntime>=1.15.0",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "onnxruntime>=1.15.0",
+    "onnx2pytorch>=0.5.3",
 ]
 
 cu126 = [
-  "torch>=2.10.0",
-  "torchvision>=0.25",
-  "onnxruntime-gpu>=1.15.0",
+    "accelerate>=1.12.0",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "onnxruntime-gpu>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    # "tensorrt-cu12>=10.0",
 ]
 
 cu130 = [
-  "torch>=2.10.0",
-  "torchvision>=0.25",
-  "onnxruntime-gpu>=1.15.0",
+    "accelerate>=1.12.0",
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "onnxruntime-gpu>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    # "tensorrt-cu13>=10.0", # used by gguf-llm as alternative runtime
 ]
 
+reporting = [
+    "jupyter>=1.1.1",
+    "notebook>=7.4.7",
+    "matplotlib>=3.10.7",
+    "seaborn>=0.13.2",
+]
+
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+    { include-group = "quality" },
+]
+
+test = [
+    "pytest~=8.4",
+    "pytest-cov~=6.2",
+    # "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
+]
+
+lint = [
+    "ruff>=0.15.14",
+    "pylint~=3.3",
+    "pyright[nodejs]>=1.1.410",
+]
+
+quality = [
+    "pre-commit~=4.3",
+    "licensecheck>=2025.1",
+    "reuse~=5.0",
+]
+
+docs = [
+    "sphinx>=9.0.0",
+    "furo>=2025.12.19",
+]
+
+[project.optional-dependencies]
 gguf-llm = [
-    "llama-cpp-python>=0.3.18",
+    "llama-cpp-python>=0.3.18,<0.3.26",
 ]
 
 vllm-llm = [
     "vllm>=0.18.0 ; sys_platform != 'darwin'",
 ]
 
+diffusion = [
+    "diffusers>=0.40.0",
+]
+
 [tool.uv]
+default-groups = ["dev"]
+
 conflicts = [
   [
-    { extra = "cpu" },
-    { extra = "mac" },
-    { extra = "cu130" },
-    { extra = "cu126" },
+    { group = "cpu" },
+    { group = "mac" },
+    { group = "cu130" },
+    { group = "cu126" },
   ],
   [ # mac is incompatible with vllm-llm
-    { extra = "mac" },
+    { group = "mac" },
     { extra = "vllm-llm" },
   ],
   [ # cpu is incompatible with vllm-llm
-    { extra = "cpu" },
+    { group = "cpu" },
     { extra = "vllm-llm" },
   ]
 ]
 
 [tool.uv.sources]
+llama-cpp-python = { index = "llama-cpp-cu130", extra = "gguf-llm" }
+
 torch = [
-  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
+  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
 ]
 
 torchvision = [
-  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", extra = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
+  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
+  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
+[project.scripts]
+paname = "paname.scripts.run_mia:main"
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -122,20 +170,10 @@ name = "pytorch-cu130"
 url = "https://download.pytorch.org/whl/cu130"
 explicit = true
 
-[dependency-groups]
-dev = [
-    "pylint ~=3.3",
-    #     "pylint-pydantic ~=0.3",  # Uncomment if you use pydantic
-    "pytest ~=8.4",
-    "pytest-cov ~=6.2",
-    "pre-commit ~=4.3",
-    "licensecheck >=2025.1",
-    "reuse ~=5.0",
-    "pyright[nodejs]>=1.1.410",
-    "sphinx >= 9.0.0",
-    "furo>=2025.12.19",
-    "ruff>=0.15.14",
-]
+[[tool.uv.index]]
+name = "llama-cpp-cu130"
+url = "https://abetlen.github.io/llama-cpp-python/whl/cu130"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
@@ -221,6 +259,10 @@ log_cli = true
 log_cli_level = "DEBUG"
 log_cli_format = "%(asctime)s,%(msecs)03d:%(name)s:%(levelname)s:%(filename)s@%(lineno)s:%(message)s"
 log_cli_date_format = "%F|%T"
+markers = [
+    "manual: tests that require manual execution",
+    "notebook: tests associated with notebooks"
+]
 
 [tool.coverage.run]
 branch = true

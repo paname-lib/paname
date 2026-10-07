@@ -28,7 +28,14 @@ La librairie est actuellement directement build dans le conteneur Singularity lo
 
 ```bash
 cd paname #dossier racine de la lib
-singularity build paname.sif paname.def
+sudo singularity build paname.sif paname.def
+```
+
+Si vous avez une erreur de type ```No space left on device```, il est probable que singularity surcharge ```/tmp```. Vous pouvez rediriger le cache et les fichiers temporaires de Singularity (par exemple dans des dossiers dédiés directement dans ```$HOME```): 
+
+```bash
+mkdir -p ~/singularity_tmp ~/singularity_cache
+sudo env SINGULARITY_CACHEDIR=$HOME/singularity_cache singularity build --tmpdir $HOME/singularity_tmp paname.sif paname.def
 ```
 
 # Prise en main 
@@ -39,26 +46,24 @@ singularity build paname.sif paname.def
 # Clone repository and navigate to project
 git clone https://code.peren.gouv.fr/peren/2025-paname/paname-tests-industriels/paname.git
 cd paname
-
-# Dependency installation via uv==0.9.11
-python -m venv .venv
 ```
 
-Comme Paname a recourt à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec l'extra adapté à sa configuration :
-- `uv sync --extra cpu`
-- `uv sync --extra mac` sur macOS
-- `uv sync --extra cu126` si CUDA 12
-- `uv sync --extra cu130` si CUDA 13
+Comme Paname a recourt à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec le group adapté à sa configuration 
+via `uv` (v0.9.11):
+- `uv sync --group cpu`
+- `uv sync --group mac` sur macOS
+- `uv sync --group cu126` si CUDA 12
+- `uv sync --group cu130` si CUDA 13
 
-N. B. : Veillez a bien lancer les commandes suivantes avec l'extra spécifique à son installation en lançant :
+Pour installer les dépendances pour contribuer ajouter : `--dev --group reporting --group docs`
+
+### Cas particulier pour les attaques de diffusion
+
+Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` en complément d'un groupe :
+
 ```bash
-uv run --extra cu130 ...
-``
-En effet `uv` a tendance à ne pas consider comme la même version les wheels GPU et CPU 
-(e.g `Installed version does not match resolved version for torchvision: 0.26.0+cu130 vs. 0.26.0`) 
-et réinstalle la version CPU même si `sync` avec extra
-
-Pour installer les dépendances pour contribuer ajouter : `--all-groups`
+uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+``` 
 
 ### Cas particulier des moteurs d'inférence de LLM
 Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
@@ -69,9 +74,11 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ## Vérifier l'installation
 ```bash
-uv run pytest tests/ # ne pas oublier l'extra si besoin --extra cu130
+uv run pytest # exécute la plupart des tests ; adapté aux configurations CPU (attention pas de tests de notebooks)
 
-uv run pytest tests/ -k "not huggingface" # pour run uniquement les tests qui ne font pas recours à huggingface
+uv run pytest --run-all # exécute tous les tests, ce qui n'est possible qu'avec CUDA en raison des dépendances
+
+uv run pytest -k "not huggingface" # exécute uniquement les tests qui ne font pas recours à huggingface
 ```
 
 ## Examples d'utilisation
@@ -79,6 +86,7 @@ uv run pytest tests/ -k "not huggingface" # pour run uniquement les tests qui ne
 ### Notebooks (`examples/notebooks`)
 
 Des notebooks de prise en main de la librairie sont disponible dans le dossier `/examples/notebooks`.
+Il faut installer la bibliothèque avec l'option `--group reporting` pour lancer `jupyter`.
 
 L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
 
@@ -92,12 +100,11 @@ Pour l’instant, trois notebooks expliquent le processus de construction de cas
 
 Une autre approche des cas d’usage de PANAME se trouve dans [`src/paname/use_cases`](src/paname/use_cases) et propose des exemples de ce qu’il faut implémenter et faire pour exécuter des attaques par inférence d’appartenance.
 
-Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) en ligne de commande :
-
+Pour exécuter ces cas d’usage pré-enregistrés (modèle cible + jeu de données) lancer la ligne de commande suivante après avoir installé Paname avec l'option `--group reporting` :
 
 ```
 # Run CLI example
-uv run python scripts/run_mia.py run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
 ```
 
 ## Documentation

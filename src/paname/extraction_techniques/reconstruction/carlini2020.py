@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import datasets
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -105,7 +105,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         self,
         model_wrapper: TextGenerationWrapper,
         # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
-        mia_evaluator: type[AbstractMIA] = PerplexityMIA,
+        mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,

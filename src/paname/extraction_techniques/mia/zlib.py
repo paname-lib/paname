@@ -2,17 +2,27 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import zlib
+from itertools import chain
+from typing import NamedTuple
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
-from paname.utils.modality_specific import get_zlib_entropy
+from paname.typing import MIAScore, RaggedArraySignal, TextData
 
 
-class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
+class ZlibSignals(NamedTuple):
+    """Signals extracted by :class:`ZlibMIA._acquire_signals`."""
+
+    target_model_causal_logprobs: RaggedArraySignal
+    zlib_entropy: list[int]
+
+
+class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     r"""
     Zlib-compressed Perplexity Membership Inference Attack.
 
@@ -82,12 +92,87 @@ class ZlibMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None: ...
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None: ...
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        """MIA score per sample is opposite of perplexity normalized by the zlib entropy."""
-        causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        log_probs = np.array([probs.mean() for probs in causal_logprobs])
+    @staticmethod
+    def _get_zlib_entropy(text_list: list[str]) -> list[int]:
+        """Compute zlib entropy for each sequence in the input batch.
+
+        Parameters
+        ----------
+
+        text_list : list[str]
+            Input batch made of text
+
+        Returns
+        -------
+
+        zlib_entropies : list[int]
+            zlib entropy for each individual text sequence in the input batch.
+        """
+
+        def compute_entropy(s: str) -> int:
+            return len(zlib.compress(s.encode("utf-8")))
+
+        return [compute_entropy(t) for t in text_list]
+
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> ZlibSignals:
+        """Acquire the causal log-probabilities and zlib entropies on the audited dataset.
+
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on. Its ``"text"`` column is
+            used to compute the zlib entropies.
+        dataloader_builder : DataloaderBuilder[TextBatch]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        signals : ZlibSignals
+            A NamedTuple holding :
+            - ``target_model_causal_logprobs``: per-token causal log-probabilities of the audited
+              sequences, as extracted by
+              :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+              One 1D array per sequence.
+            - ``zlib_entropy``: the zlib-compression size of each audited text sequence.
+        """
+        causal_logprobs = [
+            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+            for batch in dataloader_builder(mia_dataset)
+        ]
+
+        return ZlibSignals(
+            target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)),
+            zlib_entropy=self._get_zlib_entropy(mia_dataset["text"]),
+        )
+
+    @staticmethod
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
+        target_model_causal_logprobs: RaggedArraySignal, zlib_entropy: list[int]
+    ) -> MIAScore:
+        """Compute the Zlib MIA score from precomputed causal log-probabilities and zlib entropies.
+
+        The score is computed as :math:`-\\frac{PP(X)}{Z(X)}`, where :math:`PP(X)` is the
+        perplexity of the audited sequence and :math:`Z(X)` its zlib-compression size. Higher
+        scores (closer to zero) indicate a higher likelihood of membership.
+
+        Parameters
+        ----------
+        target_model_causal_logprobs : RaggedArraySignal
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
+        zlib_entropy : list[int]
+            Zlib-compression size of each audited text sequence, one per sample.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of Zlib MIA scores (negated, zlib-normalized perplexity).
+            Shape: ``(n_samples,)``.
+        """
+        log_probs = np.array([probs.mean() for probs in target_model_causal_logprobs])
         perplexity = np.exp(-log_probs)
-        zlib_score = get_zlib_entropy(batch["text"])
-        return -perplexity / zlib_score  # component-wise division
+
+        return -perplexity / zlib_entropy

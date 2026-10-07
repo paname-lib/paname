@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
+from collections.abc import Sequence
 from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
@@ -14,15 +15,22 @@ from datasets import Dataset
 BatchT = TypeVar("BatchT")
 BatchT_co = TypeVar("BatchT_co", covariant=True)
 BatchT_contra = TypeVar("BatchT_contra", contravariant=True)
+ImageBatchT = TypeVar("ImageBatchT", covariant=True)
 
 TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchBatchLabels: TypeAlias = np.ndarray
-TextBatch = Dataset | dict[str, Any]
-
+TextBatch: TypeAlias = Dataset | dict[str, Any]
+ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 BatchMask: TypeAlias = np.ndarray | torch.Tensor
 
-ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
+DataT = TypeVar("DataT")
+TorchData: TypeAlias = tuple[torch.Tensor, torch.Tensor]
+ScikitData: TypeAlias = tuple[np.ndarray, np.ndarray]
+TorchLabelData: TypeAlias = np.ndarray
+TextData: TypeAlias = Dataset | dict[str, Any]
+ONNXData: TypeAlias = dict[str, np.ndarray | torch.Tensor]
+DataMask: TypeAlias = np.ndarray | torch.Tensor
 
 MIAScore: TypeAlias = np.ndarray
 ReconstructionScore = np.ndarray
@@ -38,3 +46,16 @@ ArraySignalBatch: TypeAlias = npt.NDArray[np.floating]
 RaggedArraySignalBatch: TypeAlias = list[npt.NDArray[np.floating]]
 # len: batch; element i shape: (*signal_shape_i,)
 SignalBatch: TypeAlias = LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch
+SignalBatchT = TypeVar("SignalBatchT", LabelSignalBatch, ScalarSignalBatch, ArraySignalBatch, RaggedArraySignalBatch)
+
+LabelSignal: TypeAlias = npt.NDArray[np.integer]
+# shape: (,); one label (as int) per  element
+ScalarSignal: TypeAlias = npt.NDArray[np.floating]
+# shape: (,); one value per  element
+ArraySignal: TypeAlias = npt.NDArray[np.floating]
+# shape: (, *signal_shape); each element is a fixed-shape ndarray of arbitrary dimensionality
+RaggedArraySignal: TypeAlias = list[npt.NDArray[np.floating]]
+# len: ; element i shape: (*signal_shape_i,)
+ModelSignal: TypeAlias = LabelSignal | ScalarSignal | ArraySignal | RaggedArraySignal
+ModelSignalT = TypeVar("ModelSignalT", LabelSignal, ScalarSignal, ArraySignal, RaggedArraySignal)
+OtherSignal: TypeAlias = np.ndarray | Sequence
