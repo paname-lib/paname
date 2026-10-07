@@ -10,6 +10,7 @@ import torch
 
 from paname.perturbators.base import AbstractPerturbator, PerturbationResult, PerturbationResultWithMask
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
+from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 
 
@@ -293,8 +294,8 @@ class TestTorchGaussianNoisePerturbator:
 
 
 class TestTextNeighborPerturbator:
+    @staticmethod
     def _make_mock_neighbor_perturbator(
-        self,
         seed: int = 42,
         token_dropout_p: float = 0.3,
         max_tokens_to_mask: int | None = None,
@@ -793,3 +794,68 @@ class TestTextNeighborPerturbator:
             for i in range(2):
                 if mask[i]:
                     assert result1.variations[k]["text"][i] != data["text"][i]
+
+
+class TestHopSkipJumpPerturbator:
+    """Basic interface tests for the HopSkipJump perturbator."""
+
+    @staticmethod
+    def _make_perturbator(n_iter: int = 2):
+        """Build a HopSkipJumpPerturbator backed by a mocked label model wrapper.
+
+        The model's ``get_predicted_labels`` is stubbed by the tests, so no real
+        classifier is instantiated and no heavy computation is done.
+        """
+        model = mock.MagicMock()
+        perturbator = HopSkipJumpPerturbator(
+            model=model,
+            norm="l2",
+            targeted=True,
+            n_iter=n_iter,
+            initial_num_evals=4,
+            max_num_evals=16,
+            n_binary_search_steps=2,
+            verbose=False,
+        )
+        return perturbator, model
+
+    def _make_batch(self, batch_size: int = 2):
+        # 4D tensors are required by the HSJA projection/epsilon code.
+        x = torch.zeros(batch_size, 1, 2, 2)
+        y = torch.zeros(batch_size)
+        return (x, y)
+
+    def test_perturbate_returns_single_datasetwise_variation_and_success_mask(self):
+        perturbator, model = self._make_perturbator()
+        data = self._make_batch(batch_size=2)
+        target_label = 1
+
+        # Make every queried point classified as the target: the attack succeeds trivially.
+        model.get_predicted_labels.side_effect = lambda batch: np.full(len(batch[0]), target_label)
+
+        result = perturbator.perturbate(data, target_label=target_label)
+
+        assert len(result.variations) == 1
+        assert len(result.masks) == 1
+        assert result.masks[0].shape == (2,)
+        # Every sample was successfully perturbed to the adversarial side.
+        assert result.masks[0].all()
+        assert result.variations[0][0].shape == data[0].shape
+
+    def test_perturbate_accepts_resume_kwargs(self):
+        # t_start / skip_final_search must remain available (used by the iterative caller).
+        perturbator, model = self._make_perturbator()
+        data = self._make_batch(batch_size=2)
+        target_label = 1
+
+        model.get_predicted_labels.side_effect = lambda batch: np.full(len(batch[0]), target_label)
+
+        result = perturbator.perturbate(
+            data,
+            target_label=target_label,
+            t_start=1,
+            skip_final_search=True,
+        )
+
+        assert len(result.variations) == 1
+        assert len(result.masks) == 1

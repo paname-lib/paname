@@ -14,14 +14,14 @@ import numpy as np
 import torch
 from tqdm import tqdm
 
-from paname.perturbators.base import AbstractPerturbator
-from paname.perturbators.utils.gradient_estimation import get_gradient_estimate_wrt_input
-from paname.perturbators.utils.lp import lp_distance
+from paname.perturbators.base import AbstractPerturbator, PerturbationResultWithMask
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import BatchMask, ScikitBatch, TorchBatch
+from paname.typing import ScikitData, TorchData
+from paname.utils.gradient_estimation import get_gradient_estimate_wrt_input
+from paname.utils.lp import lp_distance
 
 
-class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
+class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
     """Core HopSkipJump adversarial attack pertubator.
 
     Parameters
@@ -286,13 +286,13 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
     def perturbate(
         self,
-        batch: ScikitBatch | TorchBatch,
+        data: TorchData | ScikitData,
         x_seed: np.ndarray | torch.Tensor | None = None,
         target_label: int | torch.Tensor | np.ndarray | None = None,
         t_start: int = 1,
         skip_final_search=False,
         **kwargs,
-    ) -> tuple[ScikitBatch | TorchBatch, BatchMask]:  # type: ignore
+    ) -> PerturbationResultWithMask[TorchData | ScikitData]:
         """Computes HopSkipJump adversarial version for each sample in the batch.
 
         Parameters
@@ -312,18 +312,19 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
             OOM issues.
         Returns
         -------
-        perturbated_batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
-            Perturbated samples.
-            The first tensor contains the perturbated features; the second tensor contains the labels.
-            Note
+        PerturbationResultWithMask[TorchBatch | ScikitBatch]
+            ``variations`` is a list with a single adversarial dataset (one per
+            sample of the input batch). ``masks`` holds a single boolean array
+            with one entry per sample, ``True`` when that sample was successfully
+            perturbed to the adversarial side.
         """
-        x_orig, _ = batch
+        x_orig, _ = data
         if isinstance(x_orig, torch.Tensor):
             x_orig = x_orig.to(self.device)
         if isinstance(target_label, torch.Tensor):
             target_label = target_label.to(self.device)
 
-        orig_labels = self.model.get_predicted_labels(batch)
+        orig_labels = self.model.get_predicted_labels(data)
         is_torch = isinstance(x_orig, torch.Tensor)
         n_samples = x_orig.shape[0]
         n_queries = n_samples
@@ -418,8 +419,10 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
         phi_x_adv = phi(x_adv)
         if isinstance(phi_x_adv, np.ndarray):
-            return (x_adv, None), phi_x_adv  # type: ignore
+            success_mask = phi_x_adv
         elif isinstance(phi_x_adv, torch.Tensor):
-            return (x_adv, None), phi_x_adv.cpu().numpy()  # type: ignore
+            success_mask = phi_x_adv.cpu().numpy()
         else:
             raise TypeError("Should be a numpy array or a torch tensor")
+
+        return PerturbationResultWithMask(variations=[(x_adv, None)], masks=[success_mask])  # type: ignore
