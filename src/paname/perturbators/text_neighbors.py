@@ -7,7 +7,7 @@ import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
 
 from paname.config import EPSILON
-from paname.perturbators.base import AbstractPerturbator, PerturbationResult
+from paname.perturbators.base import AbstractPerturbator, PerturbationResultWithMask
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
@@ -254,7 +254,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
         self,
         data: TextData,
         num_perturb: int = 100,
-    ) -> PerturbationResult[TextData]:
+    ) -> PerturbationResultWithMask[TextData]:
         """Generates neighbors for text data using their embeddings.
 
         For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask
@@ -270,7 +270,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
 
         Returns
         -------
-        PerturbationResult[TextData]
+        PerturbationResultWithMask[TextData]
             ``variations`` is a list of ``num_perturb`` datasets, where variation ``k`` is a
             full dataset whose sample ``i`` holds sample ``i``'s ``k``-th neighbor (layout
             ``(num_perturb, B)``). ``masks`` is a list of ``num_perturb`` boolean arrays of
@@ -301,4 +301,4 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
             variations.append({"text": [texts_2d[i][k] for i in range(len(texts_2d))]})
             masks.append(np.array([real_mask_2d[i][k] for i in range(len(real_mask_2d))], dtype=bool))
 
-        return PerturbationResult(variations=variations, masks=masks)
+        return PerturbationResultWithMask(variations=variations, masks=masks)

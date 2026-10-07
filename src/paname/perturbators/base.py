@@ -15,19 +15,34 @@ from paname.typing import DataMask, DataT
 
 
 class PerturbationResult(NamedTuple, Generic[DataT]):
-    """Container for the output of a perturbation.
+    """Container for the output of a perturbation without a per-sample mask (datasetwise).
 
     Attributes
     ----------
     variations : list[DataT]
         The perturbed datasets, one element per generated variation.
-    masks : list[DataMask] | None
-        For each variation, a boolean mask indicating which samples were
-        actually perturbed. For datasetwise perturbations, it is ``None``
     """
 
     variations: list[DataT]
-    masks: list[DataMask] | None
+
+
+class PerturbationResultWithMask(NamedTuple, Generic[DataT]):
+    """Container for the output of a perturbation with a per-sample mask (per-element).
+
+    Attributes
+    ----------
+    variations : list[DataT]
+        The perturbed datasets, one element per generated variation.
+    masks : list[DataMask]
+        For each variation, a boolean mask indicating which samples were
+        actually perturbed.
+    """
+
+    variations: list[DataT]
+    masks: list[DataMask]
+
+
+PerturbationResultT = PerturbationResult[DataT] | PerturbationResultWithMask[DataT]
 
 
 class AbstractPerturbator(ABC, Generic[DataT]):
@@ -102,18 +117,17 @@ class AbstractPerturbator(ABC, Generic[DataT]):
         return self._torch_device_rn_generators[device_str]
 
     @abstractmethod
-    def perturbate(self, data: DataT, num_perturb: int = 1, *args, **kwargs) -> PerturbationResult[DataT]:
+    def perturbate(self, data: DataT, *args, **kwargs) -> PerturbationResultT[DataT]:
         """Generate perturbations of an input dataset.
 
-        Concrete implementations generate up to ``num_perturb`` variations for
-        each sample of the dataset.
+        Concrete implementations may generate up to ``num_perturb`` variations
+        for each sample of the dataset; whether ``num_perturb`` is relevant (and
+        exposed) is left to the concrete perturbator.
 
         Parameters
         ----------
         data : DataT
             Input dataset to perturb.
-        num_perturb: int
-            Number of perturbations
         *args
             Positional arguments forwarded to the concrete implementation.
         **kwargs
@@ -121,10 +135,9 @@ class AbstractPerturbator(ABC, Generic[DataT]):
 
         Returns
         -------
-        PerturbationResult[DataT]
+        PerturbationResultT[DataT]
             The generated variations (``PerturbationResult.variations``) and,
-            for each variation, a ``PerturbationResult.masks`` boolean mask
-            marking which samples were actually perturbed, or ``None`` when the
-            perturbator are for the whole dataset
+            for some perturbators, a ``PerturbationResultWithMask.masks`` boolean mask
+            marking which samples were actually perturbed.
         """
         raise NotImplementedError()

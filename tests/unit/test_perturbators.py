@@ -8,48 +8,10 @@ import numpy as np
 import pytest
 import torch
 
-from paname.perturbators.base import AbstractPerturbator, PerturbationResult
+from paname.perturbators.base import AbstractPerturbator, PerturbationResult, PerturbationResultWithMask
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 
-
-def _make_mock_neighbor_perturbator(
-    *,
-    seed: int = 42,
-    token_dropout_p: float = 0.3,
-    max_tokens_to_mask: int | None = None,
-    top_k: int = 10,
-    neighbors_batch_size: int = 25,
-):
-    """Build a TextNeighborPerturbator whose underlying MLM is fully mocked.
-
-    No transformers model is instantiated and nothing is downloaded: the
-    tokenizer/model factories and the HuggingfaceMaskedLMWrapper are replaced by
-    mocks exposing only the attributes and calls the perturbator relies on.
-    """
-    wrapper = mock.MagicMock()
-    tokenizer = wrapper.tokenizer
-    tokenizer.model_max_length = 20
-    tokenizer.return_value.input_ids = torch.tensor([[0, 1, 2, 3, 4, 5]])
-    model = wrapper.model
-    model.device = torch.device("cpu")
-    model.dtype = torch.float32
-
-    with (
-        mock.patch("paname.perturbators.text_neighbors.AutoTokenizer.from_pretrained"),
-        mock.patch("paname.perturbators.text_neighbors.AutoModelForMaskedLM.from_pretrained"),
-        mock.patch("paname.perturbators.text_neighbors.HuggingfaceMaskedLMWrapper", return_value=wrapper),
-    ):
-        perturbator = TextNeighborPerturbator(
-            seed=seed,
-            token_dropout_p=token_dropout_p,
-            max_tokens_to_mask=max_tokens_to_mask,
-            top_k=top_k,
-            neighbors_batch_size=neighbors_batch_size,
-            device="cpu",
-        )
-
-    return perturbator, wrapper
 
 class TestBasePerturbator:
     def test_make_base_python_rn_generator(self):
@@ -75,7 +37,7 @@ class TestBasePerturbator:
 
         class ConcreteAbstractPerturbator(AbstractPerturbator[list[str]]):  # dummy implem
             def perturbate(self, data: list[str]) -> PerturbationResult[list[str]]:
-                return PerturbationResult([data], None)
+                return PerturbationResult([data])
 
         dummy_pertubator = ConcreteAbstractPerturbator(1999)
         generator = dummy_pertubator._get_or_add_device_torch_rn_generator("cpu")
@@ -110,11 +72,11 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        variations, masks = perturbator.perturbate(data, 1)
+        result = perturbator.perturbate(data, 1)
+        variations = result.variations
         perturbed_x, perturbed_y = variations[0]
 
         assert len(variations) == 1
-        assert masks is None
         assert perturbed_x.shape == x.shape
         assert np.array_equal(perturbed_y, y)
 
@@ -123,7 +85,8 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        variations, _ = perturbator.perturbate(data)
+        result = perturbator.perturbate(data)
+        variations = result.variations
         perturbed_x, _ = variations[0]
 
         assert perturbed_x.dtype == x.dtype
@@ -134,7 +97,8 @@ class TestScikitGaussianNoisePerturbator:
         x = np.random.rand(20, 5)
         y = np.arange(20)
 
-        variations, _ = perturbator.perturbate((x, y))
+        result = perturbator.perturbate((x, y))
+        variations = result.variations
         perturbed_x, _ = variations[0]
 
         assert np.array_equal(perturbed_x, x)
@@ -147,10 +111,10 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         batch = (x, y)
 
-        variations1, _ = perturbator1.perturbate(batch)
-        variations2, _ = perturbator2.perturbate(batch)
+        result1 = perturbator1.perturbate(batch)
+        result2 = perturbator2.perturbate(batch)
 
-        assert np.allclose(variations1[0][0], variations2[0][0])
+        assert np.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_different_seeds(self):
         perturbator1 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
@@ -160,27 +124,28 @@ class TestScikitGaussianNoisePerturbator:
         y = np.arange(10)
         data = (x, y)
 
-        variations1, _ = perturbator1.perturbate(data)
-        variations2, _ = perturbator2.perturbate(data)
+        result1 = perturbator1.perturbate(data)
+        result2 = perturbator2.perturbate(data)
 
-        assert not np.allclose(variations1[0][0], variations2[0][0])
+        assert not np.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_successive_calls_different(self, perturbator):
         x = np.zeros((10, 5))
         y = np.arange(10)
         data = (x, y)
 
-        variations1, _ = perturbator.perturbate(data)
-        variations2, _ = perturbator.perturbate(data)
+        result1 = perturbator.perturbate(data)
+        result2 = perturbator.perturbate(data)
 
-        assert not np.allclose(variations1[0][0], variations2[0][0])
+        assert not np.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_noise_magnitude(self, perturbator):
         x = np.zeros((1000, 5))
         y = np.array([0] * 1000)
         data = (x, y)
 
-        variations, _ = perturbator.perturbate(data)
+        result = perturbator.perturbate(data)
+        variations = result.variations
         perturbed_x, _ = variations[0]
 
         # Check that the empirical std is close to the specified std
@@ -192,7 +157,8 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([])
         data = (x, y)
 
-        variations, _ = perturbator.perturbate(data)
+        result = perturbator.perturbate(data)
+        variations = result.variations
         perturbed_x, perturbed_y = variations[0]
 
         assert perturbed_x.shape == x.shape
@@ -205,7 +171,8 @@ class TestScikitGaussianNoisePerturbator:
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        variations, _ = perturbator.perturbate(data, num_perturb=2)
+        result = perturbator.perturbate(data, num_perturb=2)
+        variations = result.variations
 
         assert not np.allclose(variations[0][0], variations[1][0])
 
@@ -220,7 +187,8 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        perturbed_data, _ = perturbator.perturbate(data)
+        result = perturbator.perturbate(data)
+        perturbed_data = result.variations
         perturbed_x, y_copy = perturbed_data[0]
 
         assert perturbed_x.shape == x.shape
@@ -231,7 +199,8 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        perturbed_data, _ = perturbator.perturbate(data)
+        result = perturbator.perturbate(data)
+        perturbed_data = result.variations
         perturbed_x, _ = perturbed_data[0]
 
         assert perturbed_x.dtype == x.dtype
@@ -244,10 +213,10 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         data = (x, y)
 
-        perturbed_data1, _ = perturbator1.perturbate(data)
-        perturbed_data2, _ = perturbator2.perturbate(data)
+        result1 = perturbator1.perturbate(data)
+        result2 = perturbator2.perturbate(data)
 
-        assert torch.allclose(perturbed_data1[0][0], perturbed_data2[0][0])
+        assert torch.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_different_seeds(self):
         perturbator1 = TorchGaussianNoisePerturbator(std=0.1, seed=42)
@@ -257,27 +226,28 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.arange(10)
         data = (x, y)
 
-        perturbed_x1, _ = perturbator1.perturbate(data)
-        perturbed_x2, _ = perturbator2.perturbate(data)
+        result1 = perturbator1.perturbate(data)
+        result2 = perturbator2.perturbate(data)
 
-        assert not torch.allclose(perturbed_x1[0][0], perturbed_x2[0][0])
+        assert not torch.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_successive_calls_different(self, perturbator):
         x = torch.zeros(10, 5)
         y = torch.arange(10)
         batch = (x, y)
 
-        perturbed_x1, _ = perturbator.perturbate(batch)
-        perturbed_x2, _ = perturbator.perturbate(batch)
+        result1 = perturbator.perturbate(batch)
+        result2 = perturbator.perturbate(batch)
 
-        assert not torch.allclose(perturbed_x1[0][0], perturbed_x2[0][0])
+        assert not torch.allclose(result1.variations[0][0], result2.variations[0][0])
 
     def test_perturb_noise_magnitude(self, perturbator):
         x = torch.zeros(1000, 5)
         y = torch.tensor([0] * 1000)
         batch = (x, y)
 
-        perturbed_data, _ = perturbator.perturbate(batch)
+        result = perturbator.perturbate(batch)
+        perturbed_data = result.variations
         perturbed_x, _ = perturbed_data[0]
 
         # Check that the empirical std is close to the specified std
@@ -290,7 +260,8 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], device=device)
         batch = (x, y)
 
-        perturbed_data, _ = perturbator.perturbate(batch)
+        result = perturbator.perturbate(batch)
+        perturbed_data = result.variations
         perturbed_x, perturbed_y = perturbed_data[0]
 
         assert perturbed_x.device == x.device
@@ -301,7 +272,8 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.empty(0, dtype=torch.long)
         batch = (x, y)
 
-        perturbed_data, _ = perturbator.perturbate(batch)
+        result = perturbator.perturbate(batch)
+        perturbed_data = result.variations
         perturbed_x, perturbed_y = perturbed_data[0]
 
         assert perturbed_x.shape == x.shape
@@ -314,11 +286,50 @@ class TestTorchGaussianNoisePerturbator:
         y = torch.arange(10)
         data = (x, y)
 
-        perturbed, _ = perturbator.perturbate(data, num_perturb=2)
+        result = perturbator.perturbate(data, num_perturb=2)
+        perturbed = result.variations
 
         assert not torch.allclose(perturbed[0][0], perturbed[1][0])
 
+
 class TestTextNeighborPerturbator:
+    def _make_mock_neighbor_perturbator(
+        self,
+        seed: int = 42,
+        token_dropout_p: float = 0.3,
+        max_tokens_to_mask: int | None = None,
+        top_k: int = 10,
+        neighbors_batch_size: int = 25,
+    ):
+        """Build a TextNeighborPerturbator whose underlying MLM is fully mocked.
+
+        No transformers model is instantiated and nothing is downloaded: the
+        tokenizer/model factories and the HuggingfaceMaskedLMWrapper are replaced by
+        mocks exposing only the attributes and calls the perturbator relies on.
+        """
+        wrapper = mock.MagicMock()
+        tokenizer = wrapper.tokenizer
+        tokenizer.model_max_length = 20
+        tokenizer.return_value.input_ids = torch.tensor([[0, 1, 2, 3, 4, 5]])
+        model = wrapper.model
+        model.device = torch.device("cpu")
+        model.dtype = torch.float32
+
+        with (
+            mock.patch("paname.perturbators.text_neighbors.AutoTokenizer.from_pretrained"),
+            mock.patch("paname.perturbators.text_neighbors.AutoModelForMaskedLM.from_pretrained"),
+            mock.patch("paname.perturbators.text_neighbors.HuggingfaceMaskedLMWrapper", return_value=wrapper),
+        ):
+            perturbator = TextNeighborPerturbator(
+                seed=seed,
+                token_dropout_p=token_dropout_p,
+                max_tokens_to_mask=max_tokens_to_mask,
+                top_k=top_k,
+                neighbors_batch_size=neighbors_batch_size,
+                device="cpu",
+            )
+
+        return perturbator, wrapper
 
     @pytest.mark.parametrize(
         ("token_dropout_p", "should_raise"),
@@ -333,13 +344,13 @@ class TestTextNeighborPerturbator:
     def test_init_token_dropout_validation(self, token_dropout_p, should_raise):
         if should_raise:
             with pytest.raises(ValueError, match="token_dropout"):
-                _make_mock_neighbor_perturbator(token_dropout_p=token_dropout_p)
+                self._make_mock_neighbor_perturbator(token_dropout_p=token_dropout_p)
         else:
-            perturbator, _ = _make_mock_neighbor_perturbator(token_dropout_p=token_dropout_p)
+            perturbator, _ = self._make_mock_neighbor_perturbator(token_dropout_p=token_dropout_p)
             assert perturbator.token_dropout_p == token_dropout_p
 
     def test_prepare_embedding_shapes_and_dtype(self):
-        perturbator, _ = _make_mock_neighbor_perturbator()
+        perturbator, _ = self._make_mock_neighbor_perturbator()
         embedding = np.arange(2 * 6 * 3, dtype=np.float32).reshape(2, 6, 3)
         out = perturbator._prepare_embedding(embedding)
         assert isinstance(out, torch.Tensor)
@@ -351,16 +362,16 @@ class TestTextNeighborPerturbator:
     def test_select_positions_all_when_unbounded_or_max_ge_length(self, max_tokens_to_mask):
         # None -> every position; or max >= length -> every position, always
         # skipping the special token at 0.
-        perturbator, _ = _make_mock_neighbor_perturbator(max_tokens_to_mask=max_tokens_to_mask)
+        perturbator, _ = self._make_mock_neighbor_perturbator(max_tokens_to_mask=max_tokens_to_mask)
         tokenized = torch.tensor([[0, 10, 11, 12, 13]])
         assert perturbator._select_positions(tokenized) == [1, 2, 3, 4]
 
     def test_select_positions_subsample_deterministic(self):
-        perturbator, _ = _make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=99)
+        perturbator, _ = self._make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=99)
         tokenized = torch.tensor([[0, 10, 11, 12, 13]])
 
         # same seed -> same single subset (each call is the first random draw)
-        perturbator2, _ = _make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=99)
+        perturbator2, _ = self._make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=99)
         subset = perturbator._select_positions(tokenized)
         subset2 = perturbator2._select_positions(tokenized)
 
@@ -371,15 +382,15 @@ class TestTextNeighborPerturbator:
         assert subset == subset2
 
     def test_select_positions_differs_across_seeds_when_subsampling(self):
-        p1, _ = _make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=67)
-        p2, _ = _make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=68)
+        p1, _ = self._make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=67)
+        p2, _ = self._make_mock_neighbor_perturbator(max_tokens_to_mask=2, seed=68)
         tokenized = torch.tensor([[0, 10, 11, 12, 13, 14, 15, 16, 17]])
         assert p1._select_positions(tokenized) != p2._select_positions(tokenized)
 
     def test_apply_token_dropout_zero_p_is_identity(self):
         # With token_dropout_p == 0 the scaling factor is 1/(1-0) == 1 and the
         # mask is all-ones, so the embeddings are left unchanged.
-        perturbator, _ = _make_mock_neighbor_perturbator(token_dropout_p=0.0)
+        perturbator, _ = self._make_mock_neighbor_perturbator(token_dropout_p=0.0)
         embeddings = torch.arange(2 * 5 * 3, dtype=torch.float32).reshape(2, 5, 3)
         original = embeddings.clone()
         positions = [1, 2]
@@ -391,7 +402,7 @@ class TestTextNeighborPerturbator:
     def test_apply_token_dropout_only_touches_selected_positions(self):
         # Only the token rows listed in ``positions`` may be rescaled; every
         # other position keeps its exact value regardless of the mask.
-        perturbator, _ = _make_mock_neighbor_perturbator(token_dropout_p=0.5, seed=99)
+        perturbator, _ = self._make_mock_neighbor_perturbator(token_dropout_p=0.5, seed=99)
         embeddings = torch.arange(3 * 6 * 2, dtype=torch.float32).reshape(3, 6, 2)
         positions = [1, 2]
         untouched_positions = [0, 3, 4, 5]
@@ -410,8 +421,20 @@ class TestTextNeighborPerturbator:
                 3,
                 torch.tensor(
                     [
-                        [[0.0, 5.0, 1.0, 2.0, 3.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0]],
-                        [[0.0, 1.0, 2.0, 4.0, 3.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0]],
+                        [
+                            [0.0, 5.0, 1.0, 2.0, 3.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                        ],
+                        [
+                            [0.0, 1.0, 2.0, 4.0, 3.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                        ],
                     ],
                     dtype=torch.float32,
                 ),
@@ -424,7 +447,13 @@ class TestTextNeighborPerturbator:
                 2,
                 torch.tensor(
                     [
-                        [[0.0, 20.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0], [0.0, 1.0, 1.0, 1.0, 1.0]],
+                        [
+                            [0.0, 20.0, 1.0, 0.0, 0.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                            [0.0, 1.0, 1.0, 1.0, 1.0],
+                        ],
                     ],
                     dtype=torch.float32,
                 ),
@@ -433,7 +462,7 @@ class TestTextNeighborPerturbator:
         ],
     )
     def test_score_candidate_batch_struct_and_topk(self, top_k, logits, positions):
-        perturbator, wrapper = _make_mock_neighbor_perturbator(top_k=top_k)
+        perturbator, wrapper = self._make_mock_neighbor_perturbator(top_k=top_k)
         wrapper.model.return_value.logits = logits
         tokenized = torch.tensor([[0, 1, 2, 3, 4]])
         embedding = torch.ones(1, 5, 3, dtype=torch.float32)
@@ -443,9 +472,7 @@ class TestTextNeighborPerturbator:
         assert isinstance(out, list)
         assert all(len(item) == 3 and isinstance(item[0], (int, float, np.floating)) for item in out)
         # a candidate must never equal the target token of the position it replaces
-        assert all(
-            candidate != tokenized[0, position].item() for _, position, candidate in out
-        )
+        assert all(candidate != tokenized[0, position].item() for _, position, candidate in out)
         # at most top_k candidates per sampled position
         assert len(out) <= len(positions) * perturbator.top_k
         # for the dominating-logit scenario at least one alternative is returned
@@ -456,7 +483,7 @@ class TestTextNeighborPerturbator:
         assert all(score >= 0 for score, _, _ in out)
 
     def test_score_candidates_batches_and_limits(self):
-        perturbator, wrapper = _make_mock_neighbor_perturbator(top_k=2, neighbors_batch_size=2)
+        perturbator, wrapper = self._make_mock_neighbor_perturbator(top_k=2, neighbors_batch_size=2)
         # vocab of 8 > max token id (5) so the target-token lookup stays in bounds
         wrapper.model.return_value.logits = torch.ones(2, 6, 8, dtype=torch.float32)
         tokenized = torch.tensor([[0, 1, 2, 3, 4, 5]])
@@ -472,7 +499,7 @@ class TestTextNeighborPerturbator:
         assert wrapper.model.call_count == 3
 
     def test_build_neighbor_texts_substitutes_positions(self):
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         tokenized = torch.tensor([[0, 1, 2, 3, 4]])
         decode_input = {}
 
@@ -493,14 +520,14 @@ class TestTextNeighborPerturbator:
         assert tensors[1, 3] == 88
 
     def test_build_neighbor_texts_empty(self):
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         assert perturbator._build_neighbor_texts(torch.tensor([[0, 1, 2]]), []) == []
         wrapper.tokenizer.batch_decode.assert_not_called()
 
     def test_perturb_single_text_orchestrates_pipeline(self, monkeypatch):
         # Keep _perturb_single_text itself real but stub its internal steps so
         # we can assert the wiring tokenize -> prepare -> select -> score -> build.
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         calls = []
 
         tokenized = torch.tensor([[0, 1, 2, 3]])
@@ -539,7 +566,7 @@ class TestTextNeighborPerturbator:
     def test_perturb_single_text_real_pipeline_substitutes_tokens(self, monkeypatch):
         # Full internal pipeline with a real _perturb_single_text: assert real
         # neighbor texts are returned and differ from the input.
-        perturbator, wrapper = _make_mock_neighbor_perturbator(max_tokens_to_mask=1, top_k=1)
+        perturbator, wrapper = self._make_mock_neighbor_perturbator(max_tokens_to_mask=1, top_k=1)
         tokenized = torch.tensor([[0, 1, 2, 3]])
         wrapper.tokenizer.return_value.input_ids = tokenized
 
@@ -553,7 +580,9 @@ class TestTextNeighborPerturbator:
             for r in range(len(tensors))
         ]
 
-        neighbors = perturbator._perturb_single_text("some text", np.zeros((1, 4, 3), dtype=np.float32), num_neighbors=2)
+        neighbors = perturbator._perturb_single_text(
+            "some text", np.zeros((1, 4, 3), dtype=np.float32), num_neighbors=2
+        )
 
         assert isinstance(neighbors, list)
         # with top_k=1 over a single selected position, exactly one candidate
@@ -562,7 +591,7 @@ class TestTextNeighborPerturbator:
         assert neighbors[0].startswith("alt-")
 
     def test_perturbate_returns_perturbationresult_and_format(self, monkeypatch):
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": ["sentence one", "sentence two"]}
         wrapper.get_embeddings.return_value = np.zeros((2, 5, 4), dtype=np.float32)
 
@@ -575,7 +604,7 @@ class TestTextNeighborPerturbator:
 
         result = perturbator.perturbate(data, num_perturb=2)
 
-        assert isinstance(result, PerturbationResult)
+        assert isinstance(result, PerturbationResultWithMask)
         assert isinstance(result.variations, list)
         assert len(result.variations) == 2
         assert isinstance(result.masks, list)
@@ -595,7 +624,7 @@ class TestTextNeighborPerturbator:
         assert all(mask.tolist() == [True, True] for mask in result.masks)
 
     def test_perturbate_layout_is_transposed(self, monkeypatch):
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": ["a", "b"]}
         wrapper.get_embeddings.return_value = np.zeros((2, 5, 4), dtype=np.float32)
         # sample 0 overflows (only 1 of 3 neighbors), sample 1 returns all 3
@@ -631,7 +660,7 @@ class TestTextNeighborPerturbator:
         # When a sample produces no real neighbours (or no perturbable positions
         # at all), every slot is padded with the original text and every mask is
         # False.
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": texts}
         wrapper.get_embeddings.return_value = np.zeros((len(texts), 5, 4), dtype=np.float32)
         if setup == "no_neighbors":
@@ -650,7 +679,7 @@ class TestTextNeighborPerturbator:
     def test_perturbate_raises_when_embeddings_count_mismatches_text(self, monkeypatch):
         # perturbate zips text and embeddings with strict=True: a length mismatch
         # must surface as an error rather than silently mispairing samples.
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": ["a", "b", "c"]}
         wrapper.get_embeddings.return_value = np.zeros((2, 5, 4), dtype=np.float32)
         perturbator._perturb_single_text = mock.Mock(return_value=["x"])
@@ -664,7 +693,7 @@ class TestTextNeighborPerturbator:
         # mis-trimming; None is the default (100); positive values return exactly
         # that many variations/masks.
         expected = num_perturb if num_perturb is not None else 100
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": ["a", "b"]}
         wrapper.get_embeddings.return_value = np.zeros((2, 5, 4), dtype=np.float32)
         monkeypatch.setattr(
@@ -690,7 +719,7 @@ class TestTextNeighborPerturbator:
             assert all(mask.tolist() == [True, True] for mask in result.masks)
 
     def test_perturbate_empty_batch(self, monkeypatch):
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": []}
         wrapper.get_embeddings.return_value = np.zeros((0, 5, 4), dtype=np.float32)
         perturbator._perturb_single_text = mock.Mock()
@@ -708,7 +737,7 @@ class TestTextNeighborPerturbator:
     def test_perturbate_passes_sample_embedding_to_single_text(self, monkeypatch):
         # The embedding handed to _perturb_single_text must correspond to the
         # sample it is generating neighbours for.
-        perturbator, wrapper = _make_mock_neighbor_perturbator()
+        perturbator, wrapper = self._make_mock_neighbor_perturbator()
         data = {"text": ["sample-0", "sample-1"]}
         embeddings = np.zeros((2, 5, 4), dtype=np.float32)
         embeddings[0] = 1.0
@@ -733,7 +762,7 @@ class TestTextNeighborPerturbator:
         data = {"text": ["a short sentence", "another sentence here"]}
 
         def run(seed):
-            perturbator, wrapper = _make_mock_neighbor_perturbator(seed=seed, max_tokens_to_mask=2, top_k=4)
+            perturbator, wrapper = self._make_mock_neighbor_perturbator(seed=seed, max_tokens_to_mask=2, top_k=4)
             logits = torch.rand(2, 6, 6, generator=torch.Generator().manual_seed(seed), dtype=torch.float32)
             wrapper.model.return_value.logits = logits
             # decode reflects the actual substituted tokens so different random
@@ -741,9 +770,7 @@ class TestTextNeighborPerturbator:
             wrapper.tokenizer.batch_decode.side_effect = lambda tensors, **kw: [
                 f"row{r}-{int(tensors[r].sum())}" for r in range(len(tensors))
             ]
-            wrapper.get_embeddings.return_value = np.random.default_rng(seed).uniform(size=(2, 6, 4)).astype(
-                np.float32
-            )
+            wrapper.get_embeddings.return_value = np.random.default_rng(seed).uniform(size=(2, 6, 4)).astype(np.float32)
             return perturbator.perturbate(data, num_perturb=4)
 
         result1 = run(42)
@@ -766,4 +793,3 @@ class TestTextNeighborPerturbator:
             for i in range(2):
                 if mask[i]:
                     assert result1.variations[k]["text"][i] != data["text"][i]
-        

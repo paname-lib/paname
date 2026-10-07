@@ -50,9 +50,7 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
         Returns
         -------
         PerturbationResult[ScikitData]
-            ``variations`` is a list of perturbed variations of length ``num_perturb``,
-            where ``masks`` is ``None`` since this perturbator always perturbs every
-            sample.
+            ``variations`` is a list of perturbed variations of length ``num_perturb``.
         """
         x, y = data
         variations = []
@@ -63,7 +61,7 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
             perturbed_x = (x + noise).astype(x.dtype)
             variations.append((perturbed_x, y))
 
-        return PerturbationResult(variations=variations, masks=None)
+        return PerturbationResult(variations=variations)
 
 
 class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
@@ -96,9 +94,7 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
         Returns
         -------
         PerturbationResult[TorchData]
-            ``variations`` is a list of perturbed variations of length ``num_perturb``,
-            where ``masks`` is ``None`` since this perturbator always perturbs every
-            sample.
+            ``variations`` is a list of perturbed variations of length ``num_perturb``.
         """
         x, y = data
         variations = []
@@ -108,4 +104,4 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
             perturbed_x = x + noise
             variations.append((perturbed_x, y))
 
-        return PerturbationResult(variations=variations, masks=None)
+        return PerturbationResult(variations=variations)
