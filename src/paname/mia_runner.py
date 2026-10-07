@@ -4,14 +4,14 @@
 
 from pathlib import Path
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.metrics.mia import MIAResult
 from paname.use_case import PanameUseCase
 
 
 def run_mia_audit(
     use_case: PanameUseCase,
-    mia_list: list[AbstractMIA],
+    mia_list: list[AbstractMIA | SignalBasedAbstractMIA],
     output_dir: Path,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.

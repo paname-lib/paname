@@ -39,25 +39,29 @@ Choice: For simplicity and ease of use, option 3 is used.
 """
 
 import logging
-from abc import ABC, abstractmethod
-from collections.abc import Callable
-from typing import Generic
+from abc import abstractmethod
+from typing import NamedTuple, cast
 
 import numpy as np
 
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.shadow_models.base import Signal
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
 logger = logging.getLogger(name="paname")
 
 
-class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, BatchT], ABC, Generic[BatchT]):
+class OnOffSignals(NamedTuple):
+    target_logits: ArraySignal
+    shadow_logits: tuple[ArraySignal, ...]
+    labels: LabelSignal
+
+
+class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, DataT]):
     """Base class for shadow-model & likelihood-based MIAs (LiRA, RMIA, ...).
 
     This class factors common logic for MIA that use shadow models and likelihood-based scoring.
@@ -113,9 +117,9 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
     def _get_target_model_signals(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
+        dataloader_builder: DataloaderBuilder[DataT],
         signal_extractor: SignalExtractor,
-    ) -> Signal:
+    ) -> np.ndarray:  # TODO when changing typing of signal extractors
         """Extract signals from the target model for the given dataset.
 
         Parameters
@@ -129,7 +133,7 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
 
         Returns
         -------
-        Signal
+        ModelSignal
             Extracted signal as a numpy array.
 
         Notes
@@ -144,10 +148,12 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
     def _acquire_signals(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
-        logits_transform: Callable[[np.ndarray, np.ndarray], np.ndarray],
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Extract and transform signals from target and shadow models.
+        dataloader_builder: DataloaderBuilder[DataT],
+    ) -> OnOffSignals:
+        """Extract raw (cacheable) signals from target and shadow models.
+
+        Attack-specific transforms (LiRA logit rescaling, RMIA confidences) are applied
+        downstream.
 
         Parameters
         ----------
@@ -155,49 +161,31 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, B
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[BatchT]
             Builder for data loaders.
-        logits_transform : Callable[[np.ndarray, np.ndarray], np.ndarray]
-            Function ``(logits, labels) -> transformed_signal`` applied to both
-            target and shadow model outputs.
 
         Returns
         -------
-        target_signal : np.ndarray
-            Transformed signal from the target model. Shape: ``(n_samples,)``.
-        shadow_signals : np.ndarray
-            Transformed signals from shadow models. Shape: ``(n_shadow, n_samples)``.
+        target_logits : np.ndarray
+            logits from the target model. Shape: ``(n_samples, n_classes)``.
+        shadow_logits : tuple[np.ndarray]
+            logits from shadow models, one array per shadow model.
+            Each element shape: ``(n_samples, n_classes)``.
         labels : np.ndarray
             True class labels. Shape: ``(n_samples,)``.
 
         Notes
         -----
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
-
         """
         labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
         target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
         shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
-
-        target_signal = logits_transform(target_logits, labels)
-        shadow_signals = np.stack(
-            [logits_transform(shadow_logits[i], labels) for i in range(self.shadow_model_pool.n_shadow)]
-        )
-        return target_signal, shadow_signals, labels
-
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute membership inference score for a single batch.
-
-        Raises
-        ------
-        NotImplementedError
-            This method is not implemented for this class.
-        """
-        raise NotImplementedError(f"{type(self).__name__} computes scores on whole datasets, not per batch.")
+        return OnOffSignals(target_logits, cast(tuple[ArraySignal, ...], shadow_logits), labels)
 
     @abstractmethod
     def fit_compute_mia_score(
         self,
         mia_dataset: MIADataset,
-        dataloader_builder: DataloaderBuilder[BatchT],
+        dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Fit and score on the same (population) dataset (transductive case).
 

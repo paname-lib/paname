@@ -16,7 +16,6 @@ from torch.utils.data import DataLoader
 from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
-    Signal,
 )
 from paname.io.dataset import MIADataset
 from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
@@ -89,7 +88,7 @@ N_SAMPLES = 20
 class FakeShadowModelPool(AbstractShadowModelPool):
     """Fake pool, generates signals randomly for each shadow model query."""
 
-    def get_model_signals(self, i: int, dataloader: Iterable, signal_extractor: SignalExtractor) -> Signal:
+    def get_model_signals(self, i: int, dataloader: Iterable, signal_extractor: SignalExtractor) -> np.ndarray:
         n_samples = 0
         for batch in dataloader:
             n_samples += len(batch["x"])
@@ -145,9 +144,10 @@ class TestAbstractShadowModelPool:
             fake_shadow_pool.assert_same_training_dataset_size(wrong_dataset)
 
     def test_get_signals_returns_correct_shape(self, fake_shadow_pool, mia_dataset_20, dummy_dataloader_builder):
-        """Tests the stacking logic in get_signals."""
+        """Tests the per-model tuple logic in get_signals."""
         signals = fake_shadow_pool.get_signals(mia_dataset_20, dummy_dataloader_builder, "Loss")
-        assert signals.shape == (N_MODELS, N_SAMPLES)
+        assert len(signals) == N_MODELS
+        assert all(signal.shape == (N_SAMPLES,) for signal in signals)
 
     def test_get_signals_length_mismatch_raises(self, mia_dataset_20, dummy_dataloader_builder):
         """Tests if length of signal output does not match dataset size.
@@ -160,7 +160,7 @@ class TestAbstractShadowModelPool:
         class BadPool(AbstractShadowModelPool):
             resampling_details: ResamplingDetails
 
-            def get_model_signals(self, i, dataloader, signal_extractor) -> Signal:
+            def get_model_signals(self, i, dataloader, signal_extractor) -> np.ndarray:
                 return np.zeros(self.population_dataset_size + 1)  # wrong length
 
         pool = BadPool(resampling_details=resampling_details)

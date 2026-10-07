@@ -8,7 +8,7 @@ import torch
 from sklearn.exceptions import NotFittedError
 
 from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
 from paname.metrics.mia import MIAResult

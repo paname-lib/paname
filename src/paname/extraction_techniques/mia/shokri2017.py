@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Generic, NamedTuple, TypeVar
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -15,8 +15,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractShadowMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
@@ -28,7 +27,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
-from paname.typing import BatchT, MIAScore, ModelWrapperT
+from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
 
 
 logger = logging.getLogger(name="paname")
@@ -39,6 +38,19 @@ DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     class_weight="balanced",
     random_state=42,  # Balance IN/OUT
 )
+
+
+class ShokriSignals(NamedTuple):
+    """Signals extracted by the attack model-based MIAs (`AbstractAttackModelMIA`).
+
+    Attributes
+    ----------
+    target_signals : ArraySignal | ScalarSignal
+        Signals extracted from the target model over the whole dataset.
+        Shape: ``(n_samples, *signal_shape)``.
+    """
+
+    target_signals: ArraySignal | ScalarSignal
 
 
 @dataclass
@@ -59,7 +71,7 @@ class ShadowAttackModelMIAState(LearnedMIAState):
 StateT = TypeVar("StateT", bound="LearnedMIAState")
 
 
-class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWrapperT, BatchT, StateT]):
+class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Generic[ModelWrapperT, DataT, StateT]):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     This MIA uses a pool of shadow models to generate training data (signals and
@@ -92,13 +104,15 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
         A more advanced statistical shadow attack.
     """
 
+    requires_fitting: bool = True
+
     def __init__(
         self,
         model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
-        AbstractMIA.__init__(self, model_wrapper)
+        SignalBasedAbstractMIA.__init__(self, model_wrapper)
         self._signal_extractor = signal_extractor
 
         # Check it predicts probability
@@ -141,43 +155,92 @@ class AbstractAttackModelMIA(AbstractMIA[ModelWrapperT, BatchT], Generic[ModelWr
             raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
         return attack_model
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         raise NotImplementedError
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute MIA scores for a single batch.
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+        """Compute MIA scores over the whole dataset using the fitted binary classifier.
+
+        Acquires the target-model signals on ``mia_dataset`` via ``_acquire_signals``,
+        then turns them into membership probabilities with the fitted attack model.
 
         Parameters
         ----------
-
-        batch : BatchT
-            The batch of data to analyze.
+        mia_dataset : MIADataset
+            The dataset to score.
+        dataloader_builder : DataloaderBuilder[DataT]
+            A callable that returns an iterable dataloader over the dataset.
 
         Returns
         -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (membership probabilities). Shape: ``(n_samples,)``.
 
-        batch_scores : np.ndarray
-            A 1D array of MIA scores for the batch.
-            Shape: `(n_samples,)`.
+        Raises
+        ------
+        NotFittedError
+            If the MIA has not been fitted yet.
         """
+        if not self.is_fitted:
+            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
-        # Run inference
-        signals = self.state.signal_extractor.extract(self._model_wrapper, batch)
+        signals = self._acquire_signals(mia_dataset, dataloader_builder)
+        return self.compute_mia_score_from_signals(
+            target_signals=signals.target_signals,
+            binary_classifier=self.state.binary_classifier,
+        )
 
-        # Format
-        if not isinstance(signals, np.ndarray):
-            raise TypeError(
-                "Signal is not a numpy array, this attack only works with\n"
-                "- ScalarSignalBatch (loss...)\n"
-                "- ArraySignalBatch (logits, gradients wrt last layer ...)\n"
-                "- LabelSignalBatch (with labels as integers)"
-            )
-        X_target = format_target_signals(signals)
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> ShokriSignals:
+        """Acquire the raw target-model signals over the whole dataset.
 
-        return self.state.binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[DataT]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        signals : ShokriSignals
+            A NamedTuple holding the per-sample target-model signals, as produced by
+            ``self._signal_extractor``. Shape of ``target_signals``: ``(n_samples, *signal_shape)``.
+        """
+        target_signals = [
+            self._signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
+        ]
+        # np.concatenate may yield an integer dtype when the extractor returns integer signals
+        # (e.g. predicted labels), but ShokriSignals.target_signals is typed as floating
+        # (ArraySignal | ScalarSignal). Cast to float to satisfy the type contract.
+        return ShokriSignals(target_signals=np.concatenate(target_signals, axis=0).astype(np.float64))
+
+    @staticmethod
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
+        target_signals: ArraySignal | ScalarSignal,
+        binary_classifier: SklearnClassifier,
+    ) -> MIAScore:
+        """Compute MIA scores from precomputed target-model signals.
+
+        Formats the target signals into a flat feature matrix and predicts the
+        membership probability with the fitted binary classifier.
+
+        Parameters
+        ----------
+        target_signals : np.ndarray
+            Signals extracted from the target model. Shape: ``(n_samples, *signal_shape)``.
+        binary_classifier : SklearnClassifier
+            The fitted attack model used to score the signals.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (membership probabilities). Shape: ``(n_samples,)``.
+        """
+        X_target = format_target_signals(target_signals)
+        return binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
 
 
-class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, BatchT, ShadowAttackModelMIAState]):
+class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, DataT, ShadowAttackModelMIAState]):
     r"""
     Learned Shadow-Model Membership Inference Attack.
 
@@ -260,7 +323,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint)
         AbstractShadowMIA.__init__(self, model_wrapper, shadow_model_pool)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Compute ShadowModelPool signals and train the binary classifier.
 
         This method computes signals for all shadow models on the provided dataset,
@@ -303,7 +366,13 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         ## Signals
 
         # Compute shadow signals
-        shadow_signals = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._signal_extractor)
+        # get_signals returns a tuple of per-model signals; stack them into a
+        # (n_models, n_samples, *features) array expected by
+        # _prepare_shadow_binary_classification_dataset / format_shadow_signals.
+        shadow_signals_per_model = self.shadow_model_pool.get_signals(
+            mia_dataset, dataloader_builder, self._signal_extractor
+        )
+        shadow_signals = np.stack(shadow_signals_per_model, axis=0)
 
         # Prepare Training Data for the binary classifier
         X_train, y_train = self._prepare_shadow_binary_classification_dataset(shadow_signals)
@@ -357,7 +426,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
         return X, y
 
 
-class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, LearnedMIAState]):
+class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedMIAState]):
     r"""
     Direct Learned Membership Inference Attack.
 
@@ -432,7 +501,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
         target data for training.
     """
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Compute wrapped target model signals on mia_dataset and train the binary classifier.
 
         This method computes signals for the (wrapped) target model on the provided dataset,
@@ -475,11 +544,8 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, BatchT, Learned
             )
 
         # Compute target model signals
-        target_model_signals = []
-        for batch in dataloader_builder(mia_dataset):
-            signals = self._signal_extractor.extract(self._model_wrapper, batch)
-            target_model_signals.append(signals)
-        target_model_signals = np.concatenate([format_target_signals(s) for s in target_model_signals], axis=0)
+        target_model_signals = self._acquire_signals(mia_dataset, dataloader_builder).target_signals
+        target_model_signals = format_target_signals(target_model_signals)
 
         # Prepare Training Data for the binary classifier
         X_train, y_train = target_model_signals, membership
