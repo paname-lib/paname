@@ -5,18 +5,28 @@
 """Reference-based Membership Inference Attack using Loss."""
 
 import logging
+from typing import NamedTuple
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+import numpy as np
+
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import DataT, MIAScore, ScalarSignal
 
 
 logger = logging.getLogger(name="paname")
 
 
-class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
+class ReferenceBasedSignals(NamedTuple):
+    """Signals extracted by :class:`ReferenceBasedMIA._acquire_signals`."""
+
+    target_model_loss: ScalarSignal
+    reference_model_loss: ScalarSignal
+
+
+class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
@@ -92,37 +102,68 @@ class ReferenceBasedMIA(AbstractMIA[LossModelWrapper, BatchT]):
     def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
         super().__init__(model_wrapper)
         logger.warning("You instantiated a second model wrapper, for LLMs it can sometimes lead to OOM errors")
-        self.reference_model_wrapper = reference_model_wrapper
+        self._reference_model_wrapper = reference_model_wrapper
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """
         No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute the reference-based MIA score using Loss.
-
-        The MIA score per sample is the difference:
-            MIA_score = Loss(Reference) - Loss(Target)
-
-        Members are expected to have a lower loss on the target model than on
-        the reference model, yielding a high positive MIA score.
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
+    ) -> ReferenceBasedSignals:
+        """Acquire the loss signals of both the target and reference models on the audited dataset.
 
         Parameters
         ----------
-        batch : BatchT
-            The batch of data to evaluate.
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[DataT]
+            A callable that returns an iterable dataloader over the dataset.
 
         Returns
         -------
-        batch_scores : np.ndarray
-            A 1D array of MIA scores per input in the batch.
+        signals : ReferenceBasedSignals
+            A NamedTuple holding :
+            - `target_model_loss`: loss of the audited target model on the audited samples, as
+              extracted by :class:`~paname.signal_extraction.extractors.LossExtractor`.
+              Shape: `(n_samples,)`.
+            - `reference_model_loss`: loss of the reference model on the same samples.
+              Shape: `(n_samples,)`.
         """
+        target_loss = [
+            self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
+        ]
+        reference_loss = [
+            self._loss_extractor.extract(self._reference_model_wrapper, batch)
+            for batch in dataloader_builder(mia_dataset)
+        ]
 
-        target_losses = self._loss_extractor.extract(self._model_wrapper, batch)
-        reference_losses = self._loss_extractor.extract(self.reference_model_wrapper, batch)
+        return ReferenceBasedSignals(
+            target_model_loss=np.concat(target_loss), reference_model_loss=np.concat(reference_loss)
+        )
 
-        # Loss difference
-        return reference_losses - target_losses
+    @staticmethod
+    def compute_mia_score_from_signals(target_model_loss: ScalarSignal, reference_model_loss: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ
+        """Compute the reference-based MIA score from precomputed losses.
+
+        The MIA score per sample is `Loss(Reference) - Loss(Target)`. Members are expected
+        to have a lower loss on the target model than on the reference model, yielding a high
+        positive MIA score.
+
+        Parameters
+        ----------
+        target_model_loss : ScalarSignal
+            Loss of the audited target model on the audited samples. Shape: `(n_samples,)`.
+        reference_model_loss : ScalarSignal
+            Loss of the reference model on the same samples. Shape: `(n_samples,)`.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores (loss difference). Shape: `(n_samples,)`.
+        """
+        assert len(reference_model_loss) == len(target_model_loss)
+        return reference_model_loss - target_model_loss

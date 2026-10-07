@@ -2,16 +2,25 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from itertools import chain
+from typing import NamedTuple
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import MIAScore, RaggedArraySignal, TextData
 
 
-class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
+class PerplexitySignals(NamedTuple):
+    """Signals extracted by :class:`PerplexityMIA._acquire_signals`."""
+
+    target_model_causal_logprobs: RaggedArraySignal
+
+
+class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -75,34 +84,59 @@ class PerplexityMIA(AbstractMIA[ActualCausalLogProbsWrapper, TextBatch]):
     requires_fitting: bool = False
 
     def __init__(self, model_wrapper: ActualCausalLogProbsWrapper):
+
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
         """
         No-op for PerplexityMIA as it is a reference-free attack.
         """
         ...
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        r"""
-        Compute the negative perplexity for a batch of sequences.
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[TextData]
+    ) -> PerplexitySignals:
+        """Acquire the per-token causal log-probabilities of the target model on the audited dataset.
+
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[TextData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        signals : PerplexitySignals
+            A NamedTuple holding `target_model_causal_logprobs`: per-token causal
+            log-probabilities of the audited sequences
+        """
+        causal_logprobs = [
+            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
+            for batch in dataloader_builder(mia_dataset)
+        ]
+        return PerplexitySignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
+
+    @staticmethod
+    def compute_mia_score_from_signals(target_model_causal_logprobs: RaggedArraySignal) -> MIAScore:  # pylint: disable=arguments-differ
+        r"""Compute the MIA score from precomputed causal log-probabilities.
 
         The score is calculated as :math:`-\exp(-\text{mean}(\log P))`.
 
         Parameters
         ----------
-        batch : TextBatch
-            The batch of sequences to evaluate.
+        target_model_causal_logprobs : RaggedArraySignal
+            Per-token causal log-probabilities of the audited sequences, as extracted by
+            :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
+            One 1D array per sequence.
 
         Returns
         -------
         mia_scores : np.ndarray
-            A 1D array where higher values (closer to 0) indicate higher
-            membership probability. Shape: ``(n_samples,)``.
+            A 1D array of MIA scores (negated perplexity). Shape: `(n_samples,)`.
         """
-        causal_logprobs = self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-        causal_probs = np.array([probs.mean() for probs in causal_logprobs])
-        perplexity = np.exp(-causal_probs)
+        mean_logprobs = np.array([logprobs.mean() for logprobs in target_model_causal_logprobs])
+        perplexity = np.exp(-mean_logprobs)
 
         return -perplexity

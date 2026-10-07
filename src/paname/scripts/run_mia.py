@@ -9,8 +9,7 @@ from typing import Any, Literal, TypeVar
 import tyro
 
 from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.abstract_shadow_mia import AbstractShadowMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT
+from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
@@ -71,7 +70,7 @@ MIAName = Literal[
     "Reference-based",
 ]
 
-MiaRegistry = dict[MIAName, tuple[type[AbstractMIA[ModelWrapperT, BatchT]], dict[str, Any]]]
+MiaRegistry = dict[MIAName, tuple[type[AbstractMIA] | type[SignalBasedAbstractMIA], dict[str, Any]]]
 MIA_REGISTRY: MiaRegistry = {
     "Loss": (LossMIA, {}),
     "Perplexity": (PerplexityMIA, {}),

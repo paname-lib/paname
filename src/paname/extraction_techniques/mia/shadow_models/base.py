@@ -6,13 +6,14 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal, Self, TypeVar
+from typing import Literal, Self
 
 import numpy as np
 from pydantic import BaseModel, field_validator, model_validator
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import SignalExtractor
+from paname.typing import ArraySignal, BatchT, DataT, LabelSignal, ScalarSignal
 
 
 logger = logging.getLogger(name="paname")
@@ -23,8 +24,6 @@ logger = logging.getLogger(name="paname")
 RESAMPLING_TOLERANCE = 1
 
 ResamplingShadow = Literal["HALF"]  # Only resampling method is : Each sample in half the models (RMIA)
-BatchT = TypeVar("BatchT")
-Signal = np.ndarray
 
 
 class ResamplingDetails(BaseModel):
@@ -221,32 +220,30 @@ class AbstractShadowModelPool(ABC):
             )
 
     @abstractmethod
-    def get_model_signals(self, i, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor) -> Signal:
+    def get_model_signals(
+        self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor
+    ) -> LabelSignal | ScalarSignal | ArraySignal:
         """Compute signals for a specific shadow model.
 
         Parameters
         ----------
-
         i : int
-            The index of the shadow model.
-
+            Index of the shadow model.
         dataloader : Iterable[BatchT]
-            The data loader providing batches for signal extraction.
-
+            DataLoader providing batches of data for the shadow model.
         signal_extractor : SignalExtractor
             Class that encapsulates the type of signal computation from model & batch.
 
         Returns
         -------
-
-        res : Signal
+        model_signal : LabelSignal | ScalarSignal | ArraySignal
             The extracted signals for the given model.
         """
         raise NotImplementedError
 
     def get_signals(
-        self, dataset: MIADataset, dataloader_factory: DataloaderBuilder, signal_extractor: SignalExtractor
-    ) -> np.ndarray:
+        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT], signal_extractor: SignalExtractor
+    ) -> tuple[LabelSignal | ScalarSignal | ArraySignal, ...]:
         """Compute all shadow model signals on a given dataset.
 
         Parameters
@@ -255,7 +252,7 @@ class AbstractShadowModelPool(ABC):
         dataset : MIADataset
             The dataset on which to compute signals.
 
-        dataloader_factory : DataloaderBuilder
+        dataloader_builder : DataloaderBuilder
             A callable to create dataloaders for the dataset.
 
         signal_extractor : SignalExtractor
@@ -264,9 +261,10 @@ class AbstractShadowModelPool(ABC):
         Returns
         -------
 
-        shadow_signals : np.ndarray
-            Array of shape (n_shadow, dataset_length, signal_dimension) containing
-            signals from all shadow models.
+        shadow_signals : tuple[LabelSignal | ScalarSignal | ArraySignal, ...]
+            A tuple of signals, one per shadow model. Element ``i`` has shape
+            ``(dataset_length, signal_dimension)`` and holds the signals of
+            shadow model ``i``.
 
         Raises
         ------
@@ -290,13 +288,13 @@ class AbstractShadowModelPool(ABC):
         if self.n_shadow == 0:
             raise ValueError("No shadow models provided. Cannot query signals from an empty shadow model pool.")
 
-        # Check determinism, only once
-        raise_if_non_deterministic_dataloader(dataloader_factory(dataset))
-
         shadow_signals = []
+        # Check determinism, only once
+        raise_if_non_deterministic_dataloader(dataloader_builder(dataset))
+
         for i in range(self.n_shadow):
             # Dataloader (re-instanciated because could be a 1-time generator)
-            dataloader = dataloader_factory(dataset)
+            dataloader = dataloader_builder(dataset)
 
             # compute mia score for each batch separately for shadow model i
             model_signals = self.get_model_signals(i, dataloader, signal_extractor)
@@ -312,4 +310,4 @@ class AbstractShadowModelPool(ABC):
 
             shadow_signals.append(model_signals)
 
-        return np.stack(shadow_signals)
+        return tuple(shadow_signals)

@@ -5,20 +5,19 @@
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, cast
 
 import numpy as np
 
 from paname.extraction_techniques.mia.shadow_models.base import (
     AbstractShadowModelPool,
-    Signal,
 )
 from paname.signal_extraction.extractors import SignalExtractor
+from paname.typing import ArraySignal, BatchT, LabelSignal, ScalarSignal
 
 
 LocalModelT = TypeVar("LocalModelT")
 WrappedModelT = TypeVar("WrappedModelT")
-BatchT = TypeVar("BatchT")
 
 
 @dataclass
@@ -81,7 +80,9 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
                 f"Got {self.n_shadow} masks for {len(self.model_paths)} paths. "
             )
 
-    def get_model_signals(self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor) -> Signal:
+    def get_model_signals(
+        self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor
+    ) -> LabelSignal | ScalarSignal | ArraySignal:
         """Extract signals for a specific local model.
 
         This method loads the model from disk, wraps it, and computes signals
@@ -102,14 +103,11 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         Returns
         -------
 
-        signals : np.ndarray
+        signals : LabelSignal | ScalarSignal | ArraySignal
             A numpy array containing the concatenated signals for all batches.
             Shape is `(n_samples,)` for scalar signals (e.g. Loss) or
             `(n_samples, n_features)` for vector signals (e.g. Logits).
         """
-
-        # TODO for now inference is done for the whole dataset to factorize the model_loading. It could be done
-        # also on each batch, via caching the model used. Would this be more practical / closer to signal_extractors ?
 
         # Load model
         local_model = self.model_loader(self.model_paths[i])
@@ -119,6 +117,6 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
-        signals = np.concatenate(batch_signals)
+        signals = cast(LabelSignal | ScalarSignal | ArraySignal, np.concatenate(batch_signals))
 
         return signals
