@@ -52,7 +52,7 @@ From: nvidia/cuda:13.0.0-base-ubuntu22.04
 
     # --frozen: strictly use uv.lock, don't re-resolve (reproducible build)
     # --no-cache: don't persist package cache into the image (keeps .sif smaller)
-    uv sync --frozen --no-cache --group cu130
+    uv sync --frozen --no-cache --group cu130 --group reporting
 
     # sanity check
     uv run python --version
