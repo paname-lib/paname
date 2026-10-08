@@ -180,3 +180,6 @@ data/
 output/
 .hf_cache/
 .onnx_cache/
+
+# Singularity
+*sif

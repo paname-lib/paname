@@ -6,6 +6,10 @@
 
 # Prise en main 
 
+## Jean-Zay
+
+Les instructions pour les tests Jean-Zay sont [ici](examples/jean-zay/README.md) 
+
 ## Installation
 
 ```bash
