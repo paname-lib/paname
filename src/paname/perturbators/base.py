@@ -19,11 +19,11 @@ class PerturbationResult(NamedTuple, Generic[DataT]):
 
     Attributes
     ----------
-    variations : list[DataT]
+    variations : tuple[DataT, ...]
         The perturbed datasets, one element per generated variation.
     """
 
-    variations: list[DataT]
+    variations: tuple[DataT, ...]
 
 
 class PerturbationResultWithMask(NamedTuple, Generic[DataT]):
@@ -31,15 +31,15 @@ class PerturbationResultWithMask(NamedTuple, Generic[DataT]):
 
     Attributes
     ----------
-    variations : list[DataT]
+    variations : tuple[DataT, ...]
         The perturbed datasets, one element per generated variation.
-    masks : list[DataMask]
+    masks : tuple[DataMask, ...]
         For each variation, a boolean mask indicating which samples were
         actually perturbed.
     """
 
-    variations: list[DataT]
-    masks: list[DataMask]
+    variations: tuple[DataT, ...]
+    masks: tuple[DataMask, ...]
 
 
 PerturbationResultT = PerturbationResult[DataT] | PerturbationResultWithMask[DataT]

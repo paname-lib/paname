@@ -41,7 +41,7 @@ class TestBasePerturbator:
 
         class ConcreteAbstractPerturbator(AbstractPerturbator[list[str]]):  # dummy implem
             def perturbate(self, data: list[str]) -> PerturbationResult[list[str]]:
-                return PerturbationResult([data])
+                return PerturbationResult(tuple([data]))
 
         dummy_pertubator = ConcreteAbstractPerturbator(1999)
         generator = dummy_pertubator._get_or_add_device_torch_rn_generator("cpu")
@@ -609,9 +609,9 @@ class TestTextNeighborPerturbator:
         result = perturbator.perturbate(data, num_perturb=2)
 
         assert isinstance(result, PerturbationResultWithMask)
-        assert isinstance(result.variations, list)
+        assert isinstance(result.variations, tuple)
         assert len(result.variations) == 2
-        assert isinstance(result.masks, list)
+        assert isinstance(result.masks, tuple)
         assert len(result.masks) == 2
 
         B = len(data["text"])
@@ -712,8 +712,8 @@ class TestTextNeighborPerturbator:
             result = perturbator.perturbate(data, num_perturb=num_perturb)
 
         if expected <= 0:
-            assert result.variations == []
-            assert result.masks == []
+            assert result.variations == ()
+            assert result.masks == ()
         else:
             assert len(result.variations) == expected
             assert len(result.masks) == expected

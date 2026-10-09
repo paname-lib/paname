@@ -61,7 +61,7 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
             perturbed_x = (x + noise).astype(x.dtype)
             variations.append((perturbed_x, y))
 
-        return PerturbationResult(variations=variations)
+        return PerturbationResult(variations=tuple(variations))
 
 
 class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
@@ -104,4 +104,4 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
             perturbed_x = x + noise
             variations.append((perturbed_x, y))
 
-        return PerturbationResult(variations=variations)
+        return PerturbationResult(variations=tuple(variations))

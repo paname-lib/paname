@@ -426,4 +426,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
         else:
             raise TypeError("Should be a numpy array or a torch tensor")
 
-        return PerturbationResultWithMask(variations=[(x_adv, None)], masks=[success_mask])  # type: ignore
+        return PerturbationResultWithMask(
+            variations=((x_adv, None),),
+            masks=(success_mask,),
+        )  # type: ignore

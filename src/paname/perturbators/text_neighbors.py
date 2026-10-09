@@ -301,4 +301,4 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
             variations.append({"text": [texts_2d[i][k] for i in range(len(texts_2d))]})
             masks.append(np.array([real_mask_2d[i][k] for i in range(len(real_mask_2d))], dtype=bool))
 
-        return PerturbationResultWithMask(variations=variations, masks=masks)
+        return PerturbationResultWithMask(variations=tuple(variations), masks=tuple(masks))
