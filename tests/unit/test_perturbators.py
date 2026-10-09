@@ -640,10 +640,10 @@ class TestTextNeighborPerturbator:
 
         result = perturbator.perturbate(data, num_perturb=3)
 
-        # variation k groups sample i's k-th entry
+        # variation k groups sample i's k-th entry, empty if not modified
         assert result.variations[0]["text"] == ["a-0", "b-0"]
-        assert result.variations[1]["text"] == ["a", "b-1"]
-        assert result.variations[2]["text"] == ["a", "b-2"]
+        assert result.variations[1]["text"] == ["", "b-1"]
+        assert result.variations[2]["text"] == ["", "b-2"]
 
         # masks mark real vs padded
         assert result.masks[0].tolist() == [True, True]
@@ -677,7 +677,7 @@ class TestTextNeighborPerturbator:
 
         for k in range(num_perturb):
             # every slot holds the original text (padded), nothing is real
-            assert result.variations[k]["text"] == texts
+            assert result.variations[k]["text"] == [""] * len(texts)
             assert result.masks[k].tolist() == [False] * len(texts)
 
     def test_perturbate_raises_when_embeddings_count_mismatches_text(self, monkeypatch):
@@ -967,14 +967,14 @@ class TestTextNeighborPerturbationFormat:
         for k in range(n):
             v = result.variations[k]["text"]
             m = result.masks[k]
-            for i, orig in enumerate(texts):
+            for i, _ in enumerate(texts):
                 if k < len(expected[i]):
                     # real neighbour for sample i -> differs, marked True
                     assert v[i] == expected[i][k]
                     assert bool(m[i]) is True
                 else:
                     # padded slot -> exactly this sample's original, marked False
-                    assert v[i] == orig
+                    assert v[i] == ""
                     assert bool(m[i]) is False
 
     def test_single_perturb_returns_single_variation(self, monkeypatch):

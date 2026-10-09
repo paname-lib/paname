@@ -259,7 +259,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
 
         For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask
         is set), giving candidate replacements scored by probability ratio. The top
-        ``num_perturb`` candidates are kept per text.
+        ``num_perturb`` candidates are kept per text, rest is padded with empty strings
 
         Parameters
         ----------
@@ -275,7 +275,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
             full dataset whose sample ``i`` holds sample ``i``'s ``k``-th neighbor (layout
             ``(num_perturb, B)``). ``masks`` is a list of ``num_perturb`` boolean arrays of
             length ``B``: ``masks[k][i]`` is ``True`` when sample ``i``'s ``k``-th neighbor is
-            a real perturbation, and ``False`` when that slot was padded with the original text
+            a real perturbation, and ``False`` when that slot was padded with empty strings
             (because fewer than ``num_perturb`` candidates were generated for that sample).
         """
         n = num_perturb
@@ -289,7 +289,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
             neighbors = self._perturb_single_text(text, embedding, n)
             real = [True] * len(neighbors)
             if len(neighbors) < n:
-                neighbors = neighbors + [text] * (n - len(neighbors))
+                neighbors = neighbors + [""] * (n - len(neighbors))
                 real = real + [False] * (n - len(real))
             texts_2d.append(neighbors)
             real_mask_2d.append(real)
