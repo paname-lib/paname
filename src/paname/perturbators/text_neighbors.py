@@ -250,7 +250,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
             skip_special_tokens=True,
         )
 
-    def perturbate(
+    def perturbate(  # pylint: disable=arguments-differ
         self,
         data: TextData,
         num_perturb: int = 100,

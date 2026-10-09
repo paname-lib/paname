@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
+
+# pylint: disable=protected-access,arguments-differ,unused-argument,unused-variable
+
 import random
 from unittest import mock
 

@@ -59,20 +59,23 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
         n_binary_search_steps: int = 20,
         clip_min: float | None = None,
         clip_max: float | None = None,
-        device: str | None = "auto",
+        device: Literal["cpu", "cuda", "auto"] = "auto",
         verbose: bool = False,
     ):
+        super().__init__()
         self.model = model
 
         if device == "auto":
             self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
         else:
-            self.device = torch.device(device)  # pyright: ignore[reportArgumentType]
+            self.device = torch.device(device)
 
         if norm == "l2":
             self._norm_str = "l2"
         elif norm == "linf":
             self._norm_str = "linf"
+        else:
+            raise ValueError("`norm` must be either `l2` or `linf`")
 
         self.targeted = targeted
         self.n_iter = n_iter
@@ -120,18 +123,16 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
 
         if self._norm_str == "l2":  # Equation 6
             projected = alpha * x_adv + (1 - alpha) * x_orig
-        elif self._norm_str == "linf":  # Equation 7 (different from implementation in LeakPro ?)
+        else:  # elif self._norm_str == "linf", checked in init` Equation 7 (different from implementation in LeakPro ?)
             diff = x_adv - x_orig
-            if isinstance(x_adv, np.ndarray):
-                # max per sample: (Batch, C, H, W) -> (Batch, 1, 1, 1)
-                c = alpha * np.max(np.abs(diff), axis=(1, 2, 3), keepdims=True)
-                projected = np.clip(x_adv, x_orig - c, x_orig + c)
-            elif (
-                isinstance(x_adv, torch.Tensor) and isinstance(x_orig, torch.Tensor) and isinstance(diff, torch.Tensor)
-            ):
+            if isinstance(x_adv, torch.Tensor) and isinstance(x_orig, torch.Tensor) and isinstance(diff, torch.Tensor):
                 dims = list(range(1, x_adv.ndim))
                 c = alpha * torch.amax(torch.abs(diff), dim=dims, keepdim=True)
                 projected = torch.clamp(x_adv, x_orig - c, x_orig + c)  # type: ignore
+            else:  # equivalent to elif isinstance(x_adv, np.ndarray):
+                # max per sample: (Batch, C, H, W) -> (Batch, 1, 1, 1)
+                c = alpha * np.max(np.abs(diff), axis=(1, 2, 3), keepdims=True)
+                projected = np.clip(x_adv, x_orig - c, x_orig + c)
 
         return self._clip(projected, self.clip_min, self.clip_max)  # type: ignore
 
@@ -284,7 +285,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
 
         return x_boundary, self.n_binary_search_steps * batch_size
 
-    def perturbate(
+    def perturbate(  # pylint: disable=arguments-differ
         self,
         data: TorchData | ScikitData,
         x_seed: np.ndarray | torch.Tensor | None = None,
@@ -297,7 +298,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
 
         Parameters
         ----------
-        batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
+        data : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
             Note that the labels are not used here.

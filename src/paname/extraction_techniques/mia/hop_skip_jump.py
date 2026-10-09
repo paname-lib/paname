@@ -34,7 +34,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         filter_keep_ratio: float = 0.5,
         neighbour_shifts: list | None = None,
         norm: Literal["l2", "linf"] = "l2",
-        device: str | None = "auto",
+        device: Literal["cpu", "cuda", "auto"] = "auto",
         **hsja_kwargs,
     ):
 
@@ -44,8 +44,8 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         self.filter_period = filter_period
         self.filter_keep_ratio = filter_keep_ratio
         self.neighbour_shifts = neighbour_shifts
-        self.norm = norm
-        self.device = device
+        self.norm: Literal["l2", "linf"] = norm
+        self.device: Literal["cpu", "cuda", "auto"] = device
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
@@ -118,7 +118,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
 
         perturbator = HopSkipJumpPerturbator(
             model=self._model_wrapper,
-            norm=self.norm,  # type: ignore
+            norm=self.norm,
             targeted=True,
             n_iter=1,
             device=self.device,
