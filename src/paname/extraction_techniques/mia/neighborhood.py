@@ -3,9 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import gc
-import json
-from itertools import chain
-from pathlib import Path
+from itertools import chain, islice
 
 import numpy as np
 import torch
@@ -75,15 +73,14 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
     ----------
     model_wrapper : ActualCausalLogprobsAndLossModelWrapper
         The target LLM wrapper capable of computing sequence-level loss.
+    num_neighbor: int, optional, default=100
+        number of neighbors for pertubations
     custom_neighbor_generator : TextNeighborPerturbator, optional
         The component used to generate perturbations. If ``None``, a default
         generator (typically using BERT or RoBERTa) is used.
     neighbors_batch_size : int, default=25
         The number of neighbors evaluated in a single forward pass to optimize
         GPU memory usage.
-    path_logs : str, optional
-        If provided, the attack will save a JSON log of all original texts,
-        their generated neighbors, and the associated scores for auditing.
 
     See Also
     --------
@@ -96,25 +93,16 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
     def __init__(
         self,
         model_wrapper: ActualCausalLogProbsAndLossModelWrapper,
+        num_neighbor: int = 100,
         custom_neighbor_generator: TextNeighborPerturbator | None = None,
         neighbors_batch_size: int = 25,
-        path_logs: Path | None = None,
     ):
         super().__init__(model_wrapper)
-        if custom_neighbor_generator is None:
-            self._neighbor_generator = TextNeighborPerturbator()
-            self._num_neighbor = self._neighbor_generator._num_neighbors
-        else:
-            self._neighbor_generator = custom_neighbor_generator
-            try:
-                self._num_neighbor = custom_neighbor_generator._num_neighbors
-            except AttributeError as err:
-                raise AttributeError(
-                    "number of neighbor is not defined in your custom `TextNeighborPertubator`"
-                ) from err
+        self._neighbor_generator = custom_neighbor_generator or TextNeighborPerturbator()
+
+        self.num_neighbor = num_neighbor
 
         self._neighbors_batch_size = neighbors_batch_size
-        self._path_logs = path_logs
         self._loss_extractor = LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
@@ -122,15 +110,6 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         ...
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
-        """
-        Prepares the log file for streaming.
-        Instead of holding logs in RAM, we clear the file here and stream
-        to it in `compute_batch_mia_score` using JSONL (JSON Lines) format.
-        """
-        if self._path_logs:
-            # Clear the file content at the beginning of the evaluation
-            open(self._path_logs, "w", encoding="utf-8").close()
-
         # Clean cache
         gc.collect()
         if torch.cuda.is_available():
@@ -161,48 +140,30 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
             of membership. Shape: ``(n_samples,)``.
         """
 
-        # Calculate Target LLM Loss for Originals
+        batch_size = len(batch["text"])
         original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
+        neighbors, masks = self._neighbor_generator.perturbate(batch, num_perturb=self.num_neighbor)
 
-        # Generate Neighbors (Returns an np.ndarray of shape (Batch_Size, Num_Neighbors))
-        neighbors, _ = self._neighbor_generator.perturbate(batch)
+        flat_neighbors = chain.from_iterable(n["text"] for n in neighbors)
+        flat_neighbor_losses = np.zeros(batch_size * self.num_neighbor, dtype=np.float32)
+        mask_2d = np.asarray(masks, dtype=bool).T
 
-        flat_neighbors = list(chain.from_iterable([n["text"] for n in neighbors]))
-
-        # Flatten Neighbors for Maximum GPU Batch Utilization
-        B = len(batch["text"])
-
-        # Flatten all neighbors across the entire batch into a single 1D list
-        flat_neighbor_losses = np.zeros(len(flat_neighbors), dtype=np.float32)
-
-        # Process the flattened array in optimal chunk sizes
-        for i in range(0, len(flat_neighbors), self._neighbors_batch_size):
-            chunk_texts = flat_neighbors[i : i + self._neighbors_batch_size]
+        i = 0
+        while chunk_texts := list(islice(flat_neighbors, self._neighbors_batch_size)):
             chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
-            flat_neighbor_losses[i : i + self._neighbors_batch_size] = chunk_losses
+            flat_neighbor_losses[i : i + len(chunk_losses)] = chunk_losses
+            i += len(chunk_losses)
 
-        # Vectorized Math
-        # Reshape the flat losses back into a 2D array: (Batch_Size, Num_Neighbors)
-        neighbor_losses_2d = flat_neighbor_losses.reshape(B, self._num_neighbor)
-        neighbors_2d = np.array(flat_neighbors).reshape(B, self._num_neighbor)
+        neighbor_losses_2d = flat_neighbor_losses.reshape(batch_size, self.num_neighbor)
 
-        # Mathematical equation: Mean(Neighbor Loss) - Original Loss
-        mean_neighbor_losses = neighbor_losses_2d.mean(axis=1)
-        batch_scores = mean_neighbor_losses - original_losses
+        valid_counts = mask_2d.sum(axis=1)
 
-        # RAM Optimization: Stream Logs to Disk (JSON Lines)
-        if self._path_logs:
-            logs_to_append = []
-            for i in range(B):
-                # Using negative loss to match your original formatting preference
-                log_entry = {f"<original_text>: {batch['text'][i]}": -original_losses[i].item()}  # type: ignore
-                for j in range(self._num_neighbor):
-                    log_entry[neighbors_2d[i, j]] = -neighbor_losses_2d[i, j].item()
-                logs_to_append.append(log_entry)
+        # avoid division by zero when no valid perturbations exist
+        mean_neighbor_losses = np.divide(
+            (neighbor_losses_2d * mask_2d).sum(axis=1),
+            valid_counts,
+            out=np.full(batch_size, np.nan, dtype=np.float32),
+            where=valid_counts > 0,
+        )
 
-            # Append mode ("a"): Writes the batch to disk and frees RAM immediately
-            with open(self._path_logs, "a", encoding="utf-8") as f:
-                for log in logs_to_append:
-                    f.write(json.dumps(log) + "\n")
-
-        return batch_scores
+        return mean_neighbor_losses - original_losses

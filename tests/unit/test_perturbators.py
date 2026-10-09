@@ -859,3 +859,124 @@ class TestHopSkipJumpPerturbator:
 
         assert len(result.variations) == 1
         assert len(result.masks) == 1
+
+
+class TestTextNeighborPerturbationFormat:
+    @staticmethod
+    def _char_neighbors(text: str, n: int) -> list[str]:
+        """Deterministic pseudo-neighbors: replace one non-space char with ``"X"`` per candidate."""
+        out: list[str] = []
+        for idx, ch in enumerate(text):
+            if ch == " ":
+                continue
+            out.append(text[:idx] + "X" + text[idx + 1 :])
+            if len(out) == n:
+                break
+        return out
+
+    @staticmethod
+    def _count_diff(a: str, b: str) -> int:
+        return sum(1 for ca, cb in zip(a, b, strict=True) if ca != cb)
+
+    def _make(self, texts: list[str], num_perturb: int, monkeypatch):
+        perturbator, wrapper = TestTextNeighborPerturbator._make_mock_neighbor_perturbator()
+        # embeddings only need to be an iterable of the right length for the zip in perturbate.
+        wrapper.get_embeddings.return_value = np.zeros((len(texts), 5, 4), dtype=np.float32)
+        # discard the embedding argument that `perturbate` forwards to `_perturb_single_text`
+        monkeypatch.setattr(
+            perturbator, "_perturb_single_text", lambda text, embedding, n: self._char_neighbors(text, n)
+        )
+        return perturbator.perturbate({"text": texts}, num_perturb=num_perturb)
+
+    def test_result_type_and_top_structure(self, monkeypatch):
+        result = self._make(["foo", "bar"], num_perturb=3, monkeypatch=monkeypatch)
+
+        assert isinstance(result, PerturbationResultWithMask)
+        assert len(result.variations) == 3
+        assert len(result.masks) == 3
+        # one mask per variation
+        assert len(result.variations) == len(result.masks)
+
+    def test_each_variation_is_a_text_dataset_of_batch_length(self, monkeypatch):
+        texts = ["foo", "bar", "foofoo"]
+        result = self._make(texts, num_perturb=4, monkeypatch=monkeypatch)
+
+        for k in range(4):
+            variation = result.variations[k]
+            assert isinstance(variation, dict)
+            assert set(variation.keys()) == {"text"}
+            assert isinstance(variation["text"], list)
+            assert len(variation["text"]) == len(texts)
+            assert all(isinstance(t, str) for t in variation["text"])
+            mask = result.masks[k]
+            assert isinstance(mask, np.ndarray)
+            assert mask.dtype == bool
+            assert mask.shape == (len(texts),)
+
+    def test_mask_length_aligns_with_variation_length(self, monkeypatch):
+        texts = ["one two three", "four five six"]
+        result = self._make(texts, num_perturb=5, monkeypatch=monkeypatch)
+        for k in range(5):
+            assert result.masks[k].shape == (len(result.variations[k]["text"]),)
+            assert len(result.variations[k]["text"]) == len(texts)
+
+    def test_neighbors_align_with_their_own_input_sample(self, monkeypatch):
+        # Distinct inputs with disjoint characters: if a variation for sample registered were
+        # built from a *different* sample it would mismatch. Each neighbour must be derived from
+        # the input text of the exact same position in the batch.
+        texts = ["aaaaaa", "bbbbbb"]
+        result = self._make(texts, num_perturb=4, monkeypatch=monkeypatch)
+
+        for k in range(4):
+            variation = result.variations[k]["text"]
+            for i, orig in enumerate(texts):
+                nb = variation[i]
+                # same length, differs in exactly one character (the replaced one)
+                assert len(nb) == len(orig)
+                assert self._count_diff(nb, orig) == 1
+                # alignment: the differing position is the only 'X', all other chars equal `orig`,
+                # so `nb` can only have come from `orig` (its characters are unique per sample).
+                assert nb.count("X") == 1
+
+    def test_variations_transpose_layout_matches_per_sample_neighbors(self, monkeypatch):
+        # Fully verify the (num_perturb, B) transpose: variations[k]["text"][i] equals the k-th
+        # neighbour of sample i, and the masks transpose the per-sample realness accordingly.
+        texts = ["abcde", "fghij"]
+        n = 3
+        result = self._make(texts, num_perturb=n, monkeypatch=monkeypatch)
+
+        for i, orig in enumerate(texts):
+            per_sample_neighbors = self._char_neighbors(orig, n)
+            for k in range(n):
+                assert result.variations[k]["text"][i] == per_sample_neighbors[k]
+                # all slots are real neighbours here (enough candidates), so masks are all True
+                assert bool(result.masks[k][i]) is True
+
+    def test_padding_is_per_sample_independent(self, monkeypatch):
+        # One sample ("abcd") has enough candidates, the other ("a ") has only 1. Padding must be
+        # applied independently per sample, and a padded slot must hold *its own* original text
+        # (no cross-sample bleed from the other sample in the batch).
+        texts = ["abcd", "a "]
+        n = 3
+        result = self._make(texts, num_perturb=n, monkeypatch=monkeypatch)
+
+        expected = [self._char_neighbors(t, n) for t in texts]
+        for k in range(n):
+            v = result.variations[k]["text"]
+            m = result.masks[k]
+            for i, orig in enumerate(texts):
+                if k < len(expected[i]):
+                    # real neighbour for sample i -> differs, marked True
+                    assert v[i] == expected[i][k]
+                    assert bool(m[i]) is True
+                else:
+                    # padded slot -> exactly this sample's original, marked False
+                    assert v[i] == orig
+                    assert bool(m[i]) is False
+
+    def test_single_perturb_returns_single_variation(self, monkeypatch):
+        result = self._make(["a sentence"], num_perturb=1, monkeypatch=monkeypatch)
+        assert len(result.variations) == 1
+        assert len(result.masks) == 1
+        assert result.masks[0].shape == (1,)
+        assert isinstance(result.variations[0]["text"][0], str)
