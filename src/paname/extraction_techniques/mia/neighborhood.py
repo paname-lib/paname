@@ -4,19 +4,28 @@
 
 import gc
 from itertools import chain, islice
+from typing import Iterable, NamedTuple
 
 import numpy as np
 import torch
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.perturbators.base import PerturbationResult, PerturbationResultWithMask
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import DataMask, MIAScore, ScalarSignal, TextData
 
+class NeighborhoodSignals(NamedTuple):
+    """Signals extracted by :class:`MinKProbMIA._acquire_signals`."""
 
-class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextBatch]):
+    original_losses: ScalarSignal
+    perturbated_text_losses: tuple[ScalarSignal, ...]
+    perturbated_text_mask: tuple[DataMask, ...]
+    
+    
+class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -105,9 +114,42 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         self._neighbors_batch_size = neighbors_batch_size
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
-        """No-op for NeighborhoodMIA."""
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
         ...
+
+    def _perturbate(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> PerturbationResultWithMask[TextData]:
+
+        results: Iterable[PerturbationResultWithMask[TextData]] = (
+            self._neighbor_generator.perturbate(batch, num_perturb=self.num_neighbor)
+            for batch in dataloader_builder(mia_dataset)
+        )
+
+        return PerturbationResultWithMask(
+            variations=tuple(chain.from_iterable(r.variations for r in results)),
+            masks=tuple(chain.from_iterable(r.masks for r in results)),
+        )
+                
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> NeighborhoodSignals:
+        
+        neighbors_texts, neighbors_masks = self._perturbate(mia_dataset, dataloader_builder)
+        
+        
+        original_losses = np.concat([self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)])
+
+        perturbated_text
+        for neighbor_text in neighbors_texts:
+        original_losses = np.concat([self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)])
+
+        
+        return NeighborhoodSignals(original_losses=,
+                                   perturbated_text_losses=(None),
+                                   perturbated_text_mask=neighbors_masks)
+        
+    @staticmethod
+    def compute_mia_score_from_signals(original_losses, perturbated_text_losses) -> MIAScore:
+        
+        mean_neighbor_losses = 0 #TODO
+        return mean_neighbor_losses - original_losses
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
         # Clean cache
@@ -118,7 +160,7 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         # Let the base class handle the batch loop
         return super().compute_mia_score(mia_dataset, dataloader_builder)
 
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
+    def compute_batch_mia_score_fr(self, batch: TextBatch) -> MIAScore:
         r"""
         Compute the Neighborhood MIA score for a batch of sequences.
 
