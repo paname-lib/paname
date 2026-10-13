@@ -4,18 +4,16 @@
 
 """Label-only MIAs based on resistance of label to random noise."""
 
-from itertools import chain
 from typing import NamedTuple
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbators.base import PerturbationResult
 from paname.perturbators.gaussian import GaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
-from paname.typing import MIAScore, LabelSignal, ScikitData, TorchData
+from paname.typing import LabelSignal, MIAScore, ScikitData, TorchData
 
 
 class NoiseLabelOnlySignal(NamedTuple):
@@ -23,7 +21,8 @@ class NoiseLabelOnlySignal(NamedTuple):
 
     true_labels: LabelSignal
     perturbated_pred_labels: tuple[LabelSignal, ...]
-    
+
+
 class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper, ScikitData | TorchData]):
     r"""
     Label-Only Robustness Membership Inference Attack.
@@ -109,36 +108,47 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
-    def _perturbate(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]) -> PerturbationResult[ScikitData | TorchData]:
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
+    ) -> NoiseLabelOnlySignal:
+        """Acquire the true labels and the predicted labels under each noise perturbation.
 
-        results = (
-            self.pertubator.perturbate(batch, self.num_queries)
-            for batch in dataloader_builder(mia_dataset)
-        )
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[ScikitData | TorchData]
+            A callable returning an iterable of ``(x, y)`` batches.
 
-        return PerturbationResult(
-            variations=tuple(
-                chain.from_iterable(result.variations for result in results)
-            )
-        )
+        Returns
+        -------
+        signals : NoiseLabelOnlySignal
+            The true labels plus one predicted-label array per perturbation,
+            each aligned with ``true_labels`` (same sample ordering).
+        """
+        true_label_batches: list[LabelSignal] = []
+        per_variation_pred_batches: list[list[LabelSignal]] = [[] for _ in range(self.num_queries)]
 
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]) -> NoiseLabelOnlySignal:
-        # TODO be more general to handle Torch Data and Scikit data in a dataloader context (so)
-        true_labels = self._true_label_extractor.extract(self._model_wrapper, (mia_dataset.ds["x"], mia_dataset.ds["y"]))
-        
-        pertubated_data = self._perturbate(mia_dataset, dataloader_builder=dataloader_builder).variations
-        
-        predicted_labels: list[LabelSignal] = []
-        for pertubated_dataset in pertubated_data:
-            predicted_labels.append(
-                self._predicted_label_extractor.extract(self._model_wrapper, pertubated_dataset)
+        for batch in dataloader_builder(mia_dataset):
+            true_label_batches.append(self._true_label_extractor.extract(self._model_wrapper, batch))
+
+            variations = self.pertubator.perturbate(batch, self.num_queries).variations
+            for variation_idx, variation in enumerate(variations):
+                per_variation_pred_batches[variation_idx].append(
+                    self._predicted_label_extractor.extract(self._model_wrapper, variation)
                 )
-            
-        return NoiseLabelOnlySignal(true_labels=true_labels, perturbated_pred_labels=tuple(predicted_labels))
+
+        return NoiseLabelOnlySignal(
+            true_labels=np.concatenate(true_label_batches),
+            perturbated_pred_labels=tuple(
+                np.concatenate(per_variation_pred_batches[variation_idx]) for variation_idx in range(self.num_queries)
+            ),
+        )
 
     @staticmethod
-    def compute_mia_score_from_signals(true_labels: LabelSignal, perturbated_pred_labels: tuple[LabelSignal, ...]) -> MIAScore:
-        
+    def compute_mia_score_from_signals(
+        true_labels: LabelSignal, perturbated_pred_labels: tuple[LabelSignal, ...]
+    ) -> MIAScore:
         """
         The MIA score is defined as the empirical robustness of the predicted label
         under centered gaussian noise.
@@ -147,24 +157,33 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
         Parameters
         ----------
+        true_labels : LabelSignal
+            1D array of ground-truth labels, one per sample. Its length defines
+            the number of samples and must match each of the perturbed label
+            arrays.
 
-        true_labels: LabelSignal
-            TODO
-            
-        perturbated_pred_labels: tuple[LabelSignal, ...]
-            TODO
+        perturbated_pred_labels : tuple[LabelSignal, ...]
+            One 1D array of predicted labels per perturbation (i.e. N arrays in
+            total). Each array holds the model's predicted label for every
+            sample under a given perturbation and must be aligned with
+            ``true_labels``.
 
         Returns
         -------
-        scores : np.ndarray
-            A 1D array of mia scores containing the concatenated robustness score results per input
+        scores : MIAScore
+            A 1D array of MIA scores, one per sample.
         """
-        
+
         correct_counts = np.zeros_like(true_labels, dtype=int)
-        
-        for perturb_label in perturbated_pred_labels:
-            assert len(true_labels) == len(perturb_label)
+
+        for index, perturb_label in enumerate(perturbated_pred_labels):
+            if len(true_labels) != len(perturb_label):
+                raise ValueError(
+                    f"true_labels contains {len(true_labels)} samples but perturbation #{index} "
+                    f"contains {len(perturb_label)} predicted labels. Every perturbed predicted "
+                    "label array must hold exactly one predicted label per sample, aligned with "
+                    "true_labels (same sample ordering)."
+                )
             correct_counts += perturb_label == true_labels
-            
+
         return correct_counts / len(perturbated_pred_labels)
-        
