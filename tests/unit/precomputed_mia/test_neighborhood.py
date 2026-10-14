@@ -39,17 +39,13 @@ class TestComputeMiaScoreFromSignals:
         np.testing.assert_allclose(scores, expected)
 
     def test_explicit_none_mask_equals_omitted_mask(self):
-        with_mask_none = NeighborhoodMIA.compute_mia_score_from_signals(
-            self.ORIGINAL, self.LOSSES, None
-        )
+        with_mask_none = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES, None)
         without_mask = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES)
         np.testing.assert_allclose(with_mask_none, without_mask)
 
     def test_all_true_mask_equals_no_mask(self):
         all_true = tuple(np.ones(len(self.ORIGINAL), dtype=bool) for _ in self.LOSSES)
-        masked = NeighborhoodMIA.compute_mia_score_from_signals(
-            self.ORIGINAL, self.LOSSES, all_true
-        )
+        masked = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES, all_true)
         unmasked = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES)
         np.testing.assert_allclose(masked, unmasked)
 
@@ -66,9 +62,7 @@ class TestComputeMiaScoreFromSignals:
                 6.0 - 3.0,
             ]
         )
-        scores = NeighborhoodMIA.compute_mia_score_from_signals(
-            self.ORIGINAL, self.LOSSES, masks
-        )
+        scores = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES, masks)
         np.testing.assert_allclose(scores, expected)
 
     def test_no_valid_neighbor_yields_nan(self):
@@ -77,9 +71,7 @@ class TestComputeMiaScoreFromSignals:
             np.array([False, False, True]),
         )
         # Sample 1 has no valid slot -> its score must be NaN.
-        scores = NeighborhoodMIA.compute_mia_score_from_signals(
-            self.ORIGINAL, self.LOSSES, masks
-        )
+        scores = NeighborhoodMIA.compute_mia_score_from_signals(self.ORIGINAL, self.LOSSES, masks)
         assert np.isnan(scores[1])
         assert not np.isnan(scores[0])
         assert not np.isnan(scores[2])

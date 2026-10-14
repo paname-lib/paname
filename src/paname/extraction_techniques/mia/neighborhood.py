@@ -16,14 +16,15 @@ from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
 from paname.typing import DataMask, MIAScore, ScalarSignal, TextBatch, TextData
 
+
 class NeighborhoodSignals(NamedTuple):
     """Signals extracted by :class:`NeighborhoodMIA._acquire_signals`."""
 
     original_losses: ScalarSignal
     perturbated_text_losses: tuple[ScalarSignal, ...]
     perturbated_text_mask: tuple[DataMask, ...] | None
-    
-    
+
+
 class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData]):
     r"""
     Neighborhood-based Membership Inference Attack.
@@ -113,10 +114,11 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         self._neighbors_batch_size = neighbors_batch_size
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None:
-        ...
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> NeighborhoodSignals:
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]
+    ) -> NeighborhoodSignals:
         """Acquire the losses of the original texts and of their MLM-generated neighbors.
 
         Parameters
