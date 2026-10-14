@@ -179,7 +179,7 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         )
 
     @staticmethod
-    def compute_mia_score_from_signals(
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
         original_losses: ScalarSignal,
         perturbated_text_losses: tuple[ScalarSignal, ...],
         perturbated_text_mask: tuple[DataMask, ...] | None = None,

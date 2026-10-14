@@ -146,7 +146,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         )
 
     @staticmethod
-    def compute_mia_score_from_signals(
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
         true_labels: LabelSignal, perturbated_pred_labels: tuple[LabelSignal, ...]
     ) -> MIAScore:
         """
