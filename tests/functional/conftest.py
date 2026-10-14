@@ -9,7 +9,7 @@ import pytest
 import torch
 from transformers import set_seed
 
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
@@ -55,9 +55,7 @@ MIAName = Literal[
 
 MiaRegistry = dict[
     MIAName,
-    tuple[
-        type[AbstractMIA[ModelWrapperT, BatchT]] | type[SignalBasedAbstractMIA[ModelWrapperT, DataT]], dict[str, Any]
-    ],
+    tuple[type[AbstractMIA[ModelWrapperT, DataT]], dict[str, Any]],
 ]
 
 

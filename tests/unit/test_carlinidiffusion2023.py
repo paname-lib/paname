@@ -257,27 +257,6 @@ def test_clique_mia_fit_mia_is_noop():
     mia.fit_mia(ds, _unused_dataloader_builder)  # should not raise
 
 
-def test_clique_mia_compute_batch_mia_score_matches_pool():
-    """compute_batch_mia_score treats a batch as one pool, matching the whole-pool score."""
-    rng = np.random.default_rng(42)
-    img_a = _make_image(rng)
-    img_b_arr = np.array(img_a).copy()
-    img_b_arr[0, 0] = (img_b_arr[0, 0] + 1).astype(np.uint8)
-    img_b = Image.fromarray(img_b_arr)
-    img_c = _make_image(rng)
-
-    ds = MIADataset(datasets.Dataset.from_dict({"image": [img_a, img_b, img_c], "membership": [0, 0, 0]}))
-    mia = DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS)
-
-    batch_scores = mia.compute_batch_mia_score({"image": list(ds["image"])})
-    pool_scores = mia.compute_mia_score(ds)
-
-    assert batch_scores.shape == (3,)
-    assert batch_scores.dtype == np.float32
-    # Scoring the batch as one pool must equal scoring the whole pool.
-    np.testing.assert_array_equal(batch_scores, pool_scores)
-
-
 def test_preprocess_image_resizes_to_image_size_without_transpose():
     """_preprocess_image resizes to image_size (h, w) without swapping the spatial axes."""
     rng = np.random.default_rng(11)

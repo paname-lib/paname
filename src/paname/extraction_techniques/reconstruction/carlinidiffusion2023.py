@@ -18,7 +18,7 @@ from paname.extraction_techniques.reconstruction.base import AbstractReconstruct
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
-from paname.typing import BatchT, MIAScore, ReconstructionScore
+from paname.typing import BatchT, ReconstructionScore
 
 
 class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
@@ -101,6 +101,10 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.parallel = parallel
         self.device = device
 
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
+        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
+        ...
+
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:
         """Compute the pairwise distance matrix over the full candidate set.
 
@@ -167,38 +171,6 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         return np.asarray(img_np)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
-        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
-        ...
-
-    def compute_batch_mia_score(self, batch: dict[str, Any]) -> MIAScore:
-        # TODO : change AbstractMIA protocol to be more flexible and not to force it to work batchwise
-        """Score a set of candidate images as a single candidate pool.
-
-        This is a **pool-level convenience**, not the standard per-sample batch path: it scores
-        the images it is given *together* (as if they were one prompt's candidate set), building
-        the distance graph and cliques over that set only. It is a standalone primitive — the base
-        class's per-batch loop never calls it for this MIA, because :meth:`compute_mia_score` is
-        overridden to score the whole pool directly.
-
-        For the real (whole-pool) signal, use :meth:`compute_mia_score`, which scores all of a
-        prompt's candidates at once. If you pass only a *fragment* of a larger pool here, cliques
-        that cross the fragment boundary are missed, so the scores understate the signal — pass a
-        complete candidate pool for a meaningful result.
-
-        Parameters
-        ----------
-        batch : dict[str, Any]
-            The candidate data to score as one pool, holding the generated images under the
-            ``"image"`` key.
-
-        Returns
-        -------
-        batch_scores : MIAScore
-            A 1D array of scores, one per image. Higher = more likely a member.
-        """
-        return self._score_pool(batch["image"])
-
     def compute_mia_score(
         self,
         mia_dataset: MIADataset,
@@ -237,8 +209,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
     def _score_pool(self, images: Any) -> np.ndarray:
         """Score a pool of candidate images by graph-clique density.
 
-        Shared core for :meth:`compute_mia_score` (the whole pool) and
-        :meth:`compute_batch_mia_score` (a single batch treated as one pool).
+        Called by :meth:`compute_mia_score` (the whole pool).
 
         Parameters
         ----------

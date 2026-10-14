@@ -9,20 +9,21 @@ from typing import Literal
 
 import numpy as np
 import torch
+from sklearn.exceptions import NotFittedError
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import MIAScore, ScikitBatch, TorchBatch
+from paname.typing import MIAScore, ScikitBatch, ScikitData, TorchBatch, TorchData
 from paname.utils.lp import lp_distance
 
 
 logger = logging.getLogger(name="paname")
 
 
-class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | ScikitBatch]):
-    requires_fitting: bool = False
+class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | ScikitData]):
+    requires_fitting: bool = True  # fit_mia()'s D_aux seed tensors are needed for scoring
     _model_wrapper: PredictedLabelModelWrapper
 
     def __init__(
@@ -49,11 +50,11 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchBatch | ScikitBatch]) -> None:
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]) -> None:
         self.D_aux = self._create_one_target_per_class_dict(mia_dataset, dataloader_builder)
 
     def _create_one_target_per_class_dict(
-        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchBatch | ScikitBatch]
+        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
     ) -> list:
         """Build a list of seed tensors (one per class) by iterating the dataset via the dataloader
         and picking the first sample predicted as each class by the model wrapper."""
@@ -77,30 +78,65 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
             )
         return [class_to_seed[c] for c in range(self.n_classes)]
 
+    @property
+    def is_fitted(self) -> bool:
+        return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
+
     def _filter_best_master_candidate(self, candidates: list) -> list:
         candidates.sort(key=lambda c: c["dist"])
         keep = max(1, math.ceil(len(candidates) * self.filter_keep_ratio))
         candidates = candidates[:keep]
         return candidates
 
-    def compute_batch_mia_score(self, batch: TorchBatch | ScikitBatch) -> MIAScore:
-        # For now, we only support batch size 1 for simplicity
-        mia_scores = np.zeros(len(batch[0]))
+    def compute_mia_score(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+    ) -> MIAScore:
+        """Compute MIA scores over the dataset using the multi-target HSJA boundary distance.
 
-        x, y = batch
-        for i in range(len(x)):
-            sample_batch = (x[i : i + 1], y[i : i + 1] if y is not None else None)
-            mia_scores[i] = self.compute_sample_mia_score(sample_batch)  # type: ignore[arg-type]
+        This merges the (now abstract) base per-batch loop with the former
+        :meth:`compute_batch_mia_score` logic: each sample is scored individually via
+        :meth:`compute_sample_mia_score` (only batch size 1 is supported for now).
 
-        return mia_scores
+        Requires :meth:`fit_mia` to have been called first, so the per-class seed tensors
+        (``self.D_aux``) used by :meth:`compute_sample_mia_score` are available.
+
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to score.
+        dataloader_builder : DataloaderBuilder[TorchData | ScikitData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores, one per sample. Higher = more likely a member.
+        """
+        # Scoring needs the per-class seed tensors built by fit_mia(). MultiTargetHSJA
+        # overrides is_fitted() below to report whether these are present and complete.
+        if not self.is_fitted:
+            raise NotFittedError(
+                f"{self.__class__.__name__} must be fitted first: call fit_mia() to build the "
+                "per-class seed examples used by the boundary-distance attacks."
+            )
+
+        # User provided dataloader builder for arrow table dataset
+        dataloader = dataloader_builder(mia_dataset)
+
+        # compute mia score per sample (batch size 1 per sample for now)
+        mia_scores = []
+        for x, y in dataloader:
+            for i in range(len(x)):
+                sample_batch = (x[i : i + 1], y[i : i + 1] if y is not None else None)
+                mia_scores.append(self.compute_sample_mia_score(sample_batch))  # type: ignore[arg-type]
+
+        return np.array(mia_scores)
 
     def compute_sample_mia_score(self, batch: TorchBatch | ScikitBatch) -> float:
         # TODO  does not support batching (it uses a loop instead) --> further optimization
         x, _ = batch
         if len(x) != 1:
-            raise ValueError(
-                "Batch size > 1 not supported for compute_sample_mia_score. Use compute_batch_mia_score instead."
-            )
+            raise ValueError("Only batch size 1 is supported for compute_sample_mia_score.")
 
         candidates = []
         orig_label = self._model_wrapper.get_predicted_labels(batch)
@@ -224,7 +260,3 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     x = torch.roll(x, dr, dims=0)
                     x = torch.roll(x, dc, dims=1)
         return x
-
-    @property
-    def is_fitted(self) -> bool:
-        return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
