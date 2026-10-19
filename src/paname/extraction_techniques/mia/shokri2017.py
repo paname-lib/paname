@@ -26,7 +26,6 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
-from paname.signal_extraction.signal_formatting import format_shadow_signals, format_target_signals
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
 
 
@@ -236,7 +235,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         mia_scores : np.ndarray
             A 1D array of MIA scores (membership probabilities). Shape: ``(n_samples,)``.
         """
-        X_target = format_target_signals(target_signals)
+        X_target = target_signals.reshape(target_signals.shape[0], -1)
         return binary_classifier.predict_proba(X_target)[:, 1]  # type: ignore
 
 
@@ -420,7 +419,7 @@ class ShadowAttackModelMIA(AbstractShadowMIA, AbstractAttackModelMIA[ModelWrappe
 
         # TODO use intermediate signal abstraction to factor out this
         # Flatten on models
-        X = format_shadow_signals(shadow_signals)
+        X = shadow_signals.reshape(shadow_signals.shape[0] * shadow_signals.shape[1], -1)
         y = labels_matrix.flatten()
 
         return X, y
@@ -545,7 +544,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
 
         # Compute target model signals
         target_model_signals = self._acquire_signals(mia_dataset, dataloader_builder).target_signals
-        target_model_signals = format_target_signals(target_model_signals)
+        target_model_signals = target_model_signals.reshape(target_model_signals.shape[0], -1)
 
         # Prepare Training Data for the binary classifier
         X_train, y_train = target_model_signals, membership

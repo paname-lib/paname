@@ -5,7 +5,7 @@
 import numpy as np
 import pytest
 
-from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution
+from paname.extraction_techniques.mia.lira import LiRA
 
 
 def test_estimate_gaussian_shadow_distribution_raises_on_zero_count():
@@ -13,4 +13,4 @@ def test_estimate_gaussian_shadow_distribution_raises_on_zero_count():
     mask = np.array([[True, False], [True, False]])
 
     with pytest.raises(ValueError, match="zero contributing shadow models"):
-        estimate_gaussian_shadow_distribution(shadow_scores, mask)
+        LiRA._estimate_gaussian_shadow_distribution(shadow_scores, mask)

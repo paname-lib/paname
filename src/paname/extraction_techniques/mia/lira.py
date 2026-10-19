@@ -14,7 +14,6 @@ from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractO
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.signal_extraction.signal_formatting import estimate_gaussian_shadow_distribution, rescale_logits
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
@@ -176,6 +175,104 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
         self._state = LiRAState(shadow_model_pool=self.shadow_model_pool)
 
     @staticmethod
+    def _rescale_logits(logits: np.ndarray, labels: np.ndarray) -> np.ndarray:
+        """Rescale logits to ``log(p_true) - log(p_wrong)``.
+
+        Converts raw logits into a scalar signal per sample that measures how much
+        the model favours the true class over all other classes.
+
+        Parameters
+        ----------
+        logits : np.ndarray
+            Raw model logits. Shape: ``(n_samples, n_classes)`` or
+            ``(n_samples, 1)`` for binary classification.
+        labels : np.ndarray
+            True class indices. Shape: ``(n_samples,)``.
+
+        Returns
+        -------
+        np.ndarray
+            Rescaled logits. Shape: ``(n_samples,)``.
+        """
+        labels = np.asarray(labels, dtype=int)
+
+        if logits.ndim == 1 or logits.shape[1] == 1:
+            p_pos = 1 / (1 + np.exp(-logits.ravel()))
+            predictions = np.stack([1 - p_pos, p_pos], axis=1)
+        else:
+            shifted = logits - np.max(logits, axis=1, keepdims=True)
+            predictions = np.exp(shifted)
+            predictions = predictions / np.sum(predictions, axis=1, keepdims=True)
+
+        n = predictions.shape[0]
+        predictions = predictions.copy()
+        y_true = predictions[np.arange(n), labels]
+        predictions[np.arange(n), labels] = 0
+        y_wrong = np.sum(predictions, axis=1)
+
+        return np.log(y_true + EPSILON) - np.log(y_wrong + EPSILON)
+
+    @staticmethod
+    def _estimate_gaussian_shadow_distribution(
+        shadow_scores: np.ndarray, mask: np.ndarray | None, lira_fix_var_threshold: int = 64
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Estimate per-sample Gaussian parameters from shadow model scores.
+
+        Parameters
+        ----------
+        shadow_scores : np.ndarray
+            Rescaled logits from shadow models. Shape: ``(n_shadow, n_samples)``.
+        mask : np.ndarray or None
+            Boolean mask selecting which shadow models contribute per sample.
+            Shape: ``(n_shadow, n_samples)``. If None, all models are used
+            (OUT-only / non-transductive case).
+        lira_fix_var_threshold : int, default=64
+            Below this number of shadow models, variance is computed globally
+            (pooled across all samples) instead of per-sample, because low shadow
+            count makes per-sample variance unreliable. See LiRA paper for details.
+
+        Returns
+        -------
+        mean : np.ndarray
+            Per-sample mean. Shape: ``(n_samples,)``.
+        std : np.ndarray
+            Per-sample standard deviation. Shape: ``(n_samples,)``.
+
+        Raises
+        ------
+        ValueError
+            If any sample has zero contributing shadow models for the requested
+            split (IN/OUT).
+        """
+        n_shadow, n_samples = shadow_scores.shape
+
+        if mask is None:
+            mean = np.mean(shadow_scores, axis=0)
+            if n_shadow >= lira_fix_var_threshold:
+                std = np.std(shadow_scores, axis=0)
+            else:
+                std = np.full(n_samples, np.std(shadow_scores))
+            return mean, std
+
+        count = np.sum(mask, axis=0)
+        if np.any(count == 0):
+            raise ValueError(
+                "Invalid shadow membership mask: at least one sample has zero contributing shadow models "
+                "for the requested split (IN/OUT), cannot estimate gaussian distribution."
+            )
+        mean_score = np.sum(shadow_scores * mask, axis=0) / count
+
+        if n_shadow >= lira_fix_var_threshold:
+            var_score = np.sum(((shadow_scores - mean_score) ** 2) * mask, axis=0) / count
+            std_score = np.sqrt(var_score)
+        else:
+            residuals = (shadow_scores - mean_score) * mask
+            var_score = np.sum(residuals**2) / np.sum(mask)
+            std_score = np.full(n_samples, np.sqrt(var_score))
+
+        return mean_score, std_score
+
+    @staticmethod
     def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
         target_logits: ArraySignal,
         shadow_logits: tuple[ArraySignal, ...],
@@ -212,18 +309,20 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
-        target_rescaled_logits = rescale_logits(target_logits, labels)
-        shadow_rescaled_logits = np.stack([rescale_logits(shadow_logits[i], labels) for i in range(len(shadow_logits))])
+        target_rescaled_logits = LiRA._rescale_logits(target_logits, labels)
+        shadow_rescaled_logits = np.stack(
+            [LiRA._rescale_logits(shadow_logits[i], labels) for i in range(len(shadow_logits))]
+        )
 
         if online and out_mask is not None:
             # Online: 2-sided test, IN vs OUT
-            mean_in, std_in = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=~out_mask)
-            mean_out, std_out = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=out_mask)
+            mean_in, std_in = LiRA._estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=~out_mask)
+            mean_out, std_out = LiRA._estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=out_mask)
             pr_in = norm.logpdf(target_rescaled_logits, mean_in, std_in + EPSILON)
             pr_out = norm.logpdf(target_rescaled_logits, mean_out, std_out + EPSILON)
         else:
             # Offline: 1-sided test (logCDF), all models treated as OUT
-            mean_out, std_out = estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=out_mask)
+            mean_out, std_out = LiRA._estimate_gaussian_shadow_distribution(shadow_rescaled_logits, mask=out_mask)
             pr_in = 0.0
             pr_out = -norm.logcdf(target_rescaled_logits, mean_out, std_out + EPSILON)
 

@@ -15,7 +15,6 @@ from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractO
 from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.signal_extraction.signal_formatting import compute_expected_prob, get_confidences
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
@@ -203,6 +202,62 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         return np.array([(r / (ratio_z + epsilon) > gamma).mean() for r in ratio_x])
 
     @staticmethod
+    def _get_confidences(logits: np.ndarray, labels: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+        """Convert logits to true-class probabilities (confidences).
+
+        Parameters
+        ----------
+        logits : np.ndarray
+            Raw logits. Shape: ``(n_samples, n_classes)``.
+        labels : np.ndarray
+            True class indices. Shape: ``(n_samples,)``.
+        temperature : float, default=1.0
+            Softmax temperature scaling.
+
+        Returns
+        -------
+        np.ndarray
+            Probability of the true class per sample. Shape: ``(n_samples,)``.
+        """
+        # applying softmax
+        scaled = logits / temperature
+        shift = scaled - np.max(scaled, axis=1, keepdims=True)
+        exps = np.exp(shift)
+        probs = exps / np.sum(exps, axis=1, keepdims=True)
+
+        n = probs.shape[0]
+        return probs[np.arange(n), labels.astype(int)]
+
+    @staticmethod
+    def _compute_expected_prob(probs: np.ndarray, mask: np.ndarray | None) -> np.ndarray:
+        """Compute ``E[P(y|x)]`` over shadow models, optionally filtered by mask.
+
+        Parameters
+        ----------
+        probs : np.ndarray
+            True-class probabilities from shadow models.
+            Shape: ``(n_shadow, n_samples)``.
+        mask : np.ndarray or None
+            Boolean mask selecting which shadow models contribute per sample.
+            Shape: ``(n_shadow, n_samples)``. If None, all models are used.
+
+        Returns
+        -------
+        np.ndarray
+            Expected probability per sample. Shape: ``(n_samples,)``.
+        """
+        if mask is None:
+            return np.mean(probs, axis=0)
+
+        count = np.sum(mask, axis=0)
+        if np.any(count == 0):
+            raise ValueError(
+                "Invalid shadow membership mask: at least one sample has zero contributing shadow models "
+                "for the requested split (IN/OUT), cannot compute expected probability."
+            )
+        return np.sum(probs * mask, axis=0) / count
+
+    @staticmethod
     def _compute_marginal(
         shadow_probs: np.ndarray, mask: np.ndarray | None, online: bool, offline_a: float
     ) -> np.ndarray:
@@ -237,11 +292,11 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
             the membership masks.
         """
         if online:
-            return compute_expected_prob(shadow_probs, mask)
+            return RMIA._compute_expected_prob(shadow_probs, mask)
         else:
             # Offline: p_in ≈ a*p_out + (1-a), so p(x) = 0.5*(p_in + p_out)
             #        = 0.5 * ((1+a)*p_out + (1-a))
-            pr_out = compute_expected_prob(shadow_probs, mask)
+            pr_out = RMIA._compute_expected_prob(shadow_probs, mask)
             return 0.5 * ((1 + offline_a) * pr_out + (1 - offline_a))
 
     @staticmethod
@@ -278,7 +333,7 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         np.ndarray
             Likelihood ratios per sample. Shape: ``(n_samples,)``.
         """
-        confidences_transform = partial(get_confidences, temperature=temperature)
+        confidences_transform = partial(RMIA._get_confidences, temperature=temperature)
         target_probs = confidences_transform(target_logits, labels)
         shadow_probs = np.stack([confidences_transform(shadow_logits[i], labels) for i in range(len(shadow_logits))])
 
