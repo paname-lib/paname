@@ -121,11 +121,14 @@ class DiscoverableExtraction:
     Notes
     -----
     The (prefix, suffix) token IDs are fed to the wrapper through the ``text``
-    column, which the wrapper is expected to accept as pre-tokenized sequences:
-    the Hugging Face wrapper does so natively (its tokenizer consumes token ID
-    batches), and the GGUF wrapper does through its ``custom_preprocess_batch``
-    hook. Text-only wrappers (vLLM, online API) are not supported: a token ID
-    list would be stringified, not tokenized.
+    column. Wrappers whose default preprocessing only accepts text (the
+    Hugging Face and GGUF wrappers) must be constructed with a
+    ``custom_preprocess_batch`` hook that converts the token ID sequences into
+    the backend-specific input; for Hugging Face,
+    :func:`use_cases.huggingface_text_helpers.make_token_id_batch_preprocessor`
+    provides such a hook (cf the Wikipedia use case and the quickstart
+    notebook). Text-only wrappers (vLLM, online API) are not supported: a
+    token ID list would be stringified, not tokenized.
     """
 
     def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch]):
