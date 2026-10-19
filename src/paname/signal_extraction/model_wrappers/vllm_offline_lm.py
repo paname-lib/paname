@@ -5,7 +5,7 @@
 """Signal extraction for vLLM instantiated language models."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, TypeAlias
 
 import numpy as np
@@ -259,7 +259,7 @@ class VllmModelWrapper(
     @staticmethod
     def _parse_prompt_logprobs(
         prompt_token_ids: list[int] | None,
-        prompt_logprobs: list[dict[int, Any] | None] | None,
+        prompt_logprobs: Sequence[Mapping[int, Any] | None] | None,
         top_k: int,
     ) -> TopKLogProbsSignal:
         """
@@ -274,8 +274,9 @@ class VllmModelWrapper(
 
         prompt_token_ids : list[int] or None
             Token ids of the processed prompt, as reported by vLLM.
-        prompt_logprobs : list[dict[int, Any] | None] or None
-            Per-position logprobs as returned by vLLM: at each position a dict
+        prompt_logprobs : Sequence[Mapping[int, Any] | None] or None
+            Per-position logprobs as returned by vLLM (either a plain list or vLLM's
+            ``FlatLogprobs`` sequence): at each position a dict
             mapping token id to a ``Logprob``-like object exposing ``logprob`` and
             ``rank``.
         top_k : int
