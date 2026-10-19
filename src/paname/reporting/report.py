@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import date
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from subprocess import CalledProcessError, check_output
 
@@ -22,6 +23,47 @@ from paname.metrics.mia import DESCRIBE_METRICS, MIAResult
 logger = logging.getLogger(name="paname")
 
 sns.set_theme(style="whitegrid")
+
+# DISCLAIMER: appended at the bottom of every generated report.
+_DISCLAIMER_TEMPLATE = (
+    "Rapport généré par PANAME v{version} (Build {commit}) officiel. "
+    "Ce rapport est un outil d'aide à la décision technique et ne constitue pas "
+    "une certification de conformité juridique délivrée par la CNIL."
+)
+# HEADER_LINE: short mention displayed right under the report title.
+_HEADER_LINE_TEMPLATE = "Rapport généré par PANAME v{version} (Build {commit}) officiel."
+
+
+def _get_paname_version() -> str:
+    """Return the installed PANAME version, or ``"unknown"`` if unavailable."""
+    try:
+        return version("paname")
+    except PackageNotFoundError:
+        logger.warning("Could not retrieve Paname version because package metadata is unavailable")
+        return "unknown"
+
+
+def _get_commit() -> str:
+    try:
+        return check_output("git rev-parse HEAD", shell=True).decode("utf-8").strip()
+    except CalledProcessError:
+        logger.warning("Could not retrieve commit hash because git command failed")
+    except FileNotFoundError:
+        logger.warning("Could not retrieve commit hash because git is not installed or not found")
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        # we do not want our method to fail here so we catch a broad exception
+        logger.warning("Error attempting to retrieve commit hash: %s (%s)", str(e), type(e).__name__, exc_info=True)
+    return "Could not retrieve"
+
+
+def _get_header_line() -> str:
+    """Compose the short PANAME header mention (version + build commit)."""
+    return _HEADER_LINE_TEMPLATE.format(version=_get_paname_version(), commit=_get_commit())
+
+
+def _get_disclaimer() -> str:
+    """Compose the official PANAME / CNIL legal disclaimer appended to reports."""
+    return _DISCLAIMER_TEMPLATE.format(version=_get_paname_version(), commit=_get_commit())
 
 
 def generate_mia_report(
@@ -100,22 +142,6 @@ class _MIAReport:
         return md_path
 
     def _get_metadata(self) -> dict[str, dict]:
-
-        def _get_commit() -> str:
-            try:
-                return check_output("git rev-parse HEAD", shell=True).decode("utf-8").strip()
-            except CalledProcessError:
-                logger.warning("Could not retrieve commit hash because git command failed")
-                return "Could not retrieve"
-            except FileNotFoundError:
-                logger.warning("Could not retrieve commit hash because git is not installed or not found")
-                return "Could not retrieve"
-            except Exception as e:  # pylint: disable=broad-exception-caught
-                # we do not want our method to fail here so we catch a broad exception
-                logger.warning(
-                    "Error attempting to retrieve commit hash: %s (%s)", str(e), type(e).__name__, exc_info=True
-                )
-                return "Could not retrieve"
 
         execution_metadata = {
             "Used Paname commit": _get_commit(),
@@ -207,7 +233,7 @@ class _MIAReport:
         plt.close(fig)
 
     def _write_markdown(self, path: Path, roc_filename: str, scores_filename: str) -> Path:
-        lines = [f"# {self.title}", ""]
+        lines = [f"# {self.title}", "", f"*{_get_header_line()}*", ""]
 
         # NOTE: include information on ShadowModelPool ?
         # if self.n_shadow_models is not None and self.shadow_population_size is not None:
@@ -250,6 +276,9 @@ class _MIAReport:
             f"![Score distributions]({scores_filename})",
             "",
         ]
+
+        # Official PANAME / CNIL legal disclaimer footer
+        lines += ["---", "", _get_disclaimer(), ""]
 
         content = "\n".join(lines)
         path.write_text(content, encoding="utf-8")
