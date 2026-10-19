@@ -15,7 +15,6 @@ import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
-    DEFAULT_TOP_K_LOGPROBS,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
@@ -105,9 +104,9 @@ class TopKCausalLogProbsExtractor(SignalExtractor[TextBatch, TopKCausalLogProbsW
         self,
         model_wrapper: TopKCausalLogProbsWrapper[TextBatch],
         batch: TextBatch,
-        top_k: int = DEFAULT_TOP_K_LOGPROBS,
+        sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
     ) -> TopKLogProbsSignalBatch:
-        return model_wrapper.get_causal_logprobs_topk(batch, top_k=top_k)
+        return model_wrapper.get_causal_logprobs_topk(batch, sampling_parameters=sampling_parameters)
 
 
 class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):

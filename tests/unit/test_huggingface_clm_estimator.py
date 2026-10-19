@@ -17,7 +17,7 @@ from transformers import (
 )
 
 from paname.signal_extraction.model_wrappers.base import (
-    DEFAULT_TOP_K_LOGPROBS,
+    DEFAULT_TEXT_SAMPLING,
     FinishReasons,
     TextGenerationWrapper,
     TextSamplingParameters,
@@ -192,7 +192,7 @@ def test_get_causal_logprobs_topk(transformers_model_wrapper, transformers_datas
     token_ids, logprobs = topk[0]
     # one position per predicted token, same length as the actual-token signal
     assert token_ids.shape[0] == len(causal_logprobs[0])
-    assert token_ids.shape[1] == DEFAULT_TOP_K_LOGPROBS
+    assert token_ids.shape[1] == DEFAULT_TEXT_SAMPLING.top_k
     assert logprobs.shape == token_ids.shape
     assert np.issubdtype(token_ids.dtype, np.integer)
     assert np.issubdtype(logprobs.dtype, np.floating)
@@ -205,7 +205,9 @@ def test_get_causal_logprobs_topk_values(transformers_model_wrapper, transformer
     Top-k ids/logprobs must match a manual torch.topk(log_softmax) computation.
     """
     top_k = 3
-    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, top_k=top_k)[0]
+    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(
+        transformers_dataset, TextSamplingParameters(top_k=top_k)
+    )[0]
 
     input_ids, attention_mask = _tokenized_input_ids(transformers_model_wrapper, transformers_dataset)
     with torch.no_grad():
@@ -224,7 +226,9 @@ def test_get_causal_logprobs_topk_k1_is_argmax(transformers_model_wrapper, trans
     """
     With top_k=1 the returned token must be the argmax of the next-token distribution.
     """
-    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, top_k=1)[0]
+    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(
+        transformers_dataset, TextSamplingParameters(top_k=1)
+    )[0]
     assert token_ids.shape[1] == 1
 
     input_ids, attention_mask = _tokenized_input_ids(transformers_model_wrapper, transformers_dataset)
@@ -243,7 +247,9 @@ def test_get_causal_logprobs_topk_agrees_with_causal_logprobs(transformers_model
     """
     top_k = 10
     actual_logprobs = transformers_model_wrapper.get_causal_logprobs(transformers_dataset)[0]
-    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, top_k=top_k)[0]
+    token_ids, logprobs = transformers_model_wrapper.get_causal_logprobs_topk(
+        transformers_dataset, TextSamplingParameters(top_k=top_k)
+    )[0]
     assert len(actual_logprobs) == token_ids.shape[0]
 
     input_ids, _ = _tokenized_input_ids(transformers_model_wrapper, transformers_dataset)
@@ -257,9 +263,9 @@ def test_get_causal_logprobs_topk_agrees_with_causal_logprobs(transformers_model
 
 def test_get_causal_logprobs_topk_invalid_top_k(transformers_model_wrapper, transformers_dataset):
     with pytest.raises(ValueError):
-        transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, top_k=0)
+        transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, TextSamplingParameters(top_k=0))
     with pytest.raises(ValueError):
-        transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, top_k=-1)
+        TextSamplingParameters(top_k=-1)
 
 
 def test_generate_text_is_deterministic(transformers_model_wrapper, transformers_dataset):

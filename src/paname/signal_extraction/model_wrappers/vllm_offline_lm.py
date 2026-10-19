@@ -23,7 +23,6 @@ except ImportError as e:
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
-    DEFAULT_TOP_K_LOGPROBS,
     ActualCausalLogProbsWrapper,
     FinishReasons,
     LossModelWrapper,
@@ -355,7 +354,7 @@ class VllmModelWrapper(
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
 
     def get_causal_logprobs_topk(
-        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+        self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
     ) -> TopKLogProbsSignalBatch:
         """
         Compute the top-``top_k`` next-token log probabilities at each position of each input sequence of the batch.
@@ -365,8 +364,9 @@ class VllmModelWrapper(
 
         batch : TextBatch
             A batch containing a `text` column.
-        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
-            Number of top tokens to return at each position. Must be >= 1.
+        sampling_parameters : TextSamplingParameters, default=DEFAULT_TEXT_SAMPLING
+            The number of top tokens returned at each position is
+            ``sampling_parameters.top_k``, which must be >= 1.
 
         Returns
         -------
@@ -375,6 +375,7 @@ class VllmModelWrapper(
             One (token_ids, logprobs) pair per sequence, each of shape
             ``(n_positions, top_k)``, sorted by descending logprob.
         """
+        top_k = sampling_parameters.top_k
         if top_k < 1:
             raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
 

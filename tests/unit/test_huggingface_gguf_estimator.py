@@ -11,6 +11,7 @@ from huggingface_hub import hf_hub_download
 pytest.importorskip("llama_cpp", reason="requires the `gguf-llm` extra")
 
 from paname.signal_extraction.model_wrappers.base import (  # noqa: E402
+    DEFAULT_TEXT_SAMPLING,
     FinishReasons,
     TextSamplingParameters,
 )
@@ -83,7 +84,7 @@ def test_get_causal_logprobs_topk_values(gguf_model_wrapper, gguf_dataset):
     text = gguf_dataset[0]["text"]
 
     gguf_model_wrapper.llm.reset()
-    topk = gguf_model_wrapper.get_causal_logprobs_topk({"text": [text]}, top_k=top_k)
+    topk = gguf_model_wrapper.get_causal_logprobs_topk({"text": [text]}, TextSamplingParameters(top_k=top_k))
     gguf_model_wrapper.llm.reset()
     logits = gguf_model_wrapper.get_causal_logits({"text": [text]})
 
@@ -112,8 +113,9 @@ def test_get_causal_logprobs_topk_values(gguf_model_wrapper, gguf_dataset):
 
 def test_get_causal_logprobs_topk_consistency(gguf_model_wrapper, gguf_dataset):
     """
-    Default top_k is 5, and wherever the actually observed token falls in the top-k,
-    its logprob must equal the value returned by get_causal_logprobs.
+    With the default sampling parameters, wherever the actually observed token
+    falls in the top-k, its logprob must equal the value returned by
+    get_causal_logprobs.
     """
     topk = gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset)
     actual_logprobs = gguf_model_wrapper.get_causal_logprobs(gguf_dataset)
@@ -121,7 +123,7 @@ def test_get_causal_logprobs_topk_consistency(gguf_model_wrapper, gguf_dataset):
 
     n_ctx = gguf_model_wrapper.llm.n_ctx()
     for text, (token_ids, logprobs), actual in zip(gguf_dataset["text"], topk, actual_logprobs, strict=True):
-        assert token_ids.shape[1] == 5
+        assert token_ids.shape[1] == DEFAULT_TEXT_SAMPLING.top_k
         assert logprobs.shape == token_ids.shape
         tokens = list(gguf_model_wrapper.llm.tokenize(text.encode(gguf_model_wrapper.encoding)))[:n_ctx]
         actual_ids = np.array(tokens[1:])
@@ -134,6 +136,6 @@ def test_get_causal_logprobs_topk_consistency(gguf_model_wrapper, gguf_dataset):
 
 def test_get_causal_logprobs_topk_invalid_top_k(gguf_model_wrapper, gguf_dataset):
     with pytest.raises(ValueError):
-        gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset, top_k=0)
+        gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset, TextSamplingParameters(top_k=0))
     with pytest.raises(ValueError):
-        gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset, top_k=-1)
+        TextSamplingParameters(top_k=-1)

@@ -15,7 +15,6 @@ from transformers.generation.logits_process import LogitsProcessor, LogitsProces
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
-    DEFAULT_TOP_K_LOGPROBS,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
@@ -370,7 +369,7 @@ class HuggingfaceCausalLMWrapper(
             return log_likelihoods
 
     def get_causal_logprobs_topk(
-        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+        self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
     ) -> TopKLogProbsSignalBatch:
         """Compute the top-``top_k`` next-token log probabilities at each position of each sequence in the batch.
 
@@ -381,8 +380,9 @@ class HuggingfaceCausalLMWrapper(
         ----------
         batch : TextBatch
             A batch containing a `text` column.
-        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
-            Number of top tokens to return at each position. Must be >= 1.
+        sampling_parameters : TextSamplingParameters, default=DEFAULT_TEXT_SAMPLING
+            The number of top tokens returned at each position is
+            ``sampling_parameters.top_k``, which must be >= 1.
 
         Returns
         -------
@@ -390,6 +390,7 @@ class HuggingfaceCausalLMWrapper(
             One (token_ids, logprobs) pair per sequence, each of shape
             ``(n_positions, top_k)``, sorted by descending logprob.
         """
+        top_k = sampling_parameters.top_k
         if top_k < 1:
             raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
         if top_k > self.model.config.vocab_size:

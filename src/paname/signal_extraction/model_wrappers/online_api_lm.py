@@ -13,9 +13,10 @@ import requests
 from openai import OpenAI
 
 from paname.signal_extraction.model_wrappers.base import (
-    DEFAULT_TOP_K_LOGPROBS,
+    DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     LossModelWrapper,
+    TextSamplingParameters,
     TopKCausalLogProbsWrapper,
 )
 from paname.typing import (
@@ -437,7 +438,7 @@ class OpenAICompatibleLLMWrapper(
         return [mapping[token] for token in token_strings]
 
     def get_causal_logprobs_topk(
-        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+        self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
     ) -> TopKLogProbsSignalBatch:
         """
         Compute the top-``top_k`` next-token log probabilities at each position of each element in the batch.
@@ -451,8 +452,9 @@ class OpenAICompatibleLLMWrapper(
 
         batch : TextBatch
             A batch containing a `text` column.
-        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
-            Number of top tokens to return at each position. Must be in [1, 20]
+        sampling_parameters : TextSamplingParameters, default=DEFAULT_TEXT_SAMPLING
+            The number of top tokens returned at each position is
+            ``sampling_parameters.top_k``, which must be in [1, 20]
             (20 is the OpenAI API limit).
 
         Returns
@@ -466,12 +468,13 @@ class OpenAICompatibleLLMWrapper(
         ------
 
         ValueError
-            If ``top_k`` is outside [1, 20].
+            If ``sampling_parameters.top_k`` is outside [1, 20].
         NotImplementedError
             If the server has no ``/tokenize`` endpoint.
         RuntimeError
             If the API response is missing top logprobs at some position.
         """
+        top_k = sampling_parameters.top_k
         if top_k < 1:
             raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
         if top_k > 20:

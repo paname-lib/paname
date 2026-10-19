@@ -11,6 +11,7 @@ import pytest
 import requests
 from datasets import Dataset
 
+from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
 from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
 
 
@@ -384,7 +385,7 @@ class TestQueryAPI:
             return resp
 
         with patch.object(wrapper._req_session, "post", side_effect=fake_post):
-            result = wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=2)
+            result = wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=2))
 
         token_ids, logprobs = result[0]
         # Mock: "sali salu" has 2 logprob-carrying positions (the first token has no context)
@@ -404,9 +405,9 @@ class TestQueryAPI:
         )
         wrapper._tokenize_api_available = True
         with pytest.raises(ValueError):
-            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=0)
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=0))
         with pytest.raises(ValueError):
-            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=21)
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=21))
 
     def test_get_causal_logprobs_topk_requires_tokenize_api(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(
@@ -417,7 +418,7 @@ class TestQueryAPI:
         )
         wrapper._tokenize_api_available = False
         with pytest.raises(NotImplementedError):
-            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=2)
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=2))
 
     def test_query_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(
