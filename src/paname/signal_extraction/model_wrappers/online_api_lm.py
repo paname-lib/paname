@@ -18,6 +18,8 @@ from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
 
 logger = logging.getLogger(name="paname")
 
+TOKENIZE_API_TIMEOUT_S = 120
+
 
 class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogProbsWrapper[TextBatch]):
     """
@@ -139,7 +141,11 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         if self.handling_long_prompts == "truncation_w_tokenizer":
             # check if tokenize API, wich is not standard in the openAI spec
             try:
-                r = requests.post(f"{self.base_url}/tokenize", json={"model": self.model, "prompt": "test"}, timeout=2)
+                r = requests.post(
+                    f"{self.base_url}/tokenize",
+                    json={"model": self.model, "prompt": "test"},
+                    timeout=TOKENIZE_API_TIMEOUT_S,
+                )
             except requests.exceptions.RequestException:
                 self.handling_long_prompts = "truncation_w_heuristic"
                 logger.warning(
@@ -151,7 +157,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
                 else:
                     self.handling_long_prompts = "truncation_w_heuristic"
                     logger.warning(
-                        "Tokenize API not in w expected format so fallback to heuristic based appraoch to count tokens"
+                        "Tokenize API not with expected format so fallback to heuristic based appraoch to count tokens"
                     )
 
         if self.handling_long_prompts == "truncation_w_heuristic":
@@ -178,7 +184,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         payload = {"model": self.model, "prompt": prompt, "add_special_tokens": True}
         try:
             # Use the persistent session
-            response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=5)
+            response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=TOKENIZE_API_TIMEOUT_S)
         except Exception as e:
             raise ConnectionError("Issue collecting the token count") from e
         else:
@@ -226,7 +232,9 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
         payload = {"model": self.model, "tokens": tokens_list}
         try:
             # Use the persistent session
-            response = self._req_session.post(f"{self.base_url}/detokenize", json=payload, timeout=5)
+            response = self._req_session.post(
+                f"{self.base_url}/detokenize", json=payload, timeout=TOKENIZE_API_TIMEOUT_S
+            )
         except Exception as e:
             raise ConnectionError("Issue collecting the token count") from e
         else:
