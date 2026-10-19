@@ -45,8 +45,21 @@ ArraySignalBatch: TypeAlias = npt.NDArray[np.floating]
 # shape: (batch, *signal_shape); each element is a fixed-shape ndarray of arbitrary dimensionality
 RaggedArraySignalBatch: TypeAlias = list[npt.NDArray[np.floating]]
 # len: batch; element i shape: (*signal_shape_i,)
-SignalBatch: TypeAlias = LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch
-SignalBatchT = TypeVar("SignalBatchT", LabelSignalBatch, ScalarSignalBatch, ArraySignalBatch, RaggedArraySignalBatch)
+TopKLogProbsSignal: TypeAlias = tuple[npt.NDArray[np.integer], npt.NDArray[np.floating]]
+# (token_ids, logprobs), each of shape (n_positions, top_k), sorted by descending logprob
+TopKLogProbsSignalBatch: TypeAlias = list[TopKLogProbsSignal]
+# len: batch; element i is the (token_ids, logprobs) pair of sequence i
+SignalBatch: TypeAlias = (
+    LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch | TopKLogProbsSignalBatch
+)
+SignalBatchT = TypeVar(
+    "SignalBatchT",
+    LabelSignalBatch,
+    ScalarSignalBatch,
+    ArraySignalBatch,
+    RaggedArraySignalBatch,
+    TopKLogProbsSignalBatch,
+)
 
 LabelSignal: TypeAlias = npt.NDArray[np.integer]
 # shape: (,); one label (as int) per  element

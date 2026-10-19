@@ -18,11 +18,17 @@ from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,
     TextBatch,
+    TopKLogProbsSignalBatch,
 )
 
 
 #: Lowest temperature for decaying schedule
 MIN_DECAY_TEMPERATURE = 1e-2
+
+#: Default number of top tokens returned by the per-position logprobs signal.
+#: Kept small so the signal has a limited memory footprint by default
+#: (``n_positions x top_k x (id + logprob)`` per sequence instead of the full vocabulary).
+DEFAULT_TOP_K_LOGPROBS = 5
 
 
 ## ---------------------------------------------------------
@@ -182,6 +188,48 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
 
         RaggedArraySignalBatch
             Causal probabilities for each input sample.
+        """
+        ...
+
+
+class TopKCausalLogProbsWrapper(Protocol[BatchT_contra]):
+    """Protocol for per-position top-k log probabilities model wrappers."""
+
+    def get_causal_logprobs_topk(
+        self, batch: BatchT_contra, top_k: int = DEFAULT_TOP_K_LOGPROBS
+    ) -> TopKLogProbsSignalBatch:
+        """Compute, at each position of each sequence in the batch, the ``top_k`` most
+        probable next tokens and their log probabilities.
+
+        The causal shift semantics are identical to
+        :meth:`ActualCausalLogProbsWrapper.get_causal_logprobs`: the entry at position
+        *i* is the top-``top_k`` of P(token *i+1* | tokens 0..i), so a sequence of
+        ``n_tokens`` yields ``n_tokens - 1`` positions. Unlike
+        ``get_causal_logprobs``, the returned log probabilities are the full next-token
+        distribution truncated to the top ``top_k``, not the log probability of the
+        actually observed token.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
+            Number of top tokens to return at each position. Must be >= 1; the default
+            keeps the returned signal small by design.
+
+        Returns
+        -------
+
+        TopKLogProbsSignalBatch
+            One (token_ids, logprobs) pair per sequence, each array of shape
+            ``(n_positions, top_k)``, sorted by descending logprob.
+
+        Raises
+        ------
+
+        ValueError
+            If ``top_k < 1``.
         """
         ...
 

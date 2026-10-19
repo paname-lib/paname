@@ -15,16 +15,18 @@ from transformers.generation.logits_process import LogitsProcessor, LogitsProces
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
+    DEFAULT_TOP_K_LOGPROBS,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch
+from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
 
 
 logger = logging.getLogger(name="paname")
@@ -234,6 +236,7 @@ class HuggingfaceCausalLMWrapper(
     AbstractHuggingfaceLMWrapper,
     # Additional signal for causal language model
     ActualCausalLogProbsWrapper[TextBatch],
+    TopKCausalLogProbsWrapper[TextBatch],
 ):
     """Signal extractor for HuggingFace causal language models.
 
@@ -365,6 +368,60 @@ class HuggingfaceCausalLMWrapper(
                     log_likelihoods.append(torch.cat(batch_token_log_likelihoods[i]).numpy())
 
             return log_likelihoods
+
+    def get_causal_logprobs_topk(
+        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+    ) -> TopKLogProbsSignalBatch:
+        """Compute the top-``top_k`` next-token log probabilities at each position of each sequence in the batch.
+
+        Single-pass variant: the inputs are truncated to the wrapper context (``self.max_length``),
+        mirroring the ``truncate=True`` path of :meth:`get_causal_logprobs`; no striding.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a `text` column.
+        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
+            Number of top tokens to return at each position. Must be >= 1.
+
+        Returns
+        -------
+        TopKLogProbsSignalBatch
+            One (token_ids, logprobs) pair per sequence, each of shape
+            ``(n_positions, top_k)``, sorted by descending logprob.
+        """
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
+        if top_k > self.model.config.vocab_size:
+            raise ValueError(f"top_k={top_k} cannot exceed the vocabulary size ({self.model.config.vocab_size}).")
+
+        preprocessed_batch = self._preprocess(batch)
+
+        input_ids = torch.as_tensor(preprocessed_batch["input_ids"]).to(self.device)
+        attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"]).to(self.device)
+
+        with torch.no_grad():
+            outputs = self.model(input_ids, attention_mask=attention_mask)
+            logits = outputs.logits  # Shape: [batch_size, seq_len, vocab_size]
+
+        # Causal shift: the logits at position i are the distribution over token i+1
+        shift_logits = logits[:, :-1, :]
+
+        # The top-k of the logprobs are the top-k of the logits (softmax is monotone);
+        # log_softmax over the full vocabulary gives the normalized values.
+        topk_indices = torch.topk(shift_logits, k=top_k, dim=-1).indices
+        topk_logprobs = torch.log_softmax(shift_logits, dim=-1).gather(-1, topk_indices)
+
+        topk_indices_cpu = topk_indices.cpu().numpy()
+        topk_logprobs_cpu = topk_logprobs.cpu().float().numpy()
+        shift_mask = attention_mask[:, 1:].cpu().numpy()
+
+        results = []
+        for i in range(topk_indices_cpu.shape[0]):
+            valid = shift_mask[i] == 1
+            results.append((topk_indices_cpu[i][valid], topk_logprobs_cpu[i][valid]))
+
+        return results
 
     def _bos_seed_input(self, tokenizer: PreTrainedTokenizer) -> torch.Tensor:
         """Seed prompt for unconditional generation, shape ``(1, 1)``."""

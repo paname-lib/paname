@@ -6,14 +6,24 @@
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal
+from typing import Literal, TypedDict
 
 import numpy as np
 import requests
 from openai import OpenAI
 
-from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, LossModelWrapper
-from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TOP_K_LOGPROBS,
+    ActualCausalLogProbsWrapper,
+    LossModelWrapper,
+    TopKCausalLogProbsWrapper,
+)
+from paname.typing import (
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+    TopKLogProbsSignalBatch,
+)
 
 
 logger = logging.getLogger(name="paname")
@@ -21,7 +31,19 @@ logger = logging.getLogger(name="paname")
 TOKENIZE_API_TIMEOUT_S = 120
 
 
-class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogProbsWrapper[TextBatch]):
+class _TopLogprobEntry(TypedDict):
+    """One entry of a ``top_logprobs`` position, as returned by OpenAI-compatible servers."""
+
+    token: str
+    logprob: float
+    rank: int
+
+
+class OpenAICompatibleLLMWrapper(
+    LossModelWrapper[TextBatch],
+    ActualCausalLogProbsWrapper[TextBatch],
+    TopKCausalLogProbsWrapper[TextBatch],
+):
     """
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
     with the OpenAI specification.
@@ -138,6 +160,10 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             )
             self.handling_long_prompts = "no_handling"
 
+        # Whether the server exposes the (non-standard) /tokenize endpoint, probed below
+        # when requested. Needed by get_causal_logprobs_topk to map token strings to ids.
+        self._tokenize_api_available = False
+
         if self.handling_long_prompts == "truncation_w_tokenizer":
             # check if tokenize API, wich is not standard in the openAI spec
             try:
@@ -154,6 +180,7 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
             else:
                 if r.status_code == 200:
                     self.handling_long_prompts = "truncation_w_tokenizer"
+                    self._tokenize_api_available = True
                 else:
                     self.handling_long_prompts = "truncation_w_heuristic"
                     logger.warning(
@@ -356,13 +383,143 @@ class OpenAICompatibleLLMWrapper(LossModelWrapper[TextBatch], ActualCausalLogPro
 
         return [np.array(loprob, dtype=float) for loprob in logprobs_inputs]
 
-    def get_all_causal_logprobs(self, batch: TextBatch) -> RaggedArraySignalBatch:
+    def _tokenize_topk_tokens(self, token_strings: list[str]) -> list[int]:
+        """Convert token strings returned in ``top_logprobs`` to token ids via the ``/tokenize`` endpoint.
+
+        The OpenAI completions API returns token *strings*; the (non-standard)
+        ``/tokenize`` endpoint exposed by vLLM's server maps them back to ids.
+        Distinct strings are tokenized once each, in parallel.
+
+        Parameters
+        ----------
+
+        token_strings : list[str]
+            Token strings from the API response.
+
+        Returns
+        -------
+
+        list[int]
+            One token id per input string, in the same order.
+
+        Raises
+        ------
+
+        NotImplementedError
+            If the server has no ``/tokenize`` endpoint.
+        RuntimeError
+            If a token string does not map to exactly one token id.
         """
-        For now not implemented as we have no downstream tasks.
-        As API do not like to send all the logprobs (huge JSON with a lot of boilerplate),
-        we thought of different options to implement it :
-            - return the n top tokens logprobs for each input token (so the logprobs and list of ids)
-            - return an full causal probs array with many default values
-            (either very negative or the min logprob in the top n) and only the first n highest logprobs
+        if not self._tokenize_api_available:
+            raise NotImplementedError(
+                "get_causal_logprobs_topk requires the /tokenize API to convert token strings to ids; "
+                "this server does not expose it (or it was probed unavailable at init)."
+            )
+        if not token_strings:
+            return []
+
+        def _single(token: str) -> int:
+            payload = {"model": self.model, "prompt": token, "add_special_tokens": False}
+            try:
+                # Use the persistent session
+                response = self._req_session.post(f"{self.base_url}/tokenize", json=payload, timeout=5)
+            except Exception as e:
+                raise ConnectionError("Issue collecting the token count") from e
+            ids = response.json()["tokens"]
+            if len(ids) != 1:
+                raise RuntimeError(f"Expected 1 token id for token string {token!r}, got {ids}.")
+            return ids[0]
+
+        distinct = sorted(set(token_strings))
+        with ThreadPoolExecutor(max_workers=min(32, len(distinct))) as executor:
+            ids = list(executor.map(_single, distinct))
+        mapping = dict(zip(distinct, ids, strict=True))
+        return [mapping[token] for token in token_strings]
+
+    def get_causal_logprobs_topk(
+        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+    ) -> TopKLogProbsSignalBatch:
         """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+        Compute the top-``top_k`` next-token log probabilities at each position of each element in the batch.
+
+        Token ids are recovered through the server's ``/tokenize`` endpoint
+        (e.g. vLLM's OpenAI-compatible server); this signal is therefore only
+        available on APIs exposing that endpoint.
+
+        Parameters
+        ----------
+
+        batch : TextBatch
+            A batch containing a `text` column.
+        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
+            Number of top tokens to return at each position. Must be in [1, 20]
+            (20 is the OpenAI API limit).
+
+        Returns
+        -------
+
+        TopKLogProbsSignalBatch
+            One (token_ids, logprobs) pair per sequence, each of shape
+            ``(n_positions, top_k)``, sorted by descending logprob.
+
+        Raises
+        ------
+
+        ValueError
+            If ``top_k`` is outside [1, 20].
+        NotImplementedError
+            If the server has no ``/tokenize`` endpoint.
+        RuntimeError
+            If the API response is missing top logprobs at some position.
+        """
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
+        if top_k > 20:
+            raise ValueError(f"top_k must be <= 20 (OpenAI API limit), got {top_k}.")
+        if not self._tokenize_api_available:
+            raise NotImplementedError(
+                "get_causal_logprobs_topk requires the /tokenize API to convert token strings to ids; "
+                "this server does not expose it (or it was probed unavailable at init)."
+            )
+
+        prompts = self._preprocess_batch(batch)
+        response = self.client.completions.create(
+            model=self.model, prompt=prompts, logprobs=top_k, max_tokens=0, echo=True
+        )
+
+        all_token_strings: list[str] = []
+        all_logprob_values: list[float] = []
+        n_positions_per_prompt: list[int] = []
+        for i, r in enumerate(response.choices):
+            logp = r.logprobs
+            if logp is None or logp.top_logprobs is None:
+                raise RuntimeError(f"top_logprobs output is None for prompt: '{prompts[i]}'")
+            # The openai client annotates this field as List[Dict[str, float]], which does not
+            # reflect the spec's per-position list of {token, logprob, rank} entries; its lenient
+            # response construction keeps the raw wire structure, hence the re-typing.
+            top_logprobs: list[list[_TopLogprobEntry] | None] = logp.top_logprobs  # type: ignore[assignment]
+            n_positions = 0
+            # The first token has no context: the API reports None for it.
+            for entry in top_logprobs[1:]:
+                if entry is None:
+                    raise RuntimeError(f"Missing top_logprobs entry in response for prompt: '{prompts[i]}'")
+                if len(entry) < top_k:
+                    raise RuntimeError(
+                        f"API returned {len(entry)} top logprobs at a position of '{prompts[i]}', "
+                        f"expected {top_k}; the server may cap the logprobs count below the requested value."
+                    )
+                ranked = sorted(entry, key=lambda item: item["rank"])[:top_k]
+                all_token_strings.extend(item["token"] for item in ranked)
+                all_logprob_values.extend(item["logprob"] for item in ranked)
+                n_positions += 1
+            n_positions_per_prompt.append(n_positions)
+
+        token_ids = np.asarray(self._tokenize_topk_tokens(all_token_strings), dtype=np.int64).reshape(-1, top_k)
+        logprobs = np.asarray(all_logprob_values, dtype=np.float32).reshape(-1, top_k)
+
+        results = []
+        offset = 0
+        for n_positions in n_positions_per_prompt:
+            results.append((token_ids[offset : offset + n_positions], logprobs[offset : offset + n_positions]))
+            offset += n_positions
+        return results

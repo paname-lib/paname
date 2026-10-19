@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import numpy as np
 import pytest
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
@@ -72,3 +73,67 @@ def test_generate_text(gguf_model_wrapper, gguf_dataset):
     # One finish reason per generated row.
     assert len(finish_reasons) == 2
     assert all(isinstance(reason, FinishReasons) for reason in finish_reasons)
+
+
+def test_get_causal_logprobs_topk_values(gguf_model_wrapper, gguf_dataset):
+    """
+    Top-k ids/logprobs must match a manual top-k of the log-softmax of the logits.
+    """
+    top_k = 3
+    text = gguf_dataset[0]["text"]
+
+    gguf_model_wrapper.llm.reset()
+    topk = gguf_model_wrapper.get_causal_logprobs_topk({"text": [text]}, top_k=top_k)
+    gguf_model_wrapper.llm.reset()
+    logits = gguf_model_wrapper.get_causal_logits({"text": [text]})
+
+    token_ids, logprobs = topk[0]
+    seq_logits = np.asarray(logits[0], dtype=np.float64)
+    n_positions = len(seq_logits) - 1
+    assert token_ids.shape == (n_positions, top_k)
+    assert logprobs.shape == (n_positions, top_k)
+    # sorted by descending logprob
+    assert (np.diff(logprobs, axis=1) <= 0).all()
+
+    # Reference: log-softmax over the full vocabulary, then top-k per position
+    position_logits = seq_logits[:n_positions]
+    x_max = position_logits.max(axis=1, keepdims=True)
+    exp = np.exp(position_logits - x_max)
+    ref_logprobs = position_logits - (x_max + np.log(exp.sum(axis=1, keepdims=True)))
+
+    # The returned values are the top-k values of each row (tie-robust check)
+    row_topk = np.take_along_axis(ref_logprobs, np.argpartition(ref_logprobs, -top_k, axis=1)[:, -top_k:], axis=1)
+    assert np.allclose(np.sort(logprobs, axis=1), np.sort(row_topk, axis=1), atol=1e-4)
+    # Each returned token id carries its own true logprob
+    for pos in range(n_positions):
+        for j in range(top_k):
+            assert np.allclose(logprobs[pos, j], ref_logprobs[pos, token_ids[pos, j]], atol=1e-4)
+
+
+def test_get_causal_logprobs_topk_consistency(gguf_model_wrapper, gguf_dataset):
+    """
+    Default top_k is 5, and wherever the actually observed token falls in the top-k,
+    its logprob must equal the value returned by get_causal_logprobs.
+    """
+    topk = gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset)
+    actual_logprobs = gguf_model_wrapper.get_causal_logprobs(gguf_dataset)
+    assert len(topk) == len(actual_logprobs) == len(gguf_dataset)
+
+    n_ctx = gguf_model_wrapper.llm.n_ctx()
+    for text, (token_ids, logprobs), actual in zip(gguf_dataset["text"], topk, actual_logprobs, strict=True):
+        assert token_ids.shape[1] == 5
+        assert logprobs.shape == token_ids.shape
+        tokens = list(gguf_model_wrapper.llm.tokenize(text.encode(gguf_model_wrapper.encoding)))[:n_ctx]
+        actual_ids = np.array(tokens[1:])
+        assert len(actual) == len(actual_ids)
+        for pos, actual_id in enumerate(actual_ids):
+            hits = np.where(token_ids[pos] == actual_id)[0]
+            if len(hits) > 0:
+                assert np.allclose(logprobs[pos, hits[0]], actual[pos], atol=1e-6)
+
+
+def test_get_causal_logprobs_topk_invalid_top_k(gguf_model_wrapper, gguf_dataset):
+    with pytest.raises(ValueError):
+        gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset, top_k=0)
+    with pytest.raises(ValueError):
+        gguf_model_wrapper.get_causal_logprobs_topk(gguf_dataset, top_k=-1)

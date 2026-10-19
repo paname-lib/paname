@@ -36,9 +36,17 @@ def mock_openai_client():
 
                 if max_tokens == 0 and echo:
                     num_input_tokens = len(p.split())  # simplified token count
+                    n_top = logprobs if isinstance(logprobs, int) and logprobs > 0 else 1
                     mock_logprobs.token_logprobs = [None] + [-0.5] * (num_input_tokens)  # +1 for first token
+                    mock_logprobs.top_logprobs = [
+                        None  # first token has no context
+                    ] + [
+                        [{"token": f"tok{a}-{j}", "logprob": -0.5 - 0.1 * j, "rank": j} for j in range(n_top)]
+                        for a in range(num_input_tokens)
+                    ]
                 else:
                     mock_logprobs.token_logprobs = [-0.1] * max_tokens if max_tokens > 0 else []
+                    mock_logprobs.top_logprobs = []
 
                 mock_choice = MagicMock()
                 mock_choice.logprobs = mock_logprobs
@@ -356,12 +364,60 @@ class TestInitLogic:
 
 
 class TestQueryAPI:
-    def test_not_implemented_all_logprobs(self, mock_openai_client):
+    def test_get_causal_logprobs_topk(self, mock_openai_client):
+        """Top-k parsing: rank-ordered, and token strings mapped to ids via /tokenize."""
         wrapper = OpenAICompatibleLLMWrapper(
-            model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
         )
+        wrapper._tokenize_api_available = True
+        token_to_id: dict[str, int] = {}
+
+        def fake_post(url: str, json: dict[str, object] | None = None, timeout: float | None = None) -> MagicMock:
+            token = str(json["prompt"]) if json is not None else ""
+            token_to_id.setdefault(token, len(token_to_id) + 1)
+            resp = MagicMock()
+            resp.status_code = 200
+            resp.json.return_value = {"tokens": [token_to_id[token]]}
+            return resp
+
+        with patch.object(wrapper._req_session, "post", side_effect=fake_post):
+            result = wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=2)
+
+        token_ids, logprobs = result[0]
+        # Mock: "sali salu" has 2 logprob-carrying positions (the first token has no context)
+        assert token_ids.shape == (2, 2)
+        assert logprobs.shape == (2, 2)
+        assert token_ids[0].tolist() == [token_to_id["tok0-0"], token_to_id["tok0-1"]]
+        assert token_ids[1].tolist() == [token_to_id["tok1-0"], token_to_id["tok1-1"]]
+        assert logprobs[0].tolist() == pytest.approx([-0.5, -0.6])
+        assert logprobs[1].tolist() == pytest.approx([-0.5, -0.6])
+
+    def test_get_causal_logprobs_topk_validation(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
+        )
+        wrapper._tokenize_api_available = True
+        with pytest.raises(ValueError):
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=0)
+        with pytest.raises(ValueError):
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=21)
+
+    def test_get_causal_logprobs_topk_requires_tokenize_api(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
+        )
+        wrapper._tokenize_api_available = False
         with pytest.raises(NotImplementedError):
-            wrapper.get_all_causal_logprobs({"text": ["paname", "membership inference"]})
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, top_k=2)
 
     def test_query_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(

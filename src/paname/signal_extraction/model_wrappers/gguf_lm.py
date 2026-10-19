@@ -27,6 +27,7 @@ except ImportError as e:
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
+    DEFAULT_TOP_K_LOGPROBS,
     MIN_DECAY_TEMPERATURE,
     ActualCausalLogProbsWrapper,
     CausalLogitsModelWrapper,
@@ -34,9 +35,15 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.typing import (
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+    TopKLogProbsSignalBatch,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -79,6 +86,7 @@ class GGUFModelWrapper(
     TextGenerationWrapper,
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
+    TopKCausalLogProbsWrapper[TextBatch],
     CausalLogitsModelWrapper[TextBatch],
 ):
     """
@@ -261,6 +269,70 @@ class GGUFModelWrapper(
             self.llm.reset()
 
         return causal_logprobs
+
+    def get_causal_logprobs_topk(
+        self, batch: TextBatch, top_k: int = DEFAULT_TOP_K_LOGPROBS
+    ) -> TopKLogProbsSignalBatch:
+        """
+        Compute the top-``top_k`` next-token log probabilities at each position of each sequence in the batch.
+
+        Truncates the inputs to the context size.
+
+        Parameters
+        ----------
+
+        batch : TextBatch
+            A batch containing a `text` column.
+        top_k : int, default=DEFAULT_TOP_K_LOGPROBS
+            Number of top tokens to return at each position. Must be >= 1.
+
+        Returns
+        -------
+
+        TopKLogProbsSignalBatch
+            One (token_ids, logprobs) pair per sequence, each of shape
+            ``(n_positions, top_k)``, sorted by descending logprob.
+        """
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
+
+        batched_tokenized_prompts = self._preprocess_batch(batch)
+        topk_logprobs = []
+
+        for tokens in batched_tokenized_prompts:
+            self.llm.eval(tokens)
+
+            # Keep logits as a NumPy array
+            logits = self.llm._scores[: len(tokens)]  # pylint: disable=protected-access
+            # mandatory to access protected scores of llama.cpp hence pylint disable
+            logprobs = np.asarray(self.llm.logits_to_logprobs(logits))
+
+            # Causal shift: the row at position i is the distribution over token i+1,
+            # so the last row (no following input token) is dropped.
+            position_logprobs = logprobs[: len(tokens) - 1]
+            if position_logprobs.shape[1] < top_k:
+                raise ValueError(f"top_k={top_k} cannot exceed the vocabulary size ({position_logprobs.shape[1]}).")
+
+            if position_logprobs.shape[0] == 0:
+                topk_logprobs.append(
+                    (
+                        np.empty((0, top_k), dtype=np.int64),
+                        np.empty((0, top_k), dtype=np.float32),
+                    )
+                )
+            else:
+                # Indices of the top_k largest logprobs per row (unsorted within the group)
+                topk_indices = np.argpartition(position_logprobs, -top_k, axis=1)[:, -top_k:]
+                topk_values = np.take_along_axis(position_logprobs, topk_indices, axis=1)
+                # Order the selected tokens by descending logprob
+                order = np.argsort(-topk_values, axis=1)
+                topk_indices = np.take_along_axis(topk_indices, order, axis=1)
+                topk_values = np.take_along_axis(topk_values, order, axis=1)
+                topk_logprobs.append((topk_indices.astype(np.int64), topk_values.astype(np.float32)))
+
+            self.llm.reset()
+
+        return topk_logprobs
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """

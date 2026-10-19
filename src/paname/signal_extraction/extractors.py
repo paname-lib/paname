@@ -15,6 +15,7 @@ import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
+    DEFAULT_TOP_K_LOGPROBS,
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
@@ -25,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
     PredictedLabelModelWrapper,
     TextGenerationWrapper,
     TextSamplingParameters,
+    TopKCausalLogProbsWrapper,
     TrueLabelModelWrapper,
 )
 from paname.typing import (
@@ -36,6 +38,7 @@ from paname.typing import (
     ScalarSignalBatch,
     SignalBatch,
     TextBatch,
+    TopKLogProbsSignalBatch,
 )
 
 
@@ -92,6 +95,19 @@ class ActualCausalLogProbsExtractor(SignalExtractor[TextBatch, ActualCausalLogPr
         self, model_wrapper: ActualCausalLogProbsWrapper[TextBatch], batch: TextBatch
     ) -> RaggedArraySignalBatch:
         return model_wrapper.get_causal_logprobs(batch)
+
+
+class TopKCausalLogProbsExtractor(SignalExtractor[TextBatch, TopKCausalLogProbsWrapper]):
+    """Extracts the top-k next-token log-probabilities at each position of each sequence in the batch.
+    The result is ragged: one (token_ids, logprobs) pair per sequence, as sequences have different lengths."""
+
+    def extract(
+        self,
+        model_wrapper: TopKCausalLogProbsWrapper[TextBatch],
+        batch: TextBatch,
+        top_k: int = DEFAULT_TOP_K_LOGPROBS,
+    ) -> TopKLogProbsSignalBatch:
+        return model_wrapper.get_causal_logprobs_topk(batch, top_k=top_k)
 
 
 class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):
