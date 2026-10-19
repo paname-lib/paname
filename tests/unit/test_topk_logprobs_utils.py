@@ -12,6 +12,7 @@ import pytest
 
 from paname.signal_extraction.model_wrappers.base import MIN_DECAY_TEMPERATURE, TextSamplingParameters
 from paname.signal_extraction.model_wrappers.process_logprobs import (
+    log_probs_of_tokens,
     scale_logprobs_temperature,
     truncate_logprobs_top_p,
 )
@@ -183,3 +184,124 @@ def test_scale_then_truncate_compose():
 
     expected = np.array([[logprobs[0] / 0.5, -np.inf, -np.inf]])
     np.testing.assert_allclose(result[0][1], expected)
+
+
+## ---------------------------------------------------------
+## log_probs_of_tokens
+## ---------------------------------------------------------
+
+
+def test_readout_normalizes_each_row_over_its_own_mass():
+    # Row 0 is a full distribution [0.6, 0.4]; row 1 is a truncated footprint
+    # [0.3, 0.2] of mass 0.5: each row is scored over its own normalized mass.
+    # make_batch ids: row 0 = [0, 1], row 1 = [2, 3].
+    batch = make_batch([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]])
+
+    result = log_probs_of_tokens(batch, [[0, 2]])
+
+    np.testing.assert_allclose(result, [np.log(0.6) + np.log(0.3 / 0.5)])
+
+
+def test_readout_scores_rank_1_of_a_normalized_row():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    result = log_probs_of_tokens(batch, [[1]])
+
+    np.testing.assert_allclose(result, [np.log(0.4)])
+
+
+def test_readout_start_position_offsets_scoring():
+    # With start_positions=1 the token is scored against row 1, the truncated [0.3, 0.2] row.
+    batch = make_batch([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]])
+
+    result = log_probs_of_tokens(batch, [[3]], start_positions=1)
+
+    np.testing.assert_allclose(result, [np.log(0.2 / 0.5)])
+
+
+def test_readout_per_sequence_start_positions():
+    seq1 = (
+        np.array([[10, 11], [12, 13]]),
+        np.array([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]]),
+    )
+    seq2 = (np.array([[14, 15]]), np.array([[np.log(0.5), np.log(0.5)]]))
+
+    result = log_probs_of_tokens([seq1, seq2], [[13], [15]], start_positions=[1, 0])
+
+    np.testing.assert_allclose(result, [np.log(0.2 / 0.5), np.log(0.5)])
+
+
+def test_readout_absent_token_scores_minus_inf():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    result = log_probs_of_tokens(batch, [[99]])
+
+    assert result == [-np.inf]
+
+
+def test_readout_empty_sequence_scores_zero():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    result = log_probs_of_tokens(batch, [[]])
+
+    assert result == [0.0]
+
+
+def test_readout_temperature_scaled_row():
+    # T=0.5 sharpens the row to mass p^2, renormalized over the top-k footprint.
+    batch = make_batch([np.log([0.9, 0.07, 0.03]).tolist()])
+    scaled = scale_logprobs_temperature(batch, TextSamplingParameters(initial_temp=0.5))
+
+    result = log_probs_of_tokens(scaled, [[0]])
+
+    mass = 0.9**2 + 0.07**2 + 0.03**2
+    np.testing.assert_allclose(result, [np.log(0.9**2 / mass)])
+
+
+def test_readout_top_p_truncated_excluded_token_scores_minus_inf():
+    # Nucleus (top_p=0.6) keeps ranks 0-1; rank 2 is excluded and scores -inf,
+    # while rank 1 is renormalized over the nucleus mass 0.8.
+    batch = make_batch([np.log([0.5, 0.3, 0.2]).tolist()])
+    truncated = truncate_logprobs_top_p(batch, TextSamplingParameters(top_p=0.6))
+
+    np.testing.assert_allclose(log_probs_of_tokens(truncated, [[2]]), [-np.inf])
+    np.testing.assert_allclose(log_probs_of_tokens(truncated, [[1]]), [np.log(0.3 / 0.8)])
+
+
+def test_readout_input_untouched():
+    batch = make_batch([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]])
+    original_ids = batch[0][0].copy()
+    original_logprobs = batch[0][1].copy()
+
+    log_probs_of_tokens(batch, [[0, 2]])
+
+    np.testing.assert_array_equal(batch[0][0], original_ids)
+    np.testing.assert_array_equal(batch[0][1], original_logprobs)
+
+
+def test_readout_count_mismatch_raises():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="one token sequence per sequence"):
+        log_probs_of_tokens(batch, [[0], [1]])
+
+
+def test_readout_extending_past_signal_raises():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="extends past"):
+        log_probs_of_tokens(batch, [[0, 1]])
+
+
+def test_readout_negative_start_raises():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="non-negative"):
+        log_probs_of_tokens(batch, [[0]], start_positions=-1)
+
+
+def test_readout_start_positions_length_mismatch_raises():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="one start position per sequence"):
+        log_probs_of_tokens(batch, [[0]], start_positions=[0, 1])

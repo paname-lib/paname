@@ -13,6 +13,8 @@ token ids passed through unchanged. The two transforms are composable, e.g.
 ``truncate_logprobs_top_p(scale_logprobs_temperature(batch, params), params)``.
 """
 
+from collections.abc import Sequence
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -100,6 +102,81 @@ def truncate_logprobs_top_p(
     return truncated
 
 
+def log_probs_of_tokens(
+    batch: TopKLogProbsSignalBatch,
+    token_sequences: Sequence[Sequence[int]],
+    start_positions: int | Sequence[int] = 0,
+) -> list[float]:
+    """Read out the log-probability of explicit token sequences from a top-k logprobs signal.
+
+    Scores each token of ``token_sequences[i]`` against the per-position
+    next-token distribution of sequence ``i`` of the batch: the ``j``-th token
+    is scored at row ``start_positions[i] + j`` (the causal-shift convention of
+    :meth:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper.get_causal_logprobs_topk`:
+    row ``i`` is the distribution over token ``i + 1``). Each row is normalized
+    over its own mass before the lookup, so the result is the log-probability
+    of the token under the distribution the row represents — transformed rows
+    included: ranks set to ``-inf`` by :func:`truncate_logprobs_top_p` drop out
+    of the normalizing mass, and a token excluded from the nucleus (or simply
+    absent from the row's top-k) scores ``-inf``.
+
+    Parameters
+    ----------
+    batch : TopKLogProbsSignalBatch
+        ``(token_ids, logprobs)`` pairs from ``get_causal_logprobs_topk``, each
+        of shape ``(n_positions, top_k)``, rows sorted by descending logprob —
+        optionally already passed through the other transforms of this module.
+    token_sequences : Sequence[Sequence[int]]
+        One token sequence per sequence of the batch, scored in order. An empty
+        sequence scores ``0.0`` (the log-probability of the empty generation).
+    start_positions : int or Sequence[int], default=0
+        Row at which each sequence's scoring starts: a single value applies to
+        every sequence, otherwise one per sequence.
+
+    Returns
+    -------
+    list[float]
+        One log-probability per sequence, the sum of its per-token
+        log-probabilities; ``-inf`` when a token cannot be generated under the
+        distribution of one of its rows.
+
+    Raises
+    ------
+    ValueError
+        If ``token_sequences`` has a different length than ``batch``, a start
+        position is negative, or a token sequence extends past the last row of
+        its sequence.
+    """
+    if len(token_sequences) != len(batch):
+        raise ValueError(
+            f"Expected one token sequence per sequence of the batch ({len(batch)}), got {len(token_sequences)}."
+        )
+    starts = _resolve_start_positions(start_positions, len(batch))
+    log_probabilities: list[float] = []
+    for (token_ids, logprobs), tokens, start in zip(batch, token_sequences, starts, strict=True):
+        tokens_array = np.asarray(tokens, dtype=token_ids.dtype)
+        if start + tokens_array.shape[0] > logprobs.shape[0]:
+            raise ValueError(
+                f"A token sequence of {tokens_array.shape[0]} tokens starting at position {start} "
+                f"extends past the {logprobs.shape[0]} rows of the signal."
+            )
+        if tokens_array.shape[0] == 0:
+            log_probabilities.append(0.0)
+            continue
+        window_ids = token_ids[start : start + tokens_array.shape[0]]
+        window_logprobs = np.asarray(logprobs[start : start + tokens_array.shape[0]], dtype=np.float64)
+        matches = window_ids == tokens_array[:, np.newaxis]
+        found = matches.any(axis=1)
+        ranks = np.argmax(matches, axis=1)
+        # Per-row normalization over the row's own mass (rows need not sum to 1:
+        # a top-k footprint is a truncated distribution).
+        row_max = window_logprobs.max(axis=1, keepdims=True)
+        row_logsumexp = np.log(np.exp(window_logprobs - row_max).sum(axis=1)) + row_max[:, 0]
+        contributions = window_logprobs[np.arange(window_logprobs.shape[0]), ranks] - row_logsumexp
+        log_probabilities.append(float(np.where(found, contributions, -np.inf).sum(dtype=np.float64)))
+    return log_probabilities
+
+
 def _position_temperatures(sampling_parameters: TextSamplingParameters, n_positions: int) -> np.ndarray:
     """Per-position temperature for the given number of positions.
 
@@ -113,6 +190,21 @@ def _position_temperatures(sampling_parameters: TextSamplingParameters, n_positi
     progress = np.arange(n_positions, dtype=np.float64) / (n_positions - 1)
     temperatures = sampling_parameters.initial_temp - (sampling_parameters.initial_temp - final_temp) * progress
     return np.maximum(temperatures, MIN_DECAY_TEMPERATURE)
+
+
+def _resolve_start_positions(start_positions: int | Sequence[int], n_sequences: int) -> NDArray[np.int64]:
+    """One scoring start row per sequence: a single value applies to all sequences."""
+    if isinstance(start_positions, int):
+        starts = np.full(n_sequences, start_positions, dtype=np.int64)
+    else:
+        starts = np.asarray(start_positions, dtype=np.int64)
+        if starts.shape[0] != n_sequences:
+            raise ValueError(
+                f"Expected one start position per sequence of the batch ({n_sequences}), got {starts.shape[0]}."
+            )
+    if (starts < 0).any():
+        raise ValueError(f"Start positions must be non-negative, got {start_positions!r}.")
+    return starts
 
 
 def _truncate_rows_top_p(logprobs: NDArray[np.floating], top_p: float) -> NDArray[np.floating]:
