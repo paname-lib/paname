@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import random
+from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
@@ -266,6 +267,20 @@ def test_get_causal_logprobs_topk_invalid_top_k(transformers_model_wrapper, tran
         transformers_model_wrapper.get_causal_logprobs_topk(transformers_dataset, TextSamplingParameters(top_k=0))
     with pytest.raises(ValueError):
         TextSamplingParameters(top_k=-1)
+
+
+def test_vocab_size_falls_back_to_text_config(transformers_model_wrapper):
+    """
+    Multimodal models (e.g. Mistral 3) expose no top-level config.vocab_size:
+    the vocabulary size lives on the nested text_config.
+    """
+    model_config = transformers_model_wrapper.model.config
+    # Flat causal-LM configs expose vocab_size at the top level.
+    assert transformers_model_wrapper._vocab_size == int(model_config.vocab_size)
+    # Nested multimodal configs carry it only under text_config.
+    outer_config = SimpleNamespace(text_config=model_config)
+    with mock.patch.object(transformers_model_wrapper.model, "config", new=outer_config):
+        assert transformers_model_wrapper._vocab_size == int(model_config.vocab_size)
 
 
 def test_generate_text_is_deterministic(transformers_model_wrapper, transformers_dataset):

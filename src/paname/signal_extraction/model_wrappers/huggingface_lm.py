@@ -257,6 +257,18 @@ class HuggingfaceCausalLMWrapper(
 
     mlm = False
 
+    @property
+    def _vocab_size(self) -> int:
+        """The model's vocabulary size.
+
+        Multimodal models (e.g. Mistral 3) nest the language-model config under
+        ``text_config`` and expose no top-level ``vocab_size``.
+        """
+        vocab_size = getattr(self.model.config, "vocab_size", None)
+        if vocab_size is None:
+            vocab_size = self.model.config.text_config.vocab_size
+        return int(vocab_size)
+
     def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Shift logits and labels by one position for causal prediction."""
         return y_hat[..., :-1, :].contiguous(), y[..., 1:].contiguous()
@@ -393,8 +405,9 @@ class HuggingfaceCausalLMWrapper(
         top_k = sampling_parameters.top_k
         if top_k < 1:
             raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
-        if top_k > self.model.config.vocab_size:
-            raise ValueError(f"top_k={top_k} cannot exceed the vocabulary size ({self.model.config.vocab_size}).")
+        vocab_size = self._vocab_size
+        if top_k > vocab_size:
+            raise ValueError(f"top_k={top_k} cannot exceed the vocabulary size ({vocab_size}).")
 
         preprocessed_batch = self._preprocess(batch)
 

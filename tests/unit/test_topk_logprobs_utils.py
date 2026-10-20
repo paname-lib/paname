@@ -305,3 +305,32 @@ def test_readout_start_positions_length_mismatch_raises():
 
     with pytest.raises(ValueError, match="one start position per sequence"):
         log_probs_of_tokens(batch, [[0]], start_positions=[0, 1])
+
+
+def test_readout_numpy_integer_start_accepted():
+    batch = make_batch([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]])
+
+    result = log_probs_of_tokens(batch, [[3]], start_positions=np.int64(1))
+
+    np.testing.assert_allclose(result, [np.log(0.2 / 0.5)])
+
+
+def test_readout_float_start_rejected():
+    batch = make_batch([[np.log(0.6), np.log(0.4)], [np.log(0.3), np.log(0.2)]])
+
+    with pytest.raises(ValueError, match="integers"):
+        log_probs_of_tokens(batch, [[3]], start_positions=[1.5])  # type: ignore[reportArgumentType]
+
+
+def test_readout_non_integer_token_rejected():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="integers"):
+        log_probs_of_tokens(batch, [[0.5]])  # type: ignore[reportArgumentType]
+
+
+def test_readout_zero_dimensional_token_rejected():
+    batch = make_batch([[np.log(0.6), np.log(0.4)]])
+
+    with pytest.raises(ValueError, match="one-dimensional"):
+        log_probs_of_tokens(batch, [np.asarray(7)])  # type: ignore[reportArgumentType]

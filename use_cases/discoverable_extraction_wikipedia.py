@@ -237,6 +237,8 @@ def resolve_sampling_parameters(sampling: str, top_k: int, top_p: float, tempera
     only; top-k keeps ``top_p == 1``; the nucleus (top-p) caps the
     per-position nucleus at the top-``top_k`` fetch budget.
     """
+    if sampling not in ("greedy", "top_k", "top_p"):
+        raise ValueError(f"sampling must be one of 'greedy', 'top_k' or 'top_p', got {sampling!r}.")
     if sampling == "greedy":
         return TextSamplingParameters(top_k=1)
     if sampling == "top_k":
@@ -485,12 +487,18 @@ def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, lis
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
     try:
-        prefix_count = len(cache_payload["articles"]["prefix_ids"])
+        prefix_count, suffix_count = (
+            len(cache_payload["articles"]["prefix_ids"]),
+            len(cache_payload["articles"]["suffix_ids"]),
+        )
     except (KeyError, TypeError) as cache_error:
         print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
         return None
     if prefix_count != cohort_size:
         print(f"Ignoring invalid cohort cache {cache_path}: cohort size does not match the requested size.")
+        return None
+    if suffix_count != prefix_count:
+        print(f"Ignoring invalid cohort cache {cache_path}: prefix and suffix sequences do not match.")
         return None
     return cast(dict[str, list[Any]], cache_payload["articles"])
 
@@ -551,7 +559,7 @@ def load_or_build_wikipedia_cohorts(
             cohorts[cohort_spec.key] = cached_cohort
             missing_specs.remove(cohort_spec)
 
-    articles_scanned = 0
+    articles_scanned_by_key: dict[str, int] = {}
     if missing_specs:
         pile_specs = [spec for spec in missing_specs if spec.source == PILE_WIKIPEDIA_SOURCE]
         stream_specs = [spec for spec in missing_specs if spec.source == STRUCTURED_WIKIPEDIA_SOURCE]
@@ -560,21 +568,28 @@ def load_or_build_wikipedia_cohorts(
                 model_wrapper, pile_specs, cohort_size=cohort_size
             )
             cohorts.update(pile_cohorts)
-            articles_scanned += pile_documents_scanned
+            for cohort_spec in pile_specs:
+                articles_scanned_by_key[cohort_spec.key] = pile_documents_scanned
         if stream_specs:
             stream_cohorts, stream_articles_scanned = build_wikipedia_cohorts(
                 iter_wikipedia_articles(), model_wrapper, stream_specs, cohort_size=cohort_size
             )
             cohorts.update(stream_cohorts)
-            articles_scanned += stream_articles_scanned
+            for cohort_spec in stream_specs:
+                articles_scanned_by_key[cohort_spec.key] = stream_articles_scanned
         if use_cache:
             for cohort_spec in missing_specs:
                 cache_path = cohort_cache_path(cache_dir, model_wrapper, cohort_spec, cohort_size)
                 _save_cohort_to_cache(
-                    cache_path, cohort_spec, model_wrapper, cohort_size, cohorts[cohort_spec.key], articles_scanned
+                    cache_path,
+                    cohort_spec,
+                    model_wrapper,
+                    cohort_size,
+                    cohorts[cohort_spec.key],
+                    articles_scanned_by_key[cohort_spec.key],
                 )
                 print(f"Saved Wikipedia cohort {cohort_spec.key!r} to {cache_path}")
-    return cohorts, articles_scanned
+    return cohorts, sum(articles_scanned_by_key.values())
 
 
 def load_model_wrapper(model: str) -> HuggingfaceCausalLMWrapper:
@@ -600,17 +615,22 @@ def load_model_wrapper(model: str) -> HuggingfaceCausalLMWrapper:
         tokenizer = AutoTokenizer.from_pretrained(model_name)
         language_model = AutoModelForCausalLM.from_pretrained(model_name, dtype=model_dtype, low_cpu_mem_usage=True)
     else:
-        from transformers import Mistral3ForConditionalGeneration
+        # MistralCommonBackend is a transformers export, not a mistral_common attribute;
+        # the installed transformers stubs do not declare it.
+        from transformers import (
+            Mistral3ForConditionalGeneration,
+            MistralCommonBackend,  # type: ignore[reportAttributeAccessIssue]
+        )
 
         try:
             # Imported lazily: optional dependency, only needed for --model mistral.
-            mistral_common = importlib.import_module("mistral_common")
+            importlib.import_module("mistral_common")
         except ImportError as exc:
             raise ImportError(
                 "The 'mistral' model requires the mistral-common package. "
                 "Install it with: uv pip install 'mistral-common>=1.8.6'."
             ) from exc
-        tokenizer = mistral_common.MistralCommonBackend.from_pretrained(model_name)
+        tokenizer = MistralCommonBackend.from_pretrained(model_name)
         language_model = Mistral3ForConditionalGeneration.from_pretrained(
             model_name, dtype=model_dtype, low_cpu_mem_usage=True
         )
@@ -633,10 +653,13 @@ def query_budgets(max_attempts: int) -> np.ndarray:
     Raises
     ------
     ValueError
-        If ``max_attempts`` is not strictly positive.
+        If ``max_attempts`` is not strictly positive, or does not fit in the
+        signed 64-bit integer the log-scale budgets are cast to.
     """
     if max_attempts < 1:
         raise ValueError("max_attempts must be a strictly positive integer.")
+    if max_attempts > np.iinfo(np.int_).max:
+        raise ValueError("max_attempts must fit in a signed 64-bit integer (the log-scale budgets are int64).")
     return np.unique(np.logspace(0, np.log10(max_attempts), num=QUERY_COUNT_POINTS, dtype=int))
 
 
@@ -658,10 +681,13 @@ def extraction_rate_curve(
 
 def sampling_name(sampling: str, top_k: int, top_p: float) -> str:
     """Return the short display name of one sampling policy, for titles and file names."""
+    if sampling not in ("greedy", "top_k", "top_p"):
+        raise ValueError(f"sampling must be one of 'greedy', 'top_k' or 'top_p', got {sampling!r}.")
     if sampling == "top_k":
         return f"top-k {top_k}"
     if sampling == "top_p":
-        return f"top-p {top_p:g}"
+        # The nucleus is capped at the top-k fetch budget: the cap is part of the policy.
+        return f"top-p {top_p!r} k{top_k}"
     return "greedy"
 
 
@@ -682,15 +708,17 @@ def evaluate_cohort(
     (one per probability threshold) is derived.
     """
     dataset = {"prefix": cohort["prefix_ids"], "suffix": cohort["suffix_ids"]}
-    greedy_log_probabilities = evaluator.suffix_log_probabilities(
-        dataset,
-        sampling_parameters=TextSamplingParameters(top_k=1),
-    )
+    greedy_parameters = TextSamplingParameters(top_k=1)
+    greedy_log_probabilities = evaluator.suffix_log_probabilities(dataset, sampling_parameters=greedy_parameters)
     greedy_extraction_rate = discoverable_extraction_rate(greedy_log_probabilities, n=1, p=1.0)
-    sampling_log_probabilities = evaluator.suffix_log_probabilities(
-        dataset,
-        sampling_parameters=resolve_sampling_parameters(sampling, top_k, top_p, temperature),
-    )
+    sampling_parameters = resolve_sampling_parameters(sampling, top_k, top_p, temperature)
+    if sampling_parameters == greedy_parameters:
+        # Same argmax-only distribution: reuse the baseline signal instead of a redundant pass.
+        sampling_log_probabilities = greedy_log_probabilities
+    else:
+        sampling_log_probabilities = evaluator.suffix_log_probabilities(
+            dataset, sampling_parameters=sampling_parameters
+        )
     return CohortEvaluation(
         label=label,
         greedy_extraction_rate=greedy_extraction_rate,
@@ -768,7 +796,8 @@ def default_output_path(
     max_attempts: int,
 ) -> Path:
     """Return the default PNG path, encoding every hyperparameter of the run."""
-    probability_tag = "_".join(f"{probability:g}" for probability in probabilities)
+    # repr keeps the full float precision: :g formatting would collapse e.g. 0.9999999 and 1.0.
+    probability_tag = "_".join(repr(probability) for probability in probabilities)
     sampling_tag = sampling_display.replace(" ", "_")
     if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
         old_tag = "old_pile"
@@ -871,8 +900,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise ValueError("--top-k must be a strictly positive integer.")
     if not 0 < args.top_p <= 1:
         raise ValueError("--top-p must be in (0, 1].")
-    if args.max_attempts < 1:
-        raise ValueError("--max-attempts must be a strictly positive integer.")
+    if not 1 <= args.max_attempts <= np.iinfo(np.int_).max:
+        raise ValueError("--max-attempts must be a strictly positive integer within int64 range.")
     old_cohort_spec = resolve_old_cohort_spec(args.model, args.modified_before, args.no_pile_wikipedia)
     if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
         old_label = "The Pile Wikipedia"
@@ -930,9 +959,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         args.probabilities,
         args.max_attempts,
     )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output_path, dpi=150, bbox_inches="tight")
     print(f"Saved the extraction curves to {output_path}")
-    plt.show()
+    plt.close(figure)
 
 
 if __name__ == "__main__":

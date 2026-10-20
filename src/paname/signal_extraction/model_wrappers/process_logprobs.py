@@ -105,7 +105,7 @@ def truncate_logprobs_top_p(
 def log_probs_of_tokens(
     batch: TopKLogProbsSignalBatch,
     token_sequences: Sequence[Sequence[int]],
-    start_positions: int | Sequence[int] = 0,
+    start_positions: int | np.integer | Sequence[int] = 0,
 ) -> list[float]:
     """Read out the log-probability of explicit token sequences from a top-k logprobs signal.
 
@@ -154,7 +154,12 @@ def log_probs_of_tokens(
     starts = _resolve_start_positions(start_positions, len(batch))
     log_probabilities: list[float] = []
     for (token_ids, logprobs), tokens, start in zip(batch, token_sequences, starts, strict=True):
-        tokens_array = np.asarray(tokens, dtype=token_ids.dtype)
+        tokens_array = np.asarray(tokens)
+        if tokens_array.ndim != 1:
+            raise ValueError(f"Token sequences must be one-dimensional, got {tokens_array.ndim} dimension(s).")
+        if not np.issubdtype(tokens_array.dtype, np.integer) and not np.all(tokens_array == np.trunc(tokens_array)):
+            raise ValueError(f"Token sequences must be integers, got {tokens!r}.")
+        tokens_array = tokens_array.astype(token_ids.dtype)
         if start + tokens_array.shape[0] > logprobs.shape[0]:
             raise ValueError(
                 f"A token sequence of {tokens_array.shape[0]} tokens starting at position {start} "
@@ -192,16 +197,24 @@ def _position_temperatures(sampling_parameters: TextSamplingParameters, n_positi
     return np.maximum(temperatures, MIN_DECAY_TEMPERATURE)
 
 
-def _resolve_start_positions(start_positions: int | Sequence[int], n_sequences: int) -> NDArray[np.int64]:
+def _resolve_start_positions(start_positions: int | np.integer | Sequence[int], n_sequences: int) -> NDArray[np.int64]:
     """One scoring start row per sequence: a single value applies to all sequences."""
-    if isinstance(start_positions, int):
-        starts = np.full(n_sequences, start_positions, dtype=np.int64)
+    if isinstance(start_positions, (int, np.integer)):
+        starts = np.full(n_sequences, int(start_positions), dtype=np.int64)
     else:
-        starts = np.asarray(start_positions, dtype=np.int64)
-        if starts.shape[0] != n_sequences:
+        raw = np.asarray(start_positions)
+        if raw.ndim != 1:
             raise ValueError(
-                f"Expected one start position per sequence of the batch ({n_sequences}), got {starts.shape[0]}."
+                f"Expected one start position per sequence of the batch ({n_sequences}), "
+                f"got a {raw.ndim}-dimensional value."
             )
+        if raw.shape[0] != n_sequences:
+            raise ValueError(
+                f"Expected one start position per sequence of the batch ({n_sequences}), got {raw.shape[0]}."
+            )
+        if not np.issubdtype(raw.dtype, np.integer) and not np.all(raw == np.trunc(raw)):
+            raise ValueError(f"Start positions must be integers, got {start_positions!r}.")
+        starts = raw.astype(np.int64)
     if (starts < 0).any():
         raise ValueError(f"Start positions must be non-negative, got {start_positions!r}.")
     return starts

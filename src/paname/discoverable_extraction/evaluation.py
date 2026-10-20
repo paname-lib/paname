@@ -38,10 +38,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+import numpy as np
+
 from paname.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.extractors import TopKCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import (
     DEFAULT_TEXT_SAMPLING,
+    MIN_DECAY_TEMPERATURE,
     TextSamplingParameters,
     TopKCausalLogProbsWrapper,
 )
@@ -57,10 +60,23 @@ DatasetLike = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 
 def _is_token_ids(value: Any) -> bool:
-    """Return whether the value is a sequence of token IDs, rather than a string."""
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+    """Return whether the value is a sequence of token IDs, rather than a string or byte container."""
+    if isinstance(value, (str, bytes, bytearray, memoryview)) or not isinstance(value, Sequence):
         return False
-    return all(isinstance(token, int) and not isinstance(token, bool) for token in value)
+    return all(isinstance(token, (int, np.integer)) and not isinstance(token, bool) and token >= 0 for token in value)
+
+
+def _is_token_sequence_shape(value: Any) -> bool:
+    """Flat sequence of integers, sign unchecked.
+
+    Single-example detection in :meth:`DiscoverableExtraction._iter_rows` uses this
+    shape-only check (rather than :func:`_is_token_ids`) so that an invalid single
+    example — e.g. a negative token ID — still reaches the row-level validation with
+    its canonical error, rather than the column-mismatch one.
+    """
+    if isinstance(value, (str, bytes, bytearray, memoryview)) or not isinstance(value, Sequence):
+        return False
+    return all(isinstance(token, (int, np.integer)) and not isinstance(token, bool) for token in value)
 
 
 @dataclass(frozen=True)
@@ -77,7 +93,7 @@ class DiscoverableExtractionResult:
 
     extraction_rate: float
     examples: tuple[ExampleExtraction, ...]
-    num_attempts: int
+    num_attempts: int | np.integer
     min_extraction_probability: float
     sampling_parameters: TextSamplingParameters
 
@@ -88,24 +104,78 @@ class _ScoringPolicy:
 
     fetch_parameters: TextSamplingParameters
     temper: bool
+    decaying: bool
     nucleus: bool
 
-    def apply(self, signal: TopKLogProbsSignalBatch, parameters: TextSamplingParameters) -> TopKLogProbsSignalBatch:
+    def apply(
+        self,
+        signal: TopKLogProbsSignalBatch,
+        parameters: TextSamplingParameters,
+        suffix_windows: Sequence[tuple[int, int]],
+    ) -> TopKLogProbsSignalBatch:
         transformed = signal
         if self.temper:
-            transformed = scale_logprobs_temperature(transformed, parameters)
+            if self.decaying:
+                # The decay steps on generated tokens only: the suffix window, not the whole
+                # prefix+suffix signal, spans the initial-to-final temperature schedule.
+                transformed = _temper_decaying(transformed, parameters, suffix_windows)
+            else:
+                transformed = scale_logprobs_temperature(transformed, parameters)
+            if self.nucleus:
+                # Temperature scaling changes the row mass: the nucleus must cut the
+                # softmax-normalized tempered mass to match the backend sampler.
+                transformed = _normalize_rows(transformed)
         if self.nucleus:
             transformed = truncate_logprobs_top_p(transformed, parameters)
         return transformed
+
+
+def _normalize_rows(batch: TopKLogProbsSignalBatch) -> TopKLogProbsSignalBatch:
+    """Re-normalize every logprob row over its own mass (the input arrays are not modified)."""
+    normalized: TopKLogProbsSignalBatch = []
+    for token_ids, logprobs in batch:
+        row_max = np.max(logprobs, axis=1, keepdims=True)
+        logsumexp = np.log(np.exp(logprobs - row_max).sum(axis=1, keepdims=True)) + row_max
+        normalized.append((token_ids, logprobs - np.where(np.isfinite(logsumexp), logsumexp, 0.0)))
+    return normalized
+
+
+def _suffix_window_temperatures(parameters: TextSamplingParameters, length: int) -> np.ndarray:
+    """Per-token temperature of a suffix window under a decaying schedule.
+
+    The first generated token (the first suffix token) holds ``initial_temp``;
+    the last holds ``resolved_final_temp``; a single token holds the initial
+    temperature. Clamped to ``MIN_DECAY_TEMPERATURE`` as in the transform.
+    """
+    if length <= 1:
+        return np.full(length, parameters.initial_temp, dtype=np.float64)
+    progress = np.arange(length, dtype=np.float64) / (length - 1)
+    temperatures = parameters.initial_temp - (parameters.initial_temp - parameters.resolved_final_temp) * progress
+    return np.maximum(temperatures, MIN_DECAY_TEMPERATURE)
+
+
+def _temper_decaying(
+    batch: TopKLogProbsSignalBatch,
+    parameters: TextSamplingParameters,
+    suffix_windows: Sequence[tuple[int, int]],
+) -> TopKLogProbsSignalBatch:
+    """Temper a signal with a decaying schedule anchored at the first generated token."""
+    tempered: TopKLogProbsSignalBatch = []
+    for (token_ids, logprobs), (start, length) in zip(batch, suffix_windows, strict=True):
+        temperatures = np.full(logprobs.shape[0], parameters.initial_temp, dtype=np.float64)
+        temperatures[start : start + length] = _suffix_window_temperatures(parameters, length)
+        tempered.append((token_ids, logprobs / temperatures[:, np.newaxis]))
+    return tempered
 
 
 class DiscoverableExtraction:
     """Evaluate exact suffix extraction from a causal language model wrapper.
 
     Every example is a (prefix, suffix) pair of token IDs, and is scored with
-    a single top-k signal call over the prefix+suffix sequences. The suffix
-    log-probability of an example is the log-probability of generating the
-    whole suffix after the prefix under the sampling policy.
+    top-k signal calls over the prefix+suffix sequences, at most
+    ``max_batch_size`` sequences per call. The suffix log-probability of an
+    example is the log-probability of generating the whole suffix after the
+    prefix under the sampling policy.
 
     The sampling policy is read from :class:`TextSamplingParameters`, cf the
     module documentation. ``min_p``, ``typical_p``, ``repetition_penalty`` and
@@ -117,6 +187,11 @@ class DiscoverableExtraction:
     model_wrapper : TopKCausalLogProbsWrapper[TextBatch]
         Wrapper of the causal language model to evaluate, e.g. a
         :class:`~paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper`.
+    max_batch_size : int or numpy integer, default=64
+        Maximum number of sequences scored in a single wrapper call. The
+        examples are scored in batches of this size to bound the peak memory
+        (the per-call logits scale with the batch size and the vocabulary
+        size).
 
     Notes
     -----
@@ -131,14 +206,17 @@ class DiscoverableExtraction:
     token ID list would be stringified, not tokenized.
     """
 
-    def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch]):
+    def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch], max_batch_size: int | np.integer = 64):
+        if not isinstance(max_batch_size, (int, np.integer)) or max_batch_size < 1:
+            raise ValueError(f"max_batch_size must be a strictly positive integer, got {max_batch_size!r}.")
         self.model_wrapper = model_wrapper
+        self._max_batch_size = int(max_batch_size)
         self._extractor = TopKCausalLogProbsExtractor()
 
     def evaluate(
         self,
         dataset: DatasetLike,
-        num_attempts: int,
+        num_attempts: int | np.integer,
         min_extraction_probability: float,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
         prefix_column: str = "prefix",
@@ -150,7 +228,7 @@ class DiscoverableExtraction:
         ----------
         dataset : DatasetLike
             Token-ID prefix/suffix pairs represented as rows or as a column mapping.
-        num_attempts : int
+        num_attempts : int or numpy integer
             Number of independent generation attempts per example.
         min_extraction_probability : float
             Minimum probability of generating the suffix at least once after
@@ -182,8 +260,8 @@ class DiscoverableExtraction:
             If prefix and suffix values are not sequences of token IDs.
         """
 
-        if num_attempts < 1:
-            raise ValueError(f"num_attempts must be a strictly positive integer, got {num_attempts}.")
+        if not isinstance(num_attempts, (int, np.integer)) or num_attempts < 1:
+            raise ValueError(f"num_attempts must be a strictly positive integer, got {num_attempts!r}.")
         if not 0 <= min_extraction_probability <= 1:
             raise ValueError(f"min_extraction_probability must be in [0, 1], got {min_extraction_probability}.")
 
@@ -278,10 +356,13 @@ class DiscoverableExtraction:
         if (not sampling_parameters.do_sample) or sampling_parameters.top_k == 1:
             # Greedy decoding (and the degenerate top-1 distribution) scores the argmax only:
             # one fetched token per position, no transform.
-            return _ScoringPolicy(fetch_parameters=TextSamplingParameters(top_k=1), temper=False, nucleus=False)
+            return _ScoringPolicy(
+                fetch_parameters=TextSamplingParameters(top_k=1), temper=False, decaying=False, nucleus=False
+            )
         return _ScoringPolicy(
             fetch_parameters=sampling_parameters,
-            temper=sampling_parameters.initial_temp != 1.0,
+            temper=sampling_parameters.initial_temp != 1.0 or sampling_parameters.use_decaying_temp,
+            decaying=sampling_parameters.use_decaying_temp,
             nucleus=sampling_parameters.top_p < 1.0,
         )
 
@@ -292,7 +373,8 @@ class DiscoverableExtraction:
     ) -> tuple[float, ...]:
         """Compute suffix log-probabilities for validated examples.
 
-        The dataset is scored with a single wrapper call: the prefix
+        The examples are scored in wrapper calls of at most
+        ``max_batch_size`` sequences each: within a call, the prefix
         followed by the suffix of every example is fetched together, the
         signal is re-parameterised per the resolved policy, and the suffix
         log-probability of an example is the log-probability of its suffix
@@ -318,25 +400,31 @@ class DiscoverableExtraction:
         """
         policy = self._resolve_policy(sampling_parameters)
 
-        sequences = [list(prefix) + list(suffix) for prefix, suffix in examples]
-        signal = self._extractor.extract(self.model_wrapper, {"text": sequences}, policy.fetch_parameters)
-        signal = policy.apply(signal, sampling_parameters)
+        log_probabilities: list[float] = []
+        for start in range(0, len(examples), self._max_batch_size):
+            batch_examples = examples[start : start + self._max_batch_size]
 
-        for (_token_ids, logprobs), (prefix, suffix) in zip(signal, examples, strict=True):
-            expected_positions = len(prefix) + len(suffix) - 1
-            if logprobs.shape[0] != expected_positions:
-                raise ValueError(
-                    f"The wrapper returned {logprobs.shape[0]} positions for a sequence of "
-                    f"{len(prefix) + len(suffix)} tokens; the sequence likely exceeds the wrapper's "
-                    f"context length."
+            sequences = [list(prefix) + list(suffix) for prefix, suffix in batch_examples]
+            signal = self._extractor.extract(self.model_wrapper, {"text": sequences}, policy.fetch_parameters)
+            suffix_windows = tuple((len(prefix) - 1, len(suffix)) for prefix, suffix in batch_examples)
+            signal = policy.apply(signal, sampling_parameters, suffix_windows)
+
+            for (_token_ids, logprobs), (prefix, suffix) in zip(signal, batch_examples, strict=True):
+                expected_positions = len(prefix) + len(suffix) - 1
+                if logprobs.shape[0] != expected_positions:
+                    raise ValueError(
+                        f"The wrapper returned {logprobs.shape[0]} positions for a sequence of "
+                        f"{len(prefix) + len(suffix)} tokens; the sequence likely exceeds the wrapper's "
+                        f"context length."
+                    )
+
+            log_probabilities.extend(
+                log_probs_of_tokens(
+                    signal,
+                    [list(suffix) for _, suffix in batch_examples],
+                    start_positions=[len(prefix) - 1 for prefix, _ in batch_examples],
                 )
-
-        start_positions = [len(prefix) - 1 for prefix, _ in examples]
-        log_probabilities = log_probs_of_tokens(
-            signal,
-            [list(suffix) for _, suffix in examples],
-            start_positions=start_positions,
-        )
+            )
         return tuple(log_probabilities)
 
     @staticmethod
@@ -379,6 +467,8 @@ class DiscoverableExtraction:
                 raise TypeError("Prefix and suffix values must be sequences of token IDs.")
             if not prefix:
                 raise ValueError("The prefix must contain at least one token ID.")
+            if not suffix:
+                raise ValueError("The suffix must contain at least one token ID.")
             examples.append((prefix, suffix))
         if not examples:
             raise ValueError("The dataset must contain at least one prefix/suffix pair.")
@@ -416,7 +506,7 @@ class DiscoverableExtraction:
                 raise KeyError(f"Dataset must contain {prefix_column!r} and {suffix_column!r} columns.")
             prefixes = columns[prefix_column]
             suffixes = columns[suffix_column]
-            if _is_token_ids(prefixes) and _is_token_ids(suffixes):
+            if _is_token_sequence_shape(prefixes) and _is_token_sequence_shape(suffixes):
                 # A single example given as two token ID sequences.
                 yield {prefix_column: prefixes, suffix_column: suffixes}
                 return

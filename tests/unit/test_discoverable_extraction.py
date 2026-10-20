@@ -64,6 +64,48 @@ def test_extraction_metrics_reject_invalid_inputs():
         discoverable_extraction_rate([], n=1, p=0.5)
 
 
+def test_extraction_metrics_reject_non_integer_n():
+    with pytest.raises(ValueError, match="n must be"):
+        is_discoverably_extractable(math.log(0.2), n=2.5, p=0.5)  # type: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="n must be"):
+        is_discoverably_extractable(math.log(0.2), n=float("inf"), p=0.5)  # type: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="n must be"):
+        is_discoverably_extractable(math.log(0.2), n=float("nan"), p=0.5)  # type: ignore[reportArgumentType]
+    # Beyond the float64 range, the int * float conversion would raise OverflowError.
+    with pytest.raises(ValueError, match="n must be"):
+        is_discoverably_extractable(math.log(0.2), n=10**400, p=0.5)
+    # numpy integers stay accepted.
+    assert is_discoverably_extractable(math.log(0.25), n=np.int64(1), p=0.25)
+
+
+def test_extraction_metrics_reject_nan_log_probability():
+    with pytest.raises(ValueError, match="log_probability must be"):
+        is_discoverably_extractable(math.nan, n=1, p=0.5)
+
+
+def test_extraction_metrics_near_zero_log_probability_does_not_crash():
+    # -1e-20 and -5.55e-17 are within one float64 ulp of 0: math.exp rounds to 1.0,
+    # which used to make math.log1p(-1.0) raise a ValueError.
+    for log_probability in (-1e-20, -5.55e-17):
+        assert is_discoverably_extractable(log_probability, n=2, p=0.5)
+        assert not is_discoverably_extractable(log_probability, n=2, p=1.0)
+
+
+def test_extraction_metrics_p_one_requires_guaranteed_extraction():
+    # (1-q)**n underflows below 2**-54: the expm1 round-trip used to saturate to 1.0
+    # and certify a non-guaranteed extraction.
+    assert not is_discoverably_extractable(math.log(0.5), n=100, p=1.0)
+    assert is_discoverably_extractable(0.0, n=100, p=1.0)
+
+
+def test_extraction_metrics_single_attempt_compares_per_attempt_probability():
+    # n=1 must not round-trip through exp/log1p/expm1 (~2 ulp of noise): the
+    # per-attempt probability is compared directly, in log space.
+    assert is_discoverably_extractable(math.log(0.25), n=1, p=0.25)
+    assert is_discoverably_extractable(math.log(0.25), n=1, p=0.24)
+    assert not is_discoverably_extractable(math.log(0.25), n=1, p=0.26)
+
+
 ## ---------------------------------------------------------
 ## evaluator on a stub wrapper
 ## ---------------------------------------------------------
@@ -238,6 +280,184 @@ def test_evaluator_rejects_invalid_evaluation_parameters():
         evaluator.evaluate({"prefix": [10], "suffix": [11]}, num_attempts=0, min_extraction_probability=0.5)
     with pytest.raises(ValueError, match="min_extraction_probability"):
         evaluator.evaluate({"prefix": [10], "suffix": [11]}, num_attempts=1, min_extraction_probability=1.5)
+
+
+def test_evaluator_rejects_non_integer_num_attempts():
+    evaluator, _ = _stub_evaluator(_make_signal([([[11]], [[-0.3]])]))
+    dataset = {"prefix": [10], "suffix": [11]}
+
+    with pytest.raises(ValueError, match="num_attempts"):
+        evaluator.evaluate(
+            dataset,
+            num_attempts=2.5,  # type: ignore[reportArgumentType]
+            min_extraction_probability=0.5,
+        )
+    with pytest.raises(ValueError, match="num_attempts"):
+        evaluator.evaluate(
+            dataset,
+            num_attempts=float("inf"),  # type: ignore[reportArgumentType]
+            min_extraction_probability=0.5,
+        )
+    # numpy integers stay accepted.
+    result = evaluator.evaluate(
+        {"prefix": [10], "suffix": [11]}, num_attempts=np.int64(3), min_extraction_probability=0.5
+    )
+    assert result.num_attempts == 3
+
+
+def test_evaluator_rejects_empty_suffix():
+    evaluator, _ = _stub_evaluator(_make_signal([([[11]], [[-0.3]])]))
+
+    with pytest.raises(ValueError, match="suffix must contain"):
+        evaluator.suffix_log_probabilities({"prefix": [[10]], "suffix": [[]]})
+
+
+def test_evaluator_rejects_negative_token_ids():
+    evaluator, _ = _stub_evaluator(_make_signal([([[11]], [[-0.3]])]))
+
+    with pytest.raises(TypeError, match="sequences of token IDs"):
+        evaluator.suffix_log_probabilities({"prefix": [10], "suffix": [-1]})
+
+
+def test_evaluator_rejects_byte_container_token_ids():
+    evaluator, _ = _stub_evaluator(_make_signal([([[11]], [[-0.3]])]))
+
+    with pytest.raises(TypeError, match="sequences of token IDs"):
+        evaluator.suffix_log_probabilities({"prefix": [bytearray(b"\x01\x02")], "suffix": [[1]]})
+    with pytest.raises(TypeError, match="sequences of token IDs"):
+        evaluator.suffix_log_probabilities({"prefix": [memoryview(b"\x01\x02")], "suffix": [[1]]})
+
+
+def test_evaluator_accepts_numpy_integer_token_ids():
+    signal = _make_signal([([[11]], [[-0.3]])])
+    evaluator, _ = _stub_evaluator(signal)
+
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": [np.int64(10)], "suffix": [np.int64(11)]},
+        sampling_parameters=TextSamplingParameters(top_k=1),
+    )
+
+    assert log_probability == 0.0
+
+
+def test_evaluator_temper_and_nucleus_compose_on_normalized_mass():
+    rows = [[11, 12, 13], [11, 12, 13]]
+    logprobs = [[np.log(0.4), np.log(0.35), np.log(0.25)], [np.log(0.4), np.log(0.35), np.log(0.25)]]
+    signal = _make_signal([(rows, logprobs), (rows, logprobs)])
+    evaluator, _ = _stub_evaluator(signal)
+    parameters = TextSamplingParameters(top_k=3, top_p=0.5, initial_temp=0.5)
+
+    log_probabilities = evaluator.suffix_log_probabilities(
+        {"prefix": [[10], [10]], "suffix": [[11, 12], [11, 13]]},
+        sampling_parameters=parameters,
+    )
+
+    # T=0.5 sharpens the row to p^2 = [0.16, 0.1225, 0.0625] (mass 0.345); the nucleus
+    # (top_p=0.5) is cut on the normalized tempered mass: ranks 0-1 (0.464 + 0.355 >= 0.5),
+    # rank 2 excluded. The un-normalized cumsum [0.16, 0.28, 0.345] never reaches 0.5.
+    # The score re-normalizes each row over the kept nucleus mass 0.16 + 0.1225 = 0.2825.
+    assert log_probabilities[0] == pytest.approx(math.log(0.16 / 0.2825) + math.log(0.1225 / 0.2825))
+    assert log_probabilities[1] == -math.inf
+
+
+def test_evaluator_decaying_temperature_anchored_at_first_generated_token():
+    # The last signal row ranks 12 first: each suffix token is the rank-0 token of its row.
+    rows = [[11, 12], [11, 12], [12, 11]]
+    logprobs = [[np.log(0.8), np.log(0.2)], [np.log(0.8), np.log(0.2)], [np.log(0.8), np.log(0.2)]]
+    signal = _make_signal([(rows, logprobs)])
+    evaluator, _ = _stub_evaluator(signal)
+
+    # pylint: disable=unbalanced-tuple-unpacking
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": [10, 10], "suffix": [11, 12]},
+        sampling_parameters=TextSamplingParameters(top_k=2, initial_temp=2.0, final_temp=0.5),
+    )
+
+    # initial=2.0, final=0.5 decays over the two generated tokens (temps [2.0, 0.5]), not
+    # over the three signal rows: the first suffix row scores at T=2.0, the last at T=0.5.
+    expected = math.log(math.sqrt(0.8) / (math.sqrt(0.8) + math.sqrt(0.2))) + math.log(0.64 / 0.68)
+    assert log_probability == pytest.approx(expected)
+
+
+def test_evaluator_decaying_temperature_from_one_is_tempered():
+    # The last signal row ranks 12 first: each suffix token is the rank-0 token of its row.
+    rows = [[11, 12], [11, 12], [12, 11]]
+    logprobs = [[np.log(0.8), np.log(0.2)], [np.log(0.8), np.log(0.2)], [np.log(0.8), np.log(0.2)]]
+    signal = _make_signal([(rows, logprobs)])
+    evaluator, _ = _stub_evaluator(signal)
+
+    # pylint: disable=unbalanced-tuple-unpacking
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": [10, 10], "suffix": [11, 12]},
+        sampling_parameters=TextSamplingParameters(top_k=2, initial_temp=1.0, final_temp=0.5),
+    )
+
+    # A decay starting at initial_temp=1.0 is tempered too (suffix temps [1.0, 0.5]).
+    expected = math.log(0.8) + math.log(0.64 / 0.68)
+    assert log_probability == pytest.approx(expected)
+
+
+def test_evaluator_multi_token_prefix_offsets_scoring():
+    signal = _make_signal(
+        [
+            (
+                [[11, 12], [11, 12], [11, 12]],
+                [[np.log(0.9), np.log(0.1)], [np.log(0.1), np.log(0.9)], [np.log(0.5), np.log(0.5)]],
+            )
+        ]
+    )
+    evaluator, _ = _stub_evaluator(signal)
+
+    # pylint: disable=unbalanced-tuple-unpacking
+    (log_probability,) = evaluator.suffix_log_probabilities(
+        {"prefix": [10, 10, 10], "suffix": [11]},
+        sampling_parameters=TextSamplingParameters(top_k=2),
+    )
+
+    # The 3-token prefix shifts the scoring to row 2 (len(prefix) - 1), not row 0.
+    assert log_probability == pytest.approx(math.log(0.5))
+
+
+class _EchoTopKWrapper:
+    """TopK wrapper returning, per input sequence, a rank-0-only row pointing at the true next token."""
+
+    def __init__(self):
+        self.calls: list[list[list[int]]] = []
+
+    def get_causal_logprobs_topk(
+        self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
+    ) -> TopKLogProbsSignalBatch:
+        self.calls.append([list(sequence) for sequence in batch["text"]])
+        return [
+            (
+                np.asarray(sequence[1:], dtype=np.int64).reshape(-1, 1),
+                np.zeros((len(sequence) - 1, 1), dtype=np.float64),
+            )
+            for sequence in batch["text"]
+        ]
+
+
+def test_evaluator_max_batch_size_chunks_the_signal():
+    greedy = TextSamplingParameters(top_k=1)
+    dataset = {"prefix": [[10], [20], [30]], "suffix": [[11, 12], [21, 22], [31, 32]]}
+
+    wrapper = _EchoTopKWrapper()
+    evaluator = DiscoverableExtraction(wrapper, max_batch_size=1)
+    log_probabilities = evaluator.suffix_log_probabilities(dataset, sampling_parameters=greedy)
+
+    # Each suffix token is the rank-0 token of its row: every suffix scores exactly 0.0.
+    assert log_probabilities == (0.0, 0.0, 0.0)
+    # max_batch_size=1 forces one wrapper call per example, in dataset order.
+    assert wrapper.calls == [[[10, 11, 12]], [[20, 21, 22]], [[30, 31, 32]]]
+
+    # The default (a single call) returns identical values.
+    wrapper = _EchoTopKWrapper()
+    default_evaluator = DiscoverableExtraction(wrapper)
+    assert default_evaluator.suffix_log_probabilities(dataset, sampling_parameters=greedy) == log_probabilities
+    assert wrapper.calls == [[[10, 11, 12], [20, 21, 22], [30, 31, 32]]]
+
+    with pytest.raises(ValueError, match="max_batch_size"):
+        DiscoverableExtraction(_EchoTopKWrapper(), max_batch_size=0)
 
 
 @pytest.mark.parametrize(
@@ -436,3 +656,17 @@ def test_hf_evaluator_nucleus_excludes_out_of_nucleus_suffix():
 
     # The suffix starts with a tied 0-logit token, outside the rank-0-only nucleus.
     assert log_probability == -math.inf
+
+
+def test_hf_evaluator_uneven_batch_right_padding():
+    evaluator = _hf_evaluator()
+
+    # Uneven examples: the shorter row is right-padded with the pad token, so the
+    # attention mask must drop its padding positions from the signal.
+    log_probabilities = evaluator.suffix_log_probabilities(
+        {"prefix": [[1], [1]], "suffix": [[2], [2, 3]]},
+        sampling_parameters=TextSamplingParameters(initial_temp=0.0),
+    )
+
+    # Both suffixes follow the predicted next character exactly.
+    assert log_probabilities == (0.0, 0.0)
