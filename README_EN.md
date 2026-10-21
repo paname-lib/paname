@@ -1,0 +1,151 @@
+<!--
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+-->
+
+# Getting started
+
+## Installation
+
+```bash
+# Clone repository and navigate to project
+git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+cd paname
+```
+
+Because Paname relies on libraries with hardware-specific implementations (`torch`, `onnx-runtime`), you **must** install it with the dependency group that matches your setup,
+using `uv` (v0.9.11):
+- `uv sync --group cpu`
+- `uv sync --group mac` on macOS
+- `uv sync --group cu126` for CUDA 12
+- `uv sync --group cu130` for CUDA 13
+
+To install the dependencies needed for contributing, add: `--dev --group reporting --group docs`
+
+### Special case: diffusion attacks
+
+To work with the diffusion use cases, you need to sync and run the tests with the `--extra diffusion` option in addition to a group:
+
+```bash
+uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+```
+
+### Special case: LLM inference engines
+PANAME provides 4 implementations for LLM inference:
+- `transformers` (built on `torch`), installed by default;
+- "OpenAI-compatible" APIs, also installed by default;
+- GGUF models via llama.cpp: must be installed manually with `--extra gguf-llm` (to install a GPU-enabled build of llama.cpp, use the build flag `CMAKE_ARGS="-DGGML_CUDA=ON"`);
+- models instantiated via vLLM in "offline inference" mode (not as an API; ⚠️ **unavailable** on macOS and on CPU): this also requires installing with `--extra vllm-llm`.
+
+### Docker environment
+
+To reproduce the development environment (PEReN & CI), we provide a Dockerfile: Python 3.11, uv 0.9.11.
+
+```bash
+# uncomment the following line to use podman instead of docker
+# https://docs.podman.io/en/latest/#what-is-podman
+# alias docker=podman
+docker build -t paname .
+# use the image you just built
+docker container run -it --rm paname:latest
+# then, inside the container, install the dependencies:
+# uv sync --group cpu --dev --group reporting --group docs
+```
+
+## Verifying the installation
+```bash
+uv run poe test       # runs most tests; suitable for CPU setups (note: notebook tests are not included)
+
+uv run poe test-all   # runs all tests, which is only possible with CUDA because of the dependencies
+
+uv run poe test-fast  # runs only the tests that do not call Hugging Face
+```
+
+These commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `pyproject.toml`; `uv run poe` lists them all (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+
+## Usage examples
+
+### Notebooks (`examples/cookbook/quickstart/`)
+
+Notebooks to get started with the library are available in the `examples/cookbook/quickstart/` folder.
+You need to install the library with the `--group reporting` option to run `jupyter`.
+
+These notebooks aim to give developers a first idea of what can be done with **PANAME**. They are progressive tutorials for mastering the library and its abstractions.
+
+The following notebooks explain how to build Paname use cases and adapters:
+- [`1.mias_clm.ipynb`](examples/cookbook/quickstart/1.mias_clm.ipynb): runs a simple MIA on an LLM. Here, the MIA is performed by checking for overfitting using perplexity (higher perplexity = less likely to belong to the training set). Two variants exist:
+  - [`1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb): the same notebook, accessing the language model through an API;
+  - [`1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb): the same notebook, with a GGUF model via llama.cpp (requires `--extra gguf-llm`).
+- [`2.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb): runs a shadow-model attack on a torch-based image classifier.
+
+---
+
+### Registered use cases
+
+The [`use_cases/`](use_cases/) folder (at the root of the repository) offers another approach: examples of what needs to be implemented to run membership inference attacks on a given target model + dataset pair.
+
+To run these pre-registered use cases, run the following command after installing Paname with the `--group reporting` option:
+
+```
+# Run CLI example
+uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+```
+
+## Documentation
+
+To build the repository's Sphinx documentation (requires `--group docs`), run:
+
+```bash
+uv run poe docs
+# to clean previously generated documentation: cd docs/ && uv run make clean
+```
+
+
+# About PANAME
+
+## Context
+
+**According to [EDPB Opinion 28/2024 of 17/12/2024](https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-art-64/opinion-282024-certain-data-protection-aspects_en) and [the CNIL's practical guidance sheets](https://www.cnil.fr/fr/ia-analyser-le-statut-dun-modele-dia-au-regard-du-rgpd):**
+
+*   AI models trained on personal data cannot, in all cases, be considered anonymous.
+*   In most cases, an assessment must be carried out if the controller wishes to conclude that its model is anonymous.
+*   In practice, this assessment must take into account the means reasonably likely to be used to re-identify personal data, which may include extraction techniques such as:
+    *   Membership Inference Attacks;
+    *   Attribute Inference Attacks;
+    *   Reconstruction Attacks.
+*   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
+
+
+
+## Description
+
+Paname aims to facilitate the assessment of AI models' compliance with the GDPR by aggregating and standardizing the implementation of extraction techniques used to evaluate the memorization of personal data.
+
+To this end, the library is designed to:
+- define and implement abstractions that factor out the implementation of the various extraction techniques;
+- make it easier and cheaper to run extraction techniques on AI models in production;
+- enable the contribution and standardization of new extraction techniques from the academic community.
+
+In practice, extraction techniques fall into 3 categories:
+- **Membership Inference Attacks (MIA)**: guess whether a sample was present in the training data (binary classification).
+- **Attribute Inference Attacks (AIA)**: infer information about a potentially sensitive data column (*not yet implemented*).
+- **Reconstruction Attacks (RA)**: reconstruct training samples.
+
+These extraction techniques require varying degrees of prior knowledge (*priors*) and of access to the training data and the AI model, which is referred to as the **Threat Model**.
+The performance of extraction techniques can vary depending on the Threat Model, which can help guide mitigation mechanisms in AI systems.
+
+
+## Theoretical introduction
+
+An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md).
+
+
+## License
+
+This project is licensed under LicenseRef-PanameLicense. A full copy of the license
+text can be found in the file [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+
+## PANAME Consortium
+
+PANAME is a joint project of ANSSI, CNIL, INRIA (iPoP Project) and PEReN.

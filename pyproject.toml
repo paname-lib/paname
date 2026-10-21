@@ -76,6 +76,7 @@ dev = [
     { include-group = "test" },
     { include-group = "lint" },
     { include-group = "quality" },
+    { include-group = "tasks" },
 ]
 
 test = [
@@ -94,6 +95,10 @@ quality = [
     "pre-commit~=4.3",
     "licensecheck>=2025.1",
     "reuse~=5.0",
+]
+
+tasks = [
+    "poethepoet>=0.37",
 ]
 
 docs = [
@@ -182,6 +187,21 @@ build-backend = "hatchling.build"
 # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
 only-include = ["src/", "use_cases/"]
 sources = { "src/" = "" }
+
+[tool.poe.tasks]
+# Single source of truth for dev commands: `uv run poe <task>` (`uv run poe` lists them).
+# Extra arguments are forwarded, e.g. `uv run poe test -k lira`.
+format = { cmd = "ruff format .", help = "Format code" }
+_ruff = "ruff check . --fix"
+_pylint = "pylint ."
+lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
+typecheck = { cmd = "pyright .", help = "Type check with pyright" }
+test-fast = { cmd = "pytest -k 'not huggingface'", help = "Tests without Hugging Face downloads" }
+test = { cmd = "pytest", help = "Most tests, fine on CPU (no notebook tests)" }
+test-all = { cmd = "pytest --run-all", help = "All tests, CUDA only" }
+hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
+check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
+docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
 
 [tool.licensecheck]
 format = "ansi"
