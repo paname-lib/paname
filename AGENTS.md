@@ -18,7 +18,7 @@ Human-facing process (issues, branches, reviews) lives in `CONTRIBUTING.md`; ins
 
 ## Commands
 
-Tooling is `uv` (0.9.11, Python 3.11 as in CI). **A hardware dependency group is mandatory**
+Tooling is `uv` (0.13.4, Python 3.11 as in CI). **A hardware dependency group is mandatory**
 because `torch` and `onnxruntime` ship hardware-specific wheels: exactly one of
 `--group cpu`, `--group mac`, `--group cu126`, `--group cu130`.
 Below, `$HW` stands for that group, e.g. `HW=cpu`.

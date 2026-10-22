@@ -4,7 +4,7 @@
 
 FROM python:3.11-bookworm
 
-ENV UV_VERSION="0.9.11" \
+ENV UV_VERSION="0.13.4" \
     UV="/root/.local/bin/uv" \
     APP_DIR="/app" \
     UV_VIRTUALENVS_IN_PROJECT=true

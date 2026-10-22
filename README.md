@@ -19,7 +19,7 @@ cd paname
 ```
 
 Comme Paname a recours à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer avec le groupe adapté à sa configuration 
-via `uv` (v0.9.11) :
+via `uv` (v0.13.4) :
 - `uv sync --group cpu`
 - `uv sync --group mac` sur macOS
 - `uv sync --group cu126` si CUDA 12
@@ -44,7 +44,7 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ### Environnement Docker
 
-Pour reproduire l'environnement de développement (PEReN & CI) nous fournissons un Dockerfile : python 3.11, uv 0.9.11.
+Pour reproduire l'environnement de développement (PEReN & CI) nous fournissons un Dockerfile : python 3.11, uv 0.13.4.
 
 ```bash
 # décommentez la ligne suivante pour utiliser podman au lieu de docker
