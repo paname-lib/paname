@@ -2,8 +2,23 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+from collections.abc import Sequence
+
+import numpy as np
 
 from paname.typing import TextBatch
+
+
+def is_token_id_row(value: object) -> bool:
+    """Whether a ``custom_preprocess_batch`` row is a token-ID sequence, rather than a text string.
+
+    Wrappers whose ``custom_preprocess_batch`` hook may return either text rows or
+    token-ID sequences (vLLM, OpenAI-compatible API) use this to pick the matching
+    prompt path. Strings, bytes and other non-sequence values are text.
+    """
+    if isinstance(value, (str, bytes, bytearray, memoryview)) or not isinstance(value, Sequence):
+        return False
+    return all(isinstance(token, (int, np.integer)) and not isinstance(token, bool) for token in value)
 
 
 def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:

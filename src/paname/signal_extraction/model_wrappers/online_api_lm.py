@@ -5,8 +5,9 @@
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
 import logging
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
 import numpy as np
 import requests
@@ -19,6 +20,7 @@ from paname.signal_extraction.model_wrappers.base import (
     TextSamplingParameters,
     TopKCausalLogProbsWrapper,
 )
+from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row
 from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -84,6 +86,11 @@ class OpenAICompatibleLLMWrapper(
     pseudo_token_size: int
         Heuristic for the number of char per token if necesary (useles if tokenize API),
         3 by default if not tokenize API
+    custom_preprocess_batch : callable, optional
+        Function to override the default batch preprocessing (the ``text`` column
+        normalization). It may return either text rows (handled as the default path
+        would) or token-ID sequences, which are sent to the API as token-ID prompts
+        and truncated at the token level without any server round-trip.
     """
 
     def __init__(
@@ -98,11 +105,13 @@ class OpenAICompatibleLLMWrapper(
             "truncation_w_tokenizer", "truncation_w_heuristic", "no_handling"
         ] = "truncation_w_tokenizer",
         pseudo_token_size: int | None = 3,
+        custom_preprocess_batch: Callable[[TextBatch], list[str] | list[list[int]]] | None = None,
     ):
 
         self.model = model
         self.model_max_length = model_max_length
         self.backend = backend
+        self.custom_preprocess_batch = custom_preprocess_batch
 
         if handling_long_prompts in ["truncation_w_tokenizer", "truncation_w_heuristic", "no_handling"]:
             self.handling_long_prompts = handling_long_prompts
@@ -268,9 +277,14 @@ class OpenAICompatibleLLMWrapper(
         else:
             return response.json()["prompt"]
 
-    def _preprocess_batch(self, batch: TextBatch) -> list[str]:
-        """Turn TextBatch into an ingestible list of str to send to API.
-        For too long text (given the max model length), apply a specific solution to handle (only truncation for now)
+    def _preprocess_batch(self, batch: TextBatch) -> list[str] | list[list[int]]:
+        """Turn TextBatch into prompts ingestible by the API.
+
+        When a ``custom_preprocess_batch`` hook is set, its output is used: text rows
+        go through the same long-prompt handling as the default path, token-ID rows are
+        truncated at the token level without any server round-trip. Otherwise the
+        ``text`` column is normalized to strings and the same handling applies (only
+        truncation for now).
 
         Parameters
         ----------
@@ -281,11 +295,26 @@ class OpenAICompatibleLLMWrapper(
         Returns
         -------
 
-        prompts : list[str]
-            data as list of string
+        prompts : list[str] or list[list[int]]
+            Data as a list of strings, or as a list of token-ID sequences when the
+            hook returns token-ID rows.
         """
-        batch_list = [str(e) if str(e) != "" else " " for e in batch["text"]]
+        if self.custom_preprocess_batch is not None:
+            processed = self.custom_preprocess_batch(batch)
+            if processed and is_token_id_row(processed[0]):
+                return self._truncate_token_id_rows(cast("list[list[int]]", processed))
+            return self._truncate_text_rows(cast("list[str]", processed))
 
+        return self._truncate_text_rows([str(e) if str(e) != "" else " " for e in batch["text"]])
+
+    def _truncate_token_id_rows(self, rows: list[list[int]]) -> list[list[int]]:
+        """Truncate token-ID prompts at the token level, with the same budget as the text paths."""
+        if self.handling_long_prompts == "no_handling" or self.model_max_length is None:
+            return rows
+        tokens_to_take = self.model_max_length - 1
+        return [row[:tokens_to_take] for row in rows]
+
+    def _truncate_text_rows(self, batch_list: list[str]) -> list[str]:
         if self.handling_long_prompts == "truncation_w_tokenizer":
             assert self.model_max_length is not None, "model_max_length is None not possible normally"
 
@@ -322,14 +351,14 @@ class OpenAICompatibleLLMWrapper(
         else:
             return batch_list
 
-    def _query_logprobs_inputs(self, prompts: list[str]) -> list[list[float]]:
+    def _query_logprobs_inputs(self, prompts: list[str] | list[list[int]]) -> list[list[float]]:
         """Get the logprobs of all the input tokens
 
         Parameters
         ----------
 
-        prompts : list[str]
-            A batch containing a `text` column.
+        prompts : list[str] or list[list[int]]
+            Text prompts or token-ID prompts (the API accepts both).
 
         Returns
         -------

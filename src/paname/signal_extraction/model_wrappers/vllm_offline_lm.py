@@ -6,7 +6,7 @@
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal, TypeAlias, cast
 
 import numpy as np
 from datasets import Dataset
@@ -30,7 +30,11 @@ from paname.signal_extraction.model_wrappers.base import (
     TextSamplingParameters,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    is_token_id_row,
+    normalize_texts,
+    resolve_seed_token_id,
+)
 from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,
@@ -80,7 +84,7 @@ class VllmModelWrapper(
         model_max_length: int,
         tokenizer_name: str | None = None,
         gpu_memory_utilization: float = 0.7,
-        custom_preprocess_batch: Callable[[TextBatch], list[str]] | None = None,
+        custom_preprocess_batch: Callable[[TextBatch], list[str] | list[list[int]]] | None = None,
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.model_max_length = model_max_length
@@ -183,8 +187,10 @@ class VllmModelWrapper(
         The default path returns ``TokensPrompt`` objects built from our own tokenizer
         output. Passing token ids avoids a decode/re-encode round-trip: vLLM consumes the
         exact ids we truncated, so nothing drifts between what we measured and what the
-        engine runs. A user-supplied ``custom_preprocess_batch`` still returns text, and
-        vLLM tokenizes it with its own defaults.
+        engine runs. A user-supplied ``custom_preprocess_batch`` may return either text
+        (vLLM tokenizes it with its own defaults) or token-ID sequences, which the engine
+        consumes verbatim as ``TokensPrompt``; as on the GGUF hook path, the hook owns
+        any truncation.
 
         Parameters
         ----------
@@ -199,11 +205,14 @@ class VllmModelWrapper(
         Returns
         -------
         PromptBatch
-            A list of ``TokensPrompt``, or a list of strings when
-            ``custom_preprocess_batch`` is set.
+            A list of ``TokensPrompt`` (also when ``custom_preprocess_batch`` returns
+            token-ID sequences), or a list of strings when the hook returns text.
         """
         if self.custom_preprocess_batch:
-            return self.custom_preprocess_batch(batch)
+            processed = self.custom_preprocess_batch(batch)
+            if processed and is_token_id_row(processed[0]):
+                return [TokensPrompt(prompt_token_ids=list(map(int, ids))) for ids in processed]
+            return cast("list[str]", processed)
 
         texts = self._extract_texts(batch)
         token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
