@@ -7,7 +7,7 @@
 import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal, TypedDict, cast
+from typing import Literal, cast
 
 import numpy as np
 import requests
@@ -33,13 +33,10 @@ logger = logging.getLogger(name="paname")
 
 TOKENIZE_API_TIMEOUT_S = 120
 
-
-class _TopLogprobEntry(TypedDict):
-    """One entry of a ``top_logprobs`` position, as returned by OpenAI-compatible servers."""
-
-    token: str
-    logprob: float
-    rank: int
+#: Sentinel token id for top-k entries whose token string cannot be mapped back
+#: to a single id through the ``/tokenize`` endpoint (e.g. a token that decodes
+#: to the empty string).
+UNRECOVERABLE_TOKEN_ID = -1
 
 
 class OpenAICompatibleLLMWrapper(
@@ -430,15 +427,17 @@ class OpenAICompatibleLLMWrapper(
         -------
 
         list[int]
-            One token id per input string, in the same order.
+            One token id per input string, in the same order. A string that does
+            not round-trip to exactly one id (e.g. a token that decodes to the
+            empty string) maps to ``UNRECOVERABLE_TOKEN_ID`` (-1), with a warning.
 
         Raises
         ------
 
         NotImplementedError
             If the server has no ``/tokenize`` endpoint.
-        RuntimeError
-            If a token string does not map to exactly one token id.
+        ConnectionError
+            If the ``/tokenize`` request fails.
         """
         if not self._tokenize_api_available:
             raise NotImplementedError(
@@ -457,7 +456,13 @@ class OpenAICompatibleLLMWrapper(
                 raise ConnectionError("Issue collecting the token count") from e
             ids = response.json()["tokens"]
             if len(ids) != 1:
-                raise RuntimeError(f"Expected 1 token id for token string {token!r}, got {ids}.")
+                logger.warning(
+                    "Top-k token string %r does not map to exactly one token id (got %s); using the sentinel id %d.",
+                    token,
+                    ids,
+                    UNRECOVERABLE_TOKEN_ID,
+                )
+                return UNRECOVERABLE_TOKEN_ID
             return ids[0]
 
         distinct = sorted(set(token_strings))
@@ -474,7 +479,10 @@ class OpenAICompatibleLLMWrapper(
 
         Token ids are recovered through the server's ``/tokenize`` endpoint
         (e.g. vLLM's OpenAI-compatible server); this signal is therefore only
-        available on APIs exposing that endpoint.
+        available on APIs exposing that endpoint. Unrecoverable top-k slots map
+        to the sentinel ``UNRECOVERABLE_TOKEN_ID``: token strings that do not
+        round-trip to a single id (their logprob is kept), and slots lost when
+        distinct token ids decode to the same string (their logprob is -inf).
 
         Parameters
         ----------
@@ -522,31 +530,52 @@ class OpenAICompatibleLLMWrapper(
         all_token_strings: list[str] = []
         all_logprob_values: list[float] = []
         n_positions_per_prompt: list[int] = []
+        # Missing slots per position (see the string-collision note below).
+        n_sentinel_slots: list[int] = []
         for i, r in enumerate(response.choices):
             logp = r.logprobs
             if logp is None or logp.top_logprobs is None:
                 raise RuntimeError(f"top_logprobs output is None for prompt: '{prompts[i]}'")
-            # The openai client annotates this field as List[Dict[str, float]], which does not
-            # reflect the spec's per-position list of {token, logprob, rank} entries; its lenient
-            # response construction keeps the raw wire structure, hence the re-typing.
-            top_logprobs: list[list[_TopLogprobEntry] | None] = logp.top_logprobs  # type: ignore[assignment]
+            # The openai client declares this field as List[Dict[str, float]]; at runtime each
+            # position is a {token: logprob} dict (position 0, without context, is None), so
+            # ranks are derived by descending logprob. The re-typing matches the wire structure.
+            top_logprobs: list[dict[str, float] | None] = logp.top_logprobs  # type: ignore[assignment]
             n_positions = 0
             # The first token has no context: the API reports None for it.
             for entry in top_logprobs[1:]:
                 if entry is None:
                     raise RuntimeError(f"Missing top_logprobs entry in response for prompt: '{prompts[i]}'")
-                if len(entry) < top_k:
-                    raise RuntimeError(
-                        f"API returned {len(entry)} top logprobs at a position of '{prompts[i]}', "
-                        f"expected {top_k}; the server may cap the logprobs count below the requested value."
+                # Rank 0 is the highest logprob.
+                ranked = sorted(entry.items(), key=lambda item: item[1], reverse=True)[:top_k]
+                # The response maps each position to a {token: logprob} dict, so distinct token
+                # ids that decode to the same string collapse into one entry; the missing slots
+                # are unrecoverable and get the sentinel id with an -inf logprob.
+                n_missing = top_k - len(ranked)
+                if n_missing > 0:
+                    logger.warning(
+                        "Prompt %d: a position returned %d unique top logprobs instead of %d "
+                        "(distinct token ids can decode to the same string); %d slot(s) get the "
+                        "sentinel id %d.",
+                        i,
+                        len(ranked),
+                        top_k,
+                        n_missing,
+                        UNRECOVERABLE_TOKEN_ID,
                     )
-                ranked = sorted(entry, key=lambda item: item["rank"])[:top_k]
-                all_token_strings.extend(item["token"] for item in ranked)
-                all_logprob_values.extend(item["logprob"] for item in ranked)
+                all_token_strings.extend(token for token, _ in ranked)
+                all_logprob_values.extend(logprob for _, logprob in ranked)
+                all_logprob_values.extend([float("-inf")] * n_missing)
+                n_sentinel_slots.append(n_missing)
                 n_positions += 1
             n_positions_per_prompt.append(n_positions)
 
-        token_ids = np.asarray(self._tokenize_topk_tokens(all_token_strings), dtype=np.int64).reshape(-1, top_k)
+        recovered_ids = self._tokenize_topk_tokens(all_token_strings)
+        token_id_flat: list[int] = []
+        recovered_iter = iter(recovered_ids)
+        for n_missing in n_sentinel_slots:
+            token_id_flat.extend(next(recovered_iter) for _ in range(top_k - n_missing))
+            token_id_flat.extend([UNRECOVERABLE_TOKEN_ID] * n_missing)
+        token_ids = np.asarray(token_id_flat, dtype=np.int64).reshape(-1, top_k)
         logprobs = np.asarray(all_logprob_values, dtype=np.float32).reshape(-1, top_k)
 
         results = []
