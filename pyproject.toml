@@ -30,7 +30,7 @@ dependencies = [
     "pandas>=2.3.3",
     "requests>=2.33.1",
     "networkx>=3.0",
-    "certifi>=2026.10.18" # pinned for vulnerability
+    "certifi>=2026.10.19" # pinned minimal for vulnerability
 ]
 
 [dependency-groups]
