@@ -5,8 +5,8 @@
 """Signal extraction for vLLM instantiated language models."""
 
 import logging
-from collections.abc import Callable
-from typing import Literal, TypeAlias
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Literal, TypeAlias, cast
 
 import numpy as np
 from datasets import Dataset
@@ -22,15 +22,25 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
-    DEFAULT_TEXT_SAMPLING,
     ActualCausalLogProbsWrapper,
     FinishReasons,
     LossModelWrapper,
     TextGenerationWrapper,
-    TextSamplingParameters,
+    TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.typing import RaggedArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    is_token_id_row,
+    normalize_texts,
+    resolve_seed_token_id,
+)
+from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
+from paname.typing import (
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+    TopKLogProbsSequence,
+    TopKLogProbsSignalBatch,
+)
 
 
 logger = logging.getLogger(name="paname")
@@ -41,11 +51,12 @@ PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
 class VllmModelWrapper(
     TextGenerationWrapper,
     ActualCausalLogProbsWrapper[TextBatch],
+    TopKCausalLogProbsWrapper[TextBatch],
     LossModelWrapper[TextBatch],
 ):
     """
     Signal extractor for vLLM instantiated language models with safetensors weights.
-    Extracts causal logprobs and loss on a given batch of prompts.
+    Extracts causal logprobs, top-k causal logprobs and loss on a given batch of prompts.
 
     Parameters
     ----------
@@ -72,7 +83,7 @@ class VllmModelWrapper(
         model_max_length: int,
         tokenizer_name: str | None = None,
         gpu_memory_utilization: float = 0.7,
-        custom_preprocess_batch: Callable[[TextBatch], list[str]] | None = None,
+        custom_preprocess_batch: Callable[[TextBatch], list[str] | list[list[int]]] | None = None,
     ):
         self.custom_preprocess_batch = custom_preprocess_batch
         self.model_max_length = model_max_length
@@ -175,8 +186,10 @@ class VllmModelWrapper(
         The default path returns ``TokensPrompt`` objects built from our own tokenizer
         output. Passing token ids avoids a decode/re-encode round-trip: vLLM consumes the
         exact ids we truncated, so nothing drifts between what we measured and what the
-        engine runs. A user-supplied ``custom_preprocess_batch`` still returns text, and
-        vLLM tokenizes it with its own defaults.
+        engine runs. A user-supplied ``custom_preprocess_batch`` may return either text
+        (vLLM tokenizes it with its own defaults) or token-ID sequences, which the engine
+        consumes verbatim as ``TokensPrompt``; as on the GGUF hook path, the hook owns
+        any truncation.
 
         Parameters
         ----------
@@ -191,11 +204,14 @@ class VllmModelWrapper(
         Returns
         -------
         PromptBatch
-            A list of ``TokensPrompt``, or a list of strings when
-            ``custom_preprocess_batch`` is set.
+            A list of ``TokensPrompt`` (also when ``custom_preprocess_batch`` returns
+            token-ID sequences), or a list of strings when the hook returns text.
         """
         if self.custom_preprocess_batch:
-            return self.custom_preprocess_batch(batch)
+            processed = self.custom_preprocess_batch(batch)
+            if processed and is_token_id_row(processed[0]):
+                return [TokensPrompt(prompt_token_ids=list(map(int, ids))) for ids in processed]
+            return cast("list[str]", processed)
 
         texts = self._extract_texts(batch)
         token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
@@ -247,31 +263,68 @@ class VllmModelWrapper(
 
         return logprobs_list
 
-    def _query_more_logprobs_inputs(
-        self, prompts: list[str], logprobs=1, max_tokens=0, temperature=1.0
-    ) -> list[list[dict[int, float]]]:
+    @staticmethod
+    def _parse_prompt_logprobs(
+        prompt_token_ids: list[int] | None,
+        prompt_logprobs: Sequence[Mapping[int, Any] | None] | None,
+        top_k: int,
+    ) -> TopKLogProbsSequence:
         """
-        Get a the top logprobs for each token of the input sequence. Not implemented yet.
+        Reduce vLLM's raw per-prompt-token logprobs to a (token_ids, logprobs) pair.
+
+        The first prompt position has no context and is reported as ``None`` by vLLM,
+        so the returned arrays hold one row per *predictable* position
+        (``len(prompt_token_ids) - 1``).
 
         Parameters
         ----------
 
-        prompts : list[str]
-            The list of prompts.
-        logprobs : int
-            The number of logprobs we want for each token.
-        max_tokens : int
-            The number of tokens to generate after the prompt.
-        temperature : float
-            The temperature of the model.
+        prompt_token_ids : list[int] or None
+            Token ids of the processed prompt, as reported by vLLM.
+        prompt_logprobs : Sequence[Mapping[int, Any] | None] or None
+            Per-position logprobs as returned by vLLM (either a plain list or vLLM's
+            ``FlatLogprobs`` sequence): at each position a dict
+            mapping token id to a ``Logprob``-like object exposing ``logprob`` and
+            ``rank``.
+        top_k : int
+            Number of top tokens to keep at each position.
 
         Returns
         -------
 
-        logprobs_list :  list[list[float]]
-            list of logprobs for all input token for each individual element in the batch
+        TopKLogProbsSequence
+            (token_ids, logprobs), each of shape ``(n_positions, top_k)``,
+            sorted by descending logprob.
+
+        Raises
+        ------
+
+        RuntimeError
+            If a position carries fewer than ``top_k`` logprobs.
         """
-        raise NotImplementedError("Since no real downstream use for now, not implemented.")
+        if prompt_token_ids is None or prompt_logprobs is None:
+            return (
+                np.empty((0, top_k), dtype=np.int64),
+                np.empty((0, top_k), dtype=np.float32),
+            )
+
+        n_positions = len(prompt_token_ids) - 1
+        token_ids = np.empty((n_positions, top_k), dtype=np.int64)
+        logprobs = np.empty((n_positions, top_k), dtype=np.float32)
+
+        for pos in range(1, len(prompt_token_ids)):
+            position_logprobs = prompt_logprobs[pos]
+            if not position_logprobs:
+                raise RuntimeError(f"vLLM returned no logprobs at prompt position {pos}.")
+            ranked = sorted(position_logprobs.items(), key=lambda item: item[1].rank)[:top_k]
+            if len(ranked) < top_k:
+                raise RuntimeError(
+                    f"vLLM returned {len(ranked)} logprobs at prompt position {pos}, expected at least {top_k}."
+                )
+            token_ids[pos - 1] = [token_id for token_id, _ in ranked]
+            logprobs[pos - 1] = [logprob.logprob for _, logprob in ranked]
+
+        return token_ids, logprobs
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """
@@ -308,12 +361,39 @@ class VllmModelWrapper(
 
         return [np.array(logprob, dtype=float) for logprob in logprobs_inputs]
 
-    def get_all_logprobs(self, batch: TextBatch) -> None:
+    def get_causal_logprobs_topk(
+        self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
+    ) -> TopKLogProbsSignalBatch:
         """
-        Not implemented as no downstream use for all logprobs/logits at once.
-        Prefer causalprobs wrapper if prob of actual outputed token is enough for downstream tasks.
+        Compute the top-``top_k`` next-token log probabilities at each position of each input sequence of the batch.
+
+        Parameters
+        ----------
+
+        batch : TextBatch
+            A batch containing a `text` column.
+        sampling_parameters : TextSamplingParameters, default=DEFAULT_TEXT_SAMPLING
+            The number of top tokens returned at each position is
+            ``sampling_parameters.top_k``, which must be >= 1.
+
+        Returns
+        -------
+
+        TopKLogProbsSignalBatch
+            One (token_ids, logprobs) pair per sequence, each of shape
+            ``(n_positions, top_k)``, sorted by descending logprob.
         """
-        raise NotImplementedError("Since no real downstream use for now, not implemented yet.")
+        top_k = sampling_parameters.top_k
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1 (top-k only), got {top_k}.")
+
+        max_tokens = 1  # minimal number of tokens to properly generate with vllm
+        params = SamplingParams(max_tokens=max_tokens, prompt_logprobs=top_k, temperature=1.0)
+        outputs = self.llm.generate(self._preprocess_batch(batch), params)
+
+        return [
+            self._parse_prompt_logprobs(output.prompt_token_ids, output.prompt_logprobs, top_k) for output in outputs
+        ]
 
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
         if sampling_parameters.use_decaying_temp:

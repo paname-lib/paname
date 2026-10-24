@@ -4,6 +4,7 @@
 
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -29,7 +30,8 @@ def test_notebook_runs(notebook_path, tmp_path):
 
     result = subprocess.run(
         [
-            "jupyter",
+            sys.executable,
+            "-m",
             "nbconvert",
             "--to",
             "notebook",
