@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
@@ -16,6 +16,8 @@ BatchT = TypeVar("BatchT")
 BatchT_co = TypeVar("BatchT_co", covariant=True)
 BatchT_contra = TypeVar("BatchT_contra", contravariant=True)
 ImageBatchT = TypeVar("ImageBatchT", covariant=True)
+
+DatasetLike: TypeAlias = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
@@ -45,8 +47,21 @@ ArraySignalBatch: TypeAlias = npt.NDArray[np.floating]
 # shape: (batch, *signal_shape); each element is a fixed-shape ndarray of arbitrary dimensionality
 RaggedArraySignalBatch: TypeAlias = list[npt.NDArray[np.floating]]
 # len: batch; element i shape: (*signal_shape_i,)
-SignalBatch: TypeAlias = LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch
-SignalBatchT = TypeVar("SignalBatchT", LabelSignalBatch, ScalarSignalBatch, ArraySignalBatch, RaggedArraySignalBatch)
+TopKLogProbsSequence: TypeAlias = tuple[npt.NDArray[np.integer], npt.NDArray[np.floating]]
+# (token_ids, logprobs), each of shape (n_positions, top_k), sorted by descending logprob
+TopKLogProbsSignalBatch: TypeAlias = list[TopKLogProbsSequence]
+# len: batch; element i is the (token_ids, logprobs) pair of sequence i
+SignalBatch: TypeAlias = (
+    LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch | TopKLogProbsSignalBatch
+)
+SignalBatchT = TypeVar(
+    "SignalBatchT",
+    LabelSignalBatch,
+    ScalarSignalBatch,
+    ArraySignalBatch,
+    RaggedArraySignalBatch,
+    TopKLogProbsSignalBatch,
+)
 
 LabelSignal: TypeAlias = npt.NDArray[np.integer]
 # shape: (,); one label (as int) per  element

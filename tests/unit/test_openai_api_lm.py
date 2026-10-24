@@ -11,7 +11,11 @@ import pytest
 import requests
 from datasets import Dataset
 
-from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
+from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
+from paname.signal_extraction.model_wrappers.online_api_lm import (
+    UNRECOVERABLE_TOKEN_ID,
+    OpenAICompatibleLLMWrapper,
+)
 
 
 @pytest.fixture
@@ -36,9 +40,18 @@ def mock_openai_client():
 
                 if max_tokens == 0 and echo:
                     num_input_tokens = len(p.split())  # simplified token count
+                    n_top = logprobs if isinstance(logprobs, int) and logprobs > 0 else 1
                     mock_logprobs.token_logprobs = [None] + [-0.5] * (num_input_tokens)  # +1 for first token
+                    mock_logprobs.top_logprobs = [
+                        None  # first token has no context
+                    ] + [
+                        # As parsed at runtime by the openai client: a {token: logprob} dict per position.
+                        {f"tok{a}-{j}": -0.5 - 0.1 * j for j in range(n_top)}
+                        for a in range(num_input_tokens)
+                    ]
                 else:
                     mock_logprobs.token_logprobs = [-0.1] * max_tokens if max_tokens > 0 else []
+                    mock_logprobs.top_logprobs = []
 
                 mock_choice = MagicMock()
                 mock_choice.logprobs = mock_logprobs
@@ -356,12 +369,122 @@ class TestInitLogic:
 
 
 class TestQueryAPI:
-    def test_not_implemented_all_logprobs(self, mock_openai_client):
+    @pytest.mark.parametrize("top_k", [2, 21])
+    def test_get_causal_logprobs_topk(self, mock_openai_client, caplog, top_k):
+        """Top-k parsing: rank-ordered, and token strings mapped to ids via /tokenize."""
         wrapper = OpenAICompatibleLLMWrapper(
-            model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", api_key=None, port=8999
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
         )
+        wrapper._tokenize_api_available = True
+        token_to_id: dict[str, int] = {}
+
+        def fake_post(url: str, json: dict[str, object] | None = None, timeout: float | None = None) -> MagicMock:
+            token = str(json["prompt"]) if json is not None else ""
+            token_to_id.setdefault(token, len(token_to_id) + 1)
+            resp = MagicMock()
+            resp.status_code = 200
+            resp.json.return_value = {"tokens": [token_to_id[token]]}
+            return resp
+
+        with patch.object(wrapper._req_session, "post", side_effect=fake_post):
+            parameters = TextSamplingParameters(top_k=top_k)
+            result = wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, parameters)
+
+        token_ids, logprobs = result[0]
+        # Mock: "sali salu" has 2 logprob-carrying positions (the first token has no context)
+        effective_top_k = min(top_k, 20)
+        assert parameters.top_k == top_k
+        assert token_ids.shape == (2, effective_top_k)
+        assert logprobs.shape == (2, effective_top_k)
+        _, client = mock_openai_client
+        assert client.completions.create.call_args.kwargs["logprobs"] == effective_top_k
+        if top_k > 20:
+            assert "top_k has been set to 20 (OpenAI API limit), got 21" in caplog.text
+        assert token_ids[0, :2].tolist() == [token_to_id["tok0-0"], token_to_id["tok0-1"]]
+        assert token_ids[1, :2].tolist() == [token_to_id["tok1-0"], token_to_id["tok1-1"]]
+        assert logprobs[0, :2].tolist() == pytest.approx([-0.5, -0.6])
+        assert logprobs[1, :2].tolist() == pytest.approx([-0.5, -0.6])
+
+    def test_get_causal_logprobs_topk_unrecoverable_token_maps_to_sentinel(self, mock_openai_client):
+        """Unrecoverable top-k slots map to the sentinel id -1: a non-round-trippable token
+        string (logprob kept) and a position collapsed by identical decoded strings (-inf)."""
+        MockOpenAI, mock_instance = mock_openai_client
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
+        )
+        wrapper._tokenize_api_available = True
+
+        def fake_create(model="", prompt="", echo=False, logprobs=None, max_tokens=0):
+            mock_logprobs = MagicMock()
+            mock_logprobs.token_logprobs = [None, -0.5, -0.5]
+            mock_logprobs.top_logprobs = [
+                None,
+                {"": -0.5, "tokA": -0.6},  # "" decodes to the empty string: not round-trippable
+                {"tokB": -0.5},  # one string collapsed: the missing slot gets the sentinel
+            ]
+            mock_choice = MagicMock()
+            mock_choice.logprobs = mock_logprobs
+            mock_choice.text = ""
+            mock_choice.finish_reason = None
+            mock_response = MagicMock()
+            mock_response.choices = [mock_choice]
+            return mock_response
+
+        token_to_id: dict[str, int] = {}
+
+        def fake_post(url: str, json: dict[str, object] | None = None, timeout: float | None = None) -> MagicMock:
+            token = str(json["prompt"]) if json is not None else ""
+            if token == "":
+                resp = MagicMock()
+                resp.status_code = 200
+                resp.json.return_value = {"tokens": []}
+                return resp
+            token_to_id.setdefault(token, len(token_to_id) + 1)
+            resp = MagicMock()
+            resp.status_code = 200
+            resp.json.return_value = {"tokens": [token_to_id[token]]}
+            return resp
+
+        mock_instance.completions.create = MagicMock(side_effect=fake_create)
+        with patch.object(wrapper._req_session, "post", side_effect=fake_post):
+            result = wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=2))
+
+        token_ids, logprobs = result[0]
+        assert token_ids.shape == (2, 2)
+        # The empty string maps to the sentinel; its logprob is kept in place.
+        assert token_ids[0].tolist() == [UNRECOVERABLE_TOKEN_ID, token_to_id["tokA"]]
+        assert logprobs[0].tolist() == pytest.approx([-0.5, -0.6])
+        # The collapsed position keeps its recoverable entry, then the sentinel slot with -inf.
+        assert token_ids[1].tolist() == [token_to_id["tokB"], UNRECOVERABLE_TOKEN_ID]
+        assert logprobs[1].tolist() == pytest.approx([-0.5, float("-inf")])
+
+    def test_get_causal_logprobs_topk_validation(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
+        )
+        wrapper._tokenize_api_available = True
+        with pytest.raises(ValueError):
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=0))
+
+    def test_get_causal_logprobs_topk_requires_tokenize_api(self, mock_openai_client):
+        wrapper = OpenAICompatibleLLMWrapper(
+            model="Qwen/Qwen2.5-VL-7B-Instruct",
+            backend="vllm",
+            url="http://localhost",
+            handling_long_prompts="no_handling",
+        )
+        wrapper._tokenize_api_available = False
         with pytest.raises(NotImplementedError):
-            wrapper.get_all_causal_logprobs({"text": ["paname", "membership inference"]})
+            wrapper.get_causal_logprobs_topk({"text": ["sali salu"]}, TextSamplingParameters(top_k=2))
 
     def test_query_logprobs(self, mock_openai_client):
         wrapper = OpenAICompatibleLLMWrapper(

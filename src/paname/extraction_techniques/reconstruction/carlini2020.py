@@ -12,7 +12,8 @@ from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstra
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper, TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
+from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
 from paname.typing import BatchT, ReconstructionScore
 
 
