@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Reference-based Membership Inference Attack using Loss."""
+"""Reference-based Membership Inference Attack using Loss (or any per-sample scalar signal)."""
 
 import logging
 from typing import NamedTuple
@@ -11,22 +11,25 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.base import LossModelWrapper
-from paname.typing import DataT, MIAScore, ScalarSignal
+from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
+from paname.typing import DataT, MIAScore, ModelWrapperT, ScalarSignal
 
 
 logger = logging.getLogger(name="paname")
 
 
 class ReferenceBasedSignals(NamedTuple):
-    """Signals extracted by :class:`ReferenceBasedMIA._acquire_signals`."""
+    """Signals extracted by :class:`ReferenceBasedMIA._acquire_signals`.
+
+    Fields are named after the default signal (the loss), but hold whatever
+    scalar signal the ``signal_extractor`` of the MIA produces.
+    """
 
     target_model_loss: ScalarSignal
     reference_model_loss: ScalarSignal
 
 
-class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
+class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
@@ -62,6 +65,12 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     - A **score near zero** suggests the point's loss is consistent with the
       model's general performance on that type of data.
 
+    The loss can be replaced by any per-sample scalar signal that is lower on
+    members, through the ``signal_extractor`` parameter. For instance, the energy
+    of a masked language model gives the likelihood ratio attack of Mireshghallah
+    et al. (2022), *Quantifying Privacy Risks of Masked Language Models Using
+    Membership Inference Attacks*, `EMNLP 2022 <https://aclanthology.org/2022.emnlp-main.570>`_.
+
     **Threat Model**
 
     +-----------------------+-------------------------------------------------------+
@@ -78,11 +87,16 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     Parameters
     ----------
-    model_wrapper : LossModelWrapper
-        The wrapper for the target model being audited.
-    reference_model_wrapper : LossModelWrapper
+    model_wrapper : ModelWrapperT
+        The wrapper for the target model being audited. Its capabilities must match
+        the requirements of the ``signal_extractor``.
+    reference_model_wrapper : ModelWrapperT
         The wrapper for the reference model. This model should ideally be trained
         on the same distribution as the target model but on a disjoint set of samples.
+    signal_extractor : SignalExtractor or None, default=None
+        The per-sample scalar signal compared between the two models. Lower values
+        are expected on members. If ``None``, the loss is used
+        (:class:`~paname.signal_extraction.extractors.LossExtractor`).
 
     See Also
     --------
@@ -99,11 +113,16 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     requires_fitting: bool = False
 
-    def __init__(self, model_wrapper: LossModelWrapper, reference_model_wrapper: LossModelWrapper):
+    def __init__(
+        self,
+        model_wrapper: ModelWrapperT,
+        reference_model_wrapper: ModelWrapperT,
+        signal_extractor: SignalExtractor | None = None,
+    ):
         super().__init__(model_wrapper)
         logger.warning("You instantiated a second model wrapper, for LLMs it can sometimes lead to OOM errors")
         self._reference_model_wrapper = reference_model_wrapper
-        self._loss_extractor = LossExtractor()
+        self._signal_extractor: SignalExtractor = signal_extractor if signal_extractor is not None else LossExtractor()
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """
@@ -114,7 +133,7 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     def _acquire_signals(
         self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
     ) -> ReferenceBasedSignals:
-        """Acquire the loss signals of both the target and reference models on the audited dataset.
+        """Acquire the signals of both the target and reference models on the audited dataset.
 
         Parameters
         ----------
@@ -127,27 +146,28 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
         -------
         signals : ReferenceBasedSignals
             A NamedTuple holding :
-            - `target_model_loss`: loss of the audited target model on the audited samples, as
-              extracted by :class:`~paname.signal_extraction.extractors.LossExtractor`.
+            - `target_model_loss`: signal of the audited target model on the audited samples, as
+              extracted by the ``signal_extractor`` (the loss by default).
               Shape: `(n_samples,)`.
-            - `reference_model_loss`: loss of the reference model on the same samples.
+            - `reference_model_loss`: same signal for the reference model on the same samples.
               Shape: `(n_samples,)`.
         """
         target_loss = [
-            self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
+            self._signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
         ]
         reference_loss = [
-            self._loss_extractor.extract(self._reference_model_wrapper, batch)
+            self._signal_extractor.extract(self._reference_model_wrapper, batch)
             for batch in dataloader_builder(mia_dataset)
         ]
 
         return ReferenceBasedSignals(
-            target_model_loss=np.concat(target_loss), reference_model_loss=np.concat(reference_loss)
+            target_model_loss=np.concat(target_loss).astype(np.float64),
+            reference_model_loss=np.concat(reference_loss).astype(np.float64),
         )
 
     @staticmethod
     def compute_mia_score_from_signals(target_model_loss: ScalarSignal, reference_model_loss: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ
-        """Compute the reference-based MIA score from precomputed losses.
+        """Compute the reference-based MIA score from precomputed losses (or other scalar signals).
 
         The MIA score per sample is `Loss(Reference) - Loss(Target)`. Members are expected
         to have a lower loss on the target model than on the reference model, yielding a high
@@ -156,14 +176,15 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
         Parameters
         ----------
         target_model_loss : ScalarSignal
-            Loss of the audited target model on the audited samples. Shape: `(n_samples,)`.
+            Loss (or other scalar signal) of the audited target model on the audited samples.
+            Shape: `(n_samples,)`.
         reference_model_loss : ScalarSignal
-            Loss of the reference model on the same samples. Shape: `(n_samples,)`.
+            Same signal for the reference model on the same samples. Shape: `(n_samples,)`.
 
         Returns
         -------
         mia_scores : np.ndarray
-            A 1D array of MIA scores (loss difference). Shape: `(n_samples,)`.
+            A 1D array of MIA scores (signal difference). Shape: `(n_samples,)`.
         """
         assert len(reference_model_loss) == len(target_model_loss)
         return reference_model_loss - target_model_loss
