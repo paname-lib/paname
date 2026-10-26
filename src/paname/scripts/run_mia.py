@@ -10,6 +10,7 @@ import tyro
 
 from paname.config import _CACHE_PATH
 from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.gradient import GradientMIA
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
@@ -53,6 +54,8 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 MIAName = Literal[
     # Simple score based attacks
     "Loss",
+    # Simple gradient-based attacks
+    "Gradient",
     # Simple score based attacks (LLM only)
     "Perplexity",
     "Z-lib",
@@ -73,6 +76,7 @@ MIAName = Literal[
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA] | type[SignalBasedAbstractMIA], dict[str, Any]]]
 MIA_REGISTRY: MiaRegistry = {
     "Loss": (LossMIA, {}),
+    "Gradient": (GradientMIA, {}),
     "Perplexity": (PerplexityMIA, {}),
     "Z-lib": (ZlibMIA, {}),
     "Min-k-prob": (MinKProbMIA, {"k": 10}),
