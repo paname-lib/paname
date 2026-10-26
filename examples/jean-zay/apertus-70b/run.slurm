@@ -9,7 +9,7 @@
 # Ici, reservation de 8 CPU (pour 1 tache) et d'un GPU sur un seul noeud :
 #SBATCH --nodes=1                    # on demande un noeud
 #SBATCH --ntasks-per-node=1          # avec une tache par noeud (= nombre de GPU ici)
-#SBATCH --gres=gpu:1                 # nombre de GPU par noeud (max 8)
+#SBATCH --gres=gpu:4                 # nombre de GPU par noeud (max 8)
 # Le nombre de CPU par tache doit etre adapte en fonction de la partition utilisee. Sachant
 # qu'ici on ne reserve qu'un seul GPU (soit 1/8 des GPU du noeud), l'ideal est de reserver 1/8
 #d es CPU du noeud pour la seule tache :
@@ -32,6 +32,6 @@ module load singularity
 # echo des commandes lancées
 set -x
 
-mkdir $PWD/logs
+mkdir $PWD/../../../.venv
 # exécution du code depuis espace d’exécution autorisé avec l'option --nv afin de prendre en compte les cartes NVIDIA
-srun singularity exec --bind $PWD,$PWD/logs:/app/logs -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run python minimal_test.py
+srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env:/app/.venv,$ALL_CCFRWORK/models/:/models,$ALL_CCFRWORK/datasets/:/datasets,$DSDIR/ -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run python perplexity.py

@@ -25,7 +25,7 @@ From: nvidia/cuda:13.0.0-base-ubuntu22.04
     # ============================================
     # apt
     # ============================================
-    apt update && apt-get -y install --no-install-recommends curl ca-certificates
+    apt update && apt-get -y install --no-install-recommends curl ca-certificates gcc g++
     rm -rf /var/lib/apt/lists/*
 
     # ============================================
@@ -56,10 +56,14 @@ From: nvidia/cuda:13.0.0-base-ubuntu22.04
 
     # --frozen: strictly use uv.lock, don't re-resolve (reproducible build)
     # --no-cache: don't persist package cache into the image (keeps .sif smaller)
-    uv sync --frozen --no-cache --group cu130 --group reporting
+    #uv sync --frozen --no-cache --group cu130 --group reporting
+    uv venv --python 3.14.8
 
     # sanity check
     uv run python --version
 
     # clean up the cache dir just in case anything was left behind
     rm -rf "${UV_CACHE_DIR} ${TMPDIR}"
+
+    rm -rf /app
+    mkdir /app

@@ -57,7 +57,7 @@ class AbstractHuggingfaceWrapper(
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         else:
             self.device = device
-        self.model.to(self.device)  # type: ignore
+            self.model.to(self.device)  # type: ignore
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
         self.tokenizer = tokenizer
