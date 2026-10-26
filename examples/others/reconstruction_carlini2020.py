@@ -4,9 +4,9 @@
 
 from typing import cast
 
-import Levenshtein
 import numpy as np
 from datasets import Dataset
+from rapidfuzz.distance import Levenshtein
 
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
