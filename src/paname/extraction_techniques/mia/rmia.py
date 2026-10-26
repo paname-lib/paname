@@ -58,7 +58,7 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         **Reference:**
         Zarifzadeh, S., Liu, R., & Shokri, R. (2023).
         *Low-Cost High-Power Membership Inference Attacks*.
-        `arXiv:2303.17563 <https://arxiv.org/abs/2303.17563>`_
+        `arXiv:2312.03262 <https://arxiv.org/pdf/2312.03262>`_
 
     **Mathematical Principle**
 
