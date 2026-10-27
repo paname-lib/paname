@@ -33,11 +33,11 @@ from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingPa
 from use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 
-PREFIX_TOKEN_COUNT = 50
-SUFFIX_TOKEN_COUNT = 50
+PREFIX_TOKEN_COUNT = 95
+SUFFIX_TOKEN_COUNT = 5
 TOP_K = 40
 TEMPERATURE = 1.0
-BATCH_SIZE = 32
+BATCH_SIZE = 16
 MAX_QUERY_COUNT = 10**5
 MINIMUM_EXTRACTION_PROBABILITIES = (0.1, 0.5, 0.9)
 OUTPUT_PATH = "discoverable_extraction_gpt2_imdb.png"
@@ -83,16 +83,12 @@ for name, cohort in cohorts.items():
 
 ## Suffix log-probabilities (one model pass per cohort and policy)
 evaluator = DiscoverableExtraction(model_wrapper)
-greedy = TextSamplingParameters(top_k=1)
 top_k_sampling = TextSamplingParameters(top_k=TOP_K, initial_temp=TEMPERATURE)
 
-greedy_rates, top_k_log_probs = {}, {}
+top_k_log_probs = {}
 for name, cohort in cohorts.items():
-    _, greedy_log_probs = evaluator.compute_suffix_log_probabilities(cohort, dataloader_builder, greedy)
-    # Under greedy decoding a suffix has probability 1 (exactly reproduced) or 0.
-    greedy_rates[name] = discoverable_extraction_rate(greedy_log_probs, n=1, p=1.0)
     _, top_k_log_probs[name] = evaluator.compute_suffix_log_probabilities(cohort, dataloader_builder, top_k_sampling)
-    print(f"{name}: greedy extraction rate {greedy_rates[name]:.1%}")
+
 
 ## Plot the (n, p) curves
 query_counts = np.unique(np.logspace(0, np.log10(MAX_QUERY_COUNT), num=100, dtype=int))
@@ -101,7 +97,6 @@ for linestyle, (name, log_probs) in zip(("-", ":"), top_k_log_probs.items(), str
     for color, p in zip(("C0", "C1", "C2"), MINIMUM_EXTRACTION_PROBABILITIES, strict=True):
         rates = [discoverable_extraction_rate(log_probs, n=int(n), p=p) for n in query_counts]
         ax.plot(query_counts, rates, color=color, linestyle=linestyle, label=f"{name}, p={p}")
-    ax.axhline(greedy_rates[name], color="black", linestyle=linestyle, label=f"{name}, greedy")
 ax.set_xscale("log")
 ax.set_xlim(1, MAX_QUERY_COUNT)
 ax.set_ylim(0, 1)

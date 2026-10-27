@@ -27,8 +27,8 @@ from use_cases.huggingface_text_helpers import (
 _MODEL_NAME = "peren-gouv/gpt2-finetuned-imdb-overfit"
 _TOKENIZER_NAME = "gpt2"
 _SEED = 42
-_N_TRAIN = 800
-_N_TEST = 200
+_N_TRAIN = 32
+_N_TEST = 32
 _MAX_LENGTH = 512
 _OUTPUT_DIR = str(_CACHE_PATH / "test-trainer-huggingface-clm-imdb")
 
