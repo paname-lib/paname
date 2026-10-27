@@ -6,6 +6,11 @@
 version = 1
 
 [[annotations]]
+path = ["which_attacks_are_available_for_my_model.ipynb"]
+SPDX-FileCopyrightText = "2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
+SPDX-License-Identifier = "LicenseRef-PanameLicense"
+
+[[annotations]]
 path = ["uv.lock", "package-lock.json", "renovate.json"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "CC0-1.0"
