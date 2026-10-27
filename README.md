@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 -->
 
-**PANAME : Privacy Auditing of AI Models**
+<h1>PANAME : Privacy Auditing of AI Models</h1>
+
+<h2>Table of contents</h2>
 
 [[_TOC_]]
 
@@ -50,7 +52,7 @@ git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
 cd paname
 ```
 
-Comme Paname a recours à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer un groupe adapté à une configuration via le gestionnaire des paquets et de projets `uv` (v0.13.4) parmi les options suivantes :
+Comme PANAME a recours à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer un groupe adapté à une configuration via le gestionnaire des paquets et de projets `uv` (v0.13.4) parmi les options suivantes :
 
 ```bash
 uv sync --group cpu    # si x86_64
@@ -131,7 +133,7 @@ Des notebooks de prise en main de la bibliothèque sont disponibles dans le doss
 
 L’objectif de ces notebooks est de donner aux développeurs une première idée de ce qu’il est possible de faire avec **PANAME**. Ils consistent en des tutoriels progressifs pour bien maîtriser la bibliothèque et ses abstractions.
 
-Les notebooks suivants expliquent le processus de construction de cas d’usage et d’adaptateurs Paname :
+Les notebooks suivants expliquent le processus de construction de cas d’usage et d’adaptateurs PANAME :
 - [`1.mias_clm.ipynb`](examples/cookbook/quickstart/1.mias_clm.ipynb) : exécute une MIA simple sur un LLM. Dans ce cas, la MIA est réalisée via une vérification de surapprentissage grâce à la perplexité (une perplexité plus élevée = moins susceptible d’appartenir à l’ensemble d’entraînement). Deux variantes existent :
   - [`1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb) : le même notebook, en accédant au modèle de langage via une API ;
   - [`1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb) : le même notebook, avec un modèle au format GGUF via llama.cpp (nécessite `--extra gguf-llm`).
