@@ -21,6 +21,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
+    MaskedLMEnergyModelWrapper,
     PredictedLabelModelWrapper,
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
@@ -129,6 +130,18 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
 
         model_wrapper.check_sampling_parameters(sampling_parameters)
         return model_wrapper.generate_text(batch=batch, sampling_parameters=sampling_parameters)
+
+
+class MaskedLMEnergyExtractor(SignalExtractor[TextBatch, MaskedLMEnergyModelWrapper]):
+    def __init__(self, n_masks: int = 10, mask_ratio: float = 0.15, seed: int = 0):
+        self.n_masks = n_masks
+        self.mask_ratio = mask_ratio
+        self.seed = seed
+
+    def extract(self, model_wrapper: MaskedLMEnergyModelWrapper[TextBatch], batch: TextBatch) -> ScalarSignalBatch:
+        return model_wrapper.get_masked_lm_energy(
+            batch, n_masks=self.n_masks, mask_ratio=self.mask_ratio, seed=self.seed
+        )
 
 
 ## ---------------------------------------------------------
