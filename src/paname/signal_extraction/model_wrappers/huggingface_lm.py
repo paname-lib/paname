@@ -5,6 +5,7 @@
 """Signal extraction for HuggingFace language models (CLM and MLM)."""
 
 import logging
+import math
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 
@@ -17,6 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
+    MaskedLMEnergyModelWrapper,
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
@@ -27,7 +29,13 @@ from paname.signal_extraction.model_wrappers.text_sampling import (
     MIN_DECAY_TEMPERATURE,
     TextSamplingParameters,
 )
-from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
+from paname.typing import (
+    ArraySignalBatch,
+    RaggedArraySignalBatch,
+    ScalarSignalBatch,
+    TextBatch,
+    TopKLogProbsSignalBatch,
+)
 
 
 logger = logging.getLogger(name="paname")
@@ -622,14 +630,14 @@ class HuggingfaceCausalLMWrapper(
 
 
 # pylint: disable=duplicate-bases
-class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
+class HuggingfaceMaskedLMWrapper(
+    AbstractHuggingfaceLMWrapper,
+    MaskedLMEnergyModelWrapper[TextBatch],
+):
     """Signal extractor for HuggingFace masked language models.
-
-    No causal shift is applied. Causal probabilities are not available for MLM.
 
     Parameters
     ----------
-
     model : PreTrainedModel
         A masked language model (e.g. BERT).
     tokenizer : PreTrainedTokenizer
@@ -641,3 +649,81 @@ class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
     """
 
     mlm = True
+
+    def get_masked_lm_energy(
+        self, batch: TextBatch, n_masks: int = 10, mask_ratio: float = 0.15, seed: int = 0
+    ) -> ScalarSignalBatch:
+        """Compute the energy of each sequence in the batch, averaged over random masking patterns.
+
+        Parameters
+        ----------
+        batch : TextBatch
+            A batch containing a ``text`` key, or the input of ``custom_preprocess_batch``.
+        n_masks : int, default=10
+            Number of random masking patterns the energy is averaged over.
+        mask_ratio : float, default=0.15
+            Fraction of the tokens of a sequence masked in each pattern, in ]0, 1].
+        seed : int, default=0
+            Seed of the masking patterns, must be non-negative.
+
+        Returns
+        -------
+        energies : ScalarSignalBatch
+            Energy of each sequence in the batch, shape ``(batch_size,)``.
+        """
+        if n_masks < 1:
+            raise ValueError(f"n_masks must be >= 1, got {n_masks}.")
+        if not 0 < mask_ratio <= 1:
+            raise ValueError(f"mask_ratio must be in ]0, 1], got {mask_ratio}.")
+        mask_token_id = self.tokenizer.mask_token_id
+        if not isinstance(mask_token_id, int):
+            raise ValueError(f"Tokenizer {type(self.tokenizer).__name__} has no single mask token.")
+
+        preprocessed_batch = self._preprocess(batch)
+        input_ids = torch.as_tensor(preprocessed_batch["input_ids"])
+        attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"])
+        if "labels" in preprocessed_batch:
+            labels = torch.as_tensor(preprocessed_batch["labels"])
+            input_ids = torch.where(labels != -100, labels, input_ids)
+
+        masks = self._sample_energy_masks(input_ids, attention_mask, n_masks, mask_ratio, seed)
+
+        input_ids = input_ids.to(self.device)
+        attention_mask = attention_mask.to(self.device)
+        energies = torch.zeros(input_ids.shape[0], device=self.device)
+        for mask in masks.to(self.device):
+            masked_input_ids = input_ids.masked_fill(mask, mask_token_id)
+            with torch.no_grad():
+                logits = self.model(input_ids=masked_input_ids, attention_mask=attention_mask)["logits"]
+            # Only masked positions contribute: the others are ignored and get a zero loss
+            masked_labels = input_ids.masked_fill(~mask, -100)
+            token_nll = torch.nn.functional.cross_entropy(
+                logits.transpose(1, 2), masked_labels, reduction="none", ignore_index=-100
+            )
+            energies += token_nll.float().sum(dim=1)
+
+        return (energies / n_masks).cpu().numpy()
+
+    def _sample_energy_masks(
+        self, input_ids: torch.Tensor, attention_mask: torch.Tensor, n_masks: int, mask_ratio: float, seed: int
+    ) -> torch.Tensor:
+        """Sample the masking patterns of :meth:`get_masked_lm_energy`..
+
+        Returns
+        -------
+        masks : torch.Tensor
+            Boolean tensor of shape ``(n_masks, batch_size, seq_len)``, True on masked positions.
+        """
+        special_ids = [idx for idx in self.tokenizer.all_special_ids + [self.tokenizer.pad_token_id] if idx is not None]
+        maskable = attention_mask.bool() & ~torch.isin(input_ids, torch.tensor(special_ids))
+
+        masks = torch.zeros((n_masks, *input_ids.shape), dtype=torch.bool)
+        for i in range(input_ids.shape[0]):
+            positions = maskable[i].nonzero().squeeze(-1).numpy()
+            if positions.size == 0:
+                continue
+            n_masked = math.ceil(mask_ratio * positions.size)
+            rng = np.random.default_rng([seed, *input_ids[i, positions].tolist()])
+            for k in range(n_masks):
+                masks[k, i, rng.choice(positions, size=n_masked, replace=False)] = True
+        return masks
