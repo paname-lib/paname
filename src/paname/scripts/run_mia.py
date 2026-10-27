@@ -30,6 +30,7 @@ from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
 from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from use_cases.apertus70b_canaries import APERTUS70B_CANARIES
 
 
 try:
@@ -96,6 +97,7 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_SAFETENSORS",
     "MINISTRAL_FINEWEB_GGUF",
     "PYTHIA_MIMIR_PILE_13_0_8",
+    "APERTUS70B_CANARIES",
 ]
 
 PANAME_USE_CASE_REGISTRY = {
@@ -109,6 +111,7 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_SAFETENSORS": MINISTRAL_FINEWEB_SAFETENSORS,
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
     "PYTHIA_MIMIR_PILE_13_0_8": PYTHIA_MIMIR_PILE_13_0_8,
+    "APERTUS70B_CANARIES": APERTUS70B_CANARIES,
 }
 
 FILTERED_PANAME_USE_CASE_REGISTRY = {}

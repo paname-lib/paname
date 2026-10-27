@@ -32,6 +32,5 @@ module load singularity
 # echo des commandes lancées
 set -x
 
-mkdir $PWD/../../../.venv
 # exécution du code depuis espace d’exécution autorisé avec l'option --nv afin de prendre en compte les cartes NVIDIA
-srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env:/app/.venv,$ALL_CCFRWORK/models/,$ALL_CCFRWORK/datasets/ -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run minimal_test.py
+srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/models/,$ALL_CCFRWORK/datasets/ -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run minimal_test.py

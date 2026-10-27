@@ -183,3 +183,8 @@ output/
 
 # Singularity
 *sif
+
+#Jean-Zay
+.nv/
+.triton/
+*.out

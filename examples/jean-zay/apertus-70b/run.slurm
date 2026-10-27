@@ -16,7 +16,7 @@
 #SBATCH --cpus-per-task=32            # nombre de CPU par tache pour gpu_p5 (1/8 des CPU du noeud 8-GPU A100)
 # /!\ Attention, "multithread" fait reference à l'hyperthreading dans la terminologie Slurm
 #SBATCH --hint=nomultithread         # hyperthreading desactive
-#SBATCH --time=00:10:00              # temps maximum d'execution demande (HH:MM:SS)
+#SBATCH --time=20:00:00              # temps maximum d'execution demande (HH:MM:SS)
 #SBATCH --output=mono_gpu%j.out      # nom du fichier de sortie (%j est remplacé par le numéro du travail)
 #SBATCH --error=mono_gpu%j.out       # nom du fichier d'erreur (ici commun avec la sortie)
 
@@ -32,6 +32,5 @@ module load singularity
 # echo des commandes lancées
 set -x
 
-mkdir $PWD/../../../.venv
 # exécution du code depuis espace d’exécution autorisé avec l'option --nv afin de prendre en compte les cartes NVIDIA
-srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env:/app/.venv,$ALL_CCFRWORK/models/:/models,$ALL_CCFRWORK/datasets/:/datasets,$DSDIR/ -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run python perplexity.py
+srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env/:/app/.venv,$ALL_CCFRWORK/models/:/models,$ALL_CCFRWORK/datasets/:/datasets,$DSDIR/ -H $PWD --nv $SINGULARITYOWED_DIR/paname.sif uv run paname run-mia --use-case-name APERTUS70B_CANARIES --mias Perplexity

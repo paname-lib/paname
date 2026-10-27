@@ -14,9 +14,9 @@ from transformers import (
 
 
 def load_causal_language_model_and_tokenizer(
-    model_name: str, model_max_length=None
+    model_name: str, model_max_length=None, device_map="auto"
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
-    model = AutoModelForCausalLM.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(model_name, device_map=device_map)
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
     if tokenizer.pad_token is None:
