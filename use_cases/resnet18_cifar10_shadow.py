@@ -36,9 +36,12 @@ _DATASET_NAME = "cifar10"
 _MODEL_NAME = "resnet18"
 TEST_MODE = True
 _N_EPOCHS = 1
-_N_SAMPLES = 100
+_N_SAMPLES = 1000
+
+# first half of the samples will be used as members. second half are designated non-members
 _N_MEMBERS = _N_SAMPLES // 2
 _N_NON_MEMBERS = _N_SAMPLES - _N_MEMBERS
+
 _TRAIN_BATCH_SIZE = 32
 _AUDIT_BATCH_SIZE = 32
 _CLASSIFIER_HIDDEN_UNITS = 64 if TEST_MODE else 512
@@ -74,14 +77,16 @@ class _TorchPreprocessedDataset(TorchDataset):
 
 @functools.lru_cache(maxsize=1)
 def _load_cifar10_train_dataset():
-    return datasets.CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=True, download=True, transform=None)
+    dataset = Subset(datasets.CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=True, download=True, transform=None), range(_N_SAMPLES))
+    preprocessed_dataset = _TorchPreprocessedDataset(dataset, _IMAGE_TRANSFORM)
+    return preprocessed_dataset
 
 
+# TODO: NEED TO FIX THESE SUBSETS
 def _build_member_subset() -> Subset:
     cifar10_dataset = _load_cifar10_train_dataset()
     member_indices = list(range(_N_MEMBERS))
     return Subset(cifar10_dataset, member_indices)
-
 
 def _build_audit_subset() -> Subset:
     cifar10_dataset = _load_cifar10_train_dataset()
@@ -122,6 +127,7 @@ def _train_resnet18_model(dataloader: DataLoader) -> nn.Module:
             optimizer.step()
             if step % 10 == 0:
                 logger.info("Epoch %s, Step %s, Loss %s", epoch, step, loss.item())
+    base_model.eval()
 
     logger.info("Resnet18 fine-tuning complete.")
     return base_model
@@ -141,7 +147,6 @@ dataset,
         model_loader=lambda path: torch.load(path),
         model_wrapper=wrapper_class,
     )
-
 
 def _train_shadow_models(
     dataset: MIADataset,
@@ -170,38 +175,36 @@ def _train_shadow_models(
 
 def _build_training_dataloader() -> DataLoader:
     member_subset = _build_member_subset()
-    preprocessed_dataset = _TorchPreprocessedDataset(member_subset, _IMAGE_TRANSFORM)
-    return DataLoader(preprocessed_dataset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False)
+    return DataLoader(member_subset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False)
 
 
 def _build_torch_audit_dataset() -> MIADataset:
     audit_subset = _build_audit_subset()
+    N = len(audit_subset)
     return make_mia_dataset_torch(
-        train_dataset=Subset(audit_subset, range(_N_MEMBERS // 2)),
-        test_dataset=Subset(audit_subset, range(_N_MEMBERS, _N_NON_MEMBERS // 2)),
+        train_dataset=Subset(audit_subset, range(N // 2)),
+        test_dataset=Subset(audit_subset, range(N // 2, N)),
     )
 
 def _build_torch_calibration_dataset() -> MIADataset:
     calibration_subset = _build_calibration_subset()
+    N = len(calibration_subset)
     return make_mia_dataset_torch(
-        train_dataset=Subset(calibration_subset, range(_N_MEMBERS // 2, _N_MEMBERS)),
-        test_dataset=Subset(calibration_subset, range(_N_MEMBERS + _N_NON_MEMBERS // 2, _N_SAMPLES)),
+        train_dataset=Subset(calibration_subset, range(N // 2)),
+        test_dataset=Subset(calibration_subset, range(N // 2, N)),
     )
 
 def _load_torch_model_wrapper() -> TorchClassifierWrapper:
     training_dataloader = _build_training_dataloader()
-    print("!!!!!! TRAINING MAIN MODEL")
     model = _train_resnet18_model(training_dataloader)
     return TorchClassifierWrapper(model, criterion=nn.CrossEntropyLoss(reduction="none"))
-
-
 
 RESNET18_CIFAR10_SHADOW = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}_torch",
     model_wrapper_factory=_load_torch_model_wrapper,
     audit_dataset_factory=_build_torch_audit_dataset,
     calibration_dataset_factory=_build_torch_calibration_dataset,
-    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=_IMAGE_TRANSFORM),
+    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE),
     shadow_model_pool_factory=_build_shadow_pool,
     target_model_name=_MODEL_NAME,
 )
