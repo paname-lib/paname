@@ -12,6 +12,7 @@ from datasets import Dataset as HuggingFaceDataset
 from torch.utils.data import ConcatDataset, Dataset, IterableDataset, default_collate
 
 from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
+from paname.utils.seeding import make_torch_generator
 
 
 FULL_DATASET_BATCH_SIZE = -1
@@ -246,6 +247,7 @@ def make_dataloader_torch(
     batch_size: int = 32,
     collate_fn: Callable[[list[Any]], Any] | None = None,
     transform: Callable[[Any], Any] | None = None,
+    seed: int | None = None,
 ) -> DataloaderBuilder[Any]:
     """Create a deterministic dataloader builder for a PyTorch-backed MIADataset.
 
@@ -254,6 +256,10 @@ def make_dataloader_torch(
     ``collate_fn`` receives the original ``(x, y)`` samples after this optional
     transformation. Membership metadata remains on :class:`MIADataset` and is
     not included in model inputs.
+
+    ``seed`` controls a local PyTorch generator for the loader; iterator creation
+    leaves the global RNG unchanged. Random transforms, datasets and custom
+    collation must manage their own random generators.
     """
     if batch_size != FULL_DATASET_BATCH_SIZE and batch_size <= 0:
         raise ValueError("batch_size must be -1 or a positive integer.")
@@ -271,6 +277,7 @@ def make_dataloader_torch(
             dataset.ds,
             batch_size=effective_batch_size,
             shuffle=False,
+            generator=make_torch_generator(seed),
             drop_last=False,
             collate_fn=preprocess_and_collate,
         )
@@ -286,6 +293,7 @@ def make_torch_mia_inputs(
     transform: Callable[[Any], Any] | None = None,
     input_column: str | None = None,
     target_column: str | None = None,
+    seed: int | None = None,
 ) -> tuple[MIADataset, DataloaderBuilder[Any]]:
     """Build the dataset and dataloader inputs for a PyTorch MIA workflow.
 
@@ -301,5 +309,5 @@ def make_torch_mia_inputs(
         input_column=input_column,
         target_column=target_column,
     )
-    dataloader = make_dataloader_torch(batch_size=batch_size, collate_fn=collate_fn, transform=transform)
+    dataloader = make_dataloader_torch(batch_size=batch_size, collate_fn=collate_fn, transform=transform, seed=seed)
     return dataset, dataloader

@@ -89,38 +89,45 @@ def _build_audit_subset() -> Subset:
 
 
 def _train_mobilenet_model(dataloader: DataLoader) -> nn.Module:
-    torch.manual_seed(_SEED)
-    base_model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
-    input_features = int(base_model.classifier[0].in_features)  # type: ignore[index]
-    base_model.classifier = nn.Sequential(
-        nn.Linear(input_features, 128),
-        nn.ReLU(),
-        nn.Dropout(0.2),
-        nn.Linear(128, 10),
-    )
+    with torch.random.fork_rng():
+        torch.manual_seed(_SEED)
+        base_model = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT)
+        input_features = int(base_model.classifier[0].in_features)  # type: ignore[index]
+        base_model.classifier = nn.Sequential(
+            nn.Linear(input_features, 128),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(128, 10),
+        )
 
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(base_model.parameters(), lr=0.0001)
+        criterion = nn.CrossEntropyLoss()
+        optimizer = optim.Adam(base_model.parameters(), lr=0.0001)
 
-    base_model.train()
-    for epoch in range(_N_EPOCHS):
-        for step, (images, labels) in enumerate(dataloader):
-            optimizer.zero_grad()
-            outputs = base_model(images)
-            loss = criterion(outputs, labels)
-            loss.backward()
-            optimizer.step()
-            if step % 10 == 0:
-                logger.info("Epoch %s, Step %s, Loss %s", epoch, step, loss.item())
+        base_model.train()
+        for epoch in range(_N_EPOCHS):
+            for step, (images, labels) in enumerate(dataloader):
+                optimizer.zero_grad()
+                outputs = base_model(images)
+                loss = criterion(outputs, labels)
+                loss.backward()
+                optimizer.step()
+                if step % 10 == 0:
+                    logger.info("Epoch %s, Step %s, Loss %s", epoch, step, loss.item())
 
-    logger.info("MobileNet fine-tuning complete.")
-    return base_model
+        logger.info("MobileNet fine-tuning complete.")
+        return base_model
 
 
 def _build_training_dataloader() -> DataLoader:
     member_subset = _build_member_subset()
     preprocessed_dataset = _TorchPreprocessedDataset(member_subset, _IMAGE_TRANSFORM)
-    return DataLoader(preprocessed_dataset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False)
+    return DataLoader(
+        preprocessed_dataset,
+        batch_size=_TRAIN_BATCH_SIZE,
+        shuffle=False,
+        drop_last=False,
+        generator=torch.Generator().manual_seed(_SEED),
+    )
 
 
 def _build_torch_audit_dataset() -> MIADataset:
@@ -188,7 +195,7 @@ TORCH_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}_torch",
     model_wrapper_factory=_load_torch_model_wrapper,
     audit_dataset_factory=_build_torch_audit_dataset,
-    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=_IMAGE_TRANSFORM),
+    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=_IMAGE_TRANSFORM, seed=_SEED),
     target_model_name=_MODEL_NAME,
     seed=_SEED,
 )
@@ -203,6 +210,7 @@ ONNX_IMAGE_CLASSIFIER_CIFAR10 = (
             batch_size=_AUDIT_BATCH_SIZE,
             collate_fn=_onnx_collate,
             transform=_transform_for_onnx,
+            seed=_SEED,
         ),
         target_model_name=_MODEL_NAME,
         seed=_SEED,

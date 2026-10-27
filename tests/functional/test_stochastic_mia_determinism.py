@@ -10,9 +10,9 @@ runs must be bitwise identical.
 
 This guards the seed propagation contract of each MIA:
 
-- ``NoiseLabelOnlyMIA``: seed -> ``perturbation_estimator.reset_seed`` (fresh unseeded
+- ``NoiseLabelOnlyMIA``: seed -> ``perturbator.reset_seed`` (fresh unseeded
   perturbator per run, only the MIA's seed can make both runs agree);
-- ``DirectAttackModelMIA`` / ``ShadowAttackModelMIA``: seed -> attack model ``random_state``;
+- ``DirectAttackModelMIA`` / ``AttackModelWithShadowModelsMIA``: seed -> attack model ``random_state``;
 - ``RMIA``: seed -> internal ``np.random.default_rng`` (z subsampling, exercised here via
   ``z_sample_fraction < 1.0``);
 - ``LiRA``: no seed parameter (deterministic given the shadow model pool).
@@ -23,10 +23,11 @@ This guards the seed propagation contract of each MIA:
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
+from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
@@ -53,14 +54,14 @@ STOCHASTIC_MIA_NAMES = [
 ]
 
 
-def _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbation_estimator):
+def _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbator):
     """Build a fresh MIA instance with the shared explicit seed when the MIA accepts one."""
     if mia_name == "NoiseLabelOnlyMIA":
-        return NoiseLabelOnlyMIA(model_wrapper, perturbation_estimator=perturbation_estimator, seed=MIA_SEED)
+        return NoiseLabelOnlyMIA(model_wrapper, perturbator=perturbator, seed=MIA_SEED)
     if mia_name == "direct-attack-model":
         return DirectAttackModelMIA(model_wrapper, signal_extractor=LogitsExtractor(), seed=MIA_SEED)
     if mia_name == "shadow-attack-model":
-        return ShadowAttackModelMIA(
+        return AttackModelWithShadowModelsMIA(
             model_wrapper,
             shadow_model_pool=shadow_model_pool,
             signal_extractor=LogitsExtractor(),
@@ -88,6 +89,8 @@ def test_stochastic_mia_same_seed_same_scores(mia_name, tmp_path):
 
     # Shadow model pool: trained once on the calibration dataset and shared by all runs
     # (deterministic given the use case seed).
+    assert use_case.calibration_dataset_factory is not None
+    assert use_case.shadow_model_pool_factory is not None
     calibration_dataset = use_case.calibration_dataset_factory()
     shadow_model_pool = use_case.shadow_model_pool_factory(calibration_dataset, tmp_path / use_case.name)
 
@@ -99,8 +102,8 @@ def test_stochastic_mia_same_seed_same_scores(mia_name, tmp_path):
     for run_id in range(2):
         # Fresh UNSEEDED perturbator: without the MIA seed contract the two runs would draw
         # different noise and disagree.
-        perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
-        mia = _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbation_estimator)
+        perturbator = ScikitGaussianNoisePerturbator(std=perturbation_std)
+        mia = _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbator)
 
         results = run_mia_audit(use_case, [mia], tmp_path / mia_name / f"run_{run_id}")
         mia_scores = np.array(list(results.values())[0].results["mia_scores"])

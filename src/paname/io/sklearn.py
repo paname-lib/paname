@@ -10,6 +10,7 @@ from datasets import Dataset as ArrowDataset
 
 from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
 from paname.typing import ScikitBatch
+from paname.utils.seeding import make_torch_generator
 
 
 FULL_DATASET_BATCH_SIZE = -1
@@ -115,6 +116,7 @@ def make_mia_dataset_sklearn(
 
 def make_dataloader_builder_sklearn(
     batch_size: int = FULL_DATASET_BATCH_SIZE,
+    seed: int | None = None,
 ) -> ScikitDataloaderBuilder:
     """Create a scikit-learn-compatible dataloader builder.
 
@@ -123,6 +125,9 @@ def make_dataloader_builder_sklearn(
     batch_size : int, default=-1
         Number of samples per batch. ``-1`` loads the entire dataset as one
         batch, matching common scikit-learn workflows.
+    seed : int or None, default=None
+        Seed for the loader's local PyTorch generator. Iterating the loader
+        leaves the global PyTorch RNG unchanged.
 
     Returns
     -------
@@ -152,6 +157,7 @@ def make_dataloader_builder_sklearn(
             dataset.ds,  # type: ignore[arg-type]
             batch_size=effective_batch_size,
             shuffle=False,
+            generator=make_torch_generator(seed),
             drop_last=False,
             collate_fn=collate,
         )
@@ -165,6 +171,7 @@ def make_sklearn_mia_inputs(
     X_test: npt.ArrayLike | None = None,
     y_test: npt.ArrayLike | None = None,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
+    seed: int | None = None,
 ) -> tuple[MIADataset, ScikitDataloaderBuilder]:
     """Build both PANAME inputs needed for a scikit-learn MIA workflow:
         - the MIADataset containing the train and test data
@@ -177,5 +184,5 @@ def make_sklearn_mia_inputs(
     """
 
     dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
-    dataloader = make_dataloader_builder_sklearn(batch_size=batch_size)
+    dataloader = make_dataloader_builder_sklearn(batch_size=batch_size, seed=seed)
     return dataset, dataloader

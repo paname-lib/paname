@@ -134,8 +134,14 @@ test_stochastic_mia_determinism:
       when: always
     - when: never
   script:
-    - "$UV sync --extra cpu"
-    - "$UV run --no-sync pytest --junitxml=report.xml tests/functional/test_stochastic_mia_determinism.py"
+    - "$UV sync --extra onnx-cpu"
+    - >-
+      $UV run --no-sync pytest --junitxml=report.xml
+      tests/functional/test_stochastic_mia_determinism.py
+      tests/functional/test_sklearn_seeding.py
+      tests/unit/test_stochastic_seeding.py
+      tests/unit/test_text_seeding.py
+      tests/unit/test_llm_reconstruction_seeding.py
   artifacts:
     when: always
     paths:

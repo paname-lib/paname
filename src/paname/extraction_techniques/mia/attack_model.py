@@ -26,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
+from paname.utils.seeding import seed_sklearn_estimator
 
 
 logger = logging.getLogger(__name__)
@@ -142,12 +143,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         else:
             attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
 
-        if self.seed is not None:
-            sklearn_estimator = cast(ScikitBaseEstimator, attack_model)
-            random_state_params = {
-                name: self.seed for name in sklearn_estimator.get_params(deep=True) if name.endswith("random_state")
-            }
-            sklearn_estimator.set_params(**random_state_params)
+        seed_sklearn_estimator(cast(ScikitBaseEstimator, attack_model), self.seed)
 
         if not hasattr(attack_model, "fit"):
             raise ValueError("Cloned binary classifier must have a 'fit' method")

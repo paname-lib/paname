@@ -44,6 +44,7 @@ def _load_audit_dataset() -> MIADataset:
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
+    set_seed(_SEED)
     imdb_dataset = _load_imdb_dataset()
     model, _ = load_causal_language_model_and_tokenizer(_MODEL_NAME)
     tokenizer = load_tokenizer(_TOKENIZER_NAME, model=model)
@@ -62,6 +63,7 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
         collate_fn,
         output_dir=_OUTPUT_DIR,
         num_train_epochs=8,
+        seed=_SEED,
     )
     return HuggingfaceCausalLMWrapper(finetuned_model, tokenizer)
 

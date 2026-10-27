@@ -154,9 +154,13 @@ def run_mia_cli(
     mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
     report_language: ReportLanguage = "en",
-    seed: int = 0,
+    seed: int | None = None,
 ) -> None:
     """
+
+    ``seed`` controls stochastic MIAs and shadow model training. If omitted,
+    use the use case's seed (or 0). Target-model training and dataset selection
+    keep the seeds configured by the use case factories.
 
     Note: ShadowModelPool should be a singleton
     """
@@ -168,6 +172,8 @@ def run_mia_cli(
     if use_case_name not in FILTERED_PANAME_USE_CASE_REGISTRY:
         raise ValueError(f"Use case '{use_case_name}' unavailable; check its optional dependencies.")
     use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
+    if seed is None:
+        seed = use_case.seed if use_case.seed is not None else 0
     started = perf_counter()
     logger.info("Loading target model for use case %s", use_case_name)
     model_wrapper = use_case.model_wrapper_factory()

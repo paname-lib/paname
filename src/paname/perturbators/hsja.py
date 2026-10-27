@@ -67,7 +67,6 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
         clip_max: float | None = None,
         device: str | torch.device = "auto",
         verbose: bool = False,
-        seed: int | None = None,
     ):
         super().__init__(seed=seed)
         self.model = model

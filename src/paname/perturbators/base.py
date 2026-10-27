@@ -12,6 +12,7 @@ import numpy as np
 import torch
 
 from paname.typing import DataMask, DataT
+from paname.utils.seeding import make_torch_generator
 
 
 class PerturbationResult(NamedTuple, Generic[DataT]):
@@ -83,12 +84,8 @@ class AbstractPerturbator(ABC, Generic[DataT]):
 
     @staticmethod
     def _make_torch_rn_generator(seed: int | None = None, device: str | torch.device = "cpu") -> torch.Generator:
-        g = torch.Generator(device=device)
-        if seed is not None:
-            g.manual_seed(seed)
-        else:
-            g.seed()
-        return g
+        """Get a torch random generator with object's seed and a device"""
+        return make_torch_generator(seed, device)
 
     def _get_or_add_device_torch_rn_generator(self, device: torch.device | str) -> torch.Generator:
         """Return the torch generator bound to ``device``, creating it if missing.
