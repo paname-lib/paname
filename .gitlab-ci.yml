@@ -87,7 +87,7 @@ licensing:
 linting:
   extends: .check
   script:
-    - "$UV sync --group cu126 --group reporting --extra vllm-llm --extra gguf-llm --extra diffusion"
+    - "$UV sync --group cu126 --extra vllm-llm --extra gguf-llm --extra diffusion"
     - "$UV run --no-sync ruff check ."
     - "$UV run --no-sync ruff format --check ."
     - "$UV run --no-sync pylint src tests use_cases"
@@ -109,7 +109,7 @@ test:
       - tests/**/test_*.py
       - tests/**/*_test.py
   script:
-    - "$UV sync --group cpu --group reporting" # test are only done on CPU as CI is cpu only
+    - "$UV sync --group cpu" # test are only done on CPU as CI is cpu only
     - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/"
     - "$UV run --no-sync coverage xml"
     - "$UV run --no-sync coverage html"

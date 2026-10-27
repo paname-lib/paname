@@ -30,7 +30,12 @@ dependencies = [
     "pandas>=2.3.3",
     "requests>=2.33.1",
     "networkx>=3.0",
-    "certifi>=2026.10.19" # pinned minimal for vulnerability
+    "certifi>=2026.10.19", # pinned minimal for vulnerability
+    # Reporting
+    "jupyter>=1.1.1",
+    "notebook>=7.4.7",
+    "matplotlib>=3.10.7",
+    "seaborn>=0.13.2",
 ]
 
 [dependency-groups]
@@ -64,13 +69,6 @@ cu130 = [
     "onnxruntime-gpu>=1.15.0",
     "onnx2pytorch>=0.5.3",
     # "tensorrt-cu13>=10.0", # used by gguf-llm as alternative runtime
-]
-
-reporting = [
-    "jupyter>=1.1.1",
-    "notebook>=7.4.7",
-    "matplotlib>=3.10.7",
-    "seaborn>=0.13.2",
 ]
 
 dev = [

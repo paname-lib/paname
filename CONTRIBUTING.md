@@ -14,7 +14,7 @@ This page is a guide for all contributors to the Paname library.
 
 ## Summary
 
-1. Install: `uv sync --group <cpu|mac|cu126|cu130> --dev --group reporting --group docs`, then `uv run pre-commit install`.
+1. Install: `uv sync --group <cpu|mac|cu126|cu130> --dev --group docs`, then `uv run pre-commit install`.
 2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.
 3. Branch from `origin/main` as `<issue_number>-<summary>`.
 4. Add your code contribution

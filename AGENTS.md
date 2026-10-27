@@ -24,7 +24,7 @@ because `torch` and `onnxruntime` ship hardware-specific wheels: exactly one of
 Below, `$HW` stands for that group, e.g. `HW=cpu`.
 If you don't know which one the user's machine needs, ask — don't guess `cu*`.
 
-- Install (contributor): `uv sync --group $HW --dev --group reporting --group docs`
+- Install (contributor): `uv sync --group $HW --dev --group docs`
 - Optional extras, only when the task needs them (add to the `uv sync` line):
   - `--extra diffusion` — diffusion-model use cases and their tests
   - `--extra gguf-llm` — llama.cpp backend (GPU build needs `CMAKE_ARGS="-DGGML_CUDA=ON"`)
@@ -43,7 +43,7 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
   skipping silently
 - `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
 - `uv run poe docs` — Sphinx docs (needs `--group docs`)
-- Run an audit (needs `--group reporting`):
+- Run an audit:
   `uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity`
 
 ## Architecture: core interfaces

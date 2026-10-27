@@ -184,12 +184,14 @@ def run_mia_cli(
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
 
-    generate_mia_report(
+    report_path = generate_mia_report(
         results=mia_results_dict,
         output_dir=output_dir,
         title=f"MIA Report — run {use_case_name} with mias {', '.join(mias)}",
         target_model_name=target_model_name,
     )
+
+    logger.warning(f"MIA report generated at {report_path}")
 
 
 def main() -> None:
