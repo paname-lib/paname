@@ -23,7 +23,7 @@ from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, Sh
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
-from paname.signal_extraction.extractors import LogitsExtractor
+from paname.signal_extraction.extractors import LogitsExtractor, MaskedLMEnergyExtractor
 from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from use_cases.gpt2_imdb import GPT2_IMDB
 from use_cases.gpt2_wikitext import GPT2_WIKITEXT
@@ -71,6 +71,8 @@ MIAName = Literal[
     "Neighborhood",
     # Reference-based
     "Reference-based",
+    # Reference-based (MLM only)
+    "MLM-likelihood-ratio",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA] | type[SignalBasedAbstractMIA], dict[str, Any]]]
@@ -87,6 +89,7 @@ MIA_REGISTRY: MiaRegistry = {
     "RMIA": (RMIA, {}),
     "Neighborhood": (NeighborhoodMIA, {}),
     "Reference-based": (ReferenceBasedMIA, {}),
+    "MLM-likelihood-ratio": (ReferenceBasedMIA, {"signal_extractor": MaskedLMEnergyExtractor()}),
 }
 
 PanameUseCaseName = Literal[
