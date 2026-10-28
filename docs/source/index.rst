@@ -34,6 +34,7 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
    installation
    quickstart
    theory
+   adding_attack
 
 .. toctree::
    :maxdepth: 3
