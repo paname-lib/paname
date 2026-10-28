@@ -22,7 +22,7 @@ In practice, extraction techniques are segmented in 3 types :
 
 * **Membership Inference Attacks (MIA)**: guess if a sample was present in the training data (binary classification).
 * **Attribute Inference Attacks (AIA)**: infer an attribute via an access to the model.
-* **Reconstruction Attacks (RA)**: reconstruct training samples. 
+* **Reconstruction Attacks (RA)**: reconstruct training samples.
 
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.
 Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
@@ -41,4 +41,3 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
    :caption: API reference
 
    api
-   examples
