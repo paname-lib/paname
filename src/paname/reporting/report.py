@@ -66,6 +66,34 @@ def _get_disclaimer() -> str:
     return _DISCLAIMER_TEMPLATE.format(version=_get_paname_version(), commit=_get_commit())
 
 
+def _make_metrics_string(value: float, std_error: float, p_value: float) -> str:
+    """Generate a Markdown string from a metric's value, standard error, and p-value.
+    The generated string has the following format: {value}[*[*]] ({std_error}), where one asterisk means that
+    the p-value is below 5% and two asterisks mean that it is below 1%.
+
+    Parameters
+    ----------
+    value : float
+        Value of the metric.
+    std_error : float
+        Standard error of the metric.
+    p_value : float
+        P-value of a significance test applied to the metric.
+
+    Returns
+    -------
+    string : str
+        Formatted string generated from the inputs.
+    """
+    string = f"{value:.4f}"
+    if p_value < 0.05:
+        string += r"\*"
+    if p_value < 0.01:
+        string += r"\*"
+    string += f" ({std_error:.4f})"
+    return string
+
+
 def generate_mia_report(
     results: dict[str, MIAResult],
     output_dir: str | Path = ".",
@@ -183,8 +211,9 @@ class _MIAReport:
             scores = np.array(result.results["mia_scores"])
             fpr, tpr, _ = roc_curve(labels, scores)
             auc = result.metrics.get("AUC", float("nan"))
-            ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
-            ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f})")
+            se = result.standard_errors.get("AUC", float("nan"))
+            ax_linear.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f}$\\pm${se:.3f})")
+            ax_log.plot(fpr, tpr, label=f"{name} (AUC={auc:.3f}$\\pm${se:.3f}))")
             # sns.lineplot(x=fpr, y=tpr, ax=ax_linear, label=f"{name} (AUC={auc:.3f})")
             # sns.lineplot(x=fpr, y=tpr, ax=ax_log, label=f"{name} (AUC={auc:.3f})")
 
@@ -249,12 +278,20 @@ class _MIAReport:
 
         # Metrics table
         lines += ["## Metrics", ""]
+        lines += [
+            "The standard error of each metric is reported in brackets. "
+            r"\* (resp. \*\*) indicates significance at the 5% (resp. 1%) level.",
+            "",
+        ]
         metric_names = list(next(iter(self.results.values())).metrics.keys()) if self.results else []
         header = "| MIA | " + " | ".join(metric_names) + " |"
         separator = "|" + "|".join("--------" for _ in range(1 + len(metric_names))) + "|"
         lines += [header, separator]
         for name, result in self.results.items():
-            values = " | ".join(f"{result.metrics[m]:.4f}" for m in metric_names)
+            values = " | ".join(
+                _make_metrics_string(result.metrics[m], result.standard_errors[m], result.p_values[m])
+                for m in metric_names
+            )
             lines.append(f"| {name} | {values} |")
         lines.append("")
         for metric_name in metric_names:
