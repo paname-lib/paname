@@ -49,6 +49,7 @@ class MIADataset:
 
     def __post_init__(self):
         self._ensure_column()
+        self._ensure_balanced()
 
     def _ensure_column(self) -> None:
         """Validate that the wrapped dataset exposes the membership labels.
@@ -69,6 +70,21 @@ class MIADataset:
         if not (has_membership_attr or has_membership_column):
             raise KeyError("Dataset has no 'membership' feature.")
         # TODO: type error if not a boolean
+
+    def _ensure_balanced(self) -> None:
+        """Check if the dataset is balanced, log a warning otherwise."""
+        member = self.membership
+
+        total = len(member)
+        try:
+            r = len(member[member == 1]) / total
+
+            if r <= 0.4 or r >= 0.6:
+                logging.warning(
+                    f"MIA dataset is imbalanced (members/non members distribution is {r:.2f} / {(1 - r):.2f})"
+                )
+        except ZeroDivisionError:
+            pass
 
     @property
     def membership(self) -> np.ndarray:
