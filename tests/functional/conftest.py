@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import random
+from collections.abc import Callable
 from typing import Any, Literal, TypeVar
 
 import pytest
@@ -53,35 +54,40 @@ MIAName = Literal[
     "Neighborhood",
 ]
 
-MiaRegistry = dict[
-    MIAName,
-    tuple[
-        type[AbstractMIA[ModelWrapperT, BatchT]] | type[SignalBasedAbstractMIA[ModelWrapperT, DataT]], dict[str, Any]
-    ],
+MiaRegistryEntry = tuple[
+    type[AbstractMIA[ModelWrapperT, BatchT]] | type[SignalBasedAbstractMIA[ModelWrapperT, DataT]], dict[str, Any]
 ]
 
 
-def build_mia_registry() -> MiaRegistry:
-    """Build registry lazily to avoid heavy model/tokenizer loading at import time."""
-    return {
+def build_mia_registry(
+    name: MIAName,
+) -> MiaRegistryEntry:
+    """Return the requested MIA, building its kwargs on demand.
+
+    Heavy model wrappers (reference GPT2 for ``Reference-based``, the BERT
+    neighbor generator for ``Neighborhood``) are instantiated only when the
+    matching attack is requested, so tests for the other attacks never download
+    anything from Hugging Face.
+    """
+    builders: dict[MIAName, Callable[[], tuple[Any, dict[str, Any]]]] = {
         # Simple score based attacks
-        "Loss": (LossMIA, {}),
+        "Loss": lambda: (LossMIA, {}),
         # LLM-only score based attacks
-        "Perplexity": (PerplexityMIA, {}),
-        "Z-lib": (ZlibMIA, {}),
-        "Min-k-prob": (MinKProbMIA, {"k": 10}),
+        "Perplexity": lambda: (PerplexityMIA, {}),
+        "Z-lib": lambda: (ZlibMIA, {}),
+        "Min-k-prob": lambda: (MinKProbMIA, {"k": 10}),
         # LLM-only : user instantiates directly its reference model for now (e.g. open source model sufficiently close
         # to the target model to feel relevant).
-        "Reference-based": (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
+        "Reference-based": lambda: (ReferenceBasedMIA, {"reference_model_wrapper": load_gpt2()}),
         # Attack Model (w Shadow Models)
-        "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-        "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+        "shadow-attack-model": lambda: (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+        "direct-attack-model": lambda: (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
         # Likelihood test (w Shadow Models)
-        "LiRA": (LiRA, {}),
-        "RMIA": (RMIA, {}),
+        "LiRA": lambda: (LiRA, {}),
+        "RMIA": lambda: (RMIA, {}),
         # Perturbation based for tensor Data (torch or numpy for now)
-        "NoiseLabelOnlyMIA": (NoiseLabelOnlyMIA, {}),
-        "Neighborhood": (
+        "NoiseLabelOnlyMIA": lambda: (NoiseLabelOnlyMIA, {}),
+        "Neighborhood": lambda: (
             NeighborhoodMIA,
             {
                 "custom_neighbor_generator": TextNeighborPerturbator(
@@ -93,3 +99,4 @@ def build_mia_registry() -> MiaRegistry:
             },
         ),
     }
+    return builders[name]()

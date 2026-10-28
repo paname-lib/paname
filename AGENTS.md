@@ -91,8 +91,9 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
   `MIADataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
 - **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
-  - Any test that downloads from Hugging Face must have `huggingface` in its name/node id so that
-    `-k "not huggingface"` keeps the fast suite offline.
+  - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a
+    `pytestmark = pytest.mark.huggingface` at module level when the whole file downloads) so that
+    `-m "not huggingface"` keeps the fast suite offline. Report to the user if use-case relies on download from other location than huggingface. Fallback to a huggingface solution or explicitely ask the user if another marker is relevant.
   - Tests that need CUDA-only dependencies (e.g. vLLM) must be skipped unless `--run-all` is passed;
     reuse the existing `--run-all` mechanism in the test configuration, don't add a new one.
 - Every new attack, wrapper or extractor ships with unit tests; every new use case with at least one

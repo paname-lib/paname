@@ -20,6 +20,9 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceMa
 from paname.typing import TextBatch
 
 
+pytestmark = pytest.mark.huggingface
+
+
 DEVICE = "cpu"
 MODEL_NAME = "cointegrated/rubert-tiny"
 

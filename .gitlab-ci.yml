@@ -110,7 +110,7 @@ test:
       - tests/**/*_test.py
   script:
     - "$UV sync --group cpu" # test are only done on CPU as CI is cpu only
-    - "$UV run --no-sync pytest -k 'not huggingface' --cov=paname --junitxml=report.xml tests/"
+    - "$UV run --no-sync pytest -m 'not huggingface' --cov=paname --junitxml=report.xml tests/"
     - "$UV run --no-sync coverage xml"
     - "$UV run --no-sync coverage html"
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
