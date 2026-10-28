@@ -114,7 +114,7 @@ cd docs/ && uv run make clean
 Pour vérifier l'installation executez :
 
 ```bash
-uv run poe test       # exécute la plupart des tests ; adapté aux configurations CPU (attention pas de tests de notebooks)
+uv run poe test       # exécute la plupart des tests ; adapté aux configurations CPU 
 uv run poe test-all   # exécute tous les tests, ce qui n'est possible qu'avec CUDA en raison des dépendances
 uv run poe test-fast  # exécute uniquement les tests qui ne font pas appel à Hugging Face
 ```

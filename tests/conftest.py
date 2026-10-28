@@ -55,9 +55,9 @@ def pytest_collection_modifyitems(config, items):
 
     # Default: only run tests that are neither manual nor notebook.
     skip_special = pytest.mark.skip(
-        reason=("manual and notebook tests are excluded by default; use -m manual, -m notebook, or --run-all")
+        reason=("'accelerate' tests are excluded by default; use -m accelerate, or --run-all")
     )
 
     for item in items:
-        if "manual" in item.keywords or "notebook" in item.keywords:
+        if "accelerate" in item.keywords:
             item.add_marker(skip_special)

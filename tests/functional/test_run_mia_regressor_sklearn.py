@@ -37,7 +37,7 @@ def test_run_mia_regressor_nontransductive(mia_name, auc_expected, regressor_use
             calibration_dataset, tmp_path / regressor_use_case.name
         )
 
-    mia_class, mia_kwargs = build_mia_registry()[mia_name]
+    mia_class, mia_kwargs = build_mia_registry(mia_name)
     run_mia_kwargs = mia_kwargs.copy()
     if issubclass(mia_class, AbstractShadowMIA):
         run_mia_kwargs["shadow_model_pool"] = shadow_model_pool

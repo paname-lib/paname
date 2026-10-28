@@ -71,6 +71,8 @@ DEFAULT_LOGGING_CONF_DICT = {
     "loggers": {
         "scripts": {"handlers": ["scripts_file"], "level": "INFO"},
         "paname": {"handlers": ["paname_file", "console_warning"], "level": "INFO"},
+        "matplotlib": {"level": "WARNING"},
+        "PIL": {"level": "WARNING"},
     },
 }
 

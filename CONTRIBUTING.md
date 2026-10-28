@@ -213,9 +213,16 @@ uv run poe typecheck  # pyright. Use # type: ignore to ignore a specific line
 The `pytest` library is used for testing. Code contributed to the library must be systematically tested with an extensive coverage. To test locally:
 
 ```bash
-uv run poe test       # most tests; works on CPU (notebooks are not tested)
+uv run poe test       # most tests; works on CPU 
 uv run poe test-fast  # fast subset, without Hugging Face downloads
 uv run poe test-all   # all tests; requires CUDA because of some dependencies
+```
+
+Other configurations are also possible running directly with the `pytest` native options:
+
+```bash
+uv run pytest -m "huggingface and not accelerate" # run all Hugging Face usecases on CPU
+uv run pytest -m "notebook"                       # run only notebooks exported as tests
 ```
 
 There is also an extensive option to execute tests on different versions of Python by mimicking `tox`. Run it as follows:
@@ -225,6 +232,7 @@ uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 
 uv run poe test-py-gpu      # isolated tests with cu130
 uv run poe test-py-cpu-gpu  # isolated tests on CPU and GPU in parallel
 ```
+
 
 ### `pre-commit`
 

@@ -256,6 +256,7 @@ class TestTorchGaussianNoisePerturbator:
         assert torch.equal(perturbed_y, y)
 
 
+@pytest.mark.huggingface
 class TestTextNeighborPerturbator:
     @pytest.fixture
     def perturbator(self):

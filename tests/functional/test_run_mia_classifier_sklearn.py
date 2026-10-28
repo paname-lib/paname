@@ -67,7 +67,7 @@ def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_u
     perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
-    mia_class, mia_kwargs = build_mia_registry()[mia_name]
+    mia_class, mia_kwargs = build_mia_registry(mia_name)
     run_mia_kwargs = mia_kwargs.copy()
 
     # Append ShadowModelPool if mia needs it
@@ -123,7 +123,7 @@ def test_run_mia_classifier_transductive(mia_name, expected_auc, classifier_use_
     )
 
     # MIA
-    mia_class, mia_kwargs = build_mia_registry()[mia_name]
+    mia_class, mia_kwargs = build_mia_registry(mia_name)
     assert issubclass(mia_class, AbstractONOFFShadowMIA)
     run_mia_kwargs = mia_kwargs.copy()
     run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
