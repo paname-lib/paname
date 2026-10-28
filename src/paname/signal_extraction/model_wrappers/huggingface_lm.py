@@ -695,7 +695,6 @@ class HuggingfaceMaskedLMWrapper(
             masked_input_ids = input_ids.masked_fill(mask, mask_token_id)
             with torch.no_grad():
                 logits = self.model(input_ids=masked_input_ids, attention_mask=attention_mask)["logits"]
-            # Only masked positions contribute: the others are ignored and get a zero loss
             masked_labels = input_ids.masked_fill(~mask, -100)
             token_nll = torch.nn.functional.cross_entropy(
                 logits.transpose(1, 2), masked_labels, reduction="none", ignore_index=-100
@@ -723,7 +722,7 @@ class HuggingfaceMaskedLMWrapper(
             if positions.size == 0:
                 continue
             n_masked = math.ceil(mask_ratio * positions.size)
-            rng = np.random.default_rng([seed, *input_ids[i, positions].tolist()])
+            rng = np.random.RandomState([seed, *input_ids[i, positions].tolist()])
             for k in range(n_masks):
                 masks[k, i, rng.choice(positions, size=n_masked, replace=False)] = True
         return masks
