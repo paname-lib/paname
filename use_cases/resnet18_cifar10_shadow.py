@@ -4,8 +4,13 @@
 
 """
 To run :
-uv run python scripts/run_mia.py run-mia --use-case-name RESNET18_CIFAR10_SHADOW --mias Loss
+uv run python scripts/run_mia.py run-mia --use-case-name RESNET18_CIFAR10_SHADOW --mias Loss LiRA RMIA
 """
+
+# TODO: better data split handling between the different phases (train, shadow train and audit)
+# TODO: refactor with cifar10_mobilnet.py to extract out helper functions
+# TODO: change underlying model to Wide_ResNet50_2
+# TODO: increase data... use cifar test set as well? maybe at least to test accuracy of main model and shadow models.
 
 import functools
 import logging
@@ -114,6 +119,31 @@ def _build_calibration_subset() -> Subset:
     return Subset(cifar10_dataset, calibration_indices)
 
 
+def _build_training_dataloader() -> DataLoader:
+    member_subset = _build_member_subset()
+    return DataLoader(
+        member_subset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False
+    )
+
+
+def _build_torch_audit_dataset() -> MIADataset:
+    audit_subset = _build_audit_subset()
+    N = len(audit_subset)
+    return make_mia_dataset_torch(
+        train_dataset=Subset(audit_subset, range(N // 2)),
+        test_dataset=Subset(audit_subset, range(N // 2, N)),
+    )
+
+
+def _build_torch_calibration_dataset() -> MIADataset:
+    calibration_subset = _build_calibration_subset()
+    N = len(calibration_subset)
+    return make_mia_dataset_torch(
+        train_dataset=Subset(calibration_subset, range(N // 2)),
+        test_dataset=Subset(calibration_subset, range(N // 2, N)),
+    )
+
+
 def _train_resnet18_model(dataloader: DataLoader) -> nn.Module:
     base_model = resnet18(weights=ResNet18_Weights.DEFAULT)
     input_features = int(base_model.fc.in_features)
@@ -207,31 +237,6 @@ def _train_shadow_models(
                             "and random seed that is currently being used")
 
     return model_paths, membership_masks
-
-
-def _build_training_dataloader() -> DataLoader:
-    member_subset = _build_member_subset()
-    return DataLoader(
-        member_subset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False
-    )
-
-
-def _build_torch_audit_dataset() -> MIADataset:
-    audit_subset = _build_audit_subset()
-    N = len(audit_subset)
-    return make_mia_dataset_torch(
-        train_dataset=Subset(audit_subset, range(N // 2)),
-        test_dataset=Subset(audit_subset, range(N // 2, N)),
-    )
-
-
-def _build_torch_calibration_dataset() -> MIADataset:
-    calibration_subset = _build_calibration_subset()
-    N = len(calibration_subset)
-    return make_mia_dataset_torch(
-        train_dataset=Subset(calibration_subset, range(N // 2)),
-        test_dataset=Subset(calibration_subset, range(N // 2, N)),
-    )
 
 
 def _load_torch_model_wrapper() -> TorchClassifierWrapper:
