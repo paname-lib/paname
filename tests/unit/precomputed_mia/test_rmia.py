@@ -6,7 +6,7 @@
 
 import numpy as np
 
-from paname.extraction_techniques.mia.rmia import RMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
 
 
 TEMPERATURE = 2.0

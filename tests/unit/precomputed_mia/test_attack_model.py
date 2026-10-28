@@ -2,12 +2,12 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Basic attack-logic tests for the Shokri attack-model on precomputed signals."""
+"""Basic attack-logic tests for attack-model MIAs on precomputed signals."""
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
-from paname.extraction_techniques.mia.shokri2017 import AbstractAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA
 
 
 def _fitted_classifier():

@@ -9,7 +9,7 @@ import pytest
 from scipy.stats import norm
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
 
 
 def test_estimate_gaussian_shadow_distribution_raises_on_zero_count():
