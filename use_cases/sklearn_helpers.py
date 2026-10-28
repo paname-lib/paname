@@ -8,6 +8,7 @@ import pickle
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
+from tqdm import tqdm
 
 import numpy as np
 from datasets import Dataset, concatenate_datasets
@@ -33,8 +34,8 @@ class ScikitLearnModel(Protocol):
 
 def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
     hf_dataset = cast(Dataset, mia_dataset.ds)
-    X = np.stack(hf_dataset.with_format("numpy")["x"])
-    y = np.stack(hf_dataset.with_format("numpy")["y"])
+    X = hf_dataset.with_format("numpy")[:]["x"]
+    y = hf_dataset.with_format("numpy")[:]["y"]
     return X, y
 
 
@@ -125,7 +126,7 @@ def _train_shadow_models(
     membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
 
     model_paths: list[Path] = []
-    for i, member_indices in enumerate(indices_list):
+    for i, member_indices in tqdm(enumerate(indices_list), desc="Fitting shadow models"):
         shadow = clone(model_blueprint)
 
         shadow = cast(ScikitLearnModel, clone(model_blueprint))
