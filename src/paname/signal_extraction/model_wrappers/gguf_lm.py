@@ -33,7 +33,11 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    normalize_texts,
+    resolve_seed_token_id,
+    token_id_rows,
+)
 from paname.signal_extraction.model_wrappers.text_sampling import (
     DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
@@ -173,7 +177,8 @@ class GGUFModelWrapper(
         Parameters
         ----------
         batch : TextBatch
-            A batch containing a `text` key.
+            A batch containing a `text` key, or an `input_ids` key of token-ID
+            sequences used verbatim (cf ``token_id_rows``).
 
         Returns
         -------
@@ -184,6 +189,12 @@ class GGUFModelWrapper(
         if self.custom_preprocess_batch:
             return self.custom_preprocess_batch(batch)
 
+        max_length = self.llm.n_ctx() if max_length is None else max_length
+
+        rows = token_id_rows(batch)
+        if rows is not None:
+            return [row[:max_length] if truncation_side == "right" else row[-max_length:] for row in rows]
+
         if isinstance(batch, Dataset):
             texts = batch["text"]
         elif isinstance(batch, dict):
@@ -193,8 +204,6 @@ class GGUFModelWrapper(
 
         if not isinstance(texts, list):
             texts = list(texts)  # useful when a Dataset is used as batch
-
-        max_length = self.llm.n_ctx() if max_length is None else max_length
 
         tokenized_prompts = []
         for text in texts:

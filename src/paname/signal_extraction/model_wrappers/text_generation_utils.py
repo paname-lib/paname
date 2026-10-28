@@ -2,11 +2,42 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
+from datasets import Dataset
 
 from paname.typing import TextBatch
+
+
+TOKEN_IDS_COLUMN = "input_ids"
+
+
+def token_id_rows(batch: TextBatch) -> list[list[int]] | None:
+    """Return the pre-tokenized rows of a batch, or None for a text batch.
+
+    A batch is pre-tokenized when it has an ``input_ids`` column and no ``text``
+    column: wrappers then feed these token IDs to the model verbatim (no special
+    tokens added). ``text`` takes precedence so that datasets carrying both
+    columns keep their text behaviour.
+
+    Raises
+    ------
+    TypeError
+        If a row of ``input_ids`` is empty or not a sequence of non-negative token IDs.
+    """
+    if isinstance(batch, Dataset):
+        columns: Sequence[str] = batch.column_names
+    elif isinstance(batch, Mapping):
+        columns = list(batch.keys())
+    else:
+        return None
+    if "text" in columns or TOKEN_IDS_COLUMN not in columns:
+        return None
+    rows = [list(row) for row in batch[TOKEN_IDS_COLUMN]]
+    if not all(row and is_token_id_row(row) and min(row) >= 0 for row in rows):
+        raise TypeError(f"batch[{TOKEN_IDS_COLUMN!r}] rows must be non-empty sequences of non-negative token IDs.")
+    return [[int(token) for token in row] for row in rows]
 
 
 def is_token_id_row(value: object) -> bool:

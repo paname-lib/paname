@@ -32,6 +32,7 @@ from paname.signal_extraction.model_wrappers.text_generation_utils import (
     is_token_id_row,
     normalize_texts,
     resolve_seed_token_id,
+    token_id_rows,
 )
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import (
@@ -160,7 +161,15 @@ class VllmModelWrapper(
         """
         encodings = self.tokenizer(texts, add_special_tokens=True)
         token_ids: list[list[int]] = [list(ids) for ids in encodings["input_ids"]]  # type: ignore[index]
+        return self._truncate(token_ids, max_length=max_length, truncation_side=truncation_side)
 
+    def _truncate(
+        self,
+        token_ids: list[list[int]],
+        max_length: int | None = None,
+        truncation_side: Literal["right", "left"] = "right",
+    ) -> list[list[int]]:
+        """Truncate token-ID prompts to the context budget, cf ``_tokenize_batch``."""
         if self.handling_long_prompts != "truncation_w_tokenizer":
             return token_ids
 
@@ -194,7 +203,8 @@ class VllmModelWrapper(
         Parameters
         ----------
         batch : TextBatch
-            Input data.
+            Input data: a ``text`` column, or an ``input_ids`` column of token-ID
+            sequences used verbatim (cf ``token_id_rows``).
         max_length : int | None, default=None
             Token budget for the prompt. Defaults to the full context minus two tokens.
         truncation_side : {"right", "left"}, default="right"
@@ -213,8 +223,12 @@ class VllmModelWrapper(
                 return [TokensPrompt(prompt_token_ids=list(map(int, ids))) for ids in processed]
             return cast("list[str]", processed)
 
-        texts = self._extract_texts(batch)
-        token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
+        rows = token_id_rows(batch)
+        if rows is not None:
+            token_ids = self._truncate(rows, max_length=max_length, truncation_side=truncation_side)
+        else:
+            texts = self._extract_texts(batch)
+            token_ids = self._tokenize_batch(texts, max_length=max_length, truncation_side=truncation_side)
 
         return [TokensPrompt(prompt_token_ids=ids) for ids in token_ids]
 

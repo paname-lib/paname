@@ -21,7 +21,12 @@ from paname.signal_extraction.model_wrappers.base import (
     TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
+from paname.signal_extraction.model_wrappers.huggingface_text_utils import pad_token_id_rows, resolve_padding_token_id
+from paname.signal_extraction.model_wrappers.text_generation_utils import (
+    normalize_texts,
+    resolve_seed_token_id,
+    token_id_rows,
+)
 from paname.signal_extraction.model_wrappers.text_sampling import (
     DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
@@ -164,11 +169,14 @@ class AbstractHuggingfaceLMWrapper(
     def _preprocess_batch(self, batch: TextBatch) -> BatchEncoding:
         """Tokenize a batch of texts and apply the language-modeling data collator.
 
+        A pre-tokenized batch (an ``input_ids`` column and no ``text`` column) is
+        used verbatim instead, right-truncated and right-padded (causal LMs only).
+
         Parameters
         ----------
 
         batch : TextBatch
-            A batch containing a ``text`` key.
+            A batch containing a ``text`` key, or an ``input_ids`` key of token-ID sequences.
 
         Returns
         -------
@@ -176,6 +184,12 @@ class AbstractHuggingfaceLMWrapper(
         result : BatchEncoding
             Tokenized and collated batch.
         """
+        rows = token_id_rows(batch)
+        if rows is not None:
+            if self.mlm:
+                raise NotImplementedError("Pre-tokenized `input_ids` batches are only supported for causal LMs.")
+            return pad_token_id_rows(rows, resolve_padding_token_id(self.tokenizer), self.max_length)
+
         texts = batch["text"]
 
         if isinstance(texts, str):

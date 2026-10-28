@@ -1,22 +1,17 @@
-import torch
 import argparse
+
+import torch
+from datasets import concatenate_datasets, load_dataset
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-from datasets import load_dataset, concatenate_datasets
-from transformers import (
-    AutoTokenizer,
-    AutoModelForCausalLM
-)
-
-from paname.signal_extraction.model_wrappers.huggingface_lm import (
-    HuggingfaceCausalLMWrapper
-)
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.metrics.mia import MIAResult
 from paname.io.dataset import MIADataset
+from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
-from paname.config import PACKAGE_PATH
+from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--selection", action="store_true")
@@ -34,10 +29,10 @@ if torch.cuda.is_available():
     for i in range(torch.cuda.device_count()):
         print(f"Detected GPU {i}: {torch.cuda.get_device_properties(i).name}")
 
-train_dataset = load_dataset(DATASET_PATH, 'fictional_qa')["train"].select_columns("document")
-test_dataset = load_dataset(DATASET_PATH, 'canaries_random')["train"].select_columns("document")
+train_dataset = load_dataset(DATASET_PATH, "fictional_qa")["train"].select_columns("document")
+test_dataset = load_dataset(DATASET_PATH, "canaries_random")["train"].select_columns("document")
 
-if(len(train_dataset) > len(test_dataset)):
+if len(train_dataset) > len(test_dataset):
     train_dataset = train_dataset.select(list(range(len(test_dataset))))
 else:
     test_dataset = test_dataset.select(list(range(len(train_dataset))))
@@ -51,7 +46,7 @@ tokenizer.pad_token = tokenizer.eos_token
 target_model = AutoModelForCausalLM.from_pretrained(
     MODEL_PATH,
     torch_dtype=torch.bfloat16,
-    device_map="auto",   # no "cuda", and no .to("cuda") afterward
+    device_map="auto",  # no "cuda", and no .to("cuda") afterward
 )
 
 wrapper = HuggingfaceCausalLMWrapper(
@@ -59,7 +54,7 @@ wrapper = HuggingfaceCausalLMWrapper(
     tokenizer,
 )
 
-membership = [1]*len(train_dataset) + [0]*len(test_dataset)
+membership = [1] * len(train_dataset) + [0] * len(test_dataset)
 
 print(train_dataset, test_dataset)
 dataset = concatenate_datasets([train_dataset, test_dataset])
@@ -67,8 +62,11 @@ dataset = dataset.add_column("membership", membership)
 print(dataset)
 
 mia_dataset = MIADataset(dataset)
+
+
 def get_dataloader(dataset: MIADataset) -> DataLoader:
     return tqdm(DataLoader(dataset, batch_size=32))  # type: ignore
+
 
 mia = PerplexityMIA(wrapper)
 mia_scores = mia.compute_mia_score(mia_dataset, get_dataloader)
@@ -88,4 +86,3 @@ md_path = generate_mia_report(
     filename="mia_mlm_report",
     title=f"MIA MLM Report — {MODEL_PATH.split('/')[-1]}",
 )
-

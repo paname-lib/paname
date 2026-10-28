@@ -4,64 +4,66 @@
 
 """Preprocessing utilities for Hugging Face text model wrappers."""
 
-from collections.abc import Callable, Mapping
-from typing import Any, Protocol
+from typing import Protocol
 
 from transformers import BatchEncoding
 
 
 class _TokenIdPaddingTokenizer(Protocol):
-    """Structural type of the tokenizer attributes read by the token-ID batch preprocessing hook."""
+    """Structural type of the tokenizer attributes read to pad token-ID batches."""
 
     pad_token_id: int | None
     eos_token_id: int | None
     name_or_path: str
 
 
-def make_token_id_batch_preprocessor(
-    tokenizer: _TokenIdPaddingTokenizer, max_length: int
-) -> Callable[[Mapping[str, Any]], BatchEncoding]:
-    """Return a wrapper preprocessing hook for batches of token-ID sequences.
-
-    Wrappers whose default preprocessing only accepts text (e.g.
-    ``HuggingfaceCausalLMWrapper``) can be constructed with the returned
-    function as their ``custom_preprocess_batch`` hook to accept the
-    pre-tokenized sequences scored by the discoverable extraction evaluator:
-    each sequence of token IDs is right-truncated to ``max_length`` and
-    right-padded to the longest sequence of the batch, mirroring the
-    wrapper's text path (``truncation=True, padding=True, max_length=...``).
-
-    Parameters
-    ----------
-    tokenizer : _TokenIdPaddingTokenizer
-        The tokenizer of the wrapped model; its pad token (or EOS token as
-        a fallback) pads the batch.
-    max_length : int
-        The wrapper context length each sequence is right-truncated to.
-
-    Returns
-    -------
-    Callable[[Mapping[str, Any]], BatchEncoding]
-        A preprocessing function mapping a ``{"text": ...}`` batch of token
-        ID sequences to a ``BatchEncoding`` with ``input_ids`` and
-        ``attention_mask``.
+def resolve_padding_token_id(tokenizer: _TokenIdPaddingTokenizer) -> int:
+    """Return the tokenizer's pad token, or its EOS token as a fallback.
 
     Raises
     ------
     ValueError
         If the tokenizer has neither a pad token nor an EOS token.
     """
-    pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
-    if pad_token_id is None:
-        raise ValueError(
-            f"Tokenizer {tokenizer.name_or_path!r} has neither a pad token nor an EOS token to pad token-ID batches."
-        )
+    if tokenizer.pad_token_id is not None:
+        return tokenizer.pad_token_id
+    if tokenizer.eos_token_id is not None:
+        return tokenizer.eos_token_id
+    raise ValueError(
+        f"Tokenizer {tokenizer.name_or_path!r} has neither a pad token nor an EOS token to pad token-ID batches."
+    )
 
-    def preprocess_token_id_batch(batch: Mapping[str, Any]) -> BatchEncoding:
-        sequences = [list(token_ids)[:max_length] for token_ids in batch["text"]]
-        batch_length = max(len(sequence) for sequence in sequences)
-        input_ids = [sequence + [pad_token_id] * (batch_length - len(sequence)) for sequence in sequences]
-        attention_mask = [[1] * len(sequence) + [0] * (batch_length - len(sequence)) for sequence in sequences]
-        return BatchEncoding(data={"input_ids": input_ids, "attention_mask": attention_mask})
 
-    return preprocess_token_id_batch
+def pad_token_id_rows(rows: list[list[int]], pad_token_id: int, max_length: int) -> BatchEncoding:
+    """Right-truncate token-ID rows to ``max_length`` and right-pad them to the longest row.
+
+    Mirrors the wrapper's text path (``truncation=True, padding=True, max_length=...``).
+    Labels are the input IDs with padding positions set to -100, so real tokens equal
+    to the pad token (e.g. EOS used as pad) still count in the loss.
+
+    Parameters
+    ----------
+    rows : list[list[int]]
+        Non-empty token-ID sequences.
+    pad_token_id : int
+        Token ID used to pad the shorter rows.
+    max_length : int
+        The wrapper context length each row is right-truncated to.
+
+    Returns
+    -------
+    BatchEncoding
+        ``input_ids``, ``attention_mask`` and ``labels``, as lists.
+    """
+    sequences = [row[:max_length] for row in rows]
+    batch_length = max(len(sequence) for sequence in sequences)
+    padding = [batch_length - len(sequence) for sequence in sequences]
+    return BatchEncoding(
+        data={
+            "input_ids": [sequence + [pad_token_id] * pad for sequence, pad in zip(sequences, padding, strict=True)],
+            "attention_mask": [
+                [1] * len(sequence) + [0] * pad for sequence, pad in zip(sequences, padding, strict=True)
+            ],
+            "labels": [sequence + [-100] * pad for sequence, pad in zip(sequences, padding, strict=True)],
+        }
+    )

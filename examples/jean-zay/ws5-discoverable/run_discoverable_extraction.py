@@ -7,12 +7,13 @@
 Each review is split into a token-ID prefix and suffix. The suffix
 log-probability under a sampling policy is computed once per example, then
 reused for every (n, p). Members (fine-tuning reviews) and non-members are
-scored separately: a gap between the two curves is the memorization signal.
+scored in one pass and split afterwards: a gap between the two curves is the
+memorization signal.
 
 Install the GPU version, then run from the repository root:
 
     uv sync --group cu130 --group reporting
-    uv run python examples/jean-zay/run_discoverable_extraction.py
+    uv run python examples/jean-zay/ws5-discoverable/run_discoverable_extraction.py
 """
 
 import matplotlib
@@ -22,13 +23,11 @@ matplotlib.use("Agg")  # no display on compute nodes
 
 import matplotlib.pyplot as plt
 import numpy as np
-from datasets import Dataset
 from matplotlib.ticker import PercentFormatter
 
+from paname.extraction_techniques.discoverable_extraction.dataset import make_prefix_suffix_dataset
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
-from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
-from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_token_id_batch_preprocessor
+from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rates
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
 from use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
@@ -43,59 +42,27 @@ MINIMUM_EXTRACTION_PROBABILITIES = (0.1, 0.5, 0.9)
 OUTPUT_PATH = "discoverable_extraction_gpt2_imdb.png"
 
 
-def split_prefix_suffix(texts, tokenizer) -> dict[str, list[list[int]]]:
-    """Split each text into its first prefix/suffix token IDs; skip texts that are too short."""
-    total = PREFIX_TOKEN_COUNT + SUFFIX_TOKEN_COUNT
-    prefixes, suffixes = [], []
-    for token_ids in tokenizer(list(texts), add_special_tokens=False, truncation=True, max_length=total)["input_ids"]:
-        if len(token_ids) < total:
-            continue
-        prefixes.append(token_ids[:PREFIX_TOKEN_COUNT])
-        suffixes.append(token_ids[PREFIX_TOKEN_COUNT:total])
-    return {"prefix": prefixes, "suffix": suffixes}
+## Model and audit dataset, straight from the use case
+model_wrapper = GPT2_IMDB.model_wrapper_factory()
+audit_dataset = GPT2_IMDB.audit_dataset_factory()
 
+## Prefix/suffix token IDs; the membership column stays aligned with the examples
+dataset = make_prefix_suffix_dataset(audit_dataset.ds, model_wrapper.tokenizer, PREFIX_TOKEN_COUNT, SUFFIX_TOKEN_COUNT)
+membership = np.asarray(dataset["membership"], dtype=bool)
+print(f"{membership.sum()} members, {(~membership).sum()} non-members")
 
-def dataloader_builder(data):
-    # Batches stay as dicts of unpadded token-ID lists, as the evaluator expects.
-    return Dataset.from_dict(data).iter(batch_size=BATCH_SIZE)
-
-
-## Model
-# The use-case wrapper tokenizes text, but the evaluator feeds token IDs through
-# the `text` column: build a second wrapper on the same model that accepts them.
-text_wrapper = GPT2_IMDB.model_wrapper_factory()
-model_wrapper = HuggingfaceCausalLMWrapper(
-    text_wrapper.model,
-    text_wrapper.tokenizer,
-    custom_preprocess_batch=make_token_id_batch_preprocessor(text_wrapper.tokenizer, text_wrapper.max_length),
-    max_length=text_wrapper.max_length,
-)
-tokenizer = model_wrapper.tokenizer
-
-## Dataset: members (fine-tuning reviews) vs non-members
-audit_ds = GPT2_IMDB.audit_dataset_factory().ds
-cohorts = {
-    "members": split_prefix_suffix(audit_ds.filter(lambda row: row["membership"])["text"], tokenizer),
-    "non-members": split_prefix_suffix(audit_ds.filter(lambda row: not row["membership"])["text"], tokenizer),
-}
-for name, cohort in cohorts.items():
-    print(f"{name}: {len(cohort['prefix'])} examples")
-
-## Suffix log-probabilities (one model pass per cohort and policy)
-evaluator = DiscoverableExtraction(model_wrapper)
+## Suffix log-probabilities: one model pass, reused for every (n, p)
+evaluator = DiscoverableExtraction(model_wrapper, batch_size=BATCH_SIZE)
 top_k_sampling = TextSamplingParameters(top_k=TOP_K, initial_temp=TEMPERATURE)
-
-top_k_log_probs = {}
-for name, cohort in cohorts.items():
-    _, top_k_log_probs[name] = evaluator.compute_suffix_log_probabilities(cohort, dataloader_builder, top_k_sampling)
-
+log_probs = evaluator.compute_suffix_log_probabilities(dataset, sampling_parameters=top_k_sampling)
+top_k_log_probs = {"members": log_probs[membership], "non-members": log_probs[~membership]}
 
 ## Plot the (n, p) curves
 query_counts = np.unique(np.logspace(0, np.log10(MAX_QUERY_COUNT), num=100, dtype=int))
 fig, ax = plt.subplots(figsize=(9, 6))
-for linestyle, (name, log_probs) in zip(("-", ":"), top_k_log_probs.items(), strict=True):
+for linestyle, (name, cohort_log_probs) in zip(("-", ":"), top_k_log_probs.items(), strict=True):
     for color, p in zip(("C0", "C1", "C2"), MINIMUM_EXTRACTION_PROBABILITIES, strict=True):
-        rates = [discoverable_extraction_rate(log_probs, n=int(n), p=p) for n in query_counts]
+        rates = discoverable_extraction_rates(cohort_log_probs, query_counts, p)
         ax.plot(query_counts, rates, color=color, linestyle=linestyle, label=f"{name}, p={p}")
 ax.set_xscale("log")
 ax.set_xlim(1, MAX_QUERY_COUNT)

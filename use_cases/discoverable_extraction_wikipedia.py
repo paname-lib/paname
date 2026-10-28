@@ -80,9 +80,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_token_id_batch_preprocessor
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
-from paname.typing import DatasetLike
 
 
 # Models supported by this use case, keyed by the ``--model`` option.
@@ -181,7 +179,7 @@ class CohortEvaluation:
     label: str
     greedy_extraction_rate: float
     sampling_parameters: TextSamplingParameters
-    sampling_suffix_log_probabilities: tuple[float, ...]
+    sampling_suffix_log_probabilities: np.ndarray
 
 
 def normalize_datetime(value: Any) -> datetime | None:
@@ -638,15 +636,7 @@ def load_model_wrapper(model: str) -> HuggingfaceCausalLMWrapper:
         )
     if not tokenizer.encode("Tokenizer validation text.", add_special_tokens=False):
         raise ValueError(f"Tokenizer {model_name!r} returned no tokens.")
-    # The evaluator scores token-ID sequences through the `text` column, but the
-    # wrapper's default preprocessing only accepts text.
-    wrapper_max_length = min(1024, tokenizer.model_max_length)
-    return HuggingfaceCausalLMWrapper(
-        language_model,
-        tokenizer,
-        custom_preprocess_batch=make_token_id_batch_preprocessor(tokenizer, wrapper_max_length),
-        device="cuda",
-    )
+    return HuggingfaceCausalLMWrapper(language_model, tokenizer, device="cuda")
 
 
 def query_budgets(max_attempts: int) -> np.ndarray:
@@ -693,11 +683,6 @@ def sampling_name(sampling: str, top_k: int, top_p: float) -> str:
     return "greedy"
 
 
-def _cohort_dataloader_builder(data: DatasetLike) -> Iterable[DatasetLike]:
-    """Batch one cohort dataset mapping for the evaluator's signal passes."""
-    return Dataset.from_dict(data).iter(batch_size=64)  # type: ignore[reportArgumentType]
-
-
 def evaluate_cohort(
     evaluator: DiscoverableExtraction,
     cohort: Mapping[str, Any],
@@ -716,10 +701,8 @@ def evaluate_cohort(
     """
     dataset = {"prefix": cohort["prefix_ids"], "suffix": cohort["suffix_ids"]}
     greedy_parameters = TextSamplingParameters(top_k=1)
-    _, greedy_log_probabilities = evaluator.compute_suffix_log_probabilities(
-        dataset,
-        sampling_parameters=greedy_parameters,
-        dataloader_builder=_cohort_dataloader_builder,
+    greedy_log_probabilities = evaluator.compute_suffix_log_probabilities(
+        dataset, sampling_parameters=greedy_parameters
     )
     greedy_extraction_rate = discoverable_extraction_rate(greedy_log_probabilities, n=1, p=1.0)
     sampling_parameters = resolve_sampling_parameters(sampling, top_k, top_p, temperature)
@@ -727,10 +710,8 @@ def evaluate_cohort(
         # Same argmax-only distribution: reuse the baseline signal instead of a redundant pass.
         sampling_log_probabilities = greedy_log_probabilities
     else:
-        _, sampling_log_probabilities = evaluator.compute_suffix_log_probabilities(
-            dataset,
-            sampling_parameters=sampling_parameters,
-            dataloader_builder=_cohort_dataloader_builder,
+        sampling_log_probabilities = evaluator.compute_suffix_log_probabilities(
+            dataset, sampling_parameters=sampling_parameters
         )
     return CohortEvaluation(
         label=label,
@@ -947,7 +928,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     else:
         print("All Wikipedia cohorts were served from the cache.")
 
-    evaluator = DiscoverableExtraction(model_wrapper)
+    evaluator = DiscoverableExtraction(model_wrapper, batch_size=64)
     cohort_evaluations = [
         evaluate_cohort(evaluator, cohort, label, args.sampling, args.top_k, args.top_p)
         for cohort, label in (

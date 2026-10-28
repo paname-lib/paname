@@ -34,15 +34,18 @@ For the nucleus policy the per-position nucleus is capped at the top
 ``process_logprobs`` transforms.
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import islice
 from typing import Any, cast
 
 import numpy as np
+from datasets import Dataset, IterableDataset
 
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.extractors import TopKCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import TopKCausalLogProbsWrapper
+from paname.signal_extraction.model_wrappers.text_generation_utils import TOKEN_IDS_COLUMN
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.signal_extraction.utils.process_logprobs import (
     _ScoringPolicy,
@@ -71,20 +74,20 @@ def _is_token_sequence_shape(value: Any) -> bool:
     return all(isinstance(token, (int, np.integer)) and not isinstance(token, bool) for token in value)
 
 
-@dataclass(frozen=True)
-class ExampleExtraction:
-    """Token-ID prefix/suffix pair included in a discoverable extraction evaluation."""
-
-    prefix: tuple[int, ...]
-    suffix: tuple[int, ...]
+DEFAULT_BATCH_SIZE = 32
 
 
 @dataclass(frozen=True)
 class DiscoverableExtractionResult:
-    """Aggregate and per-example results of an ``(n, p)`` evaluation."""
+    """Aggregate and per-example results of an ``(n, p)`` evaluation.
+
+    ``suffix_log_probabilities`` holds one value per example, in loader order;
+    reuse it with :func:`~paname.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`
+    for other ``(n, p)`` settings.
+    """
 
     extraction_rate: float
-    examples: tuple[ExampleExtraction, ...]
+    suffix_log_probabilities: np.ndarray
     num_attempts: int | np.integer
     min_extraction_probability: float
     sampling_parameters: TextSamplingParameters
@@ -94,10 +97,11 @@ class DiscoverableExtraction:
     """Evaluate exact suffix extraction from a causal language model wrapper.
 
     Every example is a (prefix, suffix) pair of token IDs, and is scored with
-    top-k signal calls over the prefix+suffix sequences in batches supplied
-    by the dataloader builder. The suffix log-probability of an
-    example is the log-probability of generating the whole suffix after the
-    prefix under the sampling policy.
+    top-k signal calls over the prefix+suffix sequences, batch by batch. Build
+    the examples from texts with
+    :func:`~paname.extraction_techniques.discoverable_extraction.dataset.make_prefix_suffix_dataset`.
+    The suffix log-probability of an example is the log-probability of
+    generating the whole suffix after the prefix under the sampling policy.
 
     The sampling policy is read from :class:`TextSamplingParameters`, cf the
     module documentation. ``min_p``, ``typical_p``, ``repetition_penalty`` and
@@ -109,34 +113,31 @@ class DiscoverableExtraction:
     model_wrapper : TopKCausalLogProbsWrapper[TextBatch]
         Wrapper of the causal language model to evaluate, e.g. a
         :class:`~paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper`.
+    batch_size : int, default=DEFAULT_BATCH_SIZE
+        Number of examples per wrapper call when no dataloader builder is given.
 
     Notes
     -----
-    The (prefix, suffix) token IDs are fed to the wrapper through the ``text``
-    column. Wrappers whose default preprocessing only accepts text must be
-    constructed with a ``custom_preprocess_batch`` hook that converts the token
-    ID sequences into the backend-specific input:
-
-    - Hugging Face:
-      :func:`paname.signal_extraction.model_wrappers.huggingface_text_utils.make_token_id_batch_preprocessor`
-      (cf the Wikipedia use case and the quickstart notebook);
-    - GGUF: a hook returning the token ID sequences as-is;
-    - vLLM offline and OpenAI-compatible API: a hook returning the token ID
-      sequences, which the wrappers consume verbatim (``TokensPrompt`` for
-      vLLM, a token-ID prompt list for the API, truncated at the token level).
+    The prefix+suffix token IDs are fed to the wrapper as an ``input_ids``
+    batch, which the Hugging Face, GGUF, vLLM and OpenAI-compatible API
+    wrappers consume verbatim (no special tokens added): a wrapper built for
+    text, e.g. by a use case, needs no extra preprocessing hook.
     """
 
-    def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch]):
+    def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch], batch_size: int = DEFAULT_BATCH_SIZE):
+        if batch_size < 1:
+            raise ValueError(f"batch_size must be a strictly positive integer, got {batch_size!r}.")
         self.model_wrapper = model_wrapper
+        self.batch_size = batch_size
         self._extractor = TopKCausalLogProbsExtractor()
 
     def compute(
         self,
         dataset: DatasetLike,
-        dataloader_builder: Callable[[DatasetLike], Iterable[DatasetLike]],
         num_attempts: int | np.integer,
         min_extraction_probability: float,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
+        dataloader_builder: Callable[[DatasetLike], Iterable[DatasetLike]] | None = None,
         prefix_column: str = "prefix",
         suffix_column: str = "suffix",
     ) -> DiscoverableExtractionResult:
@@ -145,11 +146,8 @@ class DiscoverableExtraction:
         Parameters
         ----------
         dataset : DatasetLike
-            Token-ID prefix/suffix pairs represented as rows or as a column mapping.
-        dataloader_builder : callable
-            Return batches of raw prefix/suffix token sequences from the dataset.
-            Preserve order, include every example, and leave token sequences
-            unpadded. The builder controls batch size; membership labels are not required.
+            Token-ID prefix/suffix pairs: a Hugging Face ``Dataset`` or
+            ``IterableDataset``, rows, or a column mapping.
         num_attempts : int or numpy integer
             Number of independent generation attempts per example.
         min_extraction_probability : float
@@ -160,6 +158,8 @@ class DiscoverableExtraction:
             class documentation. ``DEFAULT_TEXT_SAMPLING`` is a top-k policy
             (top-k 40, temperature 1); pass e.g.
             ``TextSamplingParameters(top_k=1)`` for the greedy baseline.
+        dataloader_builder : callable or None, default=None
+            Cf :meth:`compute_suffix_log_probabilities`.
         prefix_column : str, default="prefix"
             Name of the prefix column.
         suffix_column : str, default="suffix"
@@ -187,7 +187,7 @@ class DiscoverableExtraction:
         if not 0 <= min_extraction_probability <= 1:
             raise ValueError(f"min_extraction_probability must be in [0, 1], got {min_extraction_probability}.")
 
-        examples, suffix_log_probs = self.compute_suffix_log_probabilities(
+        suffix_log_probs = self.compute_suffix_log_probabilities(
             dataset, dataloader_builder, sampling_parameters, prefix_column, suffix_column
         )
         extraction_rate = discoverable_extraction_rate(
@@ -197,7 +197,7 @@ class DiscoverableExtraction:
         )
         return DiscoverableExtractionResult(
             extraction_rate=extraction_rate,
-            examples=tuple(ExampleExtraction(tuple(prefix), tuple(suffix)) for prefix, suffix in examples),
+            suffix_log_probabilities=suffix_log_probs,
             num_attempts=num_attempts,
             min_extraction_probability=min_extraction_probability,
             sampling_parameters=sampling_parameters,
@@ -215,7 +215,7 @@ class DiscoverableExtraction:
         """
         policy = _ScoringPolicy.resolve(sampling_parameters)
         sequences = [list(prefix) + list(suffix) for prefix, suffix in examples]
-        return self._extractor.extract(self.model_wrapper, {"text": sequences}, policy.fetch_parameters)
+        return self._extractor.extract(self.model_wrapper, {TOKEN_IDS_COLUMN: sequences}, policy.fetch_parameters)
 
     @staticmethod
     def compute_batch_suffix_log_probabilities_from_signals(
@@ -275,25 +275,28 @@ class DiscoverableExtraction:
     def compute_suffix_log_probabilities(
         self,
         dataset: DatasetLike,
-        dataloader_builder: Callable[[DatasetLike], Iterable[DatasetLike]],
+        dataloader_builder: Callable[[DatasetLike], Iterable[DatasetLike]] | None = None,
         sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING,
         prefix_column: str = "prefix",
         suffix_column: str = "suffix",
-    ) -> tuple[list[tuple[Sequence[int], Sequence[int]]], tuple[float, ...]]:
+    ) -> np.ndarray:
         """Validate and score prefix/suffix pairs batch by batch.
 
-        Score and release each batch's top-k signal before loading the next
-        batch. Retain validated examples and their suffix log-probabilities
-        in loader order. The scores can be reused for multiple ``(n, p)``
-        settings without querying the model again.
+        Score and release each batch, signal and examples, before loading the
+        next one: only one log-probability per example is retained, so a
+        disk-backed or streaming dataset is never materialized in memory. The
+        scores can be reused for multiple ``(n, p)`` settings without querying
+        the model again.
 
         Parameters
         ----------
         dataset : DatasetLike
-            Source dataset passed to the dataloader builder.
-        dataloader_builder : callable
+            Token-ID prefix/suffix pairs: a Hugging Face ``Dataset`` or
+            ``IterableDataset``, rows, or a column mapping.
+        dataloader_builder : callable or None, default=None
             Yield batches of raw, unpadded prefix/suffix token sequences in
-            dataset order, without dropping examples. Controls batch size.
+            dataset order, without dropping examples. By default, batches of
+            ``self.batch_size`` examples are read from the dataset.
         sampling_parameters : TextSamplingParameters, default=DEFAULT_TEXT_SAMPLING
             Sampling policy used to acquire and transform the top-k signals.
         prefix_column : str, default="prefix"
@@ -303,10 +306,8 @@ class DiscoverableExtraction:
 
         Returns
         -------
-        examples : list[tuple[Sequence[int], Sequence[int]]]
-            Validated, nonempty prefix/suffix token-ID pairs in loader order.
-        log_probabilities : tuple[float, ...]
-            Log-probability of each complete suffix, aligned with examples.
+        np.ndarray
+            Log-probability of each complete suffix, in loader order, shape ``(n_examples,)``.
 
         Raises
         ------
@@ -320,19 +321,30 @@ class DiscoverableExtraction:
             If prefix or suffix values are not sequences of token IDs.
         """
         _ScoringPolicy.resolve(sampling_parameters)
-        examples: list[tuple[Sequence[int], Sequence[int]]] = []
+        if dataloader_builder is None:
+            batches = self._default_batches(dataset, prefix_column, suffix_column)
+        else:
+            batches = dataloader_builder(dataset)
         log_probabilities: list[float] = []
-        for batch in dataloader_builder(dataset):
+        for batch in batches:
             batch_examples = self._dataset_examples(batch, prefix_column, suffix_column)
             signal = self._acquire_signals(batch_examples, sampling_parameters)
             log_probabilities.extend(
                 self.compute_batch_suffix_log_probabilities_from_signals(signal, batch_examples, sampling_parameters)
             )
-            examples.extend(batch_examples)
-            del signal
-        if not examples:
+            del signal, batch_examples
+        if not log_probabilities:
             raise ValueError("Dataset must contain at least one prefix/suffix pair.")
-        return examples, tuple(log_probabilities)
+        return np.asarray(log_probabilities, dtype=np.float64)
+
+    def _default_batches(self, dataset: DatasetLike, prefix_column: str, suffix_column: str) -> Iterator[DatasetLike]:
+        """Yield ``self.batch_size`` examples at a time, reading Hugging Face datasets lazily."""
+        if isinstance(dataset, (Dataset, IterableDataset)):
+            yield from dataset.iter(batch_size=self.batch_size)
+            return
+        rows = iter(self._iter_rows(dataset, prefix_column, suffix_column))
+        while batch := list(islice(rows, self.batch_size)):
+            yield batch
 
     @staticmethod
     def _dataset_examples(

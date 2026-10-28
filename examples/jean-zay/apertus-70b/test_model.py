@@ -1,6 +1,7 @@
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+
 MODEL_PATH = "/models/Apertus-70B-Instruct-2509"
 device = "cuda"  # for GPU usage or "cpu" for CPU usage
 
@@ -9,14 +10,12 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
 model = AutoModelForCausalLM.from_pretrained(
     MODEL_PATH,
     torch_dtype=torch.bfloat16,
-    device_map="auto",   # no "cuda", and no .to("cuda") afterward
+    device_map="auto",  # no "cuda", and no .to("cuda") afterward
 )
 
 # prepare the model input
 prompt = "Give me a brief explanation of gravity in simple terms."
-messages_think = [
-    {"role": "user", "content": prompt}
-]
+messages_think = [{"role": "user", "content": prompt}]
 
 text = tokenizer.apply_chat_template(
     messages_think,

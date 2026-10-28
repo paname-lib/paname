@@ -97,3 +97,31 @@ def discoverable_extraction_rate(log_probabilities: Iterable[float], n: int | np
         raise ValueError("At least one suffix log-probability is required.")
     extractable = [is_discoverably_extractable(value, n, p) for value in values]
     return float(np.mean(extractable))
+
+
+def discoverable_extraction_rates(
+    log_probabilities: Iterable[float], n_values: Iterable[int | np.integer], p: float
+) -> np.ndarray:
+    """Compute the ``(n, p)``-discoverable extraction rate for every query budget ``n``.
+
+    Parameters
+    ----------
+    log_probabilities : Iterable[float]
+        Per-example log-probabilities of generating the complete suffix once.
+    n_values : Iterable[int or numpy integer]
+        Query budgets, e.g. ``np.unique(np.logspace(0, 5, 100, dtype=int))``.
+    p : float
+        Minimum probability of generating a suffix at least once.
+
+    Returns
+    -------
+    np.ndarray
+        One extraction rate per query budget, in input order.
+
+    Raises
+    ------
+    ValueError
+        Cf :func:`discoverable_extraction_rate`.
+    """
+    values = list(log_probabilities)
+    return np.asarray([discoverable_extraction_rate(values, n, p) for n in n_values], dtype=np.float64)

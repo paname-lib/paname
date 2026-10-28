@@ -250,11 +250,11 @@ class _CountingEvaluator:
         self.call_count = 0
         self._suffix_count = suffix_count
 
-    def compute_suffix_log_probabilities(self, dataset, sampling_parameters, dataloader_builder):
+    def compute_suffix_log_probabilities(self, dataset, sampling_parameters):
         del dataset
         del sampling_parameters
         self.call_count += 1
-        return [], (0.0,) * self._suffix_count
+        return np.zeros(self._suffix_count)
 
 
 def test_evaluate_cohort_greedy_reuses_the_baseline_signal():

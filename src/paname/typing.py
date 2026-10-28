@@ -23,6 +23,7 @@ TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchBatchLabels: TypeAlias = np.ndarray
 TextBatch: TypeAlias = Dataset | dict[str, Any]
+# a `text` column of strings, or (causal LM wrappers) an `input_ids` column of token-ID sequences
 ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
 BatchMask: TypeAlias = np.ndarray | torch.Tensor
 

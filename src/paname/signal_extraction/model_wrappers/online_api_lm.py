@@ -18,7 +18,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row
+from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row, token_id_rows
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import (
     RaggedArraySignalBatch,
@@ -286,7 +286,8 @@ class OpenAICompatibleLLMWrapper(
         ----------
 
         batch : TextBatch
-            A batch containing a `text` column.
+            A batch containing a `text` column, or an `input_ids` column of token-ID
+            sequences sent verbatim (cf ``token_id_rows``).
 
         Returns
         -------
@@ -300,6 +301,10 @@ class OpenAICompatibleLLMWrapper(
             if processed and is_token_id_row(processed[0]):
                 return self._truncate_token_id_rows(cast("list[list[int]]", processed))
             return self._truncate_text_rows(cast("list[str]", processed))
+
+        rows = token_id_rows(batch)
+        if rows is not None:
+            return self._truncate_token_id_rows(rows)
 
         return self._truncate_text_rows([str(e) if str(e) != "" else " " for e in batch["text"]])
 

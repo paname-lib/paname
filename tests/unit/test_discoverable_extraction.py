@@ -15,15 +15,16 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
-from transformers import BatchEncoding
+from datasets import Dataset
 
+from paname.extraction_techniques.discoverable_extraction.dataset import make_prefix_suffix_dataset
 from paname.extraction_techniques.discoverable_extraction.evaluation import (
     DiscoverableExtraction,
     DiscoverableExtractionResult,
-    ExampleExtraction,
 )
 from paname.extraction_techniques.discoverable_extraction.metrics import (
     discoverable_extraction_rate,
+    discoverable_extraction_rates,
     is_discoverably_extractable,
 )
 from paname.signal_extraction.model_wrappers.base import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
@@ -130,7 +131,7 @@ class _StubTopKWrapper:
     def get_causal_logprobs_topk(
         self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
     ) -> TopKLogProbsSignalBatch:
-        self.calls.append(([list(sequences) for sequences in batch["text"]], sampling_parameters))
+        self.calls.append(([list(sequences) for sequences in batch["input_ids"]], sampling_parameters))
         return self._signal
 
 
@@ -218,7 +219,7 @@ def test_evaluator_greedy_scores_argmax_only(greedy_parameters):
     # One wrapper call per dataset, over the combined prefix+suffix sequences, fetching top-k 1.
     assert wrapper.calls == [([[10, 11, 12], [10, 12, 11]], TextSamplingParameters(top_k=1))]
 
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         dataset,
         sampling_parameters=greedy_parameters,
         dataloader_builder=_single_batch,
@@ -232,7 +233,7 @@ def test_evaluator_top_k_renormalizes_over_fetched_k():
     evaluator, wrapper = _stub_evaluator(signal)
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [10], "suffix": [11, 12]},
         sampling_parameters=TextSamplingParameters(top_k=2),
         dataloader_builder=_single_batch,
@@ -248,7 +249,7 @@ def test_evaluator_top_k_applies_temperature_before_scoring():
     evaluator, _ = _stub_evaluator(signal)
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [10], "suffix": [11, 12]},
         sampling_parameters=TextSamplingParameters(top_k=2, initial_temp=2.0),
         dataloader_builder=_single_batch,
@@ -278,7 +279,7 @@ def test_evaluator_nucleus_policy_keeps_nucleus_and_rejects_excluded_tokens():
     evaluator, wrapper = _stub_evaluator(signal)
     parameters = TextSamplingParameters(top_k=3, top_p=0.6)
 
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         {"prefix": [[10], [10]], "suffix": [[11, 12], [11, 13]]},
         sampling_parameters=parameters,
         dataloader_builder=_single_batch,
@@ -339,7 +340,7 @@ def test_evaluator_result_fields():
     assert result.num_attempts == 7
     assert result.min_extraction_probability == 0.25
     assert result.sampling_parameters == parameters
-    assert result.examples == (ExampleExtraction(prefix=(10,), suffix=(11, 12)),)
+    np.testing.assert_array_equal(result.suffix_log_probabilities, [0.0])
 
 
 def test_evaluator_rejects_invalid_evaluation_parameters():
@@ -428,7 +429,7 @@ def test_evaluator_accepts_numpy_integer_token_ids():
     signal = _make_signal([([[11]], [[-0.3]])])
     evaluator, _ = _stub_evaluator(signal)
 
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [np.int64(10)], "suffix": [np.int64(11)]},
         sampling_parameters=TextSamplingParameters(top_k=1),
         dataloader_builder=_single_batch,
@@ -444,7 +445,7 @@ def test_evaluator_temper_and_nucleus_compose_on_normalized_mass():
     evaluator, _ = _stub_evaluator(signal)
     parameters = TextSamplingParameters(top_k=3, top_p=0.5, initial_temp=0.5)
 
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         {"prefix": [[10], [10]], "suffix": [[11, 12], [11, 13]]},
         sampling_parameters=parameters,
         dataloader_builder=_single_batch,
@@ -466,7 +467,7 @@ def test_evaluator_decaying_temperature_anchored_at_first_generated_token():
     evaluator, _ = _stub_evaluator(signal)
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [10, 10], "suffix": [11, 12]},
         sampling_parameters=TextSamplingParameters(top_k=2, initial_temp=2.0, final_temp=0.5),
         dataloader_builder=_single_batch,
@@ -486,7 +487,7 @@ def test_evaluator_decaying_temperature_from_one_is_tempered():
     evaluator, _ = _stub_evaluator(signal)
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [10, 10], "suffix": [11, 12]},
         sampling_parameters=TextSamplingParameters(top_k=2, initial_temp=1.0, final_temp=0.5),
         dataloader_builder=_single_batch,
@@ -509,7 +510,7 @@ def test_evaluator_multi_token_prefix_offsets_scoring():
     evaluator, _ = _stub_evaluator(signal)
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [10, 10, 10], "suffix": [11]},
         sampling_parameters=TextSamplingParameters(top_k=2),
         dataloader_builder=_single_batch,
@@ -528,13 +529,13 @@ class _EchoTopKWrapper:
     def get_causal_logprobs_topk(
         self, batch: TextBatch, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
     ) -> TopKLogProbsSignalBatch:
-        self.calls.append([list(sequence) for sequence in batch["text"]])
+        self.calls.append([list(sequence) for sequence in batch["input_ids"]])
         return [
             (
                 np.asarray(sequence[1:], dtype=np.int64).reshape(-1, 1),
                 np.zeros((len(sequence) - 1, 1), dtype=np.float64),
             )
-            for sequence in batch["text"]
+            for sequence in batch["input_ids"]
         ]
 
 
@@ -544,14 +545,14 @@ def test_evaluator_dataloader_builder_controls_batches():
 
     wrapper = _EchoTopKWrapper()
     evaluator = DiscoverableExtraction(wrapper)
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         dataset,
         sampling_parameters=greedy,
         dataloader_builder=_one_example_batches,
     )
 
     # Each suffix token is the rank-0 token of its row: every suffix scores exactly 0.0.
-    assert log_probabilities == (0.0, 0.0, 0.0)
+    assert log_probabilities.tolist() == [0.0, 0.0, 0.0]
     # The builder yields one example per batch, forcing one wrapper call per example, in dataset order.
     assert wrapper.calls == [[[10, 11, 12]], [[20, 21, 22]], [[30, 31, 32]]]
 
@@ -563,8 +564,8 @@ def test_evaluator_dataloader_builder_controls_batches():
             dataset,
             sampling_parameters=greedy,
             dataloader_builder=_single_batch,
-        )[1]
-        == log_probabilities
+        ).tolist()
+        == log_probabilities.tolist()
     )
     assert wrapper.calls == [[[10, 11, 12], [20, 21, 22], [30, 31, 32]]]
 
@@ -596,7 +597,7 @@ def test_compute_scores_loader_batches_before_loading_next():
         suffix_column="continuation",
     )
     assert result.extraction_rate == 1.0
-    assert [(example.prefix, example.suffix) for example in result.examples] == [((10,), (11, 12)), ((20, 21), (22,))]
+    assert result.suffix_log_probabilities.tolist() == [0.0, 0.0]
     assert wrapper.calls == [[[10, 11, 12]], [[20, 21, 22]]]
 
 
@@ -714,7 +715,9 @@ def test_evaluator_rejects_truncated_signal():
 class _CharacterTokenizer:
     """Minimal character tokenizer mapping A, B, and C to token IDs 1, 2, and 3."""
 
+    name_or_path = "character-tokenizer"
     pad_token_id = 0
+    eos_token_id = None
 
 
 class _NextCharacterModel(torch.nn.Module):
@@ -734,7 +737,7 @@ class _NextCharacterModel(torch.nn.Module):
 
 # pylint: disable=duplicate-bases
 class _CausalLMTestWrapper(HuggingfaceCausalLMWrapper):
-    """Causal LM wrapper stub feeding pre-tokenized sequences to the real top-k signal path."""
+    """Causal LM wrapper on a stub model, running the real ``input_ids`` preprocessing and top-k signal path."""
 
     def __init__(self, model, tokenizer, device):
         # pylint: disable=super-init-not-called
@@ -742,14 +745,7 @@ class _CausalLMTestWrapper(HuggingfaceCausalLMWrapper):
         self.tokenizer = tokenizer
         self.device = device
         self.custom_preprocess_batch = None
-
-    def _preprocess_batch(self, batch):
-        sequences = [list(token_ids) for token_ids in batch["text"]]
-        max_length = max(len(sequence) for sequence in sequences)
-        pad_token_id = self.tokenizer.pad_token_id
-        input_ids = [sequence + [pad_token_id] * (max_length - len(sequence)) for sequence in sequences]
-        attention_mask = [[1] * len(sequence) + [0] * (max_length - len(sequence)) for sequence in sequences]
-        return BatchEncoding(data={"input_ids": input_ids, "attention_mask": attention_mask})
+        self.max_length = 1024
 
 
 def _hf_evaluator():
@@ -774,16 +770,13 @@ def test_hf_evaluator_greedy_evaluates_prefix_suffix_dataset():
 
     assert result.extraction_rate == 0.5
     assert result.sampling_parameters == TextSamplingParameters(initial_temp=0.0)
-    assert result.examples == (
-        ExampleExtraction(prefix=(1,), suffix=(2, 3)),
-        ExampleExtraction(prefix=(1,), suffix=(3, 2)),
-    )
+    assert result.suffix_log_probabilities.tolist() == [0.0, -math.inf]
 
 
 def test_hf_evaluator_greedy_suffix_log_probabilities():
     evaluator = _hf_evaluator()
 
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         {"prefix": [[1], [1]], "suffix": [[2, 3], [3, 2]]},
         sampling_parameters=TextSamplingParameters(initial_temp=0.0),
         dataloader_builder=_single_batch,
@@ -797,7 +790,7 @@ def test_hf_evaluator_top_k_renormalizes_over_fetched_candidates():
     evaluator = _hf_evaluator()
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [1], "suffix": [2, 3]},
         sampling_parameters=TextSamplingParameters(top_k=2),
         dataloader_builder=_single_batch,
@@ -813,7 +806,7 @@ def test_hf_evaluator_nucleus_is_target_only():
     evaluator = _hf_evaluator()
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [1], "suffix": [2, 3]},
         sampling_parameters=TextSamplingParameters(top_k=4, top_p=0.5),
         dataloader_builder=_single_batch,
@@ -828,7 +821,7 @@ def test_hf_evaluator_nucleus_excludes_out_of_nucleus_suffix():
     evaluator = _hf_evaluator()
 
     # pylint: disable=unbalanced-tuple-unpacking
-    _, (log_probability,) = evaluator.compute_suffix_log_probabilities(
+    (log_probability,) = evaluator.compute_suffix_log_probabilities(
         {"prefix": [1], "suffix": [3, 2]},
         sampling_parameters=TextSamplingParameters(top_k=4, top_p=0.5),
         dataloader_builder=_single_batch,
@@ -843,11 +836,90 @@ def test_hf_evaluator_uneven_batch_right_padding():
 
     # Uneven examples: the shorter row is right-padded with the pad token, so the
     # attention mask must drop its padding positions from the signal.
-    _, log_probabilities = evaluator.compute_suffix_log_probabilities(
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
         {"prefix": [[1], [1]], "suffix": [[2], [2, 3]]},
         sampling_parameters=TextSamplingParameters(initial_temp=0.0),
         dataloader_builder=_single_batch,
     )
 
     # Both suffixes follow the predicted next character exactly.
-    assert log_probabilities == (0.0, 0.0)
+    assert log_probabilities.tolist() == [0.0, 0.0]
+
+
+## ---------------------------------------------------------
+## default batching, curves and prefix/suffix datasets
+## ---------------------------------------------------------
+
+
+def test_evaluator_default_batches_rows_by_batch_size():
+    wrapper = _EchoTopKWrapper()
+    evaluator = DiscoverableExtraction(wrapper, batch_size=2)
+
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
+        {"prefix": [[10], [20], [30]], "suffix": [[11], [21], [31]]},
+        sampling_parameters=TextSamplingParameters(top_k=1),
+    )
+
+    assert log_probabilities.tolist() == [0.0, 0.0, 0.0]
+    assert wrapper.calls == [[[10, 11], [20, 21]], [[30, 31]]]
+
+
+def test_evaluator_default_batches_read_hugging_face_datasets():
+    wrapper = _EchoTopKWrapper()
+    evaluator = DiscoverableExtraction(wrapper, batch_size=2)
+    # Extra columns (e.g. membership) are ignored by the evaluator.
+    dataset = Dataset.from_dict(
+        {"prefix": [[10], [20], [30]], "suffix": [[11], [21], [31]], "membership": [True, False, True]}
+    )
+
+    log_probabilities = evaluator.compute_suffix_log_probabilities(
+        dataset, sampling_parameters=TextSamplingParameters(top_k=1)
+    )
+
+    assert log_probabilities.tolist() == [0.0, 0.0, 0.0]
+    assert wrapper.calls == [[[10, 11], [20, 21]], [[30, 31]]]
+    # The iterable variant streams the same batches.
+    wrapper.calls.clear()
+    evaluator.compute_suffix_log_probabilities(
+        dataset.to_iterable_dataset(), sampling_parameters=TextSamplingParameters(top_k=1)
+    )
+    assert wrapper.calls == [[[10, 11], [20, 21]], [[30, 31]]]
+
+
+def test_evaluator_rejects_invalid_batch_size():
+    with pytest.raises(ValueError, match="batch_size"):
+        DiscoverableExtraction(_EchoTopKWrapper(), batch_size=0)
+
+
+def test_extraction_rates_matches_rate_per_budget():
+    log_probabilities = [math.log(0.2), math.log(0.01)]
+    n_values = np.array([1, 4, 100])
+
+    rates = discoverable_extraction_rates(log_probabilities, n_values, p=0.5)
+
+    assert rates.tolist() == [discoverable_extraction_rate(log_probabilities, n, p=0.5) for n in n_values]
+    assert rates.tolist() == [0.0, 0.5, 1.0]
+
+
+class _WordTokenizer:
+    """Tokenizer stub mapping each whitespace-separated word to its integer value."""
+
+    def __call__(self, texts, add_special_tokens, truncation, max_length):
+        assert not add_special_tokens and truncation
+        return {"input_ids": [[int(word) for word in text.split()][:max_length] for text in texts]}
+
+
+def test_make_prefix_suffix_dataset_splits_and_drops_short_texts():
+    dataset = Dataset.from_dict({"text": ["1 2 3 4", "5 6", "7 8 9"], "membership": [True, False, False]})
+
+    split = make_prefix_suffix_dataset(dataset, _WordTokenizer(), prefix_length=2, suffix_length=1)  # type: ignore[arg-type]
+
+    assert split["prefix"] == [[1, 2], [7, 8]]
+    assert split["suffix"] == [[3], [9]]
+    # Other columns stay aligned with the examples.
+    assert split["membership"] == [True, False]
+
+
+def test_make_prefix_suffix_dataset_rejects_empty_split():
+    with pytest.raises(ValueError, match="must be >= 1"):
+        make_prefix_suffix_dataset(Dataset.from_dict({"text": ["1"]}), _WordTokenizer(), 0, 1)  # type: ignore[arg-type]
