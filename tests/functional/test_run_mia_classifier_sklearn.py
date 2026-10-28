@@ -7,10 +7,9 @@ import pytest
 import torch
 from sklearn.exceptions import NotFittedError
 
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA, AbstractShadowMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
@@ -124,7 +123,7 @@ def test_run_mia_classifier_transductive(mia_name, expected_auc, classifier_use_
 
     # MIA
     mia_class, mia_kwargs = build_mia_registry(mia_name)
-    assert issubclass(mia_class, AbstractONOFFShadowMIA)
+    assert issubclass(mia_class, AbstractLikelihoodRatioMIA)
     run_mia_kwargs = mia_kwargs.copy()
     run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
     run_mia_kwargs["online"] = True
@@ -160,7 +159,7 @@ def test_compute_mia_score_without_fit_raises(classifier_use_case, tmp_path):
 
     # Initialize MIA
     loss_signal = LossExtractor()
-    mia = ShadowAttackModelMIA(
+    mia = AttackModelWithShadowModelsMIA(
         model_wrapper=model_wrapper,
         shadow_model_pool=shadow_pool,
         signal_extractor=loss_signal,

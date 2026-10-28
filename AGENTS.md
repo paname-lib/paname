@@ -60,9 +60,9 @@ creating a parallel one.**
 | Model capabilities (loss, logits, logprobs, labels…) | `*ModelWrapper` Protocols | `src/paname/signal_extraction/model_wrappers/base.py` |
 | Wrapper + batch → signal | `SignalExtractor` | `src/paname/signal_extraction/extractors.py` |
 | Membership inference attack | `SignalBasedAbstractMIA` (preferred), `AbstractMIA` (legacy) | `src/paname/extraction_techniques/mia/base.py` |
-| Shadow-model attacks (Shokri) | `AbstractShadowMIA` | `src/paname/extraction_techniques/mia/base.py` |
-| Shadow-model likelihood attacks (LiRA, RMIA) | `AbstractONOFFShadowMIA` | `src/paname/extraction_techniques/mia/abstract_onoff_shadow_mia.py` |
-| Shadow model pool | `AbstractShadowModelPool`, `LocalModelShadowModelPool` | `src/paname/extraction_techniques/mia/shadow_models/` |
+| Shadow-model attacks (Shokri) | `AbstractShadowMIA` | `src/paname/extraction_techniques/mia/shadow_models/attacks/base.py` |
+| Shadow-model likelihood attacks (LiRA, RMIA) | `AbstractLikelihoodRatioMIA` | `src/paname/extraction_techniques/mia/shadow_models/attacks/base.py` |
+| Shadow model pool | `AbstractShadowModelPool`, `LocalModelShadowModelPool` | `src/paname/extraction_techniques/mia/shadow_models/pools/` |
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |

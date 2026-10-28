@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+"""Interfaces for managing shadow models and their training membership masks.
+
+The pools package is also the intended home for future shadow-model generation
+from population data and a user-provided training function; currently,
+LocalModelShadowModelPool loads models that the user has already trained.
+"""
+
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable

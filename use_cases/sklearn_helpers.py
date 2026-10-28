@@ -13,8 +13,8 @@ import numpy as np
 from datasets import Dataset, concatenate_datasets
 from sklearn.base import BaseEstimator, clone, is_classifier
 
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import MIADataset
 from paname.io.sklearn import make_dataloader_builder_sklearn
 from paname.use_case import PanameUseCase

@@ -3,39 +3,21 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-"""
-Membership Inference Attack Theory: Notes on LiRA & RMIA
--------------------------------------------------------
+"""Base classes for two families of membership inference attacks using shadow models.
 
-Offline & Online Modes
-~~~~~~~~~~~~~~~~~~~~~
-- **Online mode**: All inference/audit samples are used in exactly half of the Shadow Model's training sets.
-- **Offline mode**: No inference/audit samples were seen in any of the Shadow Model's training sets.
+- Attack models, implemented in
+  :class:`~paname.extraction_techniques.mia.shadow_models.attacks.attack_model.AttackModelWithShadowModelsMIA`,
+  train a binary classifier on shadow-model signals with known membership labels,
+  then apply it to target-model signals to predict membership.
+- Likelihood-ratio attacks (LiRA, RMIA), based on :class:`AbstractLikelihoodRatioMIA`,
+  use shadow models to estimate reference signal distributions or probabilities
+  and compare them with the target model's signals to compute membership scores.
 
-LiRA (Likelihood Ratio Attack)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-- **Offline**: Z-test (CDF) of sample signal value vs OUT signal distribution.
-  How extreme is this sample vs the OUT distribution?
-- **Online**: Likelihood ratio (logPDF) of sample signal value vs both IN and OUT distributions.
-  Relative distance between the IN & OUT distributions.
-
-Warning
-~~~~~~~
-- Online mode is currently only handled in the transductive case.
-  In non-transductive case, it would require TrainableShadowModelPool to train shadow models in Paname.
-
-Notes on Online Case Handling
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Several options were considered for handling the online case with RMIA/LiRA:
-1. Retrain IN shadow models for each sample/batch (as in the paper).
-   - No pop&audit overlap, cleaner but very computationally intensive (N_Shadow * N_retraining).
-2. Retrain IN shadow models for the audit_dataset at once.
-   - Factorized paper proposition, no pop&audit overlap, cleaner but more computationally intensive (1 retraining).
-3. As in Leakpro, assume inference/audit dataset is the same as the ShadowModelPool training dataset.
-   - Fully factorized with a-priori of matching datasets: pop=audit.
-   Fallback to Scikit-learn's transductive fit_predict case.
-
-Choice: For simplicity and ease of use, option 3 is used.
+For likelihood-ratio attacks, **online** mode uses shadow models trained with each
+sample being audited (IN) and others trained without it (OUT). **Offline** mode
+uses only OUT shadow models for that sample.
+Online mode currently requires :meth:`AbstractLikelihoodRatioMIA.fit_compute_mia_score`:
+the audit dataset must match the shadow pool's population dataset, in the same order.
 """
 
 import logging
@@ -44,27 +26,44 @@ from typing import NamedTuple, cast
 
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractShadowMIA
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
+from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore, ModelWrapperT
 
 
 logger = logging.getLogger(name="paname")
 
 
-class OnOffSignals(NamedTuple):
+class AbstractShadowMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
+    """Abstract MIA that requires Shadow Model Pool.
+
+    Parameters
+    ----------
+    model_wrapper : ModelWrapperT
+        The target model or model wrapper which conformity we want to assess.
+    shadow_model_pool : LocalModelShadowModelPool
+        The pool of shadow models.
+    """
+
+    def __init__(self, model_wrapper: ModelWrapperT, shadow_model_pool: LocalModelShadowModelPool):
+        SignalBasedAbstractMIA.__init__(self, model_wrapper)
+        self.shadow_model_pool = shadow_model_pool
+
+
+class LikelihoodRatioAttackSignals(NamedTuple):
     target_logits: ArraySignal
     shadow_logits: tuple[ArraySignal, ...]
     labels: LabelSignal
 
 
-class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, DataT]):
-    """Base class for shadow-model & likelihood-based MIAs (LiRA, RMIA, ...).
+class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, DataT]):
+    """Base class for likelihood-ratio MIAs using shadow models (LiRA, RMIA, ...).
 
-    This class factors common logic for MIA that use shadow models and likelihood-based scoring.
+    This class factors common signal extraction for attacks that compute likelihood-ratio
+    scores using shadow models.
 
     Parameters
     ----------
@@ -149,7 +148,7 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, D
         self,
         mia_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[DataT],
-    ) -> OnOffSignals:
+    ) -> LikelihoodRatioAttackSignals:
         """Extract raw (cacheable) signals from target and shadow models.
 
         Attack-specific transforms (LiRA logit rescaling, RMIA confidences) are applied
@@ -179,7 +178,7 @@ class AbstractONOFFShadowMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, D
         labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
         target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
         shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
-        return OnOffSignals(target_logits, cast(tuple[ArraySignal, ...], shadow_logits), labels)
+        return LikelihoodRatioAttackSignals(target_logits, cast(tuple[ArraySignal, ...], shadow_logits), labels)
 
     @abstractmethod
     def fit_compute_mia_score(
