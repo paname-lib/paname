@@ -44,6 +44,5 @@ class GuidanceDirective(SphinxDirective):
 
 def setup(app: Sphinx) -> dict[str, bool | int]:
     app.add_directive("paname-guidance", GuidanceDirective)
-    app.add_css_file("guidance.css")
     app.add_js_file("guidance.js", loading_method="defer")
     return {"parallel_read_safe": True, "parallel_write_safe": True, "env_version": 1}
