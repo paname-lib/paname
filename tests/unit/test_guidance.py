@@ -2,14 +2,13 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Model-free guidance and questionnaire behaviour."""
+"""Model-free catalogue and recommendation behaviour."""
 
 from pathlib import Path
 
 import pytest
 
-from paname.guidance import ModelProfile, ProfileInput, suggest_attacks, suggest_use_cases
-from paname.guidance.notebook import GuidanceWizard
+from paname.guidance import ModelProfile, suggest_attacks, suggest_use_cases
 from paname.guidance.taxonomy import ATTACK_CATALOG, FACTS, TASKS, USE_CASE_CATALOG
 
 
@@ -114,49 +113,6 @@ def test_unsupported_reconstruction_tasks_do_not_recommend_mia_examples(task):
 def test_profile_rejects_invalid_values(kwargs):
     with pytest.raises(ValueError):
         ModelProfile(**kwargs)
-
-
-@pytest.mark.parametrize("task", TASKS)
-@pytest.mark.parametrize("families", [("mia",), ("reconstruction",), ("mia", "reconstruction")])
-@pytest.mark.parametrize("answer", [True, False, None])
-def test_widget_journeys_update_the_supplied_dictionary(task, families, answer):
-    model: ProfileInput = {"task": None, "backend": None, "facts": {}}
-    wizard = GuidanceWizard(model)
-    assert wizard.next.disabled
-    wizard.choice.value = families
-    wizard.next.click()
-    wizard.choice.value = task
-    wizard.next.click()
-    wizard.choice.value = "other"
-    wizard.next.click()
-    for _ in range(len(FACTS) + 1):
-        if wizard.profile is not None:
-            break
-        wizard.choice.value = answer
-        wizard.next.click()
-    assert wizard.profile is not None
-    assert model["task"] == task
-    assert model.get("families") == families
-    assert model["facts"] == wizard.profile.facts
-    assert all(result.family in families for result in wizard.results)
-    wizard.back.click()
-    assert wizard.profile is None and not wizard.results
-    wizard.next.click()
-    assert wizard.profile is not None
-    wizard.restart.click()
-    assert wizard.profile is None and wizard.step == 0
-    assert model["task"] is None and model["facts"] == {}
-
-
-def test_changing_task_clears_stale_capabilities():
-    model: ProfileInput = {"task": "causal_lm", "families": ("mia", "reconstruction"), "facts": {"logprobs": True}}
-    wizard = GuidanceWizard(model)
-    wizard.next.click()
-    wizard.choice.value = "diffusion"
-    assert model["task"] == "diffusion"
-    assert model["facts"] == {}
-    assert "logprobs" not in wizard.question_keys()
-    assert "image_generation" in wizard.question_keys()
 
 
 def test_catalogue_links_and_prerequisites():
