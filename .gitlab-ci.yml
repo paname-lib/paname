@@ -123,23 +123,6 @@ test:
         coverage_format: cobertura
         path: coverage.xml
 
-documentation:
-  stage: package-build
-  needs: []
-  cache: []
-  before_script:
-    - *download_uv
-    - apt-get update
-    - apt-get install -y --no-install-recommends make texlive-latex-extra lmodern
-    - "$UV sync --locked --group cpu --group docs"
-  script:
-    - "$UV run --no-sync poe docs"
-  artifacts:
-    name: "documentation-$CI_COMMIT_REF_SLUG"
-    paths:
-      - docs/build/html/
-      - docs/questionnaire/fiches-attaques-wrappers.pdf
-
 package-build:
   stage: package-build
   script:
