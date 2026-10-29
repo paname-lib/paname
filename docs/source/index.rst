@@ -38,6 +38,8 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
    :maxdepth: 1
    :caption: Getting started
 
+   find_your_start
+   discoverable_extraction
    installation
    quickstart
    logging
