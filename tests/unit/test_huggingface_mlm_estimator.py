@@ -108,8 +108,10 @@ def test_get_loss(transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transf
     """
     set_seed(1337)
     batch_loss = transformers_model_wrapper.get_loss(transformers_dataset)
+    assert isinstance(batch_loss, np.ndarray)
+    assert np.issubdtype(batch_loss.dtype, np.floating)
+    assert batch_loss.shape == (len(transformers_dataset["text"]),)
     assert pytest.approx(4.339467, abs=0.1) == batch_loss.sum()
-    assert len(batch_loss) == 1
 
 
 def test_get_logits(transformers_model_wrapper, transformers_dataset):
@@ -131,17 +133,18 @@ def test_get_causal_logprobs_topk_not_available(transformers_model_wrapper):
     assert not hasattr(transformers_model_wrapper, "get_causal_logprobs_topk")
 
 
-def test_get_loss_gradient_wrt_last_layer_shape(
-    transformers_model_wrapper: HuggingfaceMaskedLMWrapper, transformers_dataset: TextBatch
-):
-    """
-    Check shape of generated gradients with get_loss_gradient_wrt_last_layer function
-    """
-    batch_loss_gradient = transformers_model_wrapper.get_loss_gradient_wrt_last_layer(transformers_dataset)
+def test_get_loss_gradient_wrt_last_layer_shape(transformers_model_wrapper: HuggingfaceMaskedLMWrapper):
+    """Return one last-layer gradient per text in a batch of different lengths."""
+    batch = {
+        "text": [
+            "I am a test sentence that needs to be masked.",
+            "Another sentence.",
+            "This third example is longer and checks gradient extraction with padding in a batch.",
+        ]
+    }
+    batch_loss_gradient = transformers_model_wrapper.get_loss_gradient_wrt_last_layer(batch)
 
-    assert batch_loss_gradient.shape[0] == 1, "Gradients first dimension should match the batch size"
-
-    # TODO Batch processing is not supported for now
+    assert batch_loss_gradient.shape[0] == len(batch["text"]), "Gradients first dimension should match the batch size"
 
     assert batch_loss_gradient.shape[-1] == 313, "Gradient dimensions do not match the last layer's dimensions"
 
@@ -168,6 +171,3 @@ def test_get_loss_gradient_wrt_last_layer_values(
     )
     # increase atol due to new gradient estimation optimisation which is not exact
     assert np.allclose(batch_loss_gradient[0], ref_backward_values, atol=1e-3), "Gradients computed do not match"
-
-
-# TODO do we have to test the types of transformer_model_wrapper.get_loss(batch) ??

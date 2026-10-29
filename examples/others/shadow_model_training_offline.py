@@ -121,9 +121,6 @@ def main() -> None:
         model_loader=scikit_serializer.load,
     )
 
-    # TODO optional : register to Paname Use Case registry for better
-    # integration with Paname's evaluation and reporting tools.
-
     ########################### RUN Shadow Model MIA #############################
 
     # Step 5: once interfaces are in place, the MIA can be instantiated normally.

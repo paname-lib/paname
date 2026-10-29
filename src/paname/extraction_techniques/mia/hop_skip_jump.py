@@ -95,7 +95,6 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         return mia_scores
 
     def compute_sample_mia_score(self, batch: TorchBatch | ScikitBatch) -> float:
-        # TODO  does not support batching (it uses a loop instead) --> further optimization
         x, _ = batch
         if len(x) != 1:
             raise ValueError(
@@ -189,10 +188,6 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         Translate an image by (row_delta, col_delta) pixels using np.roll or torch.roll.
         Handles (H, W), (H, W, C), and (C, H, W) layouts.
         """
-        # TODO: Implement a more general class of transformations (rotations, scaling, etc.)
-        # to generate more diverse neighbours for the relative distance score.
-        # Include with function that generates neighbours for neighbourhood attack?!
-
         x = x.copy() if isinstance(x, np.ndarray) else x.clone()
         dr, dc = shift
         if len(x.shape) == 2:

@@ -86,7 +86,6 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchBatch]):
     """
 
     def __init__(self, std: float = 0.25, seed: int | None = None):
-        # TODO no device for now
         super().__init__(seed=seed, std=std)
 
     def perturbate(self, batch: TorchBatch, **kwargs) -> tuple[TorchBatch, BatchMask]:

@@ -105,7 +105,6 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
         mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
         num_samples: int = 100,
         max_new_tokens: int = 50,
@@ -113,7 +112,6 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
-        # TODO Should it be a TextSamplingConfig here ?
     ):
         """
         Parameters

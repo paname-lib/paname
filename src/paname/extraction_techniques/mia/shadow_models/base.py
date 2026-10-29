@@ -44,8 +44,6 @@ class ResamplingDetails(BaseModel):
         The resampling strategy used. Currently only "HALF" is supported.
     """
 
-    # TODO LATER More defensive/relevant checks ? (model performance, training loss trajectory ...)
-
     # Membership masks for shadow model training. Shape: (n_shadow, n_samples)
     # membership_masks[i][j] = True if sample j was in shadow model i's training set
     membership_masks: list[list[bool]]
@@ -108,8 +106,6 @@ class ResamplingDetails(BaseModel):
             If the resampling strategy is not "HALF" or if the distribution of
             samples across models deviates beyond the defined tolerance.
         """
-
-        # TODO extend to other resampling patterns
 
         # Only HALF resampling is handled for now
         if not self.resampling_shadow == "HALF":
@@ -176,9 +172,6 @@ class AbstractShadowModelPool(ABC):
         shadow models.
     """
 
-    # TODO Add a check on pop dataset ? compute statistics ?
-    # - check on size, OOD or not ... (default methods for that ?)
-
     resampling_details: ResamplingDetails
 
     @property
@@ -210,8 +203,6 @@ class AbstractShadowModelPool(ABC):
             If the dataset length does not match the population dataset size defined
             in resampling details.
         """
-
-        # TODO Could there be other defensive checks ? (e.g. signal distribution shift ?)
 
         # Check size
         if len(dataset) != self.population_dataset_size:
@@ -279,12 +270,6 @@ class AbstractShadowModelPool(ABC):
         than batch-wise because loading models can be time consuming. An alternative
         could be to cache the model and compute on batches.
         """
-        # TODO LATER do we want to keep track of each sample idx in MIA (in dataset and/or batches ?).
-        # For now we only ensure that the dataloader is deterministic to avoid misalignment between the dataset
-        # and iterating over the dataloader. Will this be sufficient ?
-        # TODO LATER we will probably need to cache signals when too big (e.g. llm logits) ?
-        # TODO LATER will we want to parallelize inference ?
-
         if self.n_shadow == 0:
             raise ValueError("No shadow models provided. Cannot query signals from an empty shadow model pool.")
 

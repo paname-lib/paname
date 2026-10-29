@@ -582,7 +582,6 @@ class HuggingfaceCausalLMWrapper(
             if sampling_parameters.seed is not None:
                 torch.manual_seed(sampling_parameters.seed)
             try:
-                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
                 outputs = self.model.generate(**gen_kwargs)  # type: ignore
             finally:
                 if prev_rng_state is not None:

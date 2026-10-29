@@ -50,7 +50,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
     def __init__(
         self,
-        model: PredictedLabelModelWrapper,  # TODO: change typing to include condition on implement grad method
+        model: PredictedLabelModelWrapper,
         norm: Literal["l2", "linf"] = "l2",
         targeted: bool = True,
         n_iter: int = 64,
@@ -82,8 +82,6 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
         self.clip_min = clip_min
         self.clip_max = clip_max
         self.verbose = verbose
-        # TODO: add an initialization method to find a valid starting point for
-        # the attack in case x_seed is not provided
 
     @overload
     def _clip(self, x: np.ndarray, clip_min: float | None = None, clip_max: float | None = None) -> np.ndarray: ...
@@ -373,8 +371,8 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
             num_evals = min(int(self.initial_num_evals * math.sqrt(t)), self.max_num_evals)
 
             _, direction_l2, direction_linf = get_gradient_estimate_wrt_input(
-                x_orig=x_orig,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
-                x_boundary=x_adv,  # type: ignore # TODO: fix typing and adapt grad funct to avoid this
+                x_orig=x_orig,  # type: ignore
+                x_boundary=x_adv,  # type: ignore
                 phi=phi,
                 num_evals=num_evals,
                 norm=self._norm_str,

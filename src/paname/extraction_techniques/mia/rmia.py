@@ -347,7 +347,7 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         target_logits: ArraySignal,
         shadow_logits: tuple[ArraySignal, ...],
         labels: LabelSignal,
-        ratio_z: np.ndarray,  # TODO fitted part of the attack ! Handle differently ?
+        ratio_z: np.ndarray,
         temperature: float,
         online: bool,
         offline_a: float,
@@ -356,8 +356,9 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
     ) -> MIAScore:
         """Compute RMIA score from pre-computed raw signals (offline, non-transductive).
 
-        Requires the MIA to be fitted (``ratio_z`` calibrated on the population dataset by
-        ``fit_mia``). All shadow models are treated as OUT, as in ``compute_mia_score``.
+        Uses precomputed reference ratios (``ratio_z``) calibrated on the population
+        dataset, without accessing an attack instance. All shadow models are treated
+        as OUT, as in ``compute_mia_score``.
 
         Parameters
         ----------
@@ -367,6 +368,11 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
             Raw logits from shadow models on audit samples. Shape: ``(n_shadow, n_samples, n_classes)``.
         labels : np.ndarray
             True class labels of audit samples. Shape: ``(n_samples,)``.
+        ratio_z : np.ndarray
+            Reference likelihood ratios calibrated on the population dataset by
+            ``fit_mia`` and stored in ``RMIAState.ratio_z``. Shape: ``(n_z,)``.
+            Pass these precomputed ratios explicitly to score without accessing
+            an attack instance or loading models.
 
         Returns
         -------

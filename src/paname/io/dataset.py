@@ -45,7 +45,7 @@ class MIADataset:
     """
 
     REQUIRED_COLUMN = "membership"
-    ds: datasets.Dataset | TorchDataset  # TODO handle also DatasetDict ?
+    ds: datasets.Dataset | TorchDataset
 
     def __post_init__(self):
         self._ensure_column()
@@ -68,7 +68,6 @@ class MIADataset:
         has_membership_column = self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ())
         if not (has_membership_attr or has_membership_column):
             raise KeyError("Dataset has no 'membership' feature.")
-        # TODO: type error if not a boolean
 
     @property
     def membership(self) -> np.ndarray:
@@ -156,7 +155,6 @@ def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT_co]) -> No
 
     This function verifies that the dataloader is compatible with MIA requirements
     by checking for shuffling or dropped samples.
-    #TODO only works in the pytorch case for now. To work on non-pytorch, should see the dataloader_factory as input ?
 
     Parameters
     ----------
