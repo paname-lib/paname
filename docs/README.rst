@@ -85,7 +85,7 @@ New tasks also need an entry in ``[taskLabels]``. New examples use
 ``[[examples]]`` with ``tasks``, ``backend``, ``path``, ``purpose`` and ``families``.
 
 After editing the TOML, rebuild the documentation from the repository root.
-One command regenerates the questionnaire PDF and builds the HTML:
+Sphinx regenerates the questionnaire PDF as part of its HTML build:
 
 .. code-block:: bash
 
@@ -94,7 +94,8 @@ One command regenerates the questionnaire PDF and builds the HTML:
 The build requires the existing LaTeX tool ``pdflatex`` and generates both
 ``docs/questionnaire/fiches-attaques-wrappers.tex`` and its PDF. These are generated
 artifacts; edit the TOML rather than the TeX. See ``docs/questionnaire/README.rst``
-for prerequisites and output options.
+for prerequisites and output options. The PDF is downloadable from the
+questionnaire page.
 
 Run the catalogue validation and JavaScript behaviour checks with:
 
