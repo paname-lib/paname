@@ -5,34 +5,20 @@
 """Expose the existing guidance catalogue to a standalone Sphinx questionnaire."""
 
 import json
-from dataclasses import asdict
-from pathlib import Path
 
 from docutils import nodes
 from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxDirective
 
-from paname.guidance import taxonomy
-from paname.guidance.taxonomy import ATTACK_CATALOG, BACKENDS, TASKS, USE_CASE_CATALOG
-
-
-REPOSITORY_BLOB_URL = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
-CUSTOM_NOTEBOOK = "examples/cookbook/quickstart/3.custom_model.ipynb"
+from docs.source._ext.guidance_catalogue import CATALOGUE_PATH, load_catalogue
 
 
 class GuidanceDirective(SphinxDirective):
     """Embed data at build time: the questionnaire needs neither Python nor a server."""
 
     def run(self) -> list[nodes.Node]:
-        self.env.note_dependency(str(Path(taxonomy.__file__).resolve()))
-        payload = {
-            "tasks": {key: value[0] for key, value in TASKS.items()},
-            "backends": BACKENDS,
-            "attacks": {name: asdict(spec) for name, spec in ATTACK_CATALOG.items()},
-            "examples": [asdict(example) for example in USE_CASE_CATALOG],
-            "customNotebook": CUSTOM_NOTEBOOK,
-            "repositoryBlobUrl": REPOSITORY_BLOB_URL,
-        }
+        self.env.note_dependency(str(CATALOGUE_PATH))
+        payload = load_catalogue()
         # JSON is embedded as text, never interpreted as HTML or executable code.
         data = json.dumps(payload).replace("<", "\\u003c")
         markup = (
@@ -45,4 +31,4 @@ class GuidanceDirective(SphinxDirective):
 def setup(app: Sphinx) -> dict[str, bool | int]:
     app.add_directive("paname-guidance", GuidanceDirective)
     app.add_js_file("guidance.js", loading_method="defer")
-    return {"parallel_read_safe": True, "parallel_write_safe": True, "env_version": 1}
+    return {"parallel_read_safe": True, "parallel_write_safe": True, "env_version": 2}

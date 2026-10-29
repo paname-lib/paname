@@ -197,7 +197,9 @@ test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging
 test-all = { cmd = "pytest --run-all", help = "All tests" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
 check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
-docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
+docs = { sequence = ["_docs-questionnaire", "_docs-html"], help = "Build the questionnaire PDF and Sphinx documentation (requires pdflatex)" }
+_docs-questionnaire = { cmd = "python -m docs.questionnaire.generate" }
+_docs-html = { cmd = "make html", cwd = "docs" }
 
 [tool.poe.tasks.test-py-311]
 cmd = "pytest"

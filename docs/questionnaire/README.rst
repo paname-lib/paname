@@ -6,28 +6,36 @@
 Questionnaire reference PDF
 ===========================
 
-``fiches-attaques-wrappers.tex`` is the editable source of the committed
-``fiches-attaques-wrappers.pdf``. After updating the questionnaire or the
-technique catalogue, update the source and regenerate the PDF with LaTeX:
+The web questionnaire and this PDF share one editable source:
+``docs/guidance/taxonomy.toml``. Questions, explanations, attack prerequisites
+(including OR groups), wrappers and examples are all read from that catalogue.
+Do not edit ``fiches-attaques-wrappers.tex`` directly: it is generated along
+with ``fiches-attaques-wrappers.pdf``.
+
+From the repository root, using the existing environment:
 
 .. code-block:: bash
 
-   pdflatex -interaction=nonstopmode -halt-on-error -output-directory=docs/questionnaire docs/questionnaire/fiches-attaques-wrappers.tex
+   uv run --no-sync poe docs
 
-Check correspondence with the documentation questionnaire from the repository
-root, using the existing development environment:
+The documentation command first generates this PDF, then builds the Sphinx
+HTML documentation. It validates the catalogue, renders LaTeX and runs ``pdflatex`` twice
+in a temporary directory. It replaces the generated TeX and PDF only after
+compilation succeeds. Additional entries paginate automatically.
+
+PDF generation needs a local LaTeX installation providing ``pdflatex``,
+``lmodern``, ``geometry``, ``needspace`` and ``hyperref``. There are no additional
+Python dependencies, model downloads or network requests. The LaTeX installation
+is needed by ``poe docs`` because it regenerates the PDF. The catalogue and
+recommendation tests do not require LaTeX.
+
+To preview changes without replacing the committed artifacts:
 
 .. code-block:: bash
 
-   uv run --no-sync pytest tests/unit/test_guidance_pdf.py
+   uv run --no-sync python -m docs.questionnaire.generate --output-directory /tmp/paname-questionnaire
 
-The tests check wording, explanations, question numbers, technique tasks and
-mandatory/alternative prerequisites, and wrapper outputs. They use no models,
-network access or documentation build. Poppler's ``pdftotext`` executable is
-needed to check the actual PDF text; those checks are explicitly skipped if it
-is absent, while the TeX checks still run. Use an environment with
-``pdftotext`` for the full verification before publishing a regenerated PDF.
-
-These tests detect differences between the documents. Reviewers still need to
-validate scientific accuracy against each technique's implementation using
-the checklist in the merge request.
+``--catalogue PATH`` selects another TOML file for a preview. The generator is
+``docs/questionnaire/generate.py``; it handles formatting, not recommendation
+scoring. Review scientific accuracy against the attack and wrapper
+implementations when changing the catalogue.

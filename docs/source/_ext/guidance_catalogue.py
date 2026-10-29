@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+"""Load and validate the documentation catalogue without importing PANAME or Sphinx."""
+
+import tomllib
+from pathlib import Path
+from typing import Any
+
+
+CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "guidance/taxonomy.toml"
+
+
+def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
+    """Read documentation data and reject dangling references before publishing."""
+    with path.open("rb") as stream:
+        catalogue = tomllib.load(stream)
+    tasks, backends, facts = (catalogue[key] for key in ("tasks", "backends", "facts"))
+
+    def references(values: list[str], known: dict[str, Any], context: str) -> None:
+        if not values or set(values) - known.keys():
+            raise ValueError(f"{context}: expected nonempty references to {', '.join(known)}")
+
+    if set(catalogue["taskLabels"]) != set(tasks) | {"other"}:
+        raise ValueError("taskLabels must describe every task and the 'other' option")
+    for key, fact in facts.items():
+        if fact["group"] not in {"resources", "signals"} or not fact["label"] or not fact["help"]:
+            raise ValueError(f"Invalid questionnaire fact: {key}")
+        if fact["related"]:
+            references(fact["related"], facts, f"facts.{key}.related")
+    for name, attack in catalogue["attacks"].items():
+        references(attack["tasks"], tasks, f"attacks.{name}.tasks")
+        if attack["family"] not in {"mia", "reconstruction"} or not attack["brief"]:
+            raise ValueError(f"Invalid attack: {name}")
+        for group in [[key] for key in attack["requires"]] + attack["any_of"]:
+            references(group, facts, f"attacks.{name} prerequisites")
+    for section in ("examples", "wrappers"):
+        for entry in catalogue[section]:
+            references(entry["tasks"], tasks, f"{section} tasks")
+            references([entry["backend"]], backends, f"{section} backend")
+            if section == "examples":
+                references(entry["families"], {"mia": None, "reconstruction": None}, "example families")
+    return catalogue
