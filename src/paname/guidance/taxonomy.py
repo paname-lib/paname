@@ -87,6 +87,17 @@ FACTS = {
         "Samples compatible with the shadow pool and its IN/OUT masks. "
         "See the offline shadow training example for preparing the pool and data.",
     ),
+    "population_data": (
+        "Can you supply labelled examples representative of the training distribution?",
+        "RMIA uses a reference population for comparing likelihood ratios. Suitable audit examples may also "
+        "serve as population data; a separate dataset is not always required. Representative auxiliary data "
+        "can also help prepare shadow models, but do not establish that such models are available.",
+    ),
+    "shadow_training": (
+        "Can you train additional models on representative data?",
+        "Preparation information only. PANAME currently expects a prepared local shadow model pool; "
+        "training capability alone does not satisfy the shadow_pool prerequisite.",
+    ),
     "reference": (
         "Can you supply a relevant reference model with per-sample loss?",
         "ReferenceBasedMIA needs another LossModelWrapper scoring the same samples, "
@@ -221,7 +232,7 @@ ATTACK_CATALOG = {
         "mia",
         ("image_classification", "tabular_classification", "text_classification"),
         MIA_PATH + "rmia.py",
-        ("logits", "true_labels", "shadow_pool", "shadow_data"),
+        ("logits", "true_labels", "shadow_pool", "shadow_data", "population_data"),
         configuration="Requires class logits shaped (samples, classes); configure the population data and shadow pool.",
     ),
     "DiffusionCliqueMIA": AttackSpec(
@@ -264,20 +275,53 @@ class ExampleSpec:
 
 
 USE_CASE_CATALOG = (
+    ExampleSpec(
+        ("causal_lm",),
+        "huggingface",
+        "examples/cookbook/quickstart/1.mias_clm.ipynb",
+        "First language model membership audit",
+        ("mia",),
+    ),
+    ExampleSpec(
+        ("causal_lm",),
+        "vllm",
+        "examples/cookbook/quickstart/1d.mia_perplexity_vllm_offline.ipynb",
+        "Language model audit with vLLM (CUDA required)",
+        ("mia",),
+    ),
+    ExampleSpec(
+        ("causal_lm",),
+        "huggingface",
+        "examples/others/reconstruction_carlini2020.py",
+        "Text reconstruction example (uses internal generation/scoring steps)",
+        ("reconstruction",),
+    ),
     ExampleSpec(("causal_lm",), "huggingface", "use_cases/gpt2_wikitext.py", "Model, audit data and dataloader"),
     ExampleSpec(("causal_lm",), "huggingface", "use_cases/gpt2_imdb.py", "Text audit with GPT-2"),
     ExampleSpec(("causal_lm",), "huggingface", "use_cases/ministrallm_fineweb_hf_lm.py", "Ministral HF backend"),
     ExampleSpec(("causal_lm",), "gguf", "use_cases/ministrallm_fineweb_gguf.py", "GGUF model and data"),
-    ExampleSpec(("causal_lm",), "gguf", "examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb", "GGUF walkthrough"),
-    ExampleSpec(("causal_lm",), "vllm", "use_cases/ministrallm_fineweb_vllm_offline.py", "vLLM offline backend"),
-    ExampleSpec(("causal_lm",), "api", "examples/cookbook/quickstart/1b.mias_clm_api.ipynb", "Remote API walkthrough"),
-    ExampleSpec(("token_classification",), "huggingface", "use_cases/bert_wnut.py", "Token classification"),
-    ExampleSpec(("image_classification",), "torch", "use_cases/cifar10_mobilenet.py", "Torch image classifier"),
-    ExampleSpec(("image_classification",), "onnx", "use_cases/cifar10_mobilenet.py", "ONNX image classifier"),
     ExampleSpec(
-        ("tabular_classification",), "sklearn", "use_cases/sklearn_classifier_synthetic.py", "Tabular classifier"
+        ("causal_lm",), "gguf", "examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb", "GGUF walkthrough", ("mia",)
     ),
-    ExampleSpec(("tabular_regression",), "sklearn", "use_cases/sklearn_regressor_synthetic.py", "Tabular regressor"),
+    ExampleSpec(("causal_lm",), "vllm", "use_cases/ministrallm_fineweb_vllm_offline.py", "vLLM offline backend"),
+    ExampleSpec(
+        ("causal_lm",), "api", "examples/cookbook/quickstart/1b.mias_clm_api.ipynb", "Remote API walkthrough", ("mia",)
+    ),
+    ExampleSpec(("token_classification",), "huggingface", "use_cases/bert_wnut.py", "Token classification", ("mia",)),
+    ExampleSpec(
+        ("image_classification",), "torch", "use_cases/cifar10_mobilenet.py", "Torch image classifier", ("mia",)
+    ),
+    ExampleSpec(("image_classification",), "onnx", "use_cases/cifar10_mobilenet.py", "ONNX image classifier", ("mia",)),
+    ExampleSpec(
+        ("tabular_classification",),
+        "sklearn",
+        "use_cases/sklearn_classifier_synthetic.py",
+        "Tabular classifier",
+        ("mia",),
+    ),
+    ExampleSpec(
+        ("tabular_regression",), "sklearn", "use_cases/sklearn_regressor_synthetic.py", "Tabular regressor", ("mia",)
+    ),
     ExampleSpec(
         ("tabular_classification", "tabular_regression"),
         "sklearn",
@@ -291,13 +335,6 @@ USE_CASE_CATALOG = (
         "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb",
         "Image audit with shadows",
         ("mia",),
-    ),
-    ExampleSpec(
-        ("causal_lm",),
-        "huggingface",
-        "examples/others/reconstruction_carlini2020.py",
-        "Text reconstruction example (uses internal generation/scoring steps)",
-        ("reconstruction",),
     ),
     ExampleSpec(
         ("diffusion",),

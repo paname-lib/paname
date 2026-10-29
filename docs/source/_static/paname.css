@@ -1,0 +1,104 @@
+/* SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+ * SPDX-License-Identifier: LicenseRef-PanameLicense
+ */
+
+/* Paname brand palette applied across the Furo theme.
+   Solid colors come from the --color-brand-* variables set in conf.py;
+   tints are derived here with color-mix() so they adapt to light/dark mode. */
+
+body {
+  --paname-primary: var(--color-brand-primary, #7f47dd);
+  --paname-secondary: var(--color-brand-secondary, #88a80d);
+  --paname-accent: #fbae17;
+}
+
+/* ---- Content headings: purple / green, orange on hover ---- */
+body article[role="main"] h1,
+body article[role="main"] h3 { color: var(--paname-primary); }
+body article[role="main"] h2 { color: var(--paname-secondary); }
+body article[role="main"] h1:hover,
+body article[role="main"] h2:hover,
+body article[role="main"] h3:hover,
+body article[role="main"] h4:hover { color: var(--paname-accent); }
+body article[role="main"] .headerlink { color: var(--paname-primary); }
+
+/* ---- List markers: green bullets, purple numbers ---- */
+body article[role="main"] ul > li::marker { color: var(--paname-secondary); }
+body article[role="main"] ol > li::marker { color: var(--paname-primary); }
+
+/* ---- Sidebar search box: brand border, orange glow on focus ---- */
+body .sidebar-search-container { border: 1px solid var(--color-background-border); }
+body .sidebar-search-container:hover { border-color: var(--paname-secondary); }
+body .sidebar-search-container:focus-within {
+  border-color: var(--paname-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paname-accent) 25%, transparent);
+}
+
+/* ---- Sidebar and right-hand TOC: orange hover ---- */
+body .sidebar-tree .reference:hover { color: var(--paname-accent); }
+body .toc-tree a.reference:hover { color: var(--paname-accent); }
+
+/* ---- Tables: purple borders/headers, green row hover ---- */
+body article[role="main"] table { border-color: color-mix(in srgb, var(--paname-primary) 35%, var(--color-background-border)); }
+body article[role="main"] table thead th { color: var(--paname-primary); }
+body article[role="main"] table tbody tr:hover { background: color-mix(in srgb, var(--paname-secondary) 10%, transparent); }
+
+/* ---- Code blocks: subtle brand border ---- */
+body article[role="main"] .highlight { border-color: color-mix(in srgb, var(--paname-primary) 30%, var(--color-foreground-border)); }
+
+/* ---- Blockquotes: orange bar, horizontal rules: brand gradient ---- */
+body article[role="main"] blockquote { border-left: 3px solid var(--paname-accent); }
+body article[role="main"] hr {
+  border: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--paname-primary), var(--paname-accent), var(--paname-secondary));
+}
+
+/* ---- Text selection ---- */
+::selection { background: color-mix(in srgb, var(--paname-primary) 30%, transparent); }
+
+/* ---- Prev / next page links: orange hover ---- */
+body .related-pages a:hover { color: var(--paname-accent); }
+
+/* ---- Admonitions: brand-colored border, icon and title bar.
+     note/seealso/hint -> primary, tip/important -> secondary,
+     warning/caution/attention/danger/error -> accent. ---- */
+body .admonition.note,
+body .admonition.seealso,
+body .admonition.hint {
+  --color-admonition-title: var(--paname-primary);
+  --color-admonition-title--note: var(--paname-primary);
+  --color-admonition-title--seealso: var(--paname-primary);
+  --color-admonition-title--hint: var(--paname-primary);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--note: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--seealso: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--hint: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+}
+body .admonition.tip,
+body .admonition.important {
+  --color-admonition-title: var(--paname-secondary);
+  --color-admonition-title--tip: var(--paname-secondary);
+  --color-admonition-title--important: var(--paname-secondary);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+  --color-admonition-title-background--tip: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+  --color-admonition-title-background--important: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+}
+body .admonition.warning,
+body .admonition.caution,
+body .admonition.attention,
+body .admonition.danger,
+body .admonition.error {
+  --color-admonition-title: var(--paname-accent);
+  --color-admonition-title--warning: var(--paname-accent);
+  --color-admonition-title--caution: var(--paname-accent);
+  --color-admonition-title--attention: var(--paname-accent);
+  --color-admonition-title--danger: var(--paname-accent);
+  --color-admonition-title--error: var(--paname-accent);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--warning: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--caution: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--attention: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--danger: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--error: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+}
