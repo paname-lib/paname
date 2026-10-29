@@ -150,7 +150,9 @@ def generate(catalogue_path: Path, output_directory: Path) -> Path:
     source = render_tex(load_catalogue(catalogue_path))
     executable = shutil.which("pdflatex")
     if executable is None:
-        raise SystemExit("PDF generation requires the existing LaTeX tool pdflatex; see docs/questionnaire/README.rst")
+        raise SystemExit(
+            "PDF generation requires the existing LaTeX tool pdflatex; see the Documentation section in README.md"
+        )
     with tempfile.TemporaryDirectory(prefix="paname-questionnaire-") as temporary:
         work = Path(temporary)
         tex_path = work / f"{DOCUMENT_NAME}.tex"
