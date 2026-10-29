@@ -2,10 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Discover applicable attacks and starting use cases without loading a model.
-
-For the optional notebook view, import GuidanceWizard from paname.guidance.notebook.
-"""
+"""Discover applicable extraction techniques and starting use cases without loading a model."""
 
 from paname.guidance.recommendations import suggest_attacks, suggest_use_cases
 from paname.guidance.taxonomy import ModelProfile, ProfileInput
