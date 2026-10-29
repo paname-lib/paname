@@ -133,6 +133,9 @@ B. Case of Generative Models (Training Data Extraction)
 These models are designed to generate data that are statistically similar to their training data. The goal is to push them to **regurgitate** (verbatim) exact sequences from their training that they have memorized by mistake (PII, API keys, proprietary code).
 *Example: The attacker provides a prefix and the model completes it with private data.*
 
+For a practical way to measure whether a language model reproduces a known
+continuation from its prefix, see :doc:`discoverable_extraction`.
+
 **The Mechanism**
 
 The attack exploits the model's propensity to assign an **abnormally low perplexity (loss)** to sequences it has already seen (local "overfitting").

@@ -10,6 +10,8 @@ New to PANAME? Answer a few questions to find an example to follow and
 an initial approach to explore. You can always choose **I don't know**.
 No model is loaded, no audit is run, and your answers stay in this page.
 
+:download:`Download the questionnaire reference (PDF) <../questionnaire/fiches-attaques-wrappers.pdf>`
+
 .. paname-guidance::
 
 .. raw:: html

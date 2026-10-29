@@ -18,8 +18,9 @@ From the repository root, using the existing environment:
 
    uv run --no-sync poe docs
 
-The documentation command first generates this PDF, then builds the Sphinx
-HTML documentation. It validates the catalogue, renders LaTeX and runs ``pdflatex`` twice
+The Sphinx HTML build generates this PDF automatically before reading the
+documentation sources, including when using ``make html`` or ``sphinx-build``
+directly. It validates the catalogue, renders LaTeX and runs ``pdflatex`` twice
 in a temporary directory. It replaces the generated TeX and PDF only after
 compilation succeeds. Additional entries paginate automatically.
 
