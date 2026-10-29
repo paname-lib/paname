@@ -30,7 +30,7 @@ class GuidanceDirective(SphinxDirective):
 
 
 def build_questionnaire(app: Sphinx) -> None:
-    """Build the PDF before Sphinx resolves downloads and reads the questionnaire."""
+    """Build the reference PDF alongside the HTML documentation."""
     if app.builder.format == "html":
         generate(CATALOGUE_PATH, OUTPUT_DIRECTORY)
 
