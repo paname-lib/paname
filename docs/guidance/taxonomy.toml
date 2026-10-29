@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 # Documentation catalogue, not a performance ranking.
-# See docs/README.rst for how to add an attack, wrapper or questionnaire capability.
+# See README.md for how to add an attack, wrapper or questionnaire capability.
 
 repositoryBlobUrl = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
 customNotebook = "examples/cookbook/quickstart/3.custom_model.ipynb"
