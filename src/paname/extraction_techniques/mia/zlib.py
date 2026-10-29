@@ -12,14 +12,14 @@ from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
-from paname.typing import MIAScore, RaggedArraySignal, TextData
+from paname.typing import MIAScore, RaggedArraySignal, ScalarSignal, TextData
 
 
 class ZlibSignals(NamedTuple):
     """Signals extracted by :class:`ZlibMIA._acquire_signals`."""
 
     target_model_causal_logprobs: RaggedArraySignal
-    zlib_entropy: list[int]
+    zlib_entropy: ScalarSignal
 
 
 class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
@@ -95,26 +95,28 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None: ...
 
     @staticmethod
-    def _get_zlib_entropy(text_list: list[str]) -> list[int]:
-        """Compute zlib entropy for each sequence in the input batch.
+    def compute_zlib_entropy(mia_dataset: MIADataset) -> ScalarSignal:
+        """Compute the zlib entropy of each text sequence in a dataset or batch.
 
         Parameters
         ----------
-
-        text_list : list[str]
-            Input batch made of text
+        text_data : TextData
+            A Hugging Face dataset or batch mapping exposing a ``"text"`` column.
 
         Returns
         -------
-
-        zlib_entropies : list[int]
-            zlib entropy for each individual text sequence in the input batch.
+        zlib_entropies : ScalarSignal
+            The zlib-compression size (entropy) of each sequence, as a float array
+            of shape ``(n_samples,)``.
         """
 
         def compute_entropy(s: str) -> int:
             return len(zlib.compress(s.encode("utf-8")))
 
-        return [compute_entropy(t) for t in text_list]
+        return np.asarray(
+            [compute_entropy(text) for text in mia_dataset["text"]],
+            dtype=np.float64,
+        )
 
     def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> ZlibSignals:
         """Acquire the causal log-probabilities and zlib entropies on the audited dataset.
@@ -144,12 +146,12 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
 
         return ZlibSignals(
             target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)),
-            zlib_entropy=self._get_zlib_entropy(mia_dataset["text"]),
+            zlib_entropy=self.compute_zlib_entropy(mia_dataset),
         )
 
     @staticmethod
     def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
-        target_model_causal_logprobs: RaggedArraySignal, zlib_entropy: list[int]
+        target_model_causal_logprobs: RaggedArraySignal, zlib_entropy: ScalarSignal
     ) -> MIAScore:
         """Compute the Zlib MIA score from precomputed causal log-probabilities and zlib entropies.
 
@@ -163,8 +165,10 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
             Per-token causal log-probabilities of the audited sequences, as extracted by
             :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.
             One 1D array per sequence.
-        zlib_entropy : list[int]
+        zlib_entropy : ScalarSignal
             Zlib-compression size of each audited text sequence, one per sample.
+            Shape: ``(n_samples,)``. Can be obtained with
+            :meth:`ZlibMIA.compute_zlib_entropy` on the raw text.
 
         Returns
         -------
