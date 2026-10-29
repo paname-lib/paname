@@ -79,7 +79,7 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
 
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[DataT]) -> LossSignals:
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
         """Acquire the loss signals of the target model on the audited dataset.
 
         Parameters
