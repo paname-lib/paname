@@ -10,7 +10,7 @@ from collections.abc import Callable
 import numpy as np
 import torch
 
-from paname.perturbators.utils.lp import lp_distance
+from paname.utils.lp import lp_distance
 
 
 def get_gradient_estimate_wrt_input(

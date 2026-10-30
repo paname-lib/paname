@@ -63,7 +63,7 @@ def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_u
     # Gaussian Data Perturbator initialization if relevant (calibration and/or audit data dependant)
     # NOTE: could be in fit_mia method also with a relevant heuristic
     perturbation_std = np.mean(np.array(audit_dataset["x"]).std(axis=0)) * _DEFAULT_STD_RATIO
-    perturbation_estimator = ScikitGaussianNoisePerturbator(std=perturbation_std)
+    perturbator = ScikitGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
     mia_class, mia_kwargs = build_mia_registry(mia_name)
@@ -74,7 +74,7 @@ def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_u
         run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
     # Append Perturbator if mia needs it
     if issubclass(mia_class, NoiseLabelOnlyMIA):
-        run_mia_kwargs["perturbation_estimator"] = perturbation_estimator
+        run_mia_kwargs["perturbator"] = perturbator
 
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
