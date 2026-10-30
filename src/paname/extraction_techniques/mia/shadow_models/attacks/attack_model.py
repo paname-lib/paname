@@ -215,7 +215,6 @@ class AttackModelWithShadowModelsMIA(
         infos = self.shadow_model_pool.resampling_details
         labels_matrix = infos.membership_masks_array.astype(int)  # (n_models, n_samples)
 
-        # TODO use intermediate signal abstraction to factor out this
         # Flatten on models
         X = shadow_signals.reshape(shadow_signals.shape[0] * shadow_signals.shape[1], -1)
         y = labels_matrix.flatten()
