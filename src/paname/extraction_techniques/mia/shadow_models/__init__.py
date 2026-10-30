@@ -2,4 +2,4 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Shadow Model handlers."""
+"""Shadow model attacks and model pools."""

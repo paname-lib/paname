@@ -24,7 +24,7 @@ because `torch` and `onnxruntime` ship hardware-specific wheels: exactly one of
 Below, `$HW` stands for that group, e.g. `HW=cpu`.
 If you don't know which one the user's machine needs, ask — don't guess `cu*`.
 
-- Install (contributor): `uv sync --group $HW --dev --group reporting --group docs`
+- Install (contributor): `uv sync --group $HW --dev --group docs`
 - Optional extras, only when the task needs them (add to the `uv sync` line):
   - `--extra diffusion` — diffusion-model use cases and their tests
   - `--extra gguf-llm` — llama.cpp backend (GPU build needs `CMAKE_ARGS="-DGGML_CUDA=ON"`)
@@ -43,7 +43,7 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
   skipping silently
 - `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
 - `uv run poe docs` — Sphinx docs (needs `--group docs`)
-- Run an audit (needs `--group reporting`):
+- Run an audit:
   `uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity`
 
 ## Architecture: core interfaces
@@ -60,9 +60,9 @@ creating a parallel one.**
 | Model capabilities (loss, logits, logprobs, labels…) | `*ModelWrapper` Protocols | `src/paname/signal_extraction/model_wrappers/base.py` |
 | Wrapper + batch → signal | `SignalExtractor` | `src/paname/signal_extraction/extractors.py` |
 | Membership inference attack | `SignalBasedAbstractMIA` (preferred), `AbstractMIA` (legacy) | `src/paname/extraction_techniques/mia/base.py` |
-| Shadow-model attacks (Shokri) | `AbstractShadowMIA` | `src/paname/extraction_techniques/mia/base.py` |
-| Shadow-model likelihood attacks (LiRA, RMIA) | `AbstractONOFFShadowMIA` | `src/paname/extraction_techniques/mia/abstract_onoff_shadow_mia.py` |
-| Shadow model pool | `AbstractShadowModelPool`, `LocalModelShadowModelPool` | `src/paname/extraction_techniques/mia/shadow_models/` |
+| Shadow-model attacks (Shokri) | `AbstractShadowMIA` | `src/paname/extraction_techniques/mia/shadow_models/attacks/base.py` |
+| Shadow-model likelihood attacks (LiRA, RMIA) | `AbstractLikelihoodRatioMIA` | `src/paname/extraction_techniques/mia/shadow_models/attacks/base.py` |
+| Shadow model pool | `AbstractShadowModelPool`, `LocalModelShadowModelPool` | `src/paname/extraction_techniques/mia/shadow_models/pools/` |
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
@@ -91,8 +91,9 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
   `MIADataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
 - **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
-  - Any test that downloads from Hugging Face must have `huggingface` in its name/node id so that
-    `-k "not huggingface"` keeps the fast suite offline.
+  - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a
+    `pytestmark = pytest.mark.huggingface` at module level when the whole file downloads) so that
+    `-m "not huggingface"` keeps the fast suite offline. Report to the user if use-case relies on download from other location than huggingface. Fallback to a huggingface solution or explicitely ask the user if another marker is relevant.
   - Tests that need CUDA-only dependencies (e.g. vLLM) must be skipped unless `--run-all` is passed;
     reuse the existing `--run-all` mechanism in the test configuration, don't add a new one.
 - Every new attack, wrapper or extractor ships with unit tests; every new use case with at least one

@@ -110,7 +110,7 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData])
         return {"k": self.k}
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[TextData]
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]
     ) -> MinKProbSignals:
         """Acquire the per-token causal log-probabilities of the target model on the audited dataset.
 

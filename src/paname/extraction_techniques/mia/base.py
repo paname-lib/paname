@@ -10,7 +10,6 @@ from typing import Any, Generic, NamedTuple
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.typing import (
     BatchT,
@@ -242,19 +241,3 @@ class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         """
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
         return self.compute_mia_score_from_signals(**signals._asdict(), **self._parameters)
-
-
-class AbstractShadowMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
-    """Abstract MIA that requires Shadow Model Pool.
-
-    Parameters
-    ----------
-    model_wrapper : ModelWrapperT
-        The target model or model wrapper which conformity we want to assess.
-    shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models.
-    """
-
-    def __init__(self, model_wrapper: ModelWrapperT, shadow_model_pool: LocalModelShadowModelPool):
-        SignalBasedAbstractMIA.__init__(self, model_wrapper)
-        self.shadow_model_pool = shadow_model_pool

@@ -30,6 +30,9 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
 from paname.typing import TextBatch
 
 
+pytestmark = pytest.mark.huggingface
+
+
 DEVICE = "cpu"
 MODEL_NAME = "trl-internal-testing/tiny-Qwen2ForCausalLM-2.5"
 

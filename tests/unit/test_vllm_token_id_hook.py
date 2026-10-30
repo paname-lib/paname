@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("vllm", reason="requires the `vllm-llm` extra")
 
 # pylint: disable=wrong-import-position
-from vllm.inputs import TokensPrompt  # noqa: E402
+from vllm.inputs import TokensPrompt  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper  # noqa: E402
 

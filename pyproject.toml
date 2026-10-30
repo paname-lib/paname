@@ -22,7 +22,7 @@ dependencies = [
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
     "onnx>=1.15.0",
-    "rapidfuzz>=3.0.0", # potentially in extra 
+    "rapidfuzz>=3.0.0", # potentially in extra
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
     "openai>=2.29.0",
@@ -30,7 +30,12 @@ dependencies = [
     "pandas>=2.3.3",
     "requests>=2.33.1",
     "networkx>=3.0",
-    "certifi>=2026.10.19" # pinned minimal for vulnerability
+    "certifi>=2026.10.19", # pinned minimal for vulnerability
+    # Reporting
+    "jupyter>=1.1.1",
+    "notebook>=7.4.7",
+    "matplotlib>=3.10.7",
+    "seaborn>=0.13.2",
 ]
 
 [dependency-groups]
@@ -64,13 +69,6 @@ cu130 = [
     "onnxruntime-gpu>=1.15.0",
     "onnx2pytorch>=0.5.3",
     # "tensorrt-cu13>=10.0", # used by gguf-llm as alternative runtime
-]
-
-reporting = [
-    "jupyter>=1.1.1",
-    "notebook>=7.4.7",
-    "matplotlib>=3.10.7",
-    "seaborn>=0.13.2",
 ]
 
 dev = [
@@ -197,12 +195,45 @@ _ruff = "ruff check . --fix"
 _pylint = "pylint ."
 lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
 typecheck = { cmd = "pyright .", help = "Type check with pyright" }
-test-fast = { cmd = "pytest -k 'not huggingface'", help = "Tests without Hugging Face downloads" }
-test = { cmd = "pytest", help = "Most tests, fine on CPU (no notebook tests)" }
-test-all = { cmd = "pytest --run-all", help = "All tests, CUDA only" }
+test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging Face downloads" }
+test = { cmd = "pytest -m 'not accelerate'", help = "Most tests, fine on CPU" }
+test-all = { cmd = "pytest --run-all", help = "All tests, with CUDA only" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
 check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
 docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
+
+[tool.poe.tasks.test-py-311]
+cmd = "pytest"
+executor = { isolated = true, group = ["cpu"], python = "3.11" }
+help = "Execute most of test on CPU with py3.11 in an isolated environment"
+
+[tool.poe.tasks.test-py-312]
+cmd = "pytest"
+executor = { isolated = true, group = ["cpu"], python = "3.12" }
+help = "Execute most of test on CPU with py3.12 in an isolated environment"
+
+[tool.poe.tasks.test-py-313]
+cmd = "pytest"
+executor = { isolated = true, group = ["cpu"], python = "3.13" }
+help = "Execute most of test on CPU with py3.13 in an isolated environment"
+
+[tool.poe.tasks.test-py-314]
+cmd = "pytest"
+executor = { isolated = true, group = ["cpu"], python = "3.14" }
+help = "Execute most of test on CPU with py3.14 in an isolated environment"
+
+[tool.poe.tasks.test-py-all]
+sequence = ["test-py-311", "test-py-312", "test-py-313", "test-py-314"]
+help= "Run tests sequencially on py311, py312, py313, py314 (as tox)"
+
+[tool.poe.tasks.test-py-gpu]
+cmd = "pytest --run-all"
+executor = { isolated = true, group = ["cu130"] }
+help = "Execute all tests on GPU in a isolated environment"
+
+[tool.poe.tasks.test-py-cpu-gpu]
+parallel = ["test-py-311", "test-py-gpu"]
+help = "Execute tests on CPU and GPU in parallel in isolated environments"
 
 [tool.licensecheck]
 format = "ansi"
@@ -279,8 +310,9 @@ log_cli_level = "DEBUG"
 log_cli_format = "%(asctime)s,%(msecs)03d:%(name)s:%(levelname)s:%(filename)s@%(lineno)s:%(message)s"
 log_cli_date_format = "%F|%T"
 markers = [
-    "manual: tests that require manual execution",
-    "notebook: tests associated with notebooks"
+    "accelerate: tests that require GPU related libraries",
+    "notebook: tests associated with notebooks",
+    "huggingface: tests that require downloading Hugging Face models/datasets (or other remote models like CIFAR10)",
 ]
 
 [tool.coverage.run]

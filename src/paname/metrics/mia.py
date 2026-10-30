@@ -54,6 +54,10 @@ class MIAResult(ExtractionTechniqueResults):
     ----------
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
+    standard_errors : dict
+        Standard errors of the performance metrics, stored as a metric_name -> metric_standard_error map.
+    p_values : dict
+        P-values for the performance metrics, stored as a metric_name -> metric_p_value map.
     results : dict
         Raw MIA results.
     """
@@ -63,7 +67,10 @@ class MIAResult(ExtractionTechniqueResults):
         if metrics is None:
             metrics = DEFAULT_METRICS
         self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}
-        self.metrics = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
+        metrics_tuples = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
+        self.metrics = {name: value for name, (value, _, _) in metrics_tuples.items()}
+        self.standard_errors = {name: std_error for name, (_, std_error, _) in metrics_tuples.items()}
+        self.p_values = {name: p_value for name, (_, _, p_value) in metrics_tuples.items()}
 
     def _json_preprocessed_results(self: Self) -> dict:
         """Returns the raw results as a JSON-serializable dictionary.

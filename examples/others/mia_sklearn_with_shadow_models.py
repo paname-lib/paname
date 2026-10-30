@@ -27,9 +27,9 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
 
 from paname.config import _CACHE_PATH, _OUTPUT_PATH
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
@@ -139,13 +139,13 @@ def main() -> None:
     ########################### RUN Shadow Model MIA #############################
 
     # With interfaces in place, the MIA can be instantiated normally.
-    mia = ShadowAttackModelMIA(
+    mia = AttackModelWithShadowModelsMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
     )
 
-    from paname.extraction_techniques.mia.rmia import RMIA
+    from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
 
     mia = RMIA(
         model_wrapper=model_wrapper,  # type: ignore
@@ -166,7 +166,7 @@ def main() -> None:
 
     md_path = generate_mia_report(
         results={
-            "ShadowAttackModelMIA (Logits)": mia_result,
+            "AttackModelWithShadowModelsMIA (Logits)": mia_result,
         },
         output_dir=_OUTPUT_PATH,
         title="MIA Report — Synthetic Classification",

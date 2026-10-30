@@ -9,17 +9,19 @@ from typing import Any, Literal, TypeVar
 import tyro
 
 from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
-from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.rmia import RMIA
-from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA, ShadowAttackModelMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
+from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.report import generate_mia_report
@@ -80,7 +82,7 @@ MIA_REGISTRY: MiaRegistry = {
     "Min-k-prob": (MinKProbMIA, {"k": 10}),
     "NoiseLabelOnly": (NoiseLabelOnlyMIA, {}),
     "direct-attack-model": (DirectAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
-    "shadow-attack-model": (ShadowAttackModelMIA, {"signal_extractor": LogitsExtractor()}),
+    "shadow-attack-model": (AttackModelWithShadowModelsMIA, {"signal_extractor": LogitsExtractor()}),
     "LiRA": (LiRA, {}),
     "RMIA": (RMIA, {}),
     "Neighborhood": (NeighborhoodMIA, {}),
@@ -182,12 +184,14 @@ def run_mia_cli(
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
 
-    generate_mia_report(
+    report_path = generate_mia_report(
         results=mia_results_dict,
         output_dir=output_dir,
         title=f"MIA Report — run {use_case_name} with mias {', '.join(mias)}",
         target_model_name=target_model_name,
     )
+
+    logger.warning(f"MIA report generated at {report_path}")
 
 
 def main() -> None:

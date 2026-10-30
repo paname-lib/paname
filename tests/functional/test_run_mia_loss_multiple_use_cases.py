@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.mia.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.bert_wnut import BERT_WNUT17
@@ -31,7 +31,7 @@ def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     audit_dataset = use_case.audit_dataset_factory()
 
     # MIA
-    mia_class, mia_kwargs = build_mia_registry()[MIA_NAME]
+    mia_class, mia_kwargs = build_mia_registry(MIA_NAME)
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
@@ -61,8 +61,16 @@ def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     [
         (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
         (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
-        (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
-        (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
+        pytest.param(
+            TORCH_IMAGE_CLASSIFIER_CIFAR10,
+            0.52,
+            marks=[pytest.mark.huggingface],
+        ),
+        pytest.param(
+            ONNX_IMAGE_CLASSIFIER_CIFAR10,
+            0.43,
+            marks=[pytest.mark.huggingface],
+        ),
     ],
     ids=[
         # LLMs
@@ -80,7 +88,8 @@ def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     _run_mia_multiple_use_case(use_case, auc_expected, tmp_path)
 
 
-@pytest.mark.manual
+@pytest.mark.accelerate
+@pytest.mark.huggingface
 @pytest.mark.parametrize(
     "use_case, auc_expected",
     [

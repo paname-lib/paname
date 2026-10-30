@@ -11,7 +11,7 @@ import torch.optim as optim
 from torch.utils.data import TensorDataset
 from tqdm import tqdm
 
-from paname.extraction_techniques.mia.shokri2017 import DirectAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
 from paname.io.torch import make_torch_mia_inputs
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report

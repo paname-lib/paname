@@ -27,6 +27,9 @@ _TEST_BATCH = 512
 _TEST_THREADS = 1
 
 
+pytestmark = pytest.mark.huggingface
+
+
 @pytest.fixture(scope="session")
 def gguf_model_path() -> str:
     return hf_hub_download(repo_id=_TEST_MODEL, filename=_TEST_FILE, revision="main")

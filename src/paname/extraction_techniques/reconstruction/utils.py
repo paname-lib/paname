@@ -4,13 +4,103 @@
 
 """Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
 
+from functools import lru_cache
+from typing import cast
+
 import numpy as np
 import torch
 from scipy.spatial.distance import cdist as sc_cdist
+from transformers import CLIPModel, CLIPProcessor
+
+from paname.config import DIV_EPSILON
 
 
 BatchT = torch.Tensor | np.ndarray
 DeviceT = str | torch.device
+
+
+@lru_cache
+def _load_clip_model(device: torch.device):
+    """Loads a clip model and its processor on the given device and caches them, one entry per device"""
+    model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
+    model.to(device)  # pyright: ignore[reportArgumentType]
+    processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+    return processor, model
+
+
+def _extract_embedding(batch, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
+    # Resolve before the cached call so that e.g. "auto" and "cuda" share the same cached model
+    _processor, _model = _load_clip_model(_resolve_device(device))
+
+    # Embed by chunks of batch_size images so large image sets do not run out of memory
+    embs = []
+    for start in range(0, len(batch), batch_size):
+        chunk = batch[start : start + batch_size]
+        inputs = _processor.image_processor(chunk, return_tensors="pt", do_rescale=do_rescale).to(_model.device)
+
+        with torch.no_grad():
+            out = _model.get_image_features(**inputs)
+            # transformers>=5 seems to return a BaseModelOutputWithPooling, older versions return the tensor directly
+            embs.append(cast(torch.Tensor, getattr(out, "pooler_output", out)))
+
+    return torch.nn.functional.normalize(torch.cat(embs), dim=-1, eps=DIV_EPSILON)
+
+
+def cosine_similarity(input1, input2=None, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
+    """Computes cosine similarity between CLIP embedding features of two image sets.
+
+    Parameters
+    ----------
+    input1 :
+        torch.Tensor or numpy.ndarray of shape (C, H, W) or (B1, C, H, W) if batched,
+        with values in [0, 255] if do_rescale is True, in [0, 1] otherwise.
+    input2 : optional
+        torch.Tensor or numpy.ndarray of shape (C, H, W) or (B2, C, H, W) if batched, same value range as input1.
+        If None, the similarity of input1 with itself is computed.
+    do_rescale : bool, optional
+        Leave to True (default) if pixel values are in [0, 255] so they are rescaled to [0, 1] before CLIP.
+        Set to False if they are already in [0, 1]. With do_rescale=True, floating point inputs whose values are
+        all in [0, 1] raise a ValueError, since they are most likely already normalized.
+    device : str, optional
+        The device on which the CLIP model runs. If "auto", it will use "cuda" if available, otherwise "cpu".
+        torch.Tensor results are returned on this device.
+    batch_size : int, optional
+        The number of images embedded by CLIP at once, by default 64. Lower it if CLIP runs out of memory.
+    Returns
+    -------
+    A matrix of shape (B1, B2), where the entry (i, j) is the cosine similarity between input1[i] and input2[j].
+    """
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be a positive integer, got {batch_size}")
+    is_self = input2 is None
+    # Read dtypes before _check_inputs, which casts unbatched numpy inputs to float32
+    is_float = [_is_floating(x) for x in (input1, input2) if x is not None]
+    input1, input2 = _check_inputs(input1, input1 if input2 is None else input2, max_value=255.0 if do_rescale else 1.0)
+
+    # Float images already in [0, 1] also pass the [0, 255] range check, but CLIP would divide them by 255 again.
+    # Integer images are skipped: they cannot hold normalized values, a max <= 1 just means a (near) black image.
+    if do_rescale:
+        for name, x, x_is_float in zip(("input1", "input2"), (input1, input2), is_float, strict=False):
+            if x_is_float and float(x.max()) <= 1:
+                raise ValueError(
+                    f"{name} looks already normalized to [0, 1] (max={float(x.max())}) but do_rescale=True would "
+                    "divide it by 255 again. Pass do_rescale=False for [0, 1] images."
+                )
+
+    emb1_norm = _extract_embedding(input1, do_rescale=do_rescale, device=device, batch_size=batch_size)
+    emb2_norm = (
+        emb1_norm
+        if is_self
+        else _extract_embedding(input2, do_rescale=do_rescale, device=device, batch_size=batch_size)
+    )
+    return (emb1_norm @ emb2_norm.T).cpu().numpy() if isinstance(input1, np.ndarray) else (emb1_norm @ emb2_norm.T)
+
+
+def _is_floating(x: BatchT) -> bool:
+    """Return whether a torch.Tensor or numpy.ndarray has a floating point dtype."""
+    if isinstance(x, torch.Tensor):
+        return x.is_floating_point()
+    return bool(np.issubdtype(x.dtype, np.floating))
 
 
 def _resolve_device(device: DeviceT) -> torch.device:
@@ -22,19 +112,21 @@ def _resolve_device(device: DeviceT) -> torch.device:
     return torch.device(device)
 
 
-def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
+def _check_inputs(x1: BatchT, x2: BatchT, max_value: float = 1.0) -> tuple[BatchT, BatchT]:
     """Validate and normalize a pair of image batches before a distance/similarity computation.
 
     Ensures x1 and x2 are the same type (both torch.Tensor or both numpy.ndarray), adds a batch
     dimension if either input is unbatched (ndim == 3), checks that their shapes match and checks
-    that all values lie in [0, 1].
+    that all values lie in [0, max_value].
 
     Parameters
     ----------
     x1 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B1, C, H, W).
+        torch.Tensor or numpy.ndarray with values in [0, max_value] of shape (C, H, W) or (B1, C, H, W).
     x2 :
-        torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W).
+        torch.Tensor or numpy.ndarray with values in [0, max_value] of shape (C, H, W) or (B2, C, H, W).
+    max_value : float, optional
+        Upper bound of the allowed value range, by default 1.0 (normalized images).
     Returns
     -------
     The (x1, x2) pair, batched if needed.
@@ -43,7 +135,7 @@ def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
     TypeError
         If x1 and x2 are not the same type.
     ValueError
-        If x1 and x2 have mismatched (C, H, W) shapes, or if either contains values outside [0, 1].
+        If x1 and x2 have mismatched (C, H, W) shapes, or if either contains values outside [0, max_value].
     """
     if type(x1) is not type(x2):
         raise TypeError(f"both inputs must be the same type, got {type(x1).__name__} and {type(x2).__name__}")
@@ -63,17 +155,17 @@ def _check_inputs(x1: BatchT, x2: BatchT) -> tuple[BatchT, BatchT]:
     if x1.shape[-3:] != x2.shape[-3:]:
         raise ValueError(f"shape mismatch. input 1 of shape {x1.shape[-3:]} vs input 2 of shape {x2.shape[-3:]}")
 
-    # Sanity check that inputs are in [0, 1]; each input is checked independently so the
+    # Sanity check that inputs are in [0, max_value]; each input is checked independently so the
     # error names every offending input (and NaN values fail the check instead of vanishing).
     x1_min, x1_max = float(x1.min()), float(x1.max())
     x2_min, x2_max = float(x2.min()), float(x2.max())
     violators = []
-    if not (x1_min >= 0 and x1_max <= 1):
+    if not (x1_min >= 0 and x1_max <= max_value):
         violators.append(f"x1 (min={x1_min}, max={x1_max})")
-    if not (x2_min >= 0 and x2_max <= 1):
+    if not (x2_min >= 0 and x2_max <= max_value):
         violators.append(f"x2 (min={x2_min}, max={x2_max})")
     if violators:
-        raise ValueError(f"{' and '.join(violators)} outside [0, 1]")
+        raise ValueError(f"{' and '.join(violators)} outside [0, {max_value:g}]")
 
     return x1, x2
 
