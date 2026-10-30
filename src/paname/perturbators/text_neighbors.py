@@ -7,14 +7,14 @@ import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
 
 from paname.config import EPSILON
-from paname.perturbators.base import AbstractPerturbator
+from paname.perturbators.base import AbstractPerturbator, PerturbationResult
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
-from paname.typing import BatchMask, TextBatch
+from paname.typing import DataMask, TextData
 
 
-class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
+class TextNeighborPerturbator(AbstractPerturbator[TextData]):
     """Neighbors generator using a Masked Language Model to compute the emebeddings and predict tokens close to the
     originals.
 
@@ -28,8 +28,6 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         "distilbert-base-uncased", "roberta-base", "prajjwal1/bert-tiny").
     token_dropout_p: float
         The dropout to apply on embeddings of tokens that are modified in order to compute the neighboring texts.
-    num_neighbors: int
-        Number of neighbors to compute per sample.
     neighbors_batch_size: int
         Size of batch sent to the search model to compute the neighbors. Large batches allow a faster
         execution but can overlead memory.
@@ -51,7 +49,6 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         seed: int | None = None,
         model_name: str = "bert-base-uncased",
         token_dropout_p: float = 0.7,
-        num_neighbors: int = 100,
         neighbors_batch_size: int = 25,
         top_k: int = 10,
         max_tokens_to_mask: int | None = None,
@@ -67,7 +64,6 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         self._device = self._model_wrapper.model.device
 
         self._neighbors_batch_size = neighbors_batch_size
-        self._num_neighbors = num_neighbors
 
         if token_dropout_p < 0.0 or token_dropout_p >= 1.0:
             raise ValueError(f"token_dropout must be in [0, 1), got {token_dropout_p}")
@@ -190,6 +186,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
         tokenized: torch.Tensor,
         embedding: torch.Tensor,
         positions: list[int],
+        num_perturb: int,
     ) -> list[tuple[float, int, int]]:
         scores = []
 
@@ -210,12 +207,13 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
 
         scores.sort(key=lambda x: x[0], reverse=True)
 
-        return scores[: self._num_neighbors]
+        return scores[:num_perturb]
 
     def _perturb_single_text(
         self,
         text: str,
         embedding: np.ndarray,
+        num_perturb: int,
     ) -> list[str]:
         tokenized = self._tokenize(text)
         tensor_embed = self._prepare_embedding(embedding)
@@ -226,6 +224,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
             tokenized,
             tensor_embed,
             positions,
+            num_perturb,
         )
 
         return self._build_neighbor_texts(
@@ -251,33 +250,54 @@ class TextNeighborPerturbator(AbstractPerturbator[TextBatch]):
             skip_special_tokens=True,
         )
 
-    def perturbate(self, batch: TextBatch) -> tuple[list[TextBatch], BatchMask]:
-        """Generates neighbors for a batch of texts using their embeddings.
+    def perturbate(  # pylint: disable=arguments-differ
+        self,
+        data: TextData,
+        num_perturb: int,
+    ) -> PerturbationResult[TextData]:
+        """Generates neighbors for text data using their embeddings.
 
-        For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask is set),
-        giving candidate replacements scored by probability ratio. The top self._num_neighbors
-        candidates are kept.
+        For each text, token positions are perturbed (randomly sampled if max_tokens_to_mask
+        is set), giving candidate replacements scored by probability ratio. The top
+        ``num_perturb`` candidates are kept per text, rest is padded with empty strings
 
         Parameters
         ----------
-        batch: TextBatch
-            The batch of texts to evaluate.
+        data : TextData
+            The text data to evaluate.
+        num_perturb : int
+            Number of neighbors (datasetwise perturbations) to generate.
 
         Returns
         -------
-        tuple[list[TextBatch], BatchMask]
-            A list of ``len(batch["text"])`` text batches: batch ``i`` holds the
-            ``self._num_neighbors`` neighbors generated for input ``i`` (layout
-            ``B x n_neighbors``). The companion mask is a boolean array of shape
-            ``(B,)`` with all values ``True``, as every sample is perturbed.
+        PerturbationResult[TextData]
+            ``perturbations`` is a list of ``num_perturb`` datasets, where perturbation ``k`` is a
+            full dataset whose sample ``i`` holds sample ``i``'s ``k``-th neighbor (layout
+            ``(num_perturb, B)``). ``masks`` is a list of ``num_perturb`` boolean arrays of
+            length ``B``: ``masks[k][i]`` is ``True`` when sample ``i``'s ``k``-th neighbor is
+            a real perturbation, and ``False`` when that slot was padded with empty strings
+            (because fewer than ``num_perturb`` candidates were generated for that sample).
         """
-        embeddings = self._model_wrapper.get_embeddings(batch)
 
-        all_neighbors = [
-            self._perturb_single_text(text, embedding)
-            for text, embedding in zip(batch["text"], embeddings, strict=True)
-        ]
-        assert len(all_neighbors[0]) == self._num_neighbors
+        embeddings = self._model_wrapper.get_embeddings(data)
 
-        # We return a mask of all True, as all samples are perturbed
-        return [{"text": batch_neighbors} for batch_neighbors in all_neighbors], np.ones(len(all_neighbors), dtype=bool)
+        # Per-sample neighbors: real neighbors first, then "" text + False mask flag padding.
+        texts_2d: list[list[str]] = []
+        real_mask_2d: list[list[bool]] = []
+        for text, embedding in zip(data["text"], embeddings, strict=True):
+            neighbors = self._perturb_single_text(text, embedding, num_perturb)
+            real = [True] * len(neighbors)
+            if len(neighbors) < num_perturb:
+                neighbors = neighbors + [""] * (num_perturb - len(neighbors))
+                real = real + [False] * (num_perturb - len(real))
+            texts_2d.append(neighbors)
+            real_mask_2d.append(real)
+
+        # Transpose into one dataset (and one mask) per perturbation.
+        perturbations: list[TextData] = []
+        masks: list[DataMask] = []
+        for k in range(num_perturb):
+            perturbations.append({"text": [texts_2d[i][k] for i in range(len(texts_2d))]})
+            masks.append(np.array([real_mask_2d[i][k] for i in range(len(real_mask_2d))], dtype=bool))
+
+        return PerturbationResult(perturbations=tuple(perturbations), masks=tuple(masks))

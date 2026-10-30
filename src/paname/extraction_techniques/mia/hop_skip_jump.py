@@ -12,10 +12,10 @@ import torch
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbators.hsja_perturbation import HopSkipJumpPerturbator
-from paname.perturbators.utils.lp import lp_distance
+from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 from paname.typing import MIAScore, ScikitBatch, TorchBatch
+from paname.utils.lp import lp_distance
 
 
 logger = logging.getLogger(name="paname")
@@ -34,7 +34,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         filter_keep_ratio: float = 0.5,
         neighbour_shifts: list | None = None,
         norm: Literal["l2", "linf"] = "l2",
-        device: str | None = "auto",
+        device: Literal["cpu", "cuda", "auto"] = "auto",
         **hsja_kwargs,
     ):
 
@@ -44,8 +44,8 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         self.filter_period = filter_period
         self.filter_keep_ratio = filter_keep_ratio
         self.neighbour_shifts = neighbour_shifts
-        self.norm = norm
-        self.device = device
+        self.norm: Literal["l2", "linf"] = norm
+        self.device: Literal["cpu", "cuda", "auto"] = device
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
@@ -118,7 +118,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
 
         perturbator = HopSkipJumpPerturbator(
             model=self._model_wrapper,
-            norm=self.norm,  # type: ignore
+            norm=self.norm,
             targeted=True,
             n_iter=1,
             device=self.device,
@@ -127,13 +127,15 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
 
         for t in range(1, self.n_iter + 1):
             for cand in candidates:
-                (x_adv, _), _ = perturbator.perturbate(
+                perturb_result = perturbator.perturbate(
                     batch,  # type: ignore
                     x_seed=cand["x_adv"],
                     target_label=cand["class"],
                     t_start=t,
                     skip_final_search=(t < self.n_iter),
                 )
+                # New datasetwise API: a single perturbation (x_adv, None) plus a mask.
+                (x_adv, _) = perturb_result.perturbations[0]
                 cand["x_adv"] = x_adv
                 cand["dist"] = lp_distance(x_adv, x, norm=self.norm, batched=False)
 
@@ -159,8 +161,8 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     device=self.device,
                     **self.hsja_kwargs,
                 )
-                (x_adv, _), success_mask = nb_perturbator.perturbate(
-                    batch=(x_nb, None),  # type: ignore
+                nb_result = nb_perturbator.perturbate(
+                    data=(x_nb, None),  # type: ignore
                     x_seed=(
                         self.D_aux[best["class"]].copy()
                         if isinstance(self.D_aux[best["class"]], np.ndarray)
@@ -168,6 +170,9 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     ),
                     target_label=best["class"],
                 )
+                # New datasetwise API: a single variation (x_adv, None) plus a mask.
+                (x_adv, _) = nb_result.perturbations[0]
+                success_mask = nb_result.masks[0]
                 nb_success = bool(success_mask.item())
                 if nb_success:
                     dist = lp_distance(x_adv, x_nb, norm=self.norm, batched=False)

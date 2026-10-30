@@ -14,18 +14,20 @@ import numpy as np
 import torch
 from tqdm import tqdm
 
-from paname.perturbators.base import AbstractPerturbator
-from paname.perturbators.utils.gradient_estimation import get_gradient_estimate_wrt_input
-from paname.perturbators.utils.lp import lp_distance
+from paname.perturbators.base import AbstractPerturbator, PerturbationResult
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import BatchMask, ScikitBatch, TorchBatch
+from paname.typing import ScikitData, TorchData
+from paname.utils.gradient_estimation import get_gradient_estimate_wrt_input
+from paname.utils.lp import lp_distance
 
 
-class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
-    """Core HopSkipJump adversarial attack pertubator.
+class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
+    """Core HopSkipJump adversarial attack perturbator.
 
     Parameters
     ----------
+    seed : int | None
+        Seed used to initialise the random number generators.
     model : PredictedLabelmodelWrapper
         Wrapped classifier model that implements method `get_predicted_labels`
     norm : str
@@ -51,6 +53,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
     def __init__(
         self,
         model: PredictedLabelModelWrapper,  # TODO: change typing to include condition on implement grad method
+        seed: int | None = None,
         norm: Literal["l2", "linf"] = "l2",
         targeted: bool = True,
         n_iter: int = 64,
@@ -59,20 +62,23 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
         n_binary_search_steps: int = 20,
         clip_min: float | None = None,
         clip_max: float | None = None,
-        device: str | None = "auto",
+        device: Literal["cpu", "cuda", "auto"] = "auto",
         verbose: bool = False,
     ):
+        super().__init__(seed=seed)
         self.model = model
 
         if device == "auto":
             self.device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
         else:
-            self.device = torch.device(device)  # pyright: ignore[reportArgumentType]
+            self.device = torch.device(device)
 
         if norm == "l2":
             self._norm_str = "l2"
         elif norm == "linf":
             self._norm_str = "linf"
+        else:
+            raise ValueError("`norm` must be either `l2` or `linf`")
 
         self.targeted = targeted
         self.n_iter = n_iter
@@ -120,18 +126,16 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
         if self._norm_str == "l2":  # Equation 6
             projected = alpha * x_adv + (1 - alpha) * x_orig
-        elif self._norm_str == "linf":  # Equation 7 (different from implementation in LeakPro ?)
+        else:  # elif self._norm_str == "linf", checked in init` Equation 7 (different from implementation in LeakPro ?)
             diff = x_adv - x_orig
-            if isinstance(x_adv, np.ndarray):
-                # max per sample: (Batch, C, H, W) -> (Batch, 1, 1, 1)
-                c = alpha * np.max(np.abs(diff), axis=(1, 2, 3), keepdims=True)
-                projected = np.clip(x_adv, x_orig - c, x_orig + c)
-            elif (
-                isinstance(x_adv, torch.Tensor) and isinstance(x_orig, torch.Tensor) and isinstance(diff, torch.Tensor)
-            ):
+            if isinstance(x_adv, torch.Tensor) and isinstance(x_orig, torch.Tensor) and isinstance(diff, torch.Tensor):
                 dims = list(range(1, x_adv.ndim))
                 c = alpha * torch.amax(torch.abs(diff), dim=dims, keepdim=True)
                 projected = torch.clamp(x_adv, x_orig - c, x_orig + c)  # type: ignore
+            else:  # equivalent to elif isinstance(x_adv, np.ndarray):
+                # max per sample over all non-batch dims: (B, ...) -> (B, 1, ..., 1)
+                c = alpha * np.max(np.abs(diff), axis=tuple(range(1, diff.ndim)), keepdims=True)
+                projected = np.clip(x_adv, x_orig - c, x_orig + c)
 
         return self._clip(projected, self.clip_min, self.clip_max)  # type: ignore
 
@@ -284,23 +288,26 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
         return x_boundary, self.n_binary_search_steps * batch_size
 
-    def perturbate(
+    def perturbate(  # pylint: disable=arguments-differ
         self,
-        batch: ScikitBatch | TorchBatch,
+        data: TorchData | ScikitData,
+        num_perturb: int = 1,
         x_seed: np.ndarray | torch.Tensor | None = None,
         target_label: int | torch.Tensor | np.ndarray | None = None,
         t_start: int = 1,
         skip_final_search=False,
         **kwargs,
-    ) -> tuple[ScikitBatch | TorchBatch, BatchMask]:  # type: ignore
+    ) -> PerturbationResult[TorchData | ScikitData]:
         """Computes HopSkipJump adversarial version for each sample in the batch.
 
         Parameters
         ----------
-        batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
+        data : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
             Note that the labels are not used here.
+        num_perturb :
+            nurmber of pertuabtions to compute, ignored for this pertubator
         x_seed: Union[np.ndarray, torch.Tensor], optional
             Starting point for the attack. Currently, one single seed is supported.
         target_label: int or torch.Tensor or np.ndarray, optional
@@ -312,18 +319,22 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
             OOM issues.
         Returns
         -------
-        perturbated_batch : tuple[np.ndarray, np.ndarray] or tuple[torch.Tensor, torch.Tensor]
-            Perturbated samples.
-            The first tensor contains the perturbated features; the second tensor contains the labels.
-            Note
+        PerturbationResult[TorchBatch | ScikitBatch]
+            ``perturbations`` is a list with a single adversarial dataset (one per
+            sample of the input batch). ``masks`` holds a single boolean array
+            with one entry per sample, ``True`` when that sample was successfully
+            perturbed to the adversarial side.
         """
-        x_orig, _ = batch
+        if num_perturb != 1:
+            raise ValueError("`num_perturb` can only be 1 for this `Perturbator`")
+
+        x_orig, _ = data
         if isinstance(x_orig, torch.Tensor):
             x_orig = x_orig.to(self.device)
         if isinstance(target_label, torch.Tensor):
             target_label = target_label.to(self.device)
 
-        orig_labels = self.model.get_predicted_labels(batch)
+        orig_labels = self.model.get_predicted_labels(data)
         is_torch = isinstance(x_orig, torch.Tensor)
         n_samples = x_orig.shape[0]
         n_queries = n_samples
@@ -418,8 +429,13 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchBatch | ScikitBatch]):
 
         phi_x_adv = phi(x_adv)
         if isinstance(phi_x_adv, np.ndarray):
-            return (x_adv, None), phi_x_adv  # type: ignore
+            success_mask = phi_x_adv
         elif isinstance(phi_x_adv, torch.Tensor):
-            return (x_adv, None), phi_x_adv.cpu().numpy()  # type: ignore
+            success_mask = phi_x_adv.cpu().numpy()
         else:
             raise TypeError("Should be a numpy array or a torch tensor")
+
+        return PerturbationResult(
+            perturbations=((x_adv, None),),
+            masks=(success_mask,),
+        )  # type: ignore
