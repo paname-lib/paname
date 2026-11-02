@@ -91,12 +91,12 @@ def build_mia_registry(
         "Neighborhood": lambda: (
             NeighborhoodMIA,
             {
-                "custom_neighbor_generator": TextNeighborPerturbator(
+                "custom_neighbor_perturbator": TextNeighborPerturbator(
                     seed=_RANDOM_STATE,
                     model_name="google/bert_uncased_L-2_H-128_A-2",
-                    num_neighbors=5,
                     max_tokens_to_mask=5,
-                )
+                ),
+                "num_neighbor": 5,
             },
         ),
     }

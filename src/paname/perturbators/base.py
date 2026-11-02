@@ -2,20 +2,56 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Base classes for data perturbation : BatchT -> BatchT"""
+"""Base classes for data perturbation : DataT -> PerturbationResult[DataT]."""
 
 import random
 from abc import ABC, abstractmethod
-from typing import Generic
+from typing import Generic, NamedTuple
 
 import numpy as np
 import torch
 
-from paname.typing import BatchMask, BatchT
+from paname.typing import DataMask, DataT
 
 
-class AbstractPerturbator(ABC, Generic[BatchT]):
-    """Base class for data perturbation."""
+class PerturbationResult(NamedTuple, Generic[DataT]):
+    """Container for the output of a perturbation.
+
+    Attributes
+    ----------
+    perturbations : tuple[DataT, ...]
+        The perturbed datasets, one element per generated perturbation.
+    masks : tuple[DataMask, ...]
+        For each variation, a boolean mask indicating which samples were
+        actually perturbed. Empty for perturbators that do not produce
+        per-sample masks (datasetwise perturbation).
+    """
+
+    perturbations: tuple[DataT, ...]
+    masks: tuple[DataMask, ...] = ()
+
+
+class AbstractPerturbator(ABC, Generic[DataT]):
+    """Base class for data perturbation.
+
+    Concrete perturbators must implement :meth:`perturbate`, which turns an
+    input dataset into one or more perturbed datasets along with optional
+    masks signalling which samples were perturbed.
+
+    Parameters
+    ----------
+    seed : int | None
+        Seed used to initialise the random number generators. ``None`` leaves
+        the generators seeded non-deterministically.
+
+    Attributes
+    ----------
+    seed : int | None
+        Seed used to initialise the random number generators.
+    _torch_device_rn_generators : dict[str, torch.Generator]
+        Per-device torch random number generators, one per distinct device seen
+        so far (keys are the string representation of the device).
+    """
 
     def __init__(self, seed: int | None = None) -> None:
         super().__init__()
@@ -28,12 +64,10 @@ class AbstractPerturbator(ABC, Generic[BatchT]):
 
     @staticmethod
     def _make_numpy_rn_generator(seed: int | None = None) -> np.random.Generator:
-        """Get a numpy random generator with object's seed"""
         return np.random.default_rng(seed)
 
     @staticmethod
     def _make_torch_rn_generator(seed: int | None = None, device: str | torch.device = "cpu") -> torch.Generator:
-        """Get a torch random generator with object's seed and a device"""
         g = torch.Generator(device=device)
         if seed is not None:
             g.manual_seed(seed)
@@ -42,9 +76,21 @@ class AbstractPerturbator(ABC, Generic[BatchT]):
         return g
 
     def _get_or_add_device_torch_rn_generator(self, device: torch.device | str) -> torch.Generator:
-        """
-        Return the torch generator matching the target device, add it if missing
-        Mandatory as generators are device specific with torch
+        """Return the torch generator bound to ``device``, creating it if missing.
+
+        Torch generators are device-specific, hence one generator is kept per
+        distinct device. The generator is initialised with ``self.seed`` the
+        first time a device is seen.
+
+        Parameters
+        ----------
+        device : torch.device | str
+            Target device the generator must be bound to.
+
+        Returns
+        -------
+        torch.Generator
+            The generator associated with ``device``.
         """
         device_str = str(device)
 
@@ -57,19 +103,29 @@ class AbstractPerturbator(ABC, Generic[BatchT]):
         return self._torch_device_rn_generators[device_str]
 
     @abstractmethod
-    def perturbate(self, batch: BatchT) -> tuple[BatchT | list[BatchT], BatchMask]:
-        """Computes the perturbation for each sample in the batch.
+    def perturbate(self, data: DataT, num_perturb: int, *args, **kwargs) -> PerturbationResult[DataT]:
+        """Generate perturbations of an input dataset.
+
+        Concrete implementations may generate up to ``num_perturb`` perturbations
+        for each sample of the dataset; whether ``num_perturb`` is relevant (and
+        exposed) is left to the concrete perturbator.
 
         Parameters
         ----------
-        batch : BatchT
-            Input batch sample.
+        data : DataT
+            Input dataset to perturb.
+        num_perturb : int
+            number of perturbations to compute
+        *args
+            Positional arguments forwarded to the concrete implementation.
         **kwargs
-            Additional arguments that can be used by the perturbator.
+            Additional arguments that can be used by the concrete perturbator.
 
         Returns
         -------
-        perturbated_batch : BatchT or list[BatchT], batch_mask : np.ndarray
-            Perturbated batch(es) and corresponding mask.
+        PerturbationResult[DataT]
+            The generated perturbations (``PerturbationResult.perturbations``) and,
+            for some perturbators, a ``PerturbationResult.masks`` boolean mask
+            marking which samples were actually perturbed.
         """
-        raise NotImplementedError
+        raise NotImplementedError()

@@ -17,7 +17,9 @@ def lp_distance(
 
     Parameters
     ----------
-    x,y : np.ndarray or torch.Tensor
+    x : np.ndarray or torch.Tensor
+        Must be the same type or dtype compatible and identical in shape.
+    y : np.ndarray or torch.Tensor
         Must be the same type or dtype compatible and identical in shape.
     norm: int | float | str
         Accepted norms are:

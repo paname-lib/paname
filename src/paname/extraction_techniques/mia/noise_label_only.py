@@ -69,10 +69,10 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbation_estimator : GaussianNoisePerturbator
+    perturbator : GaussianNoisePerturbator
         The component responsible for applying noise (e.g., Gaussian,
         adversarial) to the input batches.
-    n_queries : int, default=25
+    num_perturb : int, default=25
         The number of perturbed versions to generate per sample. Increasing
         this improves the statistical estimate of robustness but increases
         computational cost.
@@ -88,12 +88,12 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbation_estimator: GaussianNoisePerturbator[BatchT],
-        n_queries: int = 25,
+        perturbator: GaussianNoisePerturbator[BatchT],
+        num_perturb: int = 25,
     ):
         super().__init__(model_wrapper)
-        self.perturbation_estimator = perturbation_estimator
-        self.n_queries = n_queries
+        self.perturbator = perturbator
+        self.num_perturb = num_perturb
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
@@ -125,14 +125,13 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
         true_labels = self._true_label_extractor.extract(self._model_wrapper, batch)
 
         correct_counts = np.zeros_like(true_labels, dtype=int)
-        for _ in range(self.n_queries):
-            # Create Gaussian noise
-            perturbed_batch, _ = self.perturbation_estimator.perturbate(batch)
 
+        perturbed_batches = self.perturbator.perturbate(batch, num_perturb=self.num_perturb).perturbations
+        for perturbed_batch in perturbed_batches:
             # Predict labels on perturbed batch
             predicted_labels = self._predicted_label_extractor.extract(self._model_wrapper, perturbed_batch)
 
             # Increment correct_counts to estimate robustness
             correct_counts += predicted_labels == true_labels
 
-        return correct_counts / self.n_queries
+        return correct_counts / self.num_perturb
