@@ -20,7 +20,7 @@ from paname.signal_extraction.model_wrappers.base import (
 from paname.typing import TorchBatch
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 class TorchClassifierWrapper(

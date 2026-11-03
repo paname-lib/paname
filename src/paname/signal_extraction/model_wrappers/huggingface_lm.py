@@ -30,7 +30,7 @@ from paname.signal_extraction.model_wrappers.text_sampling import (
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 _DEFAULT_CONTEXT_LENGTH = 1024
 _MAX_CONTEXT_LENGTH = 1_000_000

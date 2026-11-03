@@ -16,7 +16,7 @@ from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.typing import DataT, MIAScore, ScalarSignal
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 class ReferenceBasedSignals(NamedTuple):

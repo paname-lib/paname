@@ -34,7 +34,7 @@ from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModel
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore, ModelWrapperT
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 class AbstractShadowMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):

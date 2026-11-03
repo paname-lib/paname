@@ -23,7 +23,7 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(f"paname.{__name__}")
 
 
 class ScikitLearnModel(Protocol):

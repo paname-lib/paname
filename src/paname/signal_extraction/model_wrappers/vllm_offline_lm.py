@@ -43,7 +43,7 @@ from paname.typing import (
 )
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
 

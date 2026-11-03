@@ -24,7 +24,7 @@ from tqdm import tqdm
 from paname.typing import BatchT_co
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -82,9 +82,7 @@ class MIADataset:
             r = len(member[member == 1]) / total
 
             if r <= 0.4 or r >= 0.6:
-                logging.warning(
-                    f"MIA dataset is imbalanced (members/non members distribution is {r:.2f} / {(1 - r):.2f})"
-                )
+                logger.warning("MIA dataset is imbalanced (members/non members distribution is %.2f / %.2f)", r, 1 - r)
         except ZeroDivisionError:
             pass
 

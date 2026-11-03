@@ -8,9 +8,9 @@ uv run python scripts/run_mia.py run-mia --use-case-name MINISTRAL_FINEWEB_HF --
 """
 
 import functools
+import logging
 import random
 
-import transformers
 from datasets import Dataset, load_dataset
 from transformers import (
     AutoModelForCausalLM,
@@ -29,6 +29,8 @@ from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
 
+
+logger = logging.getLogger(f"paname.{__name__}")
 
 CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config  # pylint: disable=protected-access
 MODEL_FOR_CAUSAL_LM_MAPPING.register(Mistral3Config, Mistral3ForConditionalGeneration)  # type: ignore
@@ -119,15 +121,13 @@ def load_causal_language_model_and_tokenizer(
     model_name: str, model_max_length=None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
 
-    transformers.utils.logging.set_verbosity_info()
-
-    print(f"--- Starting to load model: {model_name} ---")
+    logger.info("Loading model %s", model_name)
 
     model = AutoModelForCausalLM.from_pretrained(model_name, dtype="auto", device_map="cuda")
 
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
-    print(model, tokenizer)
+    logger.debug("Loaded model class %s and tokenizer class %s", type(model).__name__, type(tokenizer).__name__)
 
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token

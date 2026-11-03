@@ -63,6 +63,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import logging
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -77,6 +78,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
+from paname.config import configure_logging
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
@@ -84,6 +86,8 @@ from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
 from paname.typing import DatasetLike
 
+
+logger = logging.getLogger(f"paname.use_cases.{Path(__file__).stem}")
 
 # Models supported by this use case, keyed by the ``--model`` option.
 MODEL_NAMES = {
@@ -486,7 +490,7 @@ def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, lis
     try:
         cache_payload = json.loads(cache_path.read_text())
     except (OSError, ValueError) as cache_error:
-        print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
+        logger.warning("Ignoring invalid cohort cache %s: %s", cache_path, cache_error)
         return None
     try:
         prefix_count, suffix_count = (
@@ -494,13 +498,13 @@ def _load_cohort_from_cache(cache_path: Path, cohort_size: int) -> dict[str, lis
             len(cache_payload["articles"]["suffix_ids"]),
         )
     except (KeyError, TypeError) as cache_error:
-        print(f"Ignoring invalid cohort cache {cache_path}: {cache_error}")
+        logger.warning("Ignoring invalid cohort cache %s: %s", cache_path, cache_error)
         return None
     if prefix_count != cohort_size:
-        print(f"Ignoring invalid cohort cache {cache_path}: cohort size does not match the requested size.")
+        logger.warning("Ignoring invalid cohort cache %s: cohort size does not match the requested size.", cache_path)
         return None
     if suffix_count != prefix_count:
-        print(f"Ignoring invalid cohort cache {cache_path}: prefix and suffix sequences do not match.")
+        logger.warning("Ignoring invalid cohort cache %s: prefix and suffix sequences do not match.", cache_path)
         return None
     return cast(dict[str, list[Any]], cache_payload["articles"])
 
@@ -557,7 +561,7 @@ def load_or_build_wikipedia_cohorts(
             cached_cohort = _load_cohort_from_cache(cache_path, cohort_size)
             if cached_cohort is None:
                 continue
-            print(f"Loaded Wikipedia cohort {cohort_spec.key!r} from {cache_path}")
+            logger.info("Loaded Wikipedia cohort %r from %s", cohort_spec.key, cache_path)
             cohorts[cohort_spec.key] = cached_cohort
             missing_specs.remove(cohort_spec)
 
@@ -590,7 +594,7 @@ def load_or_build_wikipedia_cohorts(
                     cohorts[cohort_spec.key],
                     articles_scanned_by_key[cohort_spec.key],
                 )
-                print(f"Saved Wikipedia cohort {cohort_spec.key!r} to {cache_path}")
+                logger.info("Saved Wikipedia cohort %r to %s", cohort_spec.key, cache_path)
     return cohorts, sum(articles_scanned_by_key.values())
 
 
@@ -919,7 +923,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     old_cohort_spec = resolve_old_cohort_spec(args.model, args.modified_before, args.no_pile_wikipedia)
     if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
         old_label = "The Pile Wikipedia"
-        print(f"Sampling the old Wikipedia cohort from The Pile ({PILE_DATASET_NAME}).")
+        logger.info("Sampling the old Wikipedia cohort from The Pile (%s).", PILE_DATASET_NAME)
     else:
         old_label = f"modified before {old_cohort_spec.cutoff:%Y-%m-%d}"
     sampling_display = sampling_name(args.sampling, args.top_k, args.top_p)
@@ -943,9 +947,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         use_cache=not args.no_cache,
     )
     if articles_scanned:
-        print(f"Scanned {articles_scanned:,} Wikipedia articles to build the missing cohorts.")
+        logger.info("Scanned %s Wikipedia articles to build the missing cohorts.", articles_scanned)
     else:
-        print("All Wikipedia cohorts were served from the cache.")
+        logger.info("All Wikipedia cohorts were served from the cache.")
 
     evaluator = DiscoverableExtraction(model_wrapper)
     cohort_evaluations = [
@@ -980,4 +984,5 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    configure_logging()
     main()

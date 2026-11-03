@@ -24,7 +24,7 @@ from paname.signal_extraction.model_wrappers.base import (
 from paname.typing import DataT, ModelWrapperT
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 @dataclass
