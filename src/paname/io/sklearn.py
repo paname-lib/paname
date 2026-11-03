@@ -7,9 +7,8 @@
 import numpy as np
 import numpy.typing as npt
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
 from paname.typing import ScikitBatch
 
 

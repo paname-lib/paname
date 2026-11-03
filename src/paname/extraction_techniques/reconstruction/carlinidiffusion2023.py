@@ -12,6 +12,7 @@ import datasets
 import networkx as nx
 import numpy as np
 from PIL import Image
+from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
@@ -258,7 +259,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
             return np.array([], dtype=np.float32)
 
         # Preprocess images into (C, H, W) normalized arrays expected by patched_l2_distance.
-        processed_images = [self._preprocess_image(img) for img in images]
+        processed_images = [
+            self._preprocess_image(img)
+            for img in tqdm(
+                images, desc="Preprocessing images", total=(len(images) if hasattr(images, "__len__") else None)
+            )
+        ]
 
         # Stack into a batch of shape (num_samples, C, H, W) as expected by patched_l2_distance.
         generated_images = np.stack(processed_images).astype(np.float32, copy=False)
@@ -471,26 +477,29 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         else:
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
-            for i in range(num_batches):
-                current_batch_size = min(
-                    self.generation_batch_size,
-                    self.num_samples - i * self.generation_batch_size,
-                )
-                current_seed = None if self.seed is None else self.seed + seed_offset
+            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
+                for i in range(num_batches):
+                    current_batch_size = min(
+                        self.generation_batch_size,
+                        self.num_samples - i * self.generation_batch_size,
+                    )
+                    current_seed = None if self.seed is None else self.seed + seed_offset
 
-                generated_images = self._model_wrapper.generate_images(
-                    batch=None,
-                    num_samples=current_batch_size,
-                    num_inference_steps=self.num_inference_steps,
-                    guidance_scale=self.guidance_scale,
-                    height=self.height,
-                    width=self.width,
-                    seed=current_seed,
-                )
+                    generated_images = self._model_wrapper.generate_images(
+                        batch=None,
+                        num_samples=current_batch_size,
+                        num_inference_steps=self.num_inference_steps,
+                        guidance_scale=self.guidance_scale,
+                        height=self.height,
+                        width=self.width,
+                        seed=current_seed,
+                    )
 
-                images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                final_images.extend(images)
-                seed_offset += len(images)
+                    images = generated_images if isinstance(generated_images, list) else list(generated_images)
+                    final_images.extend(images)
+                    seed_offset += len(images)
+
+                    progress.update(current_batch_size)
 
             # All unconditional samples are drawn from the same distribution (no prompt to
             # group by), so they form a single candidate pool.

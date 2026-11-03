@@ -17,7 +17,9 @@ from typing import Protocol, cast
 
 import datasets
 import numpy as np
+from torch.utils.data import DataLoader as TorchDataLoader
 from torch.utils.data import Dataset as TorchDataset
+from tqdm import tqdm
 
 from paname.typing import BatchT_co
 
@@ -165,6 +167,26 @@ class DataloaderBuilder(Protocol[BatchT_co]):
             An iterable that yields batches of data.
         """
         ...
+
+
+class DataLoader(TorchDataLoader[BatchT_co]):
+    """Torch DataLoader whose iteration is wrapped in a tqdm progress bar."""
+
+    def __iter__(self):  # type: ignore[override]
+        try:
+            n_samples = len(cast(Sized, self.dataset))
+        except TypeError:
+            n_samples = None
+
+        step = self.batch_size or 1
+
+        with tqdm(total=n_samples) as progress_instance:
+            for it in super().__iter__():
+                yield it
+                if n_samples is not None:
+                    progress_instance.update(min(step, n_samples - progress_instance.n))
+                else:
+                    progress_instance.update(step)
 
 
 def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT_co]) -> None:
