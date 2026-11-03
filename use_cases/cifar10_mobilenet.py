@@ -28,7 +28,7 @@ from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassi
 from paname.use_case import PanameUseCase
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(f"paname.{__name__}")
 
 _DATASET_NAME = "cifar10"
 _MODEL_NAME = "mobilenet_v3_small"

@@ -161,3 +161,11 @@ PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
 
 Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
 de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+
+## Logging
+
+The CLI writes diagnostics to stderr at `INFO` level. Use `--log-level DEBUG` for
+more detail and `--log-file output/audit.log` to also save records. Library users
+control their own logging; imports no longer create log files. See
+[logging configuration and migration](docs/source/logging.rst) for scripts, notebooks
+and the existing `LOGGING_CONF_STR` setting.

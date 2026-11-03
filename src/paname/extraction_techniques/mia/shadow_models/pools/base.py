@@ -23,7 +23,7 @@ from paname.signal_extraction.extractors import SignalExtractor
 from paname.typing import ArraySignal, BatchT, DataT, LabelSignal, ScalarSignal
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 # For a sample, allowed difference in how many models have seen this sample at training between :
 # - expected count from ResamplingShadow method

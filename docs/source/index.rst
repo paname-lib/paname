@@ -33,6 +33,7 @@ Performance of extraction techniques may vary depending on the Threat Model, whi
 
    installation
    quickstart
+   logging
    theory
    adding_attack
 

@@ -19,7 +19,7 @@ from paname.typing import MIAScore, ScikitBatch, TorchBatch
 from paname.utils.lp import lp_distance
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | ScikitBatch]):
@@ -181,7 +181,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                         dist = dist.item()
                     neighbour_dists.append(dist)
             if self.verbose:
-                print(f"Successful neighbours: {len(neighbour_dists)}/{len(self.neighbour_shifts)}")
+                logger.debug("Successful neighbours: %s/%s", len(neighbour_dists), len(self.neighbour_shifts))
             if neighbour_dists:
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
                 relative_dist = best["dist"] - float(np.mean(neighbour_dists))

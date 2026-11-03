@@ -2,11 +2,16 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import logging
 from pathlib import Path
+from time import perf_counter
 
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.metrics.mia import MIAResult
 from paname.use_case import PanameUseCase
+
+
+logger = logging.getLogger(__name__)
 
 
 def run_mia_audit(
@@ -26,18 +31,31 @@ def run_mia_audit(
         Directory to save the report.
     """
 
+    started = perf_counter()
+    logger.info(
+        "Starting audit for use case %s, model %s, with %s attacks",
+        use_case.name,
+        use_case.target_model_name,
+        len(mia_list),
+    )
+
     # Build output directory
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Dataset & dataloader
+    logger.info("Loading audit and calibration datasets")
     dataset_audit = use_case.audit_dataset_factory()
     dataset_calibration = use_case.calibration_dataset_factory() if use_case.calibration_dataset_factory else None
     dataloader_builder = use_case.dataloader_builder
     membership_audit = dataset_audit.membership
+    logger.debug("Audit dataset loaded: %s samples", len(membership_audit))
 
     # Run MIAs
     mia_results_dict = {}
     for mia in mia_list:
+        attack_name = mia.__class__.__name__
+        attack_started = perf_counter()
+        logger.info("Starting attack %s", attack_name)
         # Raises if fitting is needed but no dataset_calibration is provided
         if mia.requires_fitting and dataset_calibration is None:
             raise ValueError(
@@ -46,13 +64,23 @@ def run_mia_audit(
 
         # Perform fit_mia if a dataset_calibration is provided
         if dataset_calibration is not None:
+            logger.info("Fitting attack %s", attack_name)
             mia.fit_mia(mia_dataset=dataset_calibration, dataloader_builder=dataloader_builder)
 
         # Perform inference on the dataset_audit to get a mia (=membership) score for each sample
+        logger.info("Scoring attack %s", attack_name)
         mia_scores = mia.compute_mia_score(dataset_audit, dataloader_builder)
 
         # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
+        logger.debug("Computing metrics for attack %s", attack_name)
         mia_results = MIAResult(membership_audit, mia_scores)
-        mia_results_dict[mia.__class__.__name__] = mia_results
+        mia_results_dict[attack_name] = mia_results
+        logger.info("Completed attack %s in %.2f seconds", attack_name, perf_counter() - attack_started)
 
+    logger.info(
+        "Completed audit for use case %s, model %s, in %.2f seconds",
+        use_case.name,
+        use_case.target_model_name,
+        perf_counter() - started,
+    )
     return mia_results_dict

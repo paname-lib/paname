@@ -28,7 +28,7 @@ from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50,

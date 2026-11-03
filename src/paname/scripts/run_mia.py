@@ -2,13 +2,15 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+import argparse
 import logging
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Literal, TypeVar
 
 import tyro
 
-from paname.config import _CACHE_PATH
+from paname.config import _CACHE_PATH, configure_logging
 from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
@@ -44,7 +46,7 @@ try:
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 
@@ -120,9 +122,7 @@ PANAME_USE_CASE_REGISTRY = {
 FILTERED_PANAME_USE_CASE_REGISTRY = {}
 
 for k, v in PANAME_USE_CASE_REGISTRY.items():
-    if v is None:
-        logger.warning("Use case '%s' not available due to missing dependency, check install section if needed", k)
-    else:
+    if v is not None:
         FILTERED_PANAME_USE_CASE_REGISTRY[k] = v
 
 
@@ -154,11 +154,17 @@ def run_mia_cli(
         mias = ["Loss"]
 
     # Load use-case from registered
+    if use_case_name not in FILTERED_PANAME_USE_CASE_REGISTRY:
+        raise ValueError(f"Use case '{use_case_name}' unavailable; check its optional dependencies.")
     use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
+    started = perf_counter()
+    logger.info("Loading target model for use case %s", use_case_name)
     model_wrapper = use_case.model_wrapper_factory()
+    logger.info("Loaded target model for use case %s in %.2f seconds", use_case_name, perf_counter() - started)
     shadow_model_pool = None
     reference_model_wrapper = None
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
+        logger.info("Loading shadow model pool for use case %s", use_case_name)
         shadow_dataset = use_case.calibration_dataset_factory()
         shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
     if "Reference-based" in mias:
@@ -166,6 +172,7 @@ def run_mia_cli(
             raise ValueError(
                 f"Use case {use_case_name} does not define a reference model, so it cannot run the Reference-based MIA."
             )
+        logger.info("Loading reference model for use case %s", use_case_name)
         reference_model_wrapper = use_case.reference_model_wrapper_factory()
     target_model_name = use_case.target_model_name
 
@@ -193,17 +200,48 @@ def run_mia_cli(
         target_model_name=target_model_name,
     )
 
-    logger.warning(f"MIA report generated at {report_path}")
+    logger.info(
+        "MIA report for use case %s generated at %s in %.2f seconds",
+        use_case_name,
+        report_path,
+        perf_counter() - started,
+    )
 
 
-def main() -> None:
+def dispatch(args: list[str]) -> None:
+    """Parse commands after application logging has been configured."""
+    for name, use_case in PANAME_USE_CASE_REGISTRY.items():
+        if use_case is None:
+            logger.debug("Use case '%s' unavailable due to a missing optional dependency", name)
     tyro.extras.subcommand_cli_from_dict(
         {
             "list-use-cases": list_paname_use_cases,
             "list-mias": list_mias,
             "run-mia": run_mia_cli,
-        }
+        },
+        args=args,
+        description="Logging options: --log-level {DEBUG,INFO,WARNING,ERROR,CRITICAL}, --log-file PATH.",
     )
+
+
+def main(args: list[str] | None = None) -> None:
+    """Run commands, recording terminal failures once and exiting unsuccessfully."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], default="INFO")
+    parser.add_argument("--log-file", type=Path)
+    options, remaining = parser.parse_known_args(args)
+    try:
+        configure_logging(options.log_level, options.log_file)
+    except (ValueError, OSError) as error:
+        parser.error(f"Cannot configure logging: {error}")
+    try:
+        dispatch(remaining)
+    except (ValueError, FileNotFoundError, PermissionError) as error:
+        logger.error("Command failed: %s", error)
+        raise SystemExit(1) from None
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Command failed unexpectedly")
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
