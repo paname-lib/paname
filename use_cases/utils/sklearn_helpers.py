@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
-from datasets import Dataset, concatenate_datasets
+from datasets import Dataset
 from sklearn.base import BaseEstimator, clone, is_classifier
 
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import MIADataset
+from paname.io.dataset import MIADataset, split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
@@ -36,56 +36,6 @@ def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.nd
     X = np.stack(hf_dataset.with_format("numpy")["x"])
     y = np.stack(hf_dataset.with_format("numpy")["y"])
     return X, y
-
-
-def _build_offline_calibration_and_audit(whole_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
-    """Build the offline calibration and audit datasets from the whole dataset.
-
-    Takes a balanced split of in/out samples for both the calibration and audit datasets.
-    We could consider other strategies for automatic split :
-    - Population is out only (corresponds to LiRA/RMIA use-case). But still works if there are in members.
-
-    Parameters
-    ----------
-    whole_dataset : MIADataset
-        Full dataset containing both members and non-members.
-
-    Returns
-    -------
-    tuple[MIADataset, MIADataset]
-        ``(calibration_dataset, audit_dataset)`` — each with a balanced member/non-member split.
-    """
-
-    hf_dataset = cast(Dataset, whole_dataset.ds)
-    dataset_members = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 1))
-    dataset_nonmembers = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 0))
-    n_members = len(dataset_members)
-    n_nonmembers = len(dataset_nonmembers)
-
-    members_hf = cast(Dataset, dataset_members.ds)
-    nonmembers_hf = cast(Dataset, dataset_nonmembers.ds)
-
-    # First half of both members and non-members for calibration
-    dataset_calibration = MIADataset(
-        concatenate_datasets(
-            [
-                members_hf.select(range(n_members // 2)),
-                nonmembers_hf.select(range(n_nonmembers // 2)),
-            ]
-        )
-    )
-
-    # Second half of both members and non-members for audit
-    dataset_audit = MIADataset(
-        concatenate_datasets(
-            [
-                members_hf.select(range(n_members // 2, n_members)),
-                nonmembers_hf.select(range(n_nonmembers // 2, n_nonmembers)),
-            ]
-        )
-    )
-
-    return dataset_calibration, dataset_audit
 
 
 def _build_target_model(
@@ -184,7 +134,7 @@ def build_sklearn_use_case(
 
     @functools.lru_cache(maxsize=1)
     def _get_split_datasets() -> tuple[MIADataset, MIADataset]:
-        return _build_offline_calibration_and_audit(_get_dataset())
+        return split_calibration_and_audit(_get_dataset())
 
     def _load_calibration_dataset() -> MIADataset:
         return _get_split_datasets()[0]
