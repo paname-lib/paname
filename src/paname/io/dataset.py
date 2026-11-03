@@ -140,6 +140,64 @@ class MIADataset:
         return self.ds[item]
 
 
+def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+    """Build the offline calibration and audit datasets from a whole MIA dataset.
+
+    Members and non-members are each split in half: the first half of both
+    groups forms the calibration dataset, the second half forms the audit
+    dataset, so both splits keep the same member / non-member balance. Other
+    automatic split strategies are possible (e.g. a non-member-only
+    population, as in the LiRA/RMIA use-case); this one also works when the
+    dataset contains members.
+
+    The wrapped dataset must support Hugging Face ``filter`` / ``select``
+    operations (i.e. be a ``datasets.Dataset``).
+
+    Parameters
+    ----------
+
+    mia_dataset : MIADataset
+        Full dataset containing both members and non-members.
+
+    Returns
+    -------
+
+    tuple[MIADataset, MIADataset]
+        ``(calibration_dataset, audit_dataset)`` — each with a balanced
+        member / non-member split.
+    """
+    hf_dataset = cast(datasets.Dataset, mia_dataset.ds)
+    dataset_members = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 0))
+    n_members = len(dataset_members)
+    n_nonmembers = len(dataset_nonmembers)
+
+    members_hf = cast(datasets.Dataset, dataset_members.ds)
+    nonmembers_hf = cast(datasets.Dataset, dataset_nonmembers.ds)
+
+    # First half of both members and non-members for calibration
+    dataset_calibration = MIADataset(
+        datasets.concatenate_datasets(
+            [
+                members_hf.select(range(n_members // 2)),
+                nonmembers_hf.select(range(n_nonmembers // 2)),
+            ]
+        )
+    )
+
+    # Second half of both members and non-members for audit
+    dataset_audit = MIADataset(
+        datasets.concatenate_datasets(
+            [
+                members_hf.select(range(n_members // 2, n_members)),
+                nonmembers_hf.select(range(n_nonmembers // 2, n_nonmembers)),
+            ]
+        )
+    )
+
+    return dataset_calibration, dataset_audit
+
+
 class DataloaderBuilder(Protocol[BatchT_co]):
     """
     Protocol for functions that create dataloaders from MIADataset.

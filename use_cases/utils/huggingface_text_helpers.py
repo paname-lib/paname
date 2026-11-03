@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from datasets import DatasetDict, load_dataset
+from datasets import DatasetDict
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -31,17 +31,6 @@ def load_tokenizer(model_name: str, model_max_length=None, model=None) -> PreTra
         tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = model.config.eos_token_id  # type: ignore
     return tokenizer
-
-
-def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
-    imdb_dataset = load_dataset("stanfordnlp/imdb")
-    imdb_dataset.set_format(columns=["text"])  # type: ignore
-    return DatasetDict(
-        {
-            "train": imdb_dataset["train"].shuffle(seed=seed).select(range(n_train)),  # type: ignore
-            "test": imdb_dataset["test"].shuffle(seed=seed - 1).select(range(n_test)),  # type: ignore
-        }
-    )
 
 
 def tokenize_text_batch(batch, tokenizer: PreTrainedTokenizer, max_length: int):

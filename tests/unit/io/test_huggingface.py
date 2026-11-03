@@ -9,6 +9,7 @@ from datasets import Dataset
 from torch.utils.data import DataLoader, SequentialSampler
 
 from paname.io.huggingface import (
+    load_imdb_dataset,
     make_dataloader_builder_huggingface,
     make_mia_dataset_huggingface,
     make_mia_inputs_huggingface,
@@ -97,3 +98,13 @@ def test_make_mia_dataset_huggingface_rejects_existing_membership_column():
 
     with pytest.raises(ValueError, match="must not already contain a 'membership' column"):
         make_mia_dataset_huggingface(dataset)
+
+
+@pytest.mark.huggingface
+def test_load_imdb_dataset_returns_requested_splits():
+    dataset = load_imdb_dataset(seed=42, n_train=10, n_test=5)
+
+    assert set(dataset.keys()) == {"train", "test"}
+    assert len(dataset["train"]) == 10
+    assert len(dataset["test"]) == 5
+    assert set(dataset["train"][0].keys()) == {"text"}

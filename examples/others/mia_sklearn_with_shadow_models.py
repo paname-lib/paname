@@ -30,13 +30,13 @@ from paname.config import _CACHE_PATH, _OUTPUT_PATH
 from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.io.dataset import split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
 
 
 RANDOM_STATE = 42
@@ -119,7 +119,7 @@ def main() -> None:
     # MIADataset : PANAME needs datasets with membership labels.
     mia_dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
     # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
-    calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
+    calibration_dataset, audit_dataset = split_calibration_and_audit(mia_dataset)
 
     # ShadowModelPool : PANAME needs to know where shadow models live and which samples were used to train each one.
     model_paths = [x["path"] for x in shadow_sklearn_infos.values()]

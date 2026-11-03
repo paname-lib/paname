@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
+from typing import cast
 
 import numpy as np
 import pytest
@@ -10,6 +11,7 @@ from datasets import Dataset
 from sklearn.datasets import make_regression
 
 from paname.io import MIADataset
+from paname.io.dataset import split_calibration_and_audit
 
 
 @pytest.fixture(name="data_dict")
@@ -67,3 +69,37 @@ def test_init_imbalanced_dataset(data_dict_imbalanced_members, caplog):
         MIADataset(Dataset.from_dict(data_dict_imbalanced_members))
 
     assert "MIA dataset is imbalanced" in caplog.text
+
+
+def test_split_calibration_and_audit_splits_members_and_nonmembers_evenly():
+    data = {
+        "text": ["m1", "m2", "m3", "m4", "n1", "n2", "n3", "n4"],
+        "membership": [1, 1, 1, 1, 0, 0, 0, 0],
+    }
+    dataset = MIADataset(Dataset.from_dict(data))
+
+    calibration, audit = split_calibration_and_audit(dataset)
+
+    assert len(calibration) == 4
+    assert len(audit) == 4
+    assert int(np.sum(calibration.membership)) == 2
+    assert int(np.sum(audit.membership)) == 2
+    calibration_texts = list(cast(Dataset, calibration.ds)["text"])
+    audit_texts = list(cast(Dataset, audit.ds)["text"])
+    assert sorted(calibration_texts + audit_texts) == sorted(data["text"])
+    assert not set(calibration_texts) & set(audit_texts)
+
+
+def test_split_calibration_and_audit_handles_odd_counts():
+    data = {
+        "text": ["m1", "m2", "m3", "n1", "n2"],
+        "membership": [1, 1, 1, 0, 0],
+    }
+    dataset = MIADataset(Dataset.from_dict(data))
+
+    calibration, audit = split_calibration_and_audit(dataset)
+
+    assert len(calibration) == 2
+    assert len(audit) == 3
+    assert int(np.sum(calibration.membership)) == 1
+    assert int(np.sum(audit.membership)) == 2

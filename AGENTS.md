@@ -113,7 +113,7 @@ Full process in `CONTRIBUTING.md`. The rules you must always follow:
 - Don't add dependencies without asking.
 - Don't download large models or datasets in unit tests.
 - Don't duplicate helpers across `use_cases/` or `examples/` — factor them into
-  a shared helpers module in `use_cases/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
+  a shared helpers module in `use_cases/utils/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
   or into `src/paname/utils/`.
 - Don't bypass hooks with `--no-verify`.
 
