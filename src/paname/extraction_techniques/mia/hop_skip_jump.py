@@ -9,6 +9,7 @@ from typing import Literal
 
 import numpy as np
 import torch
+from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
@@ -88,7 +89,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         mia_scores = np.zeros(len(batch[0]))
 
         x, y = batch
-        for i in range(len(x)):
+        for i in tqdm(range(len(x)), desc="HSJA samples", unit="sample", leave=False):
             sample_batch = (x[i : i + 1], y[i : i + 1] if y is not None else None)
             mia_scores[i] = self.compute_sample_mia_score(sample_batch)  # type: ignore[arg-type]
 

@@ -15,13 +15,13 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader, Subset
 from torch.utils.data import Dataset as TorchDataset
+from torch.utils.data import Subset
 from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, MIADataset
 from paname.io.torch import make_dataloader_torch, make_mia_dataset_torch
 from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper

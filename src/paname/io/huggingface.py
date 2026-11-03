@@ -8,9 +8,8 @@ from collections.abc import Callable
 from typing import Any
 
 from datasets import Dataset, concatenate_datasets
-from torch.utils.data import DataLoader
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
 
 
 DEFAULT_BATCH_SIZE = 8

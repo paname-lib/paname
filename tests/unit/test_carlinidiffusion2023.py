@@ -11,14 +11,13 @@ import networkx as nx
 import numpy as np
 import pytest
 from PIL import Image
-from torch.utils.data import DataLoader
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import (
     DiffusionCliqueMIA,
     DiffusionReconstruction,
 )
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, MIADataset
 
 
 class FakeDiffusionWrapper:

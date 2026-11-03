@@ -9,9 +9,8 @@ from typing import Any
 import datasets
 import numpy as np
 import pytest
-from torch.utils.data import DataLoader
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, MIADataset
 from paname.metrics.reconstruction import ReconstructionResult
 
 

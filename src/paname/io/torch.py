@@ -9,9 +9,9 @@ from typing import Any
 
 import numpy as np
 from datasets import Dataset as HuggingFaceDataset
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, IterableDataset, default_collate
+from torch.utils.data import ConcatDataset, Dataset, IterableDataset, default_collate
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
 
 
 FULL_DATASET_BATCH_SIZE = -1

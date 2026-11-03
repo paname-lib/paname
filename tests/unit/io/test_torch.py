@@ -5,9 +5,9 @@
 import pytest
 import torch
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader, Dataset, IterableDataset, SequentialSampler, TensorDataset
+from torch.utils.data import Dataset, IterableDataset, SequentialSampler, TensorDataset
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, MIADataset
 from paname.io.torch import (
     HuggingFaceTorchDataset,
     make_dataloader_torch,
