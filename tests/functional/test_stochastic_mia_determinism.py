@@ -100,8 +100,8 @@ def test_stochastic_mia_same_seed_same_scores(mia_name, tmp_path):
 
     mia_scores_per_run = []
     for run_id in range(2):
-        # Fresh UNSEEDED perturbator: without the MIA seed contract the two runs would draw
-        # different noise and disagree.
+        # Create a fresh unseeded perturbator to check that NoiseLabelOnlyMIA
+        # seeds it with the MIA's explicit seed.
         perturbator = ScikitGaussianNoisePerturbator(std=perturbation_std)
         mia = _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbator)
 
