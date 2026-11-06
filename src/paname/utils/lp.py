@@ -37,11 +37,9 @@ def lp_distance(
     x_is_torch = isinstance(x, torch.Tensor)
     y_is_torch = isinstance(y, torch.Tensor)
 
-    # TODO: include more data types
     if not (x_is_np or x_is_torch) or not (y_is_np or y_is_torch):
         raise TypeError("Unsupported type for x or/and y. Only numpy.ndarray and torch.Tensor are supported.")
 
-    # TODO: Convert them automatically to compatible types?
     if x_is_np != y_is_np:
         raise TypeError(
             "x and y must be the same type, got "
@@ -49,7 +47,6 @@ def lp_distance(
             "Convert them to the same framework before calling lp_distance."
         )
 
-    # TODO: enable computing the distance between a batch and only one vector?
     if x.shape != y.shape:
         raise ValueError(f"x and y must have the same shape, got {x.shape} vs {y.shape}.")
 

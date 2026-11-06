@@ -278,7 +278,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
         shadow_logits: tuple[ArraySignal, ...],
         labels: LabelSignal,
         online: bool,
-        out_mask: np.ndarray | None = None,  # TODO a kwarg ? Attack setting ?
+        out_mask: np.ndarray | None = None,
     ) -> MIAScore:
         """Compute LiRA score from pre-computed signals.
 
@@ -296,19 +296,28 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
         out_mask : np.ndarray or None, optional
             Boolean mask selecting OUT shadow models per sample.
             Shape: ``(n_shadow, n_samples)``. If None (default, offline case), all models
-            are treated as OUT. Not a signal: this is shadow-pool metadata, only needed in
-            the transductive online case.
+            are treated as OUT. Required when ``online=True``. This is shadow-pool
+            metadata rather than a model signal; it can also select OUT models in
+            the transductive offline case.
 
         Returns
         -------
         MIAScore
             Membership inference score.
 
+        Raises
+        ------
+        ValueError
+            If ``online=True`` and ``out_mask`` is not provided.
+
         Notes
         -----
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
+        if online and out_mask is None:
+            raise ValueError("out_mask is required when online=True.")
+
         target_rescaled_logits = LiRA._rescale_logits(target_logits, labels)
         shadow_rescaled_logits = np.stack(
             [LiRA._rescale_logits(shadow_logits[i], labels) for i in range(len(shadow_logits))]

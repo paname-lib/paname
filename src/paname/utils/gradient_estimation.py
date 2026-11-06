@@ -27,8 +27,6 @@ def get_gradient_estimate_wrt_input(
     max_batch_size: int = 256,
     seed: int | None = None,
 ):
-    # TODO: extend the function to cover other input types (eg. np arrays)
-
     """Estimate the gradient of the decision boundary w.r.t. the input for a batch of samples.
 
     Uses the Monte Carlo score-function estimator from HopSkipJump (arxiv:1904.02144, Algorithm 2).

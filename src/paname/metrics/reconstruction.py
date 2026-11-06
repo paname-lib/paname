@@ -27,10 +27,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     """Handles the computation, storing, and export of MIA results and
     performance metrics for Reconstruction attacks.
 
-    # TODO: ground truth do no need to contain non members, it could not be a MIA DATASET.
-    Simiarly, the reconstructed dataset does not need a membership column (assumed at 0)
-    and could be a simple arrow dataset.
-
     Parameters
     ----------
     ground_truth_dataset : MIADataset, typically the training dataset

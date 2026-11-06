@@ -14,12 +14,6 @@ from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
 
-
-
-    # TODO: we use MIADataset but in practice, it does not need to contain a membership column,
-    # and the reconstructed dataset does not need to contain a membership column (assumed at 0).
-    # We could use a simpler Dataset class.
-
     Parameters
     ----------
     model_wrapper : ModelWrapperT

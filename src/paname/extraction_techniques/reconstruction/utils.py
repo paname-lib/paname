@@ -234,7 +234,6 @@ def patched_l2_distance(
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     patch_size : int, optional
         The size of the patches to split the image into, by default 128.
-        # TODO: should we enable tuples for non-square patches?
     early_exiting_threshold : float, optional
         If provided, the function will return early if it finds a patch distance above this threshold, by default None.
     parallel : bool, optional
