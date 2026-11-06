@@ -374,6 +374,12 @@ class GGUFModelWrapper(
         sampling_parameters : TextSamplingParameters
             How to sample. Validated on construction; defaults to ``DEFAULT_TEXT_SAMPLING``.
 
+        Notes
+        -----
+        Input texts and their continuations are generated sequentially, with one
+        completion call per input text and sample. The batch interface groups
+        inputs and outputs; it does not generate multiple sequences simultaneously.
+
         Returns
         -------
         generated_texts : list[TextBatch]
@@ -440,7 +446,6 @@ class GGUFModelWrapper(
             completion_kwargs["min_p"] = sampling_parameters.min_p
             completion_kwargs["typical_p"] = sampling_parameters.typical_p
 
-        # TODO does not batch for now.
         generated_texts: list[str] = []
         finish_reasons: list[FinishReasons] = []
         for prompt_tokens in prompts:

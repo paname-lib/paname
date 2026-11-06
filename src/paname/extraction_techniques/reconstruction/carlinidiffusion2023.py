@@ -173,7 +173,6 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         ...
 
     def compute_batch_mia_score(self, batch: dict[str, Any]) -> MIAScore:
-        # TODO : change AbstractMIA protocol to be more flexible and not to force it to work batchwise
         """Score a set of candidate images as a single candidate pool.
 
         This is a **pool-level convenience**, not the standard per-sample batch path: it scores

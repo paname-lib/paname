@@ -52,8 +52,6 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 
 ## Registry
 # Registry of use-cases & MIAs
-# TODO leverage tyro for mia and/or use-cases parameters ?
-# TODO define registry automatically from files ?
 
 MIAName = Literal[
     # Simple score based attacks

@@ -335,5 +335,4 @@ exclude_also = [
 
 [tool.pyright]
 # ref: https://github.com/microsoft/pyright/blob/main/docs/configuration.md
-# TODO[squelette]: Uncomment the following line to activate strict type checking (recommended)
-# typeCheckingMode = "strict"
+typeCheckingMode = "standard"

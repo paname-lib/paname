@@ -118,7 +118,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         mia_dataset: MIADataset,
         dataloader_builder: DataloaderBuilder[DataT],
         signal_extractor: SignalExtractor,
-    ) -> np.ndarray:  # TODO when changing typing of signal extractors
+    ) -> np.ndarray:
         """Extract signals from the target model for the given dataset.
 
         Parameters
