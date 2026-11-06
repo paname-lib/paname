@@ -3,19 +3,29 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import gc
+from itertools import chain, islice
+from typing import NamedTuple
 
 import numpy as np
 import torch
 
-from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
-from paname.typing import MIAScore, TextBatch
+from paname.typing import DataMask, MIAScore, ScalarSignal, TextBatch, TextData
 
 
-class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextBatch]):
+class NeighborhoodSignals(NamedTuple):
+    """Signals extracted by :class:`NeighborhoodMIA._acquire_signals`."""
+
+    original_losses: ScalarSignal
+    perturbated_text_losses: tuple[ScalarSignal, ...]
+    perturbated_text_mask: tuple[DataMask, ...] | None
+
+
+class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -104,9 +114,119 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         self._neighbors_batch_size = neighbors_batch_size
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> None:
-        """No-op for NeighborhoodMIA."""
-        ...
+    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
+
+    def _acquire_signals(
+        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]
+    ) -> NeighborhoodSignals:
+        """Acquire the losses of the original texts and of their MLM-generated neighbors.
+
+        Parameters
+        ----------
+        mia_dataset : MIADataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[TextData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        signals : NeighborhoodSignals
+            A NamedTuple holding :
+            - ``original_losses``: loss of each original sequence. Shape ``(n_samples,)``.
+            - ``perturbated_text_losses``: one loss array per neighbor slot, each aligned
+              with ``original_losses`` (same sample ordering). A slot is filled with the
+              loss of the padded empty string when no valid neighbor was generated.
+            - ``perturbated_text_mask``: one boolean array per neighbor slot marking which
+              samples actually hold a real (non-padded) neighbor.
+        """
+        original_loss_batches: list[ScalarSignal] = []
+        per_variation_loss_batches: list[list[ScalarSignal]] = [[] for _ in range(self.num_neighbor)]
+        per_variation_mask_batches: list[list[DataMask]] = [[] for _ in range(self.num_neighbor)]
+
+        for batch in dataloader_builder(mia_dataset):
+            original_loss_batches.append(self._loss_extractor.extract(self._model_wrapper, batch))
+
+            result = self._neighbor_perturbator.perturbate(batch, num_perturb=self.num_neighbor)
+
+            # Neighbor texts are flattened variation-major: variations[k]["text"][i] holds
+            # sample ``i``'s ``k``-th neighbor, so flat index ``k * len(batch) + i`` maps to
+            # the ``(k, i)`` loss. Losses are computed in chunks of ``neighbors_batch_size``
+            # to bound peak GPU/CPU memory.
+            flat_neighbors = chain.from_iterable(v["text"] for v in result.perturbations)
+            flat_losses = np.zeros(len(batch["text"]) * self.num_neighbor, dtype=np.float32)
+
+            i = 0
+            while chunk_texts := list(islice(flat_neighbors, self._neighbors_batch_size)):
+                chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
+                flat_losses[i : i + len(chunk_losses)] = chunk_losses
+                i += len(chunk_losses)
+
+            losses_2d = flat_losses.reshape(self.num_neighbor, len(batch["text"]))
+            masks_2d = np.asarray(result.masks, dtype=bool)
+
+            for k in range(self.num_neighbor):
+                per_variation_loss_batches[k].append(losses_2d[k])
+                per_variation_mask_batches[k].append(masks_2d[k])
+
+        return NeighborhoodSignals(
+            original_losses=np.concatenate(original_loss_batches),
+            perturbated_text_losses=tuple(
+                np.concatenate(per_variation_loss_batches[k]) for k in range(self.num_neighbor)
+            ),
+            perturbated_text_mask=tuple(
+                np.concatenate(per_variation_mask_batches[k]) for k in range(self.num_neighbor)
+            ),
+        )
+
+    @staticmethod
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
+        original_losses: ScalarSignal,
+        perturbated_text_losses: tuple[ScalarSignal, ...],
+        perturbated_text_mask: tuple[DataMask, ...] | None = None,
+    ) -> MIAScore:
+        r"""Compute the Neighborhood MIA score from precomputed losses.
+
+        The score is the average loss of the ``k``-th neighbors minus the loss of the
+        original sequence:
+
+        .. math::
+           S(x) = \left( \frac{1}{n} \sum_{i=1}^{n} \mathcal{L}(f, \tilde{x}_i) \right) - \mathcal{L}(f, x)
+
+        Parameters
+        ----------
+        original_losses : ScalarSignal
+            Loss of the target model on the audited sequences. Shape ``(n_samples,)``.
+        perturbated_text_losses : tuple[ScalarSignal, ...]
+            One loss array per neighbor slot, each aligned with ``original_losses``.
+        perturbated_text_mask : tuple[DataMask, ...] | None, optional
+            One boolean array per neighbor slot marking which samples hold a real neighbor.
+            When ``None`` (e.g. signals precomputed without a mask), **every** neighbor slot
+            is considered a valid perturbation and the mean is taken over all of them.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores. Shape ``(n_samples,)``. Higher values suggest a
+            higher likelihood of membership.
+        """
+        losses = np.stack(perturbated_text_losses)  # (num_neighbor, n_samples)
+
+        if perturbated_text_mask is None:
+            # No mask available (e.g. precomputed signals): all slots are valid neighbors.
+            mean_neighbor_losses = losses.mean(axis=0)
+        else:
+            masks = np.asarray(perturbated_text_mask, dtype=bool)  # (num_neighbor, n_samples)
+            valid_counts = masks.sum(axis=0)
+
+            # Avoid division by zero when no valid perturbation exists for a sample.
+            mean_neighbor_losses = np.divide(
+                (losses * masks).sum(axis=0),
+                valid_counts,
+                out=np.full(losses.shape[1], np.nan, dtype=losses.dtype),
+                where=valid_counts > 0,
+            )
+
+        return mean_neighbor_losses - original_losses
 
     def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
         # Clean cache
@@ -114,51 +234,4 @@ class NeighborhoodMIA(AbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextB
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-        # Let the base class handle the batch loop
         return super().compute_mia_score(mia_dataset, dataloader_builder)
-
-    def compute_batch_mia_score(self, batch: TextBatch) -> MIAScore:
-        r"""
-        Compute the Neighborhood MIA score for a batch of sequences.
-
-        The process follows these steps:
-        1. Calculate the loss of the original texts.
-        2. Generate :math:`n` neighbors per sequence using the MLM.
-        3. Calculate the average loss of these neighbors.
-        4. The final score is :math:`\text{Mean}(\text{Neighbor Loss}) - \text{Original Loss}`.
-
-        Parameters
-        ----------
-        batch : TextBatch
-            A batch of text data.
-
-        Returns
-        -------
-        batch_scores : np.ndarray
-            A 1D array of scores. Higher values suggest a higher likelihood
-            of membership. Shape: ``(n_samples,)``.
-        """
-        batch_size = len(batch["text"])
-
-        # Original loss (batch_size x 1 (original data))
-        original_losses = self._loss_extractor.extract(self._model_wrapper, batch)
-
-        # Now each perturbation loss
-        perturbations, perturbation_mask = self._neighbor_perturbator.perturbate(batch, num_perturb=self.num_neighbor)
-
-        # Compute neighbor loss, and filter those where mask is False
-        neighbor_losses = np.full((self.num_neighbor, batch_size), np.nan, dtype=np.float32)
-        for k, (perturbation, mask) in enumerate(zip(perturbations, perturbation_mask, strict=True)):
-            idx = np.flatnonzero(mask)
-            if idx.size:
-                texts = [perturbation["text"][i] for i in idx]
-                neighbor_losses[k, idx] = self._loss_extractor.extract(self._model_wrapper, {"text": texts})
-
-        # Average operation filtering perturbed samples where mask is False
-        counts = (~np.isnan(neighbor_losses)).sum(axis=0)
-        sums = np.nansum(neighbor_losses, axis=0)
-        mean_neighbor_losses = np.divide(
-            sums, counts, out=np.full(batch_size, np.nan, dtype=np.float32), where=counts > 0
-        )
-
-        return mean_neighbor_losses - original_losses

@@ -305,7 +305,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
             The first tensor contains the features; the second tensor contains the labels.
             Note that the labels are not used here.
         num_perturb :
-            nurmber of pertuabtions to compute, ignored for this pertubator
+            nurmber of pertuabtions to compute, ignored for this perturbator
         x_seed: Union[np.ndarray, torch.Tensor], optional
             Starting point for the attack. Currently, one single seed is supported.
         target_label: int or torch.Tensor or np.ndarray, optional
