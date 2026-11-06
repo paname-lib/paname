@@ -52,7 +52,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
 
     def __init__(
         self,
-        model: PredictedLabelModelWrapper, 
+        model: PredictedLabelModelWrapper,
         seed: int | None = None,
         norm: Literal["l2", "linf"] = "l2",
         targeted: bool = True,
