@@ -11,7 +11,7 @@ import torch
 from transformers import set_seed
 
 from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, BatchT, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
@@ -55,9 +55,7 @@ MIAName = Literal[
     "Neighborhood",
 ]
 
-MiaRegistryEntry = tuple[
-    type[AbstractMIA[ModelWrapperT, BatchT]] | type[SignalBasedAbstractMIA[ModelWrapperT, DataT]], dict[str, Any]
-]
+MiaRegistryEntry = tuple[type[AbstractMIA[ModelWrapperT, DataT]], dict[str, Any]]
 
 
 def build_mia_registry(

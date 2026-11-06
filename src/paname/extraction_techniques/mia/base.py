@@ -7,19 +7,15 @@
 from abc import ABC, abstractmethod
 from typing import Any, Generic, NamedTuple
 
-import numpy as np
-from sklearn.exceptions import NotFittedError
-
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.typing import (
-    BatchT,
     DataT,
     MIAScore,
     ModelWrapperT,
 )
 
 
-class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
+class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
     """Legacy interface for compatibility of MIAs that are too complex to decompose
     between signal extraction and attack logic
     """
@@ -32,121 +28,6 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, BatchT]):
     @property
     def is_fitted(self) -> bool:
         return False
-
-    @abstractmethod
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None:
-        """Fit the MIA.
-
-        Some MIAs require fitting (e.g. fitting n shadow models for RMIA,
-        fitting binary classifier for Shokri et al 2017), while others do not
-        (e.g. signal-based MIA like loss or gradient norm).
-
-        Parameters
-        ----------
-
-        mia_dataset : MIADataset
-            The dataset used to fit the MIA.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            A callable that returns an iterable dataloader over the dataset.
-        """
-        ...
-
-    @abstractmethod
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute MIA scores for a single batch.
-
-        Must return a 1D array of MIA scores. Higher score = more likely member.
-
-        Parameters
-        ----------
-
-        batch : BatchT
-            A batch of data from the dataloader.
-
-        Returns
-        -------
-
-        batch_scores : MIAScore
-            A 1D array of MIA scores.
-        """
-        raise NotImplementedError
-
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> MIAScore:
-        """Compute the continuous MIA score on dataset.
-
-        The higher the score the higher the chance to be a member.
-        By default this method computes per-batch (per-sample) scores, but this behavior
-        can be overridden in child classes.
-
-        This method is typically used with direct signal-extraction based MIA
-        (e.g. loss, norm of gradient).
-
-        Override if :
-        - raw data is required (e.g. "neighborhood MIA" builds neighbor from mia_dataset, although we could
-        also use "rich" batch that contain both raw and processed data).
-
-        Parameters
-        ----------
-
-        mia_dataset : MIADataset
-            The dataset to score.
-
-        dataloader_builder : DataloaderBuilder[BatchT]
-            A callable that returns an iterable dataloader over the dataset.
-
-        Returns
-        -------
-
-        batch_scores : np.ndarray
-            A 1D array of MIA scores containing the concatenated results of all batches.
-            Shape: `(n_samples,)`.
-
-        Notes
-        -----
-        **On threat model & current mia interface:**
-        Note that dataloader_builder includes both target model preprocessing & collate logics.
-        We provide these for now, in order to give as much freedom as possible to build extraction techniques.
-        However, knowing true preprocessing & collate logics is part of the threat model.
-        Be watchful of data leakage in the cases it is not assumed that the auditing party has these information.
-
-        On output determinism :
-        Note that implementation of the wrapper must ensure deterministic behavior (e.g., disabling dropout/batch-norm).
-
-        On exceeding memory with signals (e.g. with LLM logits):
-            - Save on disk with Memory Mapping ?
-            - Use fromiter :
-                batch_scores_generator = (self.compute_batch_mia_score(batch) for batch in dataloader)
-                flat_generator = itertools.chain.from_iterable(batch_scores_generator)
-                mia_scores = np.fromiter(flat_generator, dtype=np.float32, count=total_count)
-        """
-
-        # MIA must be already fitted if it requires fitting
-        if self.requires_fitting and not self.is_fitted:
-            raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
-
-        # User provided dataloader builder for arrow table dataset
-        dataloader = dataloader_builder(mia_dataset)
-
-        # compute mia score for each batch separately
-        batch_scores = [self.compute_batch_mia_score(batch) for batch in dataloader]
-
-        # Concatenate batches
-        return np.concatenate(batch_scores)
-
-
-class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
-    """New Interface for MIAs decomposing signal extraction and attack logic
-
-    Instead of working per-batch, these MIAs first extract raw *signals* from the
-    target model over the whole dataset (:meth:`_acquire_signals`), then turn those
-    signals into membership scores (:meth:`compute_mia_score_from_signals`).
-    """
-
-    requires_fitting: bool = True
-
-    def __init__(self, model_wrapper: ModelWrapperT):
-        self._model_wrapper = model_wrapper
 
     @abstractmethod
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
@@ -162,10 +43,59 @@ class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         mia_dataset : MIADataset
             The dataset used to fit the MIA.
 
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
         """
         ...
+
+    @abstractmethod
+    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+        """Compute the continuous MIA score on dataset.
+
+        The higher the score the higher the chance to be a member.
+        Subclacces may implement the scoring logic at different levels : sample, batch or dataset.
+        It should remain as much as possible backend-agnostic
+
+        This method is typically used with direct signal-extraction based MIA
+        (e.g. loss, norm of gradient).
+
+        Parameters
+        ----------
+
+        mia_dataset : MIADataset
+            The dataset to score.
+
+        dataloader_builder : DataloaderBuilder[DataT]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+
+        mia_scores : np.ndarray
+            A 1D array of MIA scores, one per sample. Shape: `(n_samples,)`.
+
+        Notes
+        -----
+        **On threat model & current mia interface:**
+        Note that dataloader_builder includes both target model preprocessing & collate logics.
+        We provide these for now, in order to give as much freedom as possible to build extraction techniques.
+        However, knowing true preprocessing & collate logics is part of the threat model.
+        Be watchful of data leakage in the cases it is not assumed that the auditing party has these information.
+
+        On output determinism :
+        Note that implementation of the wrapper must ensure deterministic behavior (e.g., disabling dropout/batch-norm).
+        """
+
+        raise NotImplementedError
+
+
+class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
+    """New Interface for MIAs decomposing signal extraction and attack logic
+
+    These MIAs first extract raw *signals* from target model over the whole
+    dataset (:meth:`_acquire_signals`), then turn those signals into membership
+    scores (:meth:`compute_mia_score_from_signals`).
+    """
 
     @property
     def _parameters(self) -> dict[str, Any]:
@@ -195,6 +125,10 @@ class SignalBasedAbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
             A NamedTuple of extracted signals (e.g. loss, causal log-probabilities).
             Its field names must match the keyword parameters of
             :meth:`compute_mia_score_from_signals`.
+
+        Notes
+        -----
+        caution : full-dataset signals may not fit in memory (e.g. LLM logits over the whole dataset)
         """
         raise NotImplementedError()
 
