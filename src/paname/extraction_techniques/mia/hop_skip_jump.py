@@ -17,6 +17,7 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 from paname.typing import MIAScore, ScikitBatch, ScikitData, TorchBatch, TorchData
+from paname.utils.device import resolve_device
 from paname.utils.lp import lp_distance
 
 
@@ -36,7 +37,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         filter_keep_ratio: float = 0.5,
         neighbour_shifts: list | None = None,
         norm: Literal["l2", "linf"] = "l2",
-        device: Literal["cpu", "cuda", "auto"] = "auto",
+        device: str | torch.device = "auto",
         **hsja_kwargs,
     ):
 
@@ -47,7 +48,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         self.filter_keep_ratio = filter_keep_ratio
         self.neighbour_shifts = neighbour_shifts
         self.norm: Literal["l2", "linf"] = norm
-        self.device: Literal["cpu", "cuda", "auto"] = device
+        self.device = resolve_device(device)
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
