@@ -120,7 +120,7 @@ class AbstractHuggingfaceLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -132,7 +132,7 @@ class AbstractHuggingfaceLMWrapper(
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
         max_length: int = 1024,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
@@ -253,7 +253,7 @@ class HuggingfaceCausalLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -635,7 +635,7 @@ class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 

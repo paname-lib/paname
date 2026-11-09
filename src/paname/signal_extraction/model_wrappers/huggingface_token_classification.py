@@ -6,6 +6,7 @@
 
 from collections.abc import Callable
 
+import torch
 from transformers import (
     BatchEncoding,
     DataCollatorForTokenClassification,
@@ -37,7 +38,7 @@ class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -46,7 +47,7 @@ class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForTokenClassification(self.tokenizer)

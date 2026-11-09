@@ -11,6 +11,7 @@ from warnings import warn
 import datasets
 import networkx as nx
 import numpy as np
+import torch
 from PIL import Image
 from tqdm import tqdm
 
@@ -20,6 +21,7 @@ from paname.extraction_techniques.reconstruction.utils import patched_l2_distanc
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import BatchT, ReconstructionScore
+from paname.utils.device import resolve_device
 
 
 class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
@@ -64,7 +66,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         `distance_threshold`, since early-exited distances are lower bounds.
     parallel : bool, default=False
         Whether to compute patch distances in parallel.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device computation backend.
     """
 
@@ -78,7 +80,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         patch_size: int | None = None,
         early_exiting_threshold: float | None = None,
         parallel: bool = False,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
         # structure, not on the target model, so the model wrapper is ``None``.
@@ -100,7 +102,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.patch_size = patch_size if patch_size is not None else min(image_size)
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
-        self.device = device
+        self.device = resolve_device(device)
 
     def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
         """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
