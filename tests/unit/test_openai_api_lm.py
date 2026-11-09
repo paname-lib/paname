@@ -236,7 +236,11 @@ class TestInitLogic:
         # max token so  no error
         with caplog.at_level(logging.WARNING):
             OpenAICompatibleLLMWrapper(
-                model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost", model_max_length=4096
+                model="Qwen/Qwen2.5-VL-7B-Instruct",
+                backend="vllm",
+                url="http://localhost",
+                model_max_length=4096,
+                handling_long_prompts="no_handling",
             )
 
         length_warnings = [r for r in caplog.records if "No token max len given" in r.message]

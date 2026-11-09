@@ -1,72 +1,23 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
+"""Regression loss arithmetic with a predictor double."""
+
+from unittest.mock import Mock
 
 import numpy as np
-import pytest
-from sklearn.base import BaseEstimator
-from sklearn.ensemble import RandomForestRegressor
 
-from paname.io.sklearn import make_sklearn_mia_inputs
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper, SklearnRegressor
 
 
-def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:
-    target_model = RandomForestRegressor(max_depth=2, random_state=0)
-    target_model.fit(X, y)
-    return target_model
+def test_get_loss_returns_squared_error_per_sample():
+    model = Mock(spec=SklearnRegressor)
+    model.predict.return_value = np.array([2.0, 7.0, 5.0])
+    x = np.array([[1.0], [2.0], [3.0]])
+    labels = np.array([3.0, 4.0, 5.0])
 
+    losses = ScikitRegressorWrapper(model).get_loss((x, labels))
 
-@pytest.fixture(name="synthetic_data_member")
-def fixture_synthetic_data_member():
-    """Generates simple X, y data for regression."""
-    X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
-    y = np.array([10.0, 20.0, 30.0])
-    return X, y
-
-
-@pytest.fixture(name="synthetic_data_nonmember")
-def fixture_synthetic_data_nonmember():
-    """Generates simple X, y data for regression."""
-    X = 1 + np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
-    y = np.array([10.0, 20.0, 30.0])
-    return X, y
-
-
-@pytest.fixture(name="rf_model")
-def fixture_rf_model(synthetic_data_member):
-    """Returns a trained Random Forest model."""
-    X, y = synthetic_data_member
-    return train_target_model(X, y)
-
-
-@pytest.fixture(name="regressor")
-def fixture_regressor(rf_model):
-    """Returns the Paname wrapper instance."""
-    return ScikitRegressorWrapper(rf_model)
-
-
-# --- TESTS ---
-
-
-def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tuple[np.ndarray, np.ndarray]):
-    """Test get_loss with a full batch of real data."""
-
-    X, y = synthetic_data_member
-
-    dataset, dataloader_builder = make_sklearn_mia_inputs(X, y)
-    dataloader = dataloader_builder(dataset)
-    batch = next(iter(dataloader))
-
-    # Compute loss
-    batch_loss = regressor.get_loss(batch)
-
-    # Expect one loss value per sample
-    assert len(batch_loss) == len(y)
-    # Loss should be non-negative
-    assert all(loss >= 0.0 for loss in batch_loss)
-    # Assert loss values are consistent with the wrapped model predictions
-    x_batch, y_batch = batch
-    expected_loss = (y_batch - regressor.model.predict(x_batch)) ** 2
-    assert np.allclose(batch_loss, expected_loss)
+    np.testing.assert_array_equal(losses, [1.0, 9.0, 0.0])
+    model.predict.assert_called_once_with(x)

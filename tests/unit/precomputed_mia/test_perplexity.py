@@ -35,13 +35,3 @@ def test_higher_logprobs_give_higher_score():
     scores = PerplexityMIA.compute_mia_score_from_signals(target_model_causal_logprobs=logprobs)
 
     assert scores[0] > scores[1]
-
-
-def test_input_not_mutated():
-    logprobs = [np.array([np.log(0.2), np.log(0.3)])]
-    copies = [arr.copy() for arr in logprobs]
-
-    PerplexityMIA.compute_mia_score_from_signals(target_model_causal_logprobs=logprobs)
-
-    for arr, copy in zip(logprobs, copies, strict=True):
-        np.testing.assert_array_equal(arr, copy)

@@ -36,6 +36,9 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
 
 - `uv run poe check` — **required before proposing any commit**: format, lint, type check, fast tests
 - `uv run poe format` / `lint` / `typecheck` — individual steps of `check`
+- `uv run poe test-unit` — unit tests only; network access is forbidden
+- `uv run poe test-integration` — model/dataset integrations, including Hugging Face downloads
+- `uv run poe test-functional` — attack × wrapper audits and use-case regressions, without CUDA or notebooks
 - `uv run poe test-fast` — tests without Hugging Face downloads
 - `uv run poe test` — most tests, fine on CPU (no notebook tests); run it when touching model wrappers,
   use cases, or anything Hugging Face–related
@@ -90,7 +93,23 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
 - **Unit tests** — no use cases, no network, no model downloads. Use mocks, tiny dummy
   `MIADataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
+  - Shared MIA scoring checks live in `tests/unit/precomputed_mia/test_contract.py`; add a
+    deterministic case in `cases.py` for each new signal-based attack and keep attack-specific
+    mathematical and edge-case tests alongside it. Expected scores must be independent of
+    the attack's implementation helpers.
+  - The unit suite blocks network access. Use classifier/wrapper doubles for coordination tests
+    and tiny local layers when testing tensor arithmetic.
+- **Integration tests** — model/backend and dataset-loading checks in `tests/integration/`.
+  Tests loading pretrained models or remote datasets belong here and retain the `huggingface`
+  marker when applicable. These tests do not inherit functional-use-case fixtures.
 - **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
+  - `tests/functional/test_mia_matrix.py` collects the attack × wrapper Cartesian product;
+    `mia_matrix.py` declares signal compatibility and `mia_use_cases.py` supplies small real
+    backend variants. Incompatible pairs have explicit skip reasons; new attacks/wrappers
+    require corresponding compatibility declarations. Keep selected AUC regressions separately.
+  - Optional GGUF/vLLM backends skip when unavailable. vLLM also requires `--run-all` and CUDA.
+    Real API cases require `PANAME_TEST_API_URL` and `PANAME_TEST_API_MODEL`, with optional
+    `PANAME_TEST_API_KEY`; a configured backend failure must fail the test, not become a skip.
   - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a
     `pytestmark = pytest.mark.huggingface` at module level when the whole file downloads) so that
     `-m "not huggingface"` keeps the fast suite offline. Report to the user if use-case relies on download from other location than huggingface. Fallback to a huggingface solution or explicitely ask the user if another marker is relevant.

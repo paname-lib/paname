@@ -214,9 +214,40 @@ The `pytest` library is used for testing. Code contributed to the library must b
 
 ```bash
 uv run poe test       # most tests; works on CPU 
+uv run poe test-unit  # isolated unit tests; network access is blocked
+uv run poe test-integration # model/backend and dataset integrations; may download from Hugging Face
+uv run poe test-functional # attack × wrapper audits and use-case regressions, excluding CUDA/notebooks
 uv run poe test-fast  # fast subset, without Hugging Face downloads
 uv run poe test-all   # all tests; requires CUDA because of some dependencies
 ```
+
+Tests are divided by the boundary they exercise:
+
+- `tests/unit/` checks individual components with hand-built arrays, test doubles and tiny
+  local layers. Attack scoring tests call `compute_mia_score_from_signals` without a model,
+  dataset or dataloader. Shared scoring cases cover output shape, expected values, determinism
+  and preservation of input signals; attack-specific tests cover the mathematics and edge cases.
+  Calculate expected values independently of production helpers. Network access is blocked.
+- `tests/integration/` checks wrappers against pretrained models and remote dataset loaders.
+  Mark Hugging Face downloads with `huggingface` so offline selections exclude them.
+- `tests/functional/` checks complete audits against registered use cases and cookbook workflows.
+
+The functional MIA matrix collects every attack × concrete wrapper pair. Unsupported signal
+combinations are skipped with a reason before any resources are loaded. Compatible pairs use
+small real backend variants of the synthetic, IMDB and WNUT use cases, including trained shadow
+models; existing AUC regressions retain their original use-case settings. LiRA and RMIA also
+exercise the online/transductive workflow. The matrix checks scores, membership alignment and
+metrics; its coverage check requires new attacks and wrappers to be declared explicitly.
+
+GGUF requires the `gguf-llm` extra. vLLM requires `vllm-llm`, CUDA and `--run-all` (use
+`uv run poe test-all tests/functional/test_mia_matrix.py`). API cases skip unless both
+`PANAME_TEST_API_URL` and `PANAME_TEST_API_MODEL` are configured; `PANAME_TEST_API_KEY` is optional.
+The server must support prompt log-probabilities and echo. Once configured, backend errors are
+test failures. The two known tabular HopSkipJump failures are strict expected failures pending
+a separate input-contract fix, so a future unexpected success requires updating the tests.
+
+`test-fast` selects tests by their download marker across all three directories; use `test-unit`
+when you specifically want isolated unit tests.
 
 Other configurations are also possible running directly with the `pytest` native options:
 

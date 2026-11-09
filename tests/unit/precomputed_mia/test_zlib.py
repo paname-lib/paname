@@ -4,10 +4,13 @@
 
 """Basic attack-logic tests for :class:`ZlibMIA` on precomputed signals."""
 
+from unittest.mock import MagicMock
+
 import numpy as np
 import pytest
 
 from paname.extraction_techniques.mia.zlib import ZlibMIA
+from paname.io.dataset import MIADataset
 
 
 def test_zlib_ratio_exact():
@@ -42,33 +45,11 @@ def test_more_confident_sequence_scores_higher():
     assert scores[0] > scores[1]
 
 
-def test_output_shape():
-    logprobs = [np.array([-1.0, -2.0]), np.array([-0.5, -0.25])]
-    scores = ZlibMIA.compute_mia_score_from_signals(
-        target_model_causal_logprobs=logprobs, zlib_entropy=np.array([4.0, 8.0])
-    )
-
-    assert isinstance(scores, np.ndarray)
-    assert scores.shape == (2,)
-
-
 def test_compute_zlib_entropy():
-    # The entropy helper is a public static method taking a TextData (dataset
-    # exposing a "text" column) and returning a ScalarSignal.
-    from datasets import Dataset
+    dataset = MagicMock(spec=MIADataset)
+    dataset.__getitem__.return_value = ["", "a", "hello"]
 
-    ds = Dataset.from_dict(
-        {
-            "text": [
-                "hello world",
-                "This is a much longer and more varied sentence that uses many different words, "
-                "punctuation and structure than the short one.",
-            ]
-        }
-    )
-    entropy = ZlibMIA.compute_zlib_entropy(ds)  # type: ignore
+    entropy = ZlibMIA.compute_zlib_entropy(dataset)
 
-    assert isinstance(entropy, np.ndarray)
-    assert entropy.shape == (2,)
-    # More, more varied content => larger compressed size.
-    assert entropy[1] > entropy[0]
+    np.testing.assert_array_equal(entropy, [8.0, 9.0, 13.0])
+    dataset.__getitem__.assert_called_once_with("text")
