@@ -18,7 +18,7 @@ COMPATIBLE_NOTEBOOKS = [
         marks=pytest.mark.huggingface,
     ),
     pytest.param(
-        PANAME_PATH / "examples/cookbook/quickstart/3.custom_wrapper_example.ipynb",
+        PANAME_PATH / "examples/cookbook/quickstart/4.custom_wrapper_example.ipynb",
         marks=pytest.mark.huggingface,
     ),
 ]
