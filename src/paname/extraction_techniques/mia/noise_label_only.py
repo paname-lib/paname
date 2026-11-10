@@ -106,9 +106,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         if perturbator is None:
             # Default to the scikit perturbator, which expects ``ScikitBatch``
             # inputs (matches the sklearn classifier use cases).
-            perturbator = cast(
-                GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator()
-            )
+            perturbator = cast(GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator())
         self.perturbator = perturbator
         self.num_perturb = num_perturb
         self._true_label_extractor = TrueLabelExtractor()

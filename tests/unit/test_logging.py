@@ -138,6 +138,7 @@ def fake_use_cases(monkeypatch):
             setattr(module, export, Mock())
         monkeypatch.setitem(sys.modules, module.__name__, module)
     import paname.scripts as cli_module
+
     return cli_module
 
 
