@@ -21,7 +21,7 @@ class LossSignals(NamedTuple):
     target_model_loss: ScalarSignal
 
 
-class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
+class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT, LossSignals]):
     r"""Membership Inference Attack (MIA) based on the loss of the target model.
 
     This MIA assumes that members of the training set have lower loss values
@@ -99,6 +99,9 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
         loss = [self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)]
 
         return LossSignals(target_model_loss=np.concat(loss))
+
+    def _score_signals(self, signals: LossSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(target_model_loss=signals.target_model_loss)
 
     @staticmethod
     def compute_mia_score_from_signals(target_model_loss: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ

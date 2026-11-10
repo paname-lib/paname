@@ -18,14 +18,8 @@ from sklearn.utils.validation import check_is_fitted
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.extractors import SignalExtractor
-from paname.signal_extraction.model_wrappers.base import (
-    EmbeddingsModelWrapper,
-    LogitsModelWrapper,
-    LossGradientModelWrapper,
-    LossModelWrapper,
-)
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
-from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
+from paname.typing import ArraySignal, ArraySignalBatch, DataT, MIAScore, ModelWrapperT, ScalarSignal, ScalarSignalBatch
 
 
 logger = logging.getLogger(__name__)
@@ -62,7 +56,9 @@ class LearnedMIAState:
 StateT = TypeVar("StateT", bound="LearnedMIAState")
 
 
-class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Generic[ModelWrapperT, DataT, StateT]):
+class AbstractAttackModelMIA(
+    SignalBasedAbstractMIA[ModelWrapperT, DataT, AttackModelSignals], Generic[ModelWrapperT, DataT, StateT]
+):
     """A learned MIA that trains a binary classifier to distinguish Members from Non-Members.
 
     Subclasses train the attack model on signals and known membership labels
@@ -97,8 +93,8 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
 
     def __init__(
         self,
-        model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
-        signal_extractor: SignalExtractor,
+        model_wrapper: ModelWrapperT,
+        signal_extractor: SignalExtractor[DataT, ModelWrapperT, ArraySignalBatch | ScalarSignalBatch],
         attack_model_blueprint: ScikitBaseEstimator | None = None,
     ):
         SignalBasedAbstractMIA.__init__(self, model_wrapper)
@@ -174,10 +170,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
-        return self.compute_mia_score_from_signals(
-            target_signals=signals.target_signals,
-            binary_classifier=self.state.binary_classifier,
-        )
+        return self._score_signals(signals)
 
     def _acquire_signals(
         self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
@@ -204,6 +197,11 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         # (e.g. predicted labels), but AttackModelSignals.target_signals is typed as floating
         # (ArraySignal | ScalarSignal). Cast to float to satisfy the type contract.
         return AttackModelSignals(target_signals=np.concatenate(target_signals, axis=0).astype(np.float64))
+
+    def _score_signals(self, signals: AttackModelSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            target_signals=signals.target_signals, binary_classifier=self.state.binary_classifier
+        )
 
     @staticmethod
     def compute_mia_score_from_signals(  # pylint: disable=arguments-differ

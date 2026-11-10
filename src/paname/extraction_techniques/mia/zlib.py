@@ -22,7 +22,7 @@ class ZlibSignals(NamedTuple):
     zlib_entropy: ScalarSignal
 
 
-class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
+class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, ZlibSignals]):
     r"""
     Zlib-compressed Perplexity Membership Inference Attack.
 
@@ -147,6 +147,11 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
         return ZlibSignals(
             target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)),
             zlib_entropy=self.compute_zlib_entropy(mia_dataset),
+        )
+
+    def _score_signals(self, signals: ZlibSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            target_model_causal_logprobs=signals.target_model_causal_logprobs, zlib_entropy=signals.zlib_entropy
         )
 
     @staticmethod

@@ -20,7 +20,7 @@ class MinKProbSignals(NamedTuple):
     target_model_causal_logprobs: RaggedArraySignal
 
 
-class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
+class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, MinKProbSignals]):
     r"""
     Min-K% Prob Membership Inference Attack.
 
@@ -139,6 +139,11 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData])
         ]
 
         return MinKProbSignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
+
+    def _score_signals(self, signals: MinKProbSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            target_model_causal_logprobs=signals.target_model_causal_logprobs, k=self.k
+        )
 
     @staticmethod
     def compute_mia_score_from_signals(target_model_causal_logprobs: RaggedArraySignal, k: int = 10) -> MIAScore:  # pylint: disable=arguments-differ

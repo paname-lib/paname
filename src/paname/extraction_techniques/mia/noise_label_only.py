@@ -23,7 +23,9 @@ class NoiseLabelOnlySignal(NamedTuple):
     perturbated_pred_labels: tuple[LabelSignal, ...]
 
 
-class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper, ScikitData | TorchData]):
+class NoiseLabelOnlyMIA(
+    SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper, ScikitData | TorchData, NoiseLabelOnlySignal]
+):
     r"""
     Label-Only Robustness Membership Inference Attack.
 
@@ -144,6 +146,11 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
                 np.concatenate(per_perturbation_pred_batches[perturbation_idx])
                 for perturbation_idx in range(self.num_perturb)
             ),
+        )
+
+    def _score_signals(self, signals: NoiseLabelOnlySignal) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            true_labels=signals.true_labels, perturbated_pred_labels=signals.perturbated_pred_labels
         )
 
     @staticmethod

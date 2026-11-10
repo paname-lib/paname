@@ -5,14 +5,10 @@
 """Base classes for membership inference attacks."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, NamedTuple
+from typing import Any, Generic
 
 from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.typing import (
-    DataT,
-    MIAScore,
-    ModelWrapperT,
-)
+from paname.typing import DataT, MIAScore, ModelWrapperT, SignalsT
 
 
 class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
@@ -89,7 +85,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         raise NotImplementedError
 
 
-class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
+class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], Generic[ModelWrapperT, DataT, SignalsT]):
     """New Interface for MIAs decomposing signal extraction and attack logic
 
     These MIAs first extract raw *signals* from target model over the whole
@@ -109,7 +105,7 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
         return {}
 
     @abstractmethod
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> NamedTuple:
+    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> SignalsT:
         """Acquire the raw (cacheable) signals for the MIA over the whole dataset.
 
         Parameters
@@ -121,15 +117,19 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
 
         Returns
         -------
-        signals : NamedTuple
-            A NamedTuple of extracted signals (e.g. loss, causal log-probabilities).
-            Its field names must match the keyword parameters of
-            :meth:`compute_mia_score_from_signals`.
+        signals : SignalsT
+            Extracted signals in the representation expected by the subclass's
+            :meth:`_score_signals` implementation.
 
         Notes
         -----
         caution : full-dataset signals may not fit in memory (e.g. LLM logits over the whole dataset)
         """
+        raise NotImplementedError()
+
+    @abstractmethod
+    def _score_signals(self, signals: SignalsT) -> MIAScore:
+        """Return MIA scores from signals"""
         raise NotImplementedError()
 
     @staticmethod
@@ -140,11 +140,9 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
         Parameters
         ----------
         *args
-            Positional signal arguments.
+            Positional signal and scoring arguments, defined by the subclass.
         **kwargs
-            Keyword signal arguments. These come from `signals._asdict()` of the
-            NamedTuple returned by :meth:`_acquire_signals`, merged with the
-            instance parameters returned by :meth:`_parameters`.
+            Keyword signal and scoring arguments, defined by the subclass.
 
         Returns
         -------
@@ -174,4 +172,4 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
             A 1D array of MIA scores. Shape: `(n_samples,)`.
         """
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
-        return self.compute_mia_score_from_signals(**signals._asdict(), **self._parameters)
+        return self._score_signals(signals)

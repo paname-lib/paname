@@ -11,7 +11,10 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.base import (
+    AbstractLikelihoodRatioMIA,
+    LikelihoodRatioAttackSignals,
+)
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
@@ -341,6 +344,19 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
         ratio = target_probs / (pr_x + epsilon)
 
         return ratio
+
+    def _score_signals(self, signals: LikelihoodRatioAttackSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            signals.target_logits,
+            signals.shadow_logits,
+            signals.labels,
+            self.state.ratio_z,
+            self.temperature,
+            self.online,
+            self.offline_a,
+            self.gamma,
+            self.epsilon,
+        )
 
     @staticmethod
     def compute_mia_score_from_signals(  # pylint: disable=arguments-differ

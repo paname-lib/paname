@@ -13,14 +13,14 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal, Self
+from typing import Generic, Literal, Self
 
 import numpy as np
 from pydantic import BaseModel, field_validator, model_validator
 
 from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import SignalExtractor
-from paname.typing import ArraySignal, BatchT, DataT, LabelSignal, ScalarSignal
+from paname.typing import DataT, ModelWrapperT, PoolSignalsT
 
 
 logger = logging.getLogger(__name__)
@@ -168,7 +168,7 @@ class ResamplingDetails(BaseModel):
 
 
 @dataclass
-class AbstractShadowModelPool(ABC):
+class AbstractShadowModelPool(Generic[DataT, ModelWrapperT, PoolSignalsT], ABC):
     """Abstract base class for managing a pool of shadow models.
 
     Parameters
@@ -219,29 +219,35 @@ class AbstractShadowModelPool(ABC):
 
     @abstractmethod
     def get_model_signals(
-        self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor
-    ) -> LabelSignal | ScalarSignal | ArraySignal:
+        self,
+        i: int,
+        dataloader: Iterable[DataT],
+        signal_extractor: SignalExtractor[DataT, ModelWrapperT, PoolSignalsT],
+    ) -> PoolSignalsT:
         """Compute signals for a specific shadow model.
 
         Parameters
         ----------
         i : int
             Index of the shadow model.
-        dataloader : Iterable[BatchT]
+        dataloader : Iterable[DataT]
             DataLoader providing batches of data for the shadow model.
-        signal_extractor : SignalExtractor
-            Class that encapsulates the type of signal computation from model & batch.
+        signal_extractor : SignalExtractor[DataT, ModelWrapperT, PoolSignalsT]
+            Extractor used to compute signals from each model and batch.
 
         Returns
         -------
-        model_signal : LabelSignal | ScalarSignal | ArraySignal
-            The extracted signals for the given model.
+        model_signal : PoolSignalsT
+            The aggregated signals for the given model.
         """
         raise NotImplementedError
 
     def get_signals(
-        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT], signal_extractor: SignalExtractor
-    ) -> tuple[LabelSignal | ScalarSignal | ArraySignal, ...]:
+        self,
+        dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder[DataT],
+        signal_extractor: SignalExtractor[DataT, ModelWrapperT, PoolSignalsT],
+    ) -> tuple[PoolSignalsT, ...]:
         """Compute all shadow model signals on a given dataset.
 
         Parameters
@@ -250,19 +256,18 @@ class AbstractShadowModelPool(ABC):
         dataset : MIADataset
             The dataset on which to compute signals.
 
-        dataloader_builder : DataloaderBuilder
+        dataloader_builder : DataloaderBuilder[DataT]
             A callable to create dataloaders for the dataset.
 
-        signal_extractor : SignalExtractor
-            Class that encapsulates the type of signal computation from model & batch.
+        signal_extractor : SignalExtractor[DataT, ModelWrapperT, PoolSignalsT]
+            Extractor used to compute signals from each model and batch.
 
         Returns
         -------
 
-        shadow_signals : tuple[LabelSignal | ScalarSignal | ArraySignal, ...]
-            A tuple of signals, one per shadow model. Element ``i`` has shape
-            ``(dataset_length, signal_dimension)`` and holds the signals of
-            shadow model ``i``.
+        shadow_signals : tuple[PoolSignalsT, ...]
+            A tuple of signals, one per shadow model. Each signal has one
+            entry per dataset sample.
 
         Raises
         ------

@@ -10,12 +10,11 @@ import datasets
 from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
-from paname.typing import BatchT, ReconstructionScore
+from paname.typing import BatchT, ReconstructionScore, SignalsT
 
 
 class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
@@ -76,7 +75,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     ----------
     model_wrapper : TextGenerationWrapper
         The target LLM wrapper capable of text generation and logit extraction.
-    mia_evaluator : type[AbstractMIA], default=PerplexityMIA
+    mia_evaluator : type[AbstractMIA | SignalBasedAbtractMIA]
         The class of the MIA strategy used to rank the generated candidates.
     num_samples : int, default=100
         Number of sequences to generate. If a prefix dataset is provided,
@@ -95,9 +94,9 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA` :
+    :class:`paname.extraction_techniques.mia.perplexity.PerplexityMIA` :
         A common ranking metric for this attack.
-    :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA` :
+    :class:`paname.extraction_techniques.mia.min_k_prob.MinKProbMIA` :
         A more robust metric for ranking long sequences.
     """
 
@@ -106,7 +105,8 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
+        mia_evaluator: AbstractMIA[TextGenerationWrapper, BatchT]
+        | SignalBasedAbstractMIA[TextGenerationWrapper, BatchT, SignalsT],
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -252,5 +252,5 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
             The MIA scores associated with each candidate sequence.
         """
 
-        all_scores = self.mia_evaluator.compute_mia_score(dataset, dataloader_builder)  # type: ignore
+        all_scores = self.mia_evaluator.compute_mia_score(dataset, dataloader_builder)
         return all_scores

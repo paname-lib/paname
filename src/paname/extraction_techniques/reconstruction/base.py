@@ -11,7 +11,13 @@ from paname.io.dataset import MIADataset
 from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
-class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
+class AbstractReconstruction(
+    ABC,
+    Generic[
+        ModelWrapperT,
+        BatchT,
+    ],
+):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
 
     Parameters

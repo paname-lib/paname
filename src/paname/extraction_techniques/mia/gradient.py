@@ -21,7 +21,7 @@ class GradientSignals(NamedTuple):
     target_model_gradient_norm: ScalarSignal
 
 
-class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
+class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT, GradientSignals]):
     r"""Membership Inference Attack (MIA) based on the gradient of the target model.
 
     This MIA assumes that members of the training set have lower gradient l2-norm values
@@ -106,6 +106,9 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
             # (batch_size, n_classes, n_hidden + 1)
             gradient_norm.append(np.linalg.norm(gradient.reshape(len(gradient), -1), axis=1))
         return GradientSignals(target_model_gradient_norm=np.concat(gradient_norm))
+
+    def _score_signals(self, signals: GradientSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(target_model_gradient_norm=signals.target_model_gradient_norm)
 
     @staticmethod
     def compute_mia_score_from_signals(target_model_gradient_norm: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ

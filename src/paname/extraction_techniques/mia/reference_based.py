@@ -26,7 +26,7 @@ class ReferenceBasedSignals(NamedTuple):
     reference_model_loss: ScalarSignal
 
 
-class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
+class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT, ReferenceBasedSignals]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
@@ -143,6 +143,11 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
         return ReferenceBasedSignals(
             target_model_loss=np.concat(target_loss), reference_model_loss=np.concat(reference_loss)
+        )
+
+    def _score_signals(self, signals: ReferenceBasedSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            target_model_loss=signals.target_model_loss, reference_model_loss=signals.reference_model_loss
         )
 
     @staticmethod
