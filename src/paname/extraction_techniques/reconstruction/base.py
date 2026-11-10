@@ -7,13 +7,14 @@
 from abc import ABC, abstractmethod
 from typing import Generic
 
+from paname.extraction_techniques.configurable import Configurable
 from paname.io.dataset import PanameDataset
 from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
 # TODO: we use PanameDataset but in practice, the reconstructed dataset does not need a membership column
 # (assumed at 0). We could use a simpler Dataset class.
-class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
+class AbstractReconstruction(Configurable, ABC, Generic[ModelWrapperT, BatchT]):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
 
     An attack generates candidate samples, then scores them. Its output is evaluated by
