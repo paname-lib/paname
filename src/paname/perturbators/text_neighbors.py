@@ -12,6 +12,7 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
 from paname.typing import DataMask, TextData
+from paname.utils.device import resolve_device
 
 
 class TextNeighborPerturbator(AbstractPerturbator[TextData]):
@@ -36,6 +37,8 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
     max_tokens_to_mask: int or None
         Maximum number of token positions to perturb per sample. Positions are chosen uniformly at random
         across the sequence (excluding special tokens at position 0). If None, all positions are used.
+    device : str or torch.device, default="auto"
+        Device to run the search MLM on (e.g., "auto", "cpu", "cuda", "mps").
 
     Notes
     -----
@@ -52,7 +55,7 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
         neighbors_batch_size: int = 25,
         top_k: int = 10,
         max_tokens_to_mask: int | None = None,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         super().__init__(seed=seed)
 
@@ -60,8 +63,8 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
         search_model = AutoModelForMaskedLM.from_pretrained(model_name)
         search_tokenizer.model_max_length = search_model.config.max_position_embeddings
 
-        self._model_wrapper = HuggingfaceMaskedLMWrapper(search_model, search_tokenizer, device=device)
-        self._device = self._model_wrapper.model.device
+        self._device = resolve_device(device)
+        self._model_wrapper = HuggingfaceMaskedLMWrapper(search_model, search_tokenizer, device=self._device)
 
         self._neighbors_batch_size = neighbors_batch_size
 
