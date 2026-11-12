@@ -52,23 +52,26 @@ git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
 cd paname
 ```
 
-Comme PANAME a recours à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer un groupe adapté à une configuration via le gestionnaire des paquets et de projets `uv` (v0.13.4) parmi les options suivantes :
+Pour installer les dépendances du projet avec le gestionnaire de paquets et de projets `uv` (v0.13.4) :
 
 ```bash
-uv sync --group cpu    # si x86_64
-uv sync --group mac    # si macOS
-uv sync --group cu126  # avec CUDA 12 (sur x86_64) 
-uv sync --group cu130  # avec CUDA 13 (sur x86_64)
+uv sync
 ```
 
 Pour installer les dépendances nécessaires pour contribuer (analyse syntaxique, génération de la documentation, etc.), ajouter : `--dev --group docs`
 
+## Cas particulier pour les modèles ONNX
+
+Pour exécuter les cas d'utilisation reposant sur ONNX, installez l'extra approprié :
+- `uv sync --extra onnx-cpu` (pour l'inférence CPU)
+- `uv sync --extra onnx-gpu` (pour l'inférence GPU avec CUDA, ⚠️ **indisponible** sur macOS)
+
 ## Cas particulier pour les attaques de diffusion
 
-Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` en complément d'un groupe :
+Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` :
 
 ```bash
-uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+uv sync --extra diffusion
 ```
 
 ## Cas particulier des moteurs d'inférence de LLM
@@ -92,7 +95,7 @@ docker container run -it --rm paname:latest  # utilisez l'image que vous venez d
 Puis, à l'intérieur du conteneur, installez les dépendances :
 
 ```bash
-uv sync --group cpu --dev --group docs
+uv sync --dev --group docs
 ```
 
 ## Documentation

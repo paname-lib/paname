@@ -13,33 +13,40 @@ Clone the repository and navigate to the project directory:
    git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
    cd paname
 
-PANAME uses specific libraries depending the targeted hardware. You must install an
-appropiated group among the following with the project manager and dependencies management
-tool ``uv`` (v0.13.4):
+Install project dependencies using the project and dependency management tool ``uv`` (v0.13.4):
 
 .. code-block:: bash
 
-   uv sync --group cpu    # on x86_64
-   uv sync --group mac    # on macOS
-   uv sync --group cu126  # with CUDA 12 (on x86_64)
-   uv sync --group cu130  # with CUDA 13 (on x86_64)
+   uv sync
+
+To install development dependencies (linting, tests, docs), add:
+
+.. code-block:: bash
+
+   uv sync --dev --group docs
 
 After sync, check the installation:
 
 .. code-block:: bash
 
-   uv run poe test       # execute most of test, adapted for CPU
-   uv run poe test-fast  # exclude tests depending on Huffing Face
+   uv run poe test-fast  # exclude tests depending on Hugging Face
    uv run poe test-all   # execute all test, only available with CUDA
 
 Special cases
 -------------
 
-To work with diffusion use-cases, you have to sync the library as follows:
+To work with ONNX models:
 
 .. code-block:: bash
 
-   uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+   uv sync --extra onnx-cpu  # CPU inference
+   uv sync --extra onnx-gpu  # GPU inference (Linux/Windows only)
+
+To work with diffusion use-cases, sync the library with the ``--extra diffusion`` option:
+
+.. code-block:: bash
+
+   uv sync --extra diffusion
 
 To work with LLM inference engines you have four configurations:
 
@@ -55,8 +62,7 @@ Development with containers
 ---------------------------
 
 To reprodue the development environment using containers (used in the CI at PEReN), there
-is a Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, use ``podman``
-by setting ``alias docker=podman``.
+is a Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, use ``podman``.
 
 .. code-block:: bash
 
@@ -67,4 +73,4 @@ Then inside the container, install the library as usual. For example:
 
 .. code-block:: bash
 
-   uv sync --group cpu --dev --group docs
+   uv sync --dev --group docs
