@@ -235,7 +235,8 @@ def patched_l2_distance(
     x2 :
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     patch_size : int, optional
-        The size of the patches to split the image into, by default 128.
+        The size of the square patches to split the image into, by default 128. Only integer (square)
+        patches are supported; resize the images so that both H and W are divisible by patch_size.
     early_exiting_threshold : float, optional
         If provided, the function will return early if it finds a patch distance above this threshold, by default None.
     parallel : bool, optional
@@ -268,7 +269,10 @@ def patched_l2_distance(
     M = x2.shape[0]
 
     if H % patch_size or W % patch_size:
-        raise ValueError(f"image dimensions {H}x{W} are not divisible by patch_size {patch_size}")
+        raise ValueError(
+            f"image dimensions {H}x{W} are not divisible by patch_size {patch_size}; "
+            "resize the images so that their height and width are both divisible by patch_size."
+        )
 
     nh, nw = H // patch_size, W // patch_size
     p = patch_size

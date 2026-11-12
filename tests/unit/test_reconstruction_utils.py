@@ -118,7 +118,7 @@ class TestPatchedL2DistanceHelper:
     def test_raises_valueerror_on_non_dividable_inputs(self):
         input1 = torch.rand(3, 224, 224)
         input2 = torch.rand(3, 224, 224)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="divisible by patch_size"):
             patched_l2_distance(input1, input2)
 
     def test_raises_valueerror_on_different_input_shapes(self):

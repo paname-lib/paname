@@ -57,10 +57,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         Distances from `patched_l2_distance` are normalized per patch, so values lie in [0, 1].
     clique_filter_threshold : int
         The minimum size of cliques to be considered for membership scoring.
-    patch_size : int | None, default=None
-        The size of the patches used in `patched_l2_distance`.
-        If None, each (resized) image is treated as a single patch, i.e. a whole-image normalized L2 distance.
-        Must divide both dimensions of `image_size` if provided.
+    patch_size : int
+        The size of the square patches used in `patched_l2_distance`. Required: there is no whole-image
+        fallback, since the patched distance is central to the clique clustering. Must divide both
+        dimensions of `image_size`. Images are resized to `image_size` before distance computation, so
+        pick an `image_size` whose height and width are both divisible by `patch_size` (only square
+        patches are supported).
     early_exiting_threshold : float | None, default=None
         Early exiting threshold for `patched_l2_distance`. Must be greater than or equal to
         `distance_threshold`, since early-exited distances are lower bounds.
@@ -85,10 +87,18 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
         # structure, not on the target model, so the model wrapper is ``None``.
         super().__init__(None)
-        if patch_size is not None and (image_size[0] % patch_size != 0 or image_size[1] % patch_size != 0):
+        if patch_size is None:
+            raise ValueError(
+                "patch_size must be provided for DiffusionCliqueMIA: there is no whole-image fallback, "
+                "since the patched L2 distance is central to the clique clustering. Supply a patch_size "
+                "that divides both dimensions of image_size."
+            )
+        if image_size[0] % patch_size != 0 or image_size[1] % patch_size != 0:
             raise ValueError(
                 f"image_size {image_size} must be divisible by patch_size {patch_size} "
-                "for the patched distance computation."
+                "for the patched distance computation. Images are resized to image_size before the "
+                "patched distance is computed, so pick an image_size whose height and width are both "
+                "divisible by patch_size (only square patches are supported)."
             )
         if early_exiting_threshold is not None and early_exiting_threshold < distance_threshold:
             raise ValueError(
@@ -99,7 +109,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.image_size = image_size
         self.distance_threshold = distance_threshold
         self.clique_filter_threshold = clique_filter_threshold
-        self.patch_size = patch_size if patch_size is not None else min(image_size)
+        self.patch_size = patch_size
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
         self.device = resolve_device(device)
@@ -368,7 +378,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             mia_kwargs = mia_kwargs or {}
             missing = [
                 key
-                for key in ("image_size", "distance_threshold", "clique_filter_threshold")
+                for key in ("image_size", "distance_threshold", "clique_filter_threshold", "patch_size")
                 if mia_kwargs.get(key) is None
             ]
             if missing:
