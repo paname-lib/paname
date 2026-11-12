@@ -23,9 +23,14 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
 from paname.io.dataset import DataLoader, MIADataset
 from paname.io.torch import make_dataloader_torch, make_mia_dataset_torch
-from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
+
+
+try:
+    from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
+except ImportError:
+    ONNXWrapper = None
 
 
 logger = logging.getLogger(f"paname.{__name__}")
@@ -159,7 +164,12 @@ def _export_onnx_model(model: nn.Module, batch_inputs: torch.Tensor):
     return model_path
 
 
-def _load_onnx_model_wrapper() -> ONNXWrapper:
+def _load_onnx_model_wrapper():
+    if ONNXWrapper is None:
+        raise ImportError(
+            "`onnx` or `onnxruntime` is not available, install project with right extras including "
+            "`--extra onnx-cpu` or `--extra onnx-gpu`"
+        )
     training_dataloader = _build_training_dataloader()
     first_batch = next(iter(training_dataloader))
     model = _train_mobilenet_model(training_dataloader)
@@ -181,14 +191,18 @@ TORCH_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
 )
 
 
-ONNX_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
-    name=f"{_DATASET_NAME}_{_MODEL_NAME}_onnx",
-    model_wrapper_factory=_load_onnx_model_wrapper,
-    audit_dataset_factory=_build_torch_audit_dataset,
-    dataloader_builder=make_dataloader_torch(
-        batch_size=_AUDIT_BATCH_SIZE,
-        collate_fn=_onnx_collate,
-        transform=_transform_for_onnx,
-    ),
-    target_model_name=_MODEL_NAME,
+ONNX_IMAGE_CLASSIFIER_CIFAR10 = (
+    PanameUseCase(
+        name=f"{_DATASET_NAME}_{_MODEL_NAME}_onnx",
+        model_wrapper_factory=_load_onnx_model_wrapper,
+        audit_dataset_factory=_build_torch_audit_dataset,
+        dataloader_builder=make_dataloader_torch(
+            batch_size=_AUDIT_BATCH_SIZE,
+            collate_fn=_onnx_collate,
+            transform=_transform_for_onnx,
+        ),
+        target_model_name=_MODEL_NAME,
+    )
+    if ONNXWrapper is not None
+    else None
 )

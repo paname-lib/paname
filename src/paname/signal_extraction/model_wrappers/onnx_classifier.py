@@ -8,9 +8,17 @@ from pathlib import Path
 from typing import Literal, TypeAlias, overload
 
 import numpy as np
-import onnx
-import onnxruntime as ort  # pyright: ignore[reportMissingImports]
 import torch
+
+
+try:
+    import onnx  # pyright: ignore[reportMissingImports]
+    import onnxruntime as ort  # pyright: ignore[reportMissingImports]
+except ImportError as e:
+    raise ImportError(
+        "`onnx` or `onnxruntime` is not available, install project with right extras including "
+        "`--extra onnx-cpu` or `--extra onnx-gpu`"
+    ) from e
 
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,

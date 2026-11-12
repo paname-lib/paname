@@ -18,17 +18,16 @@ Human-facing process (issues, branches, reviews) lives in `CONTRIBUTING.md`; ins
 
 ## Commands
 
-Tooling is `uv` (0.13.4, Python 3.11 as in CI). **A hardware dependency group is mandatory**
-because `torch` and `onnxruntime` ship hardware-specific wheels: exactly one of
-`--group cpu`, `--group mac`, `--group cu126`, `--group cu130`.
-Below, `$HW` stands for that group, e.g. `HW=cpu`.
-If you don't know which one the user's machine needs, ask — don't guess `cu*`.
+Tooling is `uv` (0.13.4, Python 3.11 as in CI).
+Core dependencies (`torch`, `torchvision`) are in base project dependencies.
 
-- Install (contributor): `uv sync --group $HW --dev --group docs`
+- Install (contributor): `uv sync --dev --group docs`
 - Optional extras, only when the task needs them (add to the `uv sync` line):
+  - `--extra onnx-cpu` — ONNX model wrapper and use case (CPU)
+  - `--extra onnx-gpu` — ONNX model wrapper and use case with GPU runtime (**not available on macOS**)
   - `--extra diffusion` — diffusion-model use cases and their tests
   - `--extra gguf-llm` — llama.cpp backend (GPU build needs `CMAKE_ARGS="-DGGML_CUDA=ON"`)
-  - `--extra vllm-llm` — vLLM offline inference (**not available on macOS or CPU**)
+  - `--extra vllm-llm` — vLLM offline inference (**not directly available on macOS or CPU**)
 
 Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[tool.poe.tasks]` of
 `pyproject.toml` (the single source of truth — if a command changes, change it there).
@@ -37,9 +36,7 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
 - `uv run poe check` — **required before proposing any commit**: format, lint, type check, fast tests
 - `uv run poe format` / `lint` / `typecheck` — individual steps of `check`
 - `uv run poe test-fast` — tests without Hugging Face downloads
-- `uv run poe test` — most tests, fine on CPU (no notebook tests); run it when touching model wrappers,
-  use cases, or anything Hugging Face–related
-- `uv run poe test-all` — all tests, CUDA only; if you couldn't run it, say so in the MR rather than
+- `uv run poe test-all` — all tests; if you couldn't run it, say so in the MR rather than
   skipping silently
 - `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
 - `uv run poe docs` — Sphinx docs (needs `--group docs`)

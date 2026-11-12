@@ -69,7 +69,13 @@ def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
         pytest.param(
             ONNX_IMAGE_CLASSIFIER_CIFAR10,
             0.43,
-            marks=[pytest.mark.huggingface],
+            marks=[
+                pytest.mark.huggingface,
+                pytest.mark.skipif(
+                    ONNX_IMAGE_CLASSIFIER_CIFAR10 is None,
+                    reason="requires the `onnx-cpu` or `onnx-gpu` extra",
+                ),
+            ],
         ),
     ],
     ids=[
@@ -88,7 +94,6 @@ def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     _run_mia_multiple_use_case(use_case, auc_expected, tmp_path)
 
 
-@pytest.mark.accelerate
 @pytest.mark.huggingface
 @pytest.mark.parametrize(
     "use_case, auc_expected",
