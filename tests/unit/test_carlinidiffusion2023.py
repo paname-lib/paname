@@ -259,7 +259,7 @@ def test_clique_mia_fit_mia_is_noop():
 def test_preprocess_image_resizes_to_image_size_without_transpose():
     """_preprocess_image resizes to image_size (h, w) without swapping the spatial axes."""
     rng = np.random.default_rng(11)
-    mia = DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "image_size": (16, 32), "patch_size": None})
+    mia = DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "image_size": (16, 32), "patch_size": 16})
 
     out = mia._preprocess_image(_make_image(rng))  # 8x8 PIL input
 
@@ -268,16 +268,18 @@ def test_preprocess_image_resizes_to_image_size_without_transpose():
     assert out.dtype == np.float32
 
 
-def test_clique_mia_defaults_resolve_patch_size_to_whole_image():
-    """A patch_size of None resolves to the whole (resized) image as a single patch."""
-    mia = DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "patch_size": None})
-    assert mia.patch_size == 32
+def test_clique_mia_rejects_missing_patch_size():
+    """patch_size is required: there is no whole-image fallback."""
+    with pytest.raises(ValueError, match="patch_size must be provided"):
+        DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "patch_size": None})
 
 
 def test_clique_mia_rejects_incompatible_patch_size():
-    """patch_size must divide both dimensions of image_size."""
-    with pytest.raises(ValueError, match="divisible by patch_size"):
+    """patch_size must divide both dimensions of image_size; error guides the user to resize."""
+    with pytest.raises(ValueError) as exc_info:
         DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "patch_size": 128})
+    assert "divisible by patch_size" in str(exc_info.value)
+    assert "resized to image_size" in str(exc_info.value)
 
 
 def test_generate_candidate_conditional_group_ids_continue_across_batches(dummy_dataloader_builder):
@@ -411,15 +413,14 @@ def test_reconstruction_mia_kwargs_missing_key_names_it():
         DiffusionReconstruction(wrapper, mia_kwargs=kwargs)
 
 
-def test_reconstruction_mia_kwargs_patch_size_none_resolves():
-    """patch_size may be omitted from mia_kwargs; the MIA resolves None to the whole image."""
+def test_reconstruction_mia_kwargs_missing_patch_size_rejected():
+    """patch_size is a required mia_kwarg; omitting it raises a ValueError naming the key."""
     rng = np.random.default_rng(20)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
     kwargs = {k: v for k, v in DEFAULT_MIA_KWARGS.items() if k != "patch_size"}
 
-    attack = DiffusionReconstruction(wrapper, mia_kwargs=kwargs)
-
-    assert attack.mia_evaluator.patch_size == 32
+    with pytest.raises(ValueError, match="patch_size"):
+        DiffusionReconstruction(wrapper, mia_kwargs=kwargs)
 
 
 def test_clique_mia_accepts_already_normalized_numpy_images():
