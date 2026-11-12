@@ -6,6 +6,7 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
+from collections.abc import Callable
 from enum import Enum
 from typing import Protocol
 
@@ -143,6 +144,65 @@ class LossGradientModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
+class AllParametersGradientModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers that compute the loss gradient w.r.t. all parameters."""
+
+    def get_loss_gradient_wrt_all_params(self, batch: BatchT_contra) -> ArraySignalBatch:
+        """
+        Compute the gradient of the loss w.r.t. all model parameters for each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        batch_loss_gradient : ArraySignalBatch
+            Concatenated loss gradients for each input sample.
+        """
+        ...
+
+
+class AllParametersGradientReconstructionErrorModelWrapper(Protocol[BatchT_contra]):
+    def get_loss_gradient_reconstruction_error(
+        self,
+        batch: BatchT_contra,
+        target_gradients: BatchT_contra,
+        reconstruction_loss: Callable,
+        return_gradients: bool,
+    ) -> float | tuple[float, ArraySignalBatch]:
+        """
+        Compute the specified reconstruction error function for the gradient of the loss w.r.t. all
+        parameters.
+        Optionally returns the gradient of this function w.r.t. input data.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        target_gradients : BatchT
+            Gradient of the loss w.r.t. all parameters for the true input samples.
+        reconstruction_loss : Callable
+            Loss function for the predicted gradients.
+        return_gradients : bool
+            If True, the gradient of the reconstruction error w.r.t. the input samples is returned.
+
+        Returns
+        -------
+
+        reconstruction_error : float
+            Total difference between the computed gradients and the provided targets according
+            to the provided error function.
+        reconstruction_error_gradient : ArraySignalBatch (optional)
+            Gradient of the reconstruction error w.r.t. the input samples.
+        """
+        ...
+
+
 class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
     """Protocol for embeddings model wrappers."""
 
@@ -160,6 +220,39 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
 
         ArraySignalBatch
             Embeddings for each input sample.
+        """
+        ...
+
+
+class ParameterModelWrapper(Protocol):
+    """Protocol for model wrappers that can access model parameters."""
+
+    def get_parameters(self) -> ArraySignalBatch:
+        """Returns all model parameters as a 1D array.
+
+        Returns
+        -------
+
+        parameters : ArraySignalBatch
+            Model parameters.
+        """
+        ...
+
+
+class InputShapeModelWrapper(Protocol[BatchT_contra]):
+    def get_input_shape(self, batch: BatchT_contra) -> tuple[int, ...]:
+        """Returns the shape of each input sample in a batch.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        sample_shape : tuple[int, ...]
+            Shape of each input sample (e.g. (3, 64, 64) for an RGB image).
         """
         ...
 
@@ -278,6 +371,31 @@ class TrueAndPredictedLabelModelWrapper(
     Protocol[BatchT_contra],
 ):
     """Protocol for models providing access to both predicted labels and ground truth labels."""
+
+
+class WhiteBoxPredictionModelWrapper(
+    ParameterModelWrapper,
+    AllParametersGradientModelWrapper,
+    AllParametersGradientReconstructionErrorModelWrapper,
+):
+    """Protocol for models providing full access to their parameters and gradients."""
+
+
+class InformedAdversaryModelWrapper(
+    ParameterModelWrapper,
+    AllParametersGradientModelWrapper[BatchT_contra],
+    AllParametersGradientReconstructionErrorModelWrapper[BatchT_contra],
+    TrueLabelModelWrapper[BatchT_contra],
+    InputShapeModelWrapper[BatchT_contra],
+    Protocol[BatchT_contra],
+):
+    """Protocol for models supporting the informed adversary reconstruction attack.
+
+    Combines the white-box capabilities of :class:`WhiteBoxPredictionModelWrapper`
+    (parameters, gradients, gradient reconstruction error) with access to the true
+    labels and to the per-sample input dimensions, all required by
+    :class:`~paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction`.
+    """
 
 
 ## LLMs
