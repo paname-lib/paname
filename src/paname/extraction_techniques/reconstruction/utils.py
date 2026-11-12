@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from scipy.spatial.distance import cdist as sc_cdist
 from transformers import CLIPModel, CLIPProcessor
+from tqdm.auto import tqdm
 
 from paname.config import DIV_EPSILON
 
@@ -28,13 +29,14 @@ def _load_clip_model(device: torch.device):
     return processor, model
 
 
-def _extract_embedding(batch, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
+def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
+    
     # Resolve before the cached call so that e.g. "auto" and "cuda" share the same cached model
     _processor, _model = _load_clip_model(_resolve_device(device))
 
     # Embed by chunks of batch_size images so large image sets do not run out of memory
     embs = []
-    for start in range(0, len(batch), batch_size):
+    for start in tqdm(range(0, len(batch), batch_size), desc="embedding"):
         chunk = batch[start : start + batch_size]
         inputs = _processor.image_processor(chunk, return_tensors="pt", do_rescale=do_rescale).to(_model.device)
 
@@ -42,12 +44,16 @@ def _extract_embedding(batch, do_rescale: bool = True, device: DeviceT = "auto",
             out = _model.get_image_features(**inputs)
             # transformers>=5 seems to return a BaseModelOutputWithPooling, older versions return the tensor directly
             embs.append(cast(torch.Tensor, getattr(out, "pooler_output", out)))
+    embs = torch.cat(embs)
+    assert embs.shape[-1] == 512, f"expected 512-dim CLIP embeddings, got {embs.shape[-1]}"
+    return torch.nn.functional.normalize(embs, dim=-1, eps=DIV_EPSILON)
 
-    return torch.nn.functional.normalize(torch.cat(embs), dim=-1, eps=DIV_EPSILON)
 
-
-def cosine_similarity(input1, input2=None, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
-    """Computes cosine similarity between CLIP embedding features of two image sets.
+def cosine_similarity(
+    input1: BatchT, input2: BatchT | None = None, do_rescale: bool = True,
+    device: DeviceT = "auto", batch_size: int = 64
+):
+    """Extracts CLIP embedding features of two image sets then compute cosine similarity between them.
 
     Parameters
     ----------

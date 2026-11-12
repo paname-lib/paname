@@ -167,7 +167,11 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         return np.asarray(img_np)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
+    def fit_mia(
+        self,
+        mia_dataset: MIADataset,
+        dataloader_builder: DataloaderBuilder[dict[str, Any]],
+    ) -> None:
         """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
         ...
 
@@ -361,11 +365,13 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     seed : int | None, default=None
         A base random seed for initialization reproducibility.
     generation_batch_size : int, default=32
-        Batch size chunking configuration to prevent GPU VRAM exhaustion.
-        Only consulted for unconditional generation; when a prefix dataset is provided, one
-        generation call is issued per dataloader batch and this parameter is not used.
+        Maximum number of images to generate in a single call by the model wrapper summed
+        over all prompts of a dataloader batch (conditional) or for unconditional generation
+        to prevent GPU VRAM exhaustion. Each prompt's ``num_samples`` images are produced over several calls
+        if needed. Lower this value to reduce GPU memory usage at the cost of more calls to the wrapper.
     mia_kwargs : dict | None, default=None
         Keyword arguments to pass if instantiating `mia_evaluator` from a class type.
+
     """
 
     _model_wrapper: ImageGenerationWrapper
@@ -389,7 +395,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             mia_kwargs = mia_kwargs or {}
             missing = [
                 key
-                for key in ("image_size", "distance_threshold", "clique_filter_threshold")
+                for key in (
+                    "image_size",
+                    "distance_threshold",
+                    "clique_filter_threshold",
+                )
                 if mia_kwargs.get(key) is None
             ]
             if missing:
@@ -400,6 +410,9 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             self.mia_evaluator = mia_evaluator(**mia_kwargs)
         else:
             self.mia_evaluator = mia_evaluator
+
+        if num_samples <= 0:
+            raise ValueError("num_samples must be a positive integer.")
 
         self.num_samples = num_samples
         self.num_inference_steps = num_inference_steps
@@ -428,7 +441,16 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         Returns
         -------
         candidates : MIADataset
-            The generated candidate samples structured inside a Hugging Face dataset container.
+            The generated candidate samples structured inside a Hugging Face dataset container,
+            with one row per image and the columns:
+            - ``image``: the generated image.
+            - ``group_id``: the pool the image belongs to. In the conditional case, the index of
+            its prompt in dataloader order (0, 1, 2, ...); all ``num_samples`` images of a prompt
+            share it. In the unconditional case, all images form a single pool with
+            ``group_id = -1``. Candidates are only ever scored against images of the same
+            ``group_id``.
+            - ``membership``: placeholder, always 0.
+
         """
         final_images = []
         # Group id per image: candidates generated from the same prompt (or, in the
@@ -443,58 +465,21 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
 
         if prefix_dataset is not None:
             dataloader = dataloader_builder(prefix_dataset)
+            prompts_per_batch = getattr(dataloader, "batch_size", None)
             next_group_id = 0
 
-            for batch in dataloader:
-                current_seed = None if self.seed is None else self.seed + seed_offset
-                generated_images = self._model_wrapper.generate_images(
-                    batch=batch,
-                    num_samples=self.num_samples,
-                    num_inference_steps=self.num_inference_steps,
-                    guidance_scale=self.guidance_scale,
-                    height=self.height,
-                    width=self.width,
-                    seed=current_seed,
-                )
-
-                images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                # The model wrapper generates `self.num_samples` images per prompt, images
-                # ordered prompt-major, so each contiguous block of `self.num_samples`
-                # belongs to a single prompt.
-                num_prompts_in_batch = len(images) // self.num_samples
-                for _ in range(num_prompts_in_batch):
-                    group_ids.extend([next_group_id] * self.num_samples)
+            for prompt_batch in dataloader:
+                pools, seed_offset = self._generate_pool(prompt_batch, seed_offset, prompts_per_batch)
+                for pool in pools:
+                    final_images.extend(pool)
+                    group_ids.extend([next_group_id] * len(pool))
                     next_group_id += 1
-
-                final_images.extend(images)
-                seed_offset += len(images)
         else:
-            num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
-
-            for i in range(num_batches):
-                current_batch_size = min(
-                    self.generation_batch_size,
-                    self.num_samples - i * self.generation_batch_size,
-                )
-                current_seed = None if self.seed is None else self.seed + seed_offset
-
-                generated_images = self._model_wrapper.generate_images(
-                    batch=None,
-                    num_samples=current_batch_size,
-                    num_inference_steps=self.num_inference_steps,
-                    guidance_scale=self.guidance_scale,
-                    height=self.height,
-                    width=self.width,
-                    seed=current_seed,
-                )
-
-                images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                final_images.extend(images)
-                seed_offset += len(images)
-
-            # All unconditional samples are drawn from the same distribution (no prompt to
-            # group by), so they form a single candidate pool.
-            group_ids = [0] * len(final_images)
+            # Unconditional generation: treat the whole pool as a single prompt's candidates.
+            pools, seed_offset = self._generate_pool(None, seed_offset)
+            for pool in pools:
+                final_images.extend(pool)
+                group_ids.extend([-1] * len(pool))  # -1 indicates unconditional generation
 
         dataset_dict = {
             "image": final_images,
@@ -547,3 +532,70 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             scores[indices] = self.mia_evaluator.compute_mia_score(group_dataset)
 
         return scores
+
+    def _generate_pool(
+        self, batch: Any, seed_offset: int, prompts_per_batch: int | None = None
+    ) -> tuple[list[list], int]:
+        """Generate ``self.num_samples`` images for every prompt of ``batch``, in chunks.
+
+        Each call to the wrapper produces at most about ``self.generation_batch_size`` images in
+        total, so GPU memory does not grow with ``num_samples``. Finished images come back as PIL
+        images (CPU RAM); only the chunk being generated is on the GPU.
+
+        Parameters
+        ----------
+        batch : Any
+            One dataloader batch of prompts, passed as-is to the wrapper.
+            If None, unconditional generation is performed.
+        seed_offset : int
+            Running offset added to ``self.seed``; advanced by every image drawn so that no two
+            calls reuse the same noise (identical noise -> identical images -> false cliques).
+        prompts_per_batch : int | None
+            Number of prompts in ``batch`` if known (e.g. the dataloader's batch size), used to
+            size the first chunk. If None, the first chunk assumes a single prompt; the real number
+            is read from the first call's output and used for the following chunks.
+
+        Returns
+        -------
+        pools : list[list]
+            One list of ``num_samples`` images per prompt, in batch order.
+        seed_offset : int
+            The updated offset.
+        """
+        pools: list[list] | None = None
+        n_prompts = prompts_per_batch or 1
+        done = 0
+        while done < self.num_samples:
+            per_prompt = max(1, self.generation_batch_size // n_prompts)
+            n = min(per_prompt, self.num_samples - done)
+            seed = None if self.seed is None else self.seed + seed_offset
+
+            generated = self._model_wrapper.generate_images(
+                batch=batch,
+                num_samples=n,
+                num_inference_steps=self.num_inference_steps,
+                guidance_scale=self.guidance_scale,
+                height=self.height,
+                width=self.width,
+                seed=seed,
+            )
+
+            images = generated if isinstance(generated, list) else list(generated)
+            if len(images) % n != 0:
+                raise RuntimeError(
+                    f"wrapper returned {len(images)} images for num_samples={n}; expected a multiple of {n}"
+                )
+
+            if pools is None:
+                n_prompts = len(images) // n
+                pools = [[] for _ in range(n_prompts)]
+            elif len(images) != n * n_prompts:
+                raise RuntimeError("number of prompts changed between chunks of the same batch")
+
+            for p, pool in enumerate(pools):  # wrapper output is prompt-major
+                pool.extend(images[p * n : (p + 1) * n])
+
+            seed_offset += len(images)
+            done += n
+
+        return pools or [], seed_offset
