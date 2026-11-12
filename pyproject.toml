@@ -195,6 +195,9 @@ _ruff = "ruff check . --fix"
 _pylint = "pylint ."
 lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
 typecheck = { cmd = "pyright .", help = "Type check with pyright" }
+test-unit = { cmd = "pytest tests/unit", help = "Unit tests, offline with synthetic inputs and test doubles" }
+test-integration = { cmd = "pytest tests/integration -m 'not accelerate'", help = "Model and dataset integration tests, including Hugging Face downloads" }
+test-functional = { cmd = "pytest tests/functional -m 'not accelerate and not notebook'", help = "Functional audit matrix and use-case regressions, without CUDA or notebooks" }
 test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging Face downloads" }
 test = { cmd = "pytest -m 'not accelerate'", help = "Most tests, fine on CPU" }
 test-all = { cmd = "pytest --run-all", help = "All tests, with CUDA only" }

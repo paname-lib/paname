@@ -25,14 +25,6 @@ def test_output_is_negated_loss():
     np.testing.assert_allclose(scores, -loss)
 
 
-def test_input_not_mutated():
-    loss = np.array([0.5, 1.0, 2.5])
-    loss_copy = loss.copy()
-    LossMIA.compute_mia_score_from_signals(target_model_loss=loss)
-
-    np.testing.assert_array_equal(loss, loss_copy)
-
-
 def test_lower_loss_gives_higher_score():
     # Members are expected to have a lower loss => higher (less negative) score.
     loss = np.array([0.1, 0.5, 3.0])

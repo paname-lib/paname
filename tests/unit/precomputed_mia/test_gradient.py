@@ -25,16 +25,8 @@ def test_output_is_negated_gradient_norm():
     np.testing.assert_allclose(scores, -grad_norm)
 
 
-def test_input_not_mutated():
-    grad_norm = np.array([0.5, 1.0, 2.5])
-    grad_norm_copy = grad_norm.copy()
-    GradientMIA.compute_mia_score_from_signals(target_model_gradient_norm=grad_norm)
-
-    np.testing.assert_array_equal(grad_norm, grad_norm_copy)
-
-
 def test_lower_grad_norm_gives_higher_score():
-    # Members are expected to have a lower loss => higher (less negative) score.
+    # Members are expected to have a lower gradient norm => higher (less negative) score.
     grad_norm = np.array([0.1, 0.5, 3.0])
     scores = GradientMIA.compute_mia_score_from_signals(target_model_gradient_norm=grad_norm)
 

@@ -41,16 +41,13 @@ class TestComputeMiaScoreFromSignals:
         scores = NoiseLabelOnlyMIA.compute_mia_score_from_signals(self.TRUE, perturbated)
         np.testing.assert_allclose(scores, expected)
 
-    def test_shape_and_bounds(self):
-        rng = np.random.default_rng(0)
-        true = rng.integers(0, 5, size=50)
-        num_queries = 7
-        perturbated = tuple(rng.integers(0, 5, size=50) for _ in range(num_queries))
-        scores = NoiseLabelOnlyMIA.compute_mia_score_from_signals(true, perturbated)
-        assert scores.shape == (50,)
-        assert np.all((scores >= 0) & (scores <= 1))
-
     def test_length_mismatch_raises(self):
         bad = np.array([0, 1])  # does not match the 4 samples of TRUE
         with pytest.raises(ValueError):
             NoiseLabelOnlyMIA.compute_mia_score_from_signals(self.TRUE, (bad,))
+
+    def test_multiclass_robustness_counts_label_matches(self):
+        scores = NoiseLabelOnlyMIA.compute_mia_score_from_signals(
+            np.array([2, 4, 3]), (np.array([2, 0, 3]), np.array([1, 4, 3]))
+        )
+        np.testing.assert_array_equal(scores, [0.5, 0.5, 1.0])

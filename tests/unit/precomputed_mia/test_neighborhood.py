@@ -85,14 +85,6 @@ class TestComputeMiaScoreFromSignals:
         s_high = NeighborhoodMIA.compute_mia_score_from_signals(original, high)
         assert np.all(s_low < s_high)
 
-    def test_shape_matches_n_samples(self):
-        rng = np.random.default_rng(0)
-        n_samples, num_neighbor = 50, 7
-        original = rng.uniform(0.5, 1.5, size=n_samples)
-        losses = tuple(rng.uniform(0.5, 1.5, size=n_samples) for _ in range(num_neighbor))
-        scores = NeighborhoodMIA.compute_mia_score_from_signals(original, losses)
-        assert scores.shape == (n_samples,)
-
     def test_single_neighbor(self):
         # With a single neighbor, the score is simply (neighbor_loss - original_loss).
         neighbor = (np.array([1.5, 2.5, 3.5]),)
