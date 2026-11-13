@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from importlib.metadata import PackageNotFoundError, version
@@ -20,6 +21,11 @@ from sklearn.metrics import roc_curve
 from paname.metrics.mia import MIAResult
 from paname.reporting.lang import LEXICON, Lexicon
 
+
+try:
+    from IPython.display import Image, Markdown, display
+except ImportError:
+    Image = Markdown = display = None
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +143,28 @@ def generate_mia_report(
         results=results,
     )
     return report.generate(output_dir=output_dir, filename=filename)
+
+
+def display_report_in_notebook(md_path: Path) -> None:
+    """Display a Markdown report in a notebook, embedding its figures inline.
+
+    Reads the Markdown file and renders its content block by block. Relative
+    image references are resolved against the Markdown file's parent directory
+    and displayed as embedded images, since the notebook cannot resolve the
+    generated report's relative image paths.
+
+    Args:
+        md_path: Path to the Markdown report to display.
+    """
+    if display is None or Image is None or Markdown is None:
+        raise ImportError("Displaying reports requires IPython. Install it with `uv sync --group dev`.")
+    text = md_path.read_text()
+    markdown_images = re.compile(r"(!\[[^\]]*\]\(([^)]+)\))")
+    for block in markdown_images.split(text):
+        if match := markdown_images.fullmatch(block):
+            display(Image(filename=md_path.parent / match.group(2)))
+        else:
+            display(Markdown(block))
 
 
 @dataclass
