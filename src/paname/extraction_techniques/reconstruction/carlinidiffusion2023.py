@@ -267,8 +267,17 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         # Stack into a batch of shape (num_samples, C, H, W) as expected by patched_l2_distance.
         generated_images = np.stack(processed_images).astype(np.float32, copy=False)
 
+        node_scores = np.full(n_samples, -np.inf, dtype=np.float32)
+
+        # Exclude fully black images (safety-checker replacements): identical to each other, they
+        # would form spurious cliques. `valid` maps graph node i to its position valid[i] in the pool.
+        valid = np.flatnonzero(generated_images.reshape(n_samples, -1).max(axis=1) > 0)
+        if len(valid) < 2:
+            return node_scores
+
+
         # Compute the (num_samples, num_samples) normalized patched distance matrix.
-        distance_matrix = self._compute_patched_distance_matrix(generated_images)
+        distance_matrix = self._compute_patched_distance_matrix(generated_images[valid])
 
         # Build the adjacency matrix from the distance threshold. The diagonal (self-loops) is
         # removed explicitly below, so zero-distance pairs between distinct candidates are kept
@@ -281,15 +290,14 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         cliques = list(nx.find_cliques(G))
 
         # Filter node-level membership likelihood based on maximum clique participation size.
-        node_scores = np.full(n_samples, -np.inf, dtype=np.float32)
-        best_key: list[int | None] = [None] * n_samples
+        best_key: list[int | None] = [None] * len(valid)
         for clique in cliques:
             mean_distance = self._filter_and_compute_clique_mean_distance(clique, distance_matrix)
             key = len(clique)
             for node in clique:
                 if best_key[node] is None or key > best_key[node]:
                     best_key[node] = key
-                    node_scores[node] = -mean_distance
+                    node_scores[valid[node]] = -mean_distance
         return node_scores
 
 
