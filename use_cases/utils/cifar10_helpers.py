@@ -87,7 +87,7 @@ def build_torch_audit_dataset(n_members, n_non_members) -> MIADataset:
 
 def build_torch_calibration_dataset(n_calibration: int) -> MIADataset:
     """Samples right after the audit set, used for calibration."""
-    dataset = load_cifar10_train_dataset(train=True)
+    dataset = load_cifar10_train_dataset(train=False)
     subset = Subset(dataset, list(range(n_calibration)))
     return make_mia_dataset_torch(train_dataset=subset)
 
