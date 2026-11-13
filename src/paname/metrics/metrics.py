@@ -180,6 +180,214 @@ def tpr_at_fpr(
     return tpr_at_fpr, tpr_std_error, tpr_p_value
 
 
+def reconstruction_precision(
+    success: Iterable[bool], scores: Iterable[float] | None = None, tau: float | None = None
+) -> float:
+    """Computes the precision of a reconstruction attack, i.e. the fraction of reconstructed samples
+    (with a score greater than or equal to ``tau``) that successfully reconstruct a target sample.
+
+    ``success`` and ``scores`` are independent: ``scores`` are the attack's own confidence, computed
+    without access to the target samples, and select which reconstructed samples are kept (denominator);
+    ``success`` is the ground truth, obtained by comparing each reconstructed sample to the target samples
+    (typically ``dist <= delta``), and tells which kept samples are genuine reconstructions (numerator).
+
+    Parameters
+    ----------
+    success : array-like of shape (n_reconstructed,), dtype=bool
+        Whether each reconstructed sample successfully reconstructs at least one target sample, according
+        to the matching decision (e.g. its distance to a target sample is lower than or equal to a
+        threshold ``delta``). It does not depend on ``scores``.
+    scores : array-like of shape (n_reconstructed,), dtype=floating, default=None
+        Score of each reconstructed sample (a higher score means a higher confidence of the attack).
+        Only required if ``tau`` is given.
+    tau : float, default=None
+        Score threshold: only reconstructed samples with a score >= ``tau`` are kept.
+        If set to ``None``, all reconstructed samples are kept.
+
+    Returns
+    -------
+    precision : float
+        Precision of the reconstruction attack, ``nan`` if no reconstructed sample is kept.
+    """
+
+    if tau is not None and scores is None:
+        raise ValueError("scores are required to apply a score threshold tau")
+    inputs = _check_reconstruction_inputs({"success": success, "scores": scores})
+    success = inputs["success"]
+    if tau is not None:
+        success = success[inputs["scores"] >= tau]
+    return float(success.mean()) if len(success) else float("nan")
+
+
+def reconstruction_count(target_best_scores: Iterable[float], tau: float | None = None) -> int:
+    """Computes the count of a reconstruction attack, i.e. the number of distinct target samples
+    successfully reconstructed by at least one reconstructed sample (with a score greater than or
+    equal to ``tau``).
+
+    Parameters
+    ----------
+    target_best_scores : array-like of shape (n_targets,), dtype=floating
+        For each target sample, highest score among the reconstructed samples successfully
+        reconstructing it (according to the matching decision, e.g. distance lower than or equal to
+        ``delta``), ``-inf`` if there is none. A target sample is then counted at ``tau`` if and only if
+        this score is >= ``tau``.
+    tau : float, default=None
+        Score threshold: only reconstructed samples with a score >= ``tau`` are kept.
+        If set to ``None``, all reconstructed samples are kept.
+
+    Returns
+    -------
+    count : int
+        Number of successfully reconstructed target samples.
+    """
+
+    target_best_scores = _check_reconstruction_inputs({}, {"target_best_scores": target_best_scores})[
+        "target_best_scores"
+    ]
+    matched = target_best_scores > -np.inf
+    if tau is not None:
+        matched &= target_best_scores >= tau
+    return int(matched.sum())
+
+
+def precision_count_curve(
+    success: Iterable[bool], scores: Iterable[float], target_best_scores: Iterable[float]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Computes the precision and count of a reconstruction attack for every score threshold.
+    See :func:`reconstruction_precision` and :func:`reconstruction_count`.
+
+    Parameters
+    ----------
+    success : array-like of shape (n_reconstructed,), dtype=bool
+        Whether each reconstructed sample successfully reconstructs at least one target sample, according
+        to the matching decision (e.g. distance lower than or equal to ``delta``). It does not depend on
+        ``scores``: see :func:`reconstruction_precision`.
+    scores : array-like of shape (n_reconstructed,), dtype=floating
+        Score of each reconstructed sample (a higher score means a higher confidence of the attack).
+    target_best_scores : array-like of shape (n_targets,), dtype=floating
+        For each target sample, highest score among the reconstructed samples successfully
+        reconstructing it, ``-inf`` if there is none.
+
+    Returns
+    -------
+    precisions : ndarray of shape (n_thresholds,), dtype=np.float64
+        Precision for each score threshold.
+    counts : ndarray of shape (n_thresholds,), dtype=np.int64
+        Count for each score threshold.
+    thresholds : ndarray of shape (n_thresholds,), dtype=np.float64
+        Distinct scores of the reconstructed samples, in decreasing order.
+    """
+
+    inputs = _check_reconstruction_inputs(
+        {"success": success, "scores": scores}, {"target_best_scores": target_best_scores}
+    )
+    success, scores = inputs["success"], inputs["scores"]
+    if not len(scores):
+        return np.array([], dtype=float), np.array([], dtype=int), np.array([], dtype=float)
+
+    order = np.argsort(-scores, kind="stable")
+    cumulative_success = np.cumsum(success[order])
+    # Index of the last reconstructed sample with each distinct score, in decreasing order of scores
+    negated_thresholds, first_index = np.unique(-scores[order], return_index=True)
+    last_index = np.append(first_index[1:], len(scores)) - 1
+    thresholds = -negated_thresholds
+
+    best_scores = inputs["target_best_scores"]
+    best_scores = np.sort(best_scores[best_scores > -np.inf])
+    counts = len(best_scores) - np.searchsorted(best_scores, thresholds, side="left")
+    return cumulative_success[last_index] / (last_index + 1), counts, thresholds
+
+
+def precision_count_delta_curve(
+    min_distances: Iterable[float], target_min_distances: Iterable[float], deltas: Iterable[float] | None = None
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Computes the precision and count of a reconstruction attack for every distance threshold ``delta``,
+    at fixed score threshold (i.e. for a fixed set of kept reconstructed samples).
+
+    A reconstructed sample successfully reconstructs a target sample at ``delta`` if their distance is lower
+    than or equal to ``delta``. See :func:`reconstruction_precision` and :func:`reconstruction_count`.
+
+    Parameters
+    ----------
+    min_distances : array-like of shape (n_reconstructed,), dtype=floating
+        For each kept reconstructed sample, distance to its closest eligible target sample
+        (``inf`` if there is none).
+    target_min_distances : array-like of shape (n_targets,), dtype=floating
+        For each target sample, distance to its closest kept reconstructed sample (``inf`` if there is none).
+    deltas : array-like of floats, default=None
+        Distance thresholds at which precision and count are computed.
+        If set to ``None``, every distinct finite distance of ``min_distances`` and ``target_min_distances``
+        is used, i.e. every distance threshold at which precision or count changes.
+
+    Returns
+    -------
+    precisions : ndarray of shape (n_thresholds,), dtype=np.float64
+        Precision for each distance threshold, ``nan`` if no reconstructed sample is kept.
+    counts : ndarray of shape (n_thresholds,), dtype=np.int64
+        Count for each distance threshold.
+    deltas : ndarray of shape (n_thresholds,), dtype=np.float64
+        Distance thresholds, in increasing order.
+    """
+
+    inputs = _check_reconstruction_inputs(
+        {"min_distances": min_distances}, {"target_min_distances": target_min_distances}
+    )
+    min_distances = np.sort(inputs["min_distances"])
+    target_min_distances = np.sort(inputs["target_min_distances"])
+    if deltas is None:
+        deltas = np.concatenate([min_distances, target_min_distances])
+        deltas = deltas[np.isfinite(deltas)]
+    deltas = np.unique(np.asarray(list(deltas), dtype=float))
+
+    # Number of distances lower than or equal to each delta
+    n_successes = np.searchsorted(min_distances, deltas, side="right")
+    counts = np.searchsorted(target_min_distances, deltas, side="right")
+    precisions = n_successes / len(min_distances) if len(min_distances) else np.full(len(deltas), np.nan)
+    return precisions, counts, deltas
+
+
+def _check_reconstruction_inputs(
+    candidate_inputs: dict[str, Iterable | None], target_inputs: dict[str, Iterable | None] | None = None
+) -> dict[str, np.ndarray]:
+    """Checks that the inputs of reconstruction metrics are valid, then returns them as NumPy arrays.
+
+    Unlike :func:`_check_binary_classification_inputs`, empty inputs are allowed: an attack may filter out all
+    its reconstructed samples, and metrics are then ``nan`` (precision) or 0 (count).
+
+    Parameters
+    ----------
+    candidate_inputs : dict[str, array-like or None]
+        Inputs with one value per reconstructed sample, by name (``None`` inputs are ignored). The input named
+        ``"success"`` holds booleans, the others floats.
+    target_inputs : dict[str, array-like or None], default=None
+        Inputs with one float value per target sample, by name (``None`` inputs are ignored).
+
+    Returns
+    -------
+    inputs : dict[str, np.ndarray]
+        The non-``None`` inputs, as ndarrays (dtype ``bool`` for ``"success"``, ``np.float64`` otherwise).
+
+    Raises
+    ------
+    ValueError
+        If the inputs with one value per reconstructed sample have different lengths, or if float inputs contain
+        ``nan``.
+    """
+
+    inputs = {}
+    for name, values in (candidate_inputs | (target_inputs or {})).items():
+        if values is None:
+            continue
+        inputs[name] = np.asarray(values, dtype=bool if name == "success" else float).reshape(-1)
+        if name != "success" and np.isnan(inputs[name]).any():
+            raise ValueError(f"{name} should not contain nan")
+    lengths = {name: len(inputs[name]) for name in candidate_inputs if name in inputs}
+    if len(set(lengths.values())) > 1:
+        described = " and ".join(f"{name} ({length})" for name, length in lengths.items())
+        raise ValueError(f"Inputs have different lengths: {described}")
+    return inputs
+
+
 def _check_binary_classification_inputs(
     labels: Iterable[bool], predictions: Iterable[float]
 ) -> tuple[np.ndarray, np.ndarray]:
