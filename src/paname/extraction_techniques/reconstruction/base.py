@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-""" "Base classes for reconstruction attacks."""
+"""Base classes for reconstruction attacks."""
 
 from abc import ABC, abstractmethod
 from typing import Generic
@@ -11,8 +11,26 @@ from paname.io.dataset import MIADataset
 from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
+# TODO: we use MIADataset but in practice, the reconstructed dataset does not need a membership column
+# (assumed at 0). We could use a simpler Dataset class.
 class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
+
+    An attack generates candidate samples, then scores them. Its output is evaluated by
+    :class:`paname.metrics.reconstruction.ReconstructionResult` (and reported by
+    :func:`paname.reporting.report.generate_reconstruction_report`), which expects:
+
+    - **Scores**: one score per candidate, in the order of the candidates dataset. A higher score means that the
+      attack is more confident that the candidate is a reconstruction of a training sample. The scale does not
+      matter (scores are min-max normalized by the evaluation). A score of ``-inf`` means that the attack filtered
+      out the candidate (it is then ignored by all metrics); other scores must be finite (no ``nan`` nor ``+inf``).
+    - **Auxiliary knowledge** ``k``: if the attack is conditioned on auxiliary knowledge (e.g. a text prefix or a
+      prompt), each candidate should carry the auxiliary knowledge that produced it in a ``k`` column (e.g. the
+      prefix itself, or its id; values are compared as strings). The evaluation is then targeted: a candidate is
+      only compared to the target samples consistent with its ``k``, which the user provides in the target dataset
+      with the same column. Without a ``k`` column, the attack is evaluated as untargeted.
+    - **Membership**: the ``membership`` column of the candidates dataset is only required by ``MIADataset``; it is
+      set to 0 by convention and not used by the evaluation.
 
     Parameters
     ----------
@@ -26,14 +44,16 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     def reconstruct(self, **kwargs) -> tuple[MIADataset, ReconstructionScore]:
         """Reconstruct training samples and score them.
 
-        This is the main entry point for reconstruction attacks. Subclasses
-        must implement this method to return both the reconstructed dataset
-        and their associated scores.
+        This is the main entry point for reconstruction attacks. It returns both the reconstructed dataset
+        and the associated scores, which can be evaluated with
+        :class:`paname.metrics.reconstruction.ReconstructionResult`.
 
-        We posit that reconstruction attacks can be decomposed into two main steps:
-            1. Candidate generation: generating candidate samples that are likely to be close to the training data.
-            2. Candidate scoring: assigning a score to each candidate sample that reflects its likelihood of
-            being a member of the training set.
+        We posit that reconstruction attacks can be decomposed into two main steps, implemented by subclasses:
+
+        1. Candidate generation (``_generate_candidate``): generating candidate samples that are likely to be
+           close to the training data.
+        2. Candidate scoring (``_score_candidates``): assigning a score to each candidate sample that reflects
+           its likelihood of being a member of the training set.
 
         Parameters
         ----------
@@ -44,9 +64,10 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         Returns
         -------
         dataset : MIADataset
-            The reconstructed samples, membership set to 0 by convention.
+            The reconstructed samples, membership set to 0 by convention, with a ``k`` column if the attack is
+            conditioned on auxiliary knowledge.
         scores : ReconstructionScore
-            The scores associated with each reconstructed sample.
+            The scores associated with each reconstructed sample (``-inf`` for filtered out candidates).
         """
         candidates = self._generate_candidate(**kwargs)
         scores = self._score_candidates(candidates)
@@ -65,7 +86,9 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         Returns
         -------
         candidates : MIADataset
-            The generated candidate samples, membership set to 0 by convention.
+            The generated candidate samples, membership set to 0 by convention. If the generation is
+            conditioned on auxiliary knowledge, a ``k`` column holds the auxiliary knowledge that produced each
+            candidate.
         """
         ...
 
@@ -82,6 +105,8 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         Returns
         -------
         scores : ReconstructionScore
-            The scores associated with each candidate sample.
+            One score per candidate sample, in the order of ``dataset``: a higher score means a higher confidence
+            that the candidate is a reconstruction of a training sample, ``-inf`` means that the candidate is
+            filtered out. Other scores must be finite.
         """
         ...

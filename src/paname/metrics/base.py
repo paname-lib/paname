@@ -6,6 +6,7 @@
 
 import csv
 import json
+import numbers
 from abc import ABC, abstractmethod
 from typing import Self
 
@@ -121,5 +122,6 @@ class ExtractionTechniqueResults(ABC):
 
         lines = ["Metric\tValue"]
         for name, value in self.metrics.items():
-            lines.append(f"{name}\t{value:.3f}")
+            is_number = isinstance(value, numbers.Real) and not isinstance(value, bool)
+            lines.append(f"{name}\t{value:.3f}" if is_number else f"{name}\t{value}")
         return "\n".join(lines)
