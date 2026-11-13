@@ -4,16 +4,15 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 #SBATCH --job-name=mono_gpu          # nom du job
-#SBATCH -A bev@h100
-#SBATCH -C h100                      # partition gpu_p5 : noeud octo-GPU H100 80 Go
+#SBATCH -A bev@a100
+#SBATCH -C a100                      # partition gpu_p5 : noeud octo-GPU H100 80 Go
 # Ici, reservation de 8 CPU (pour 1 tache) et d'un GPU sur un seul noeud :
 #SBATCH --nodes=1                    # on demande un noeud
 #SBATCH --ntasks-per-node=1          # avec une tache par noeud (= nombre de GPU ici)
 #SBATCH --gres=gpu:4                 # nombre de GPU par noeud (max 8)
 # Le nombre de CPU par tache doit etre adapte en fonction de la partition utilisee. Sachant
 # qu'ici on ne reserve qu'un seul GPU (soit 1/8 des GPU du noeud), l'ideal est de reserver 1/8
-#d es CPU du noeud pour la seule tache :
-#SBATCH --cpus-per-task=32            # nombre de CPU par tache pour gpu_p5 (1/8 des CPU du noeud 8-GPU A100)
+#d es CPU du noeud pour la seule tache
 # /!\ Attention, "multithread" fait reference à l'hyperthreading dans la terminologie Slurm
 #SBATCH --hint=nomultithread         # hyperthreading desactive
 #SBATCH --time=20:00:00              # temps maximum d'execution demande (HH:MM:SS)
@@ -33,4 +32,4 @@ module load singularity
 set -x
 
 # exécution du code depuis espace d’exécution autorisé avec l'option --nv afin de prendre en compte les cartes NVIDIA
-srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env/:/app/.venv,$ALL_CCFRWORK/models/:/models,$ALL_CCFRWORK/datasets/:/datasets,$DSDIR/ -H $PWD --nv $SINGULARITYOWED_DIR/paname.sif uv run paname run-mia --use-case-name APERTUS70B_CANARIES --mias Perplexity
+srun singularity exec --bind $PWD,$PWD/../../../:/app,$ALL_CCFRWORK/env/:/app/.venv,$ALL_CCFRWORK/models/:/models,$ALL_CCFRWORK/datasets/:/datasets,$DSDIR/ -H $PWD --nv $SINGULARITY_ALLOWED_DIR/paname.sif uv run paname run-mia --use-case-name APERTUS70B_CANARIES --mias Perplexity

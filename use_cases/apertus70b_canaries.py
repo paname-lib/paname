@@ -4,6 +4,7 @@
 
 from datasets import load_dataset
 from tqdm import tqdm
+from torch.utils.data import DataLoader
 
 from paname.io.dataset import MIADataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
