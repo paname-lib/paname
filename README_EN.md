@@ -6,6 +6,10 @@
 
 # Getting started
 
+## Jean-Zay
+
+Instructions for the tests on Jean-Zay are [here](examples/jean-zay/README.md) (in french).
+
 ## Installation
 
 ```bash
@@ -138,7 +142,7 @@ The performance of extraction techniques can vary depending on the Threat Model,
 
 ## Theoretical introduction
 
-An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md).
+An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md) (in french).
 
 
 ## License
