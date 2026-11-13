@@ -289,11 +289,13 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         # Find all cliques to evaluate cluster densities
         cliques = list(nx.find_cliques(G))
 
-        # Filter node-level membership likelihood based on maximum clique participation size.
-        best_key: list[int | None] = [None] * len(valid)
+        # Filter node-level membership likelihood based on maximum clique participation size and mean
+        # distance when belonging to several cliques of same size.
+        best_key: list[tuple[int, float] | None] = [None] * len(valid)
+
         for clique in cliques:
             mean_distance = self._filter_and_compute_clique_mean_distance(clique, distance_matrix)
-            key = len(clique)
+            key = (len(clique), -mean_distance)          # bigger clique first, then tighter
             for node in clique:
                 if best_key[node] is None or key > best_key[node]:
                     best_key[node] = key
