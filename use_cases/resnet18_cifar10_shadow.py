@@ -26,9 +26,6 @@ mode (Carlini et al., "Membership Inference Attacks From First Principles",
   - Loss / LiRA / RMIA                <- baseline-vs-likelihood-ratio comparison
 """
 
-# TODO: better data split handling between the different phases (train, shadow train and audit)
-# TODO: change underlying model to Wide_ResNet50_2
-
 import logging
 from pathlib import Path
 
