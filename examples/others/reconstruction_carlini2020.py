@@ -8,10 +8,12 @@ import numpy as np
 from datasets import Dataset
 from rapidfuzz.distance import Levenshtein
 
+from paname.config import _OUTPUT_PATH
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import MIADataset
 from paname.metrics.reconstruction import ReconstructionResult
+from paname.reporting.report import generate_reconstruction_report
 from use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 
@@ -99,9 +101,15 @@ def main():
         scores=scores,
     )
 
-    print("\n--- Results (Tail-Only Comparison) ---")
-    for name, val in results.metrics.items():
-        print(f"  {name}: {val:.4f}")
+    md_path = generate_reconstruction_report(
+        results={"LLMReconstruction (Perplexity)": results},
+        output_dir=_OUTPUT_PATH,
+        title="Reconstruction Report — GPT-2 fine-tuned on IMDB",
+        generated_by="Some entity name",
+        model_wrapper=type(model_wrapper).__name__,
+        target_model_name=GPT2_IMDB.target_model_name,
+    )
+    print(f"\nReport saved at {md_path}")
 
 
 if __name__ == "__main__":
