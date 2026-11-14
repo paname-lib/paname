@@ -16,7 +16,7 @@ uv run python scripts/run_mia.py run-mia --use-case-name PLEIAS_WTOTEXT --mias P
 
 from datasets import Dataset, load_dataset
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
@@ -56,7 +56,7 @@ def load_pleiaswtotext_dataset(dataset: Dataset, start: int, stop: int) -> Datas
     return dataset
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     """
     PleIAs/WTO-Text.
 

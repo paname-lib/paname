@@ -18,7 +18,7 @@ from typing import Literal, Self
 import numpy as np
 from pydantic import BaseModel, field_validator, model_validator
 
-from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
+from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.typing import ArraySignal, BatchT, DataT, LabelSignal, ScalarSignal
 
@@ -191,7 +191,7 @@ class AbstractShadowModelPool(ABC):
         """int: The expected size of the population dataset."""
         return self.resampling_details.population_dataset_size
 
-    def assert_same_training_dataset_size(self, dataset: MIADataset):
+    def assert_same_training_dataset_size(self, dataset: PanameDataset):
         """Assert that the provided dataset has the expected size.
 
         May be used as a proxy toward dataset consistency (would refute the
@@ -200,7 +200,7 @@ class AbstractShadowModelPool(ABC):
         Parameters
         ----------
 
-        dataset : MIADataset
+        dataset : PanameDataset
             The dataset to validate.
 
         Raises
@@ -240,14 +240,14 @@ class AbstractShadowModelPool(ABC):
         raise NotImplementedError
 
     def get_signals(
-        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT], signal_extractor: SignalExtractor
+        self, dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT], signal_extractor: SignalExtractor
     ) -> tuple[LabelSignal | ScalarSignal | ArraySignal, ...]:
         """Compute all shadow model signals on a given dataset.
 
         Parameters
         ----------
 
-        dataset : MIADataset
+        dataset : PanameDataset
             The dataset on which to compute signals.
 
         dataloader_builder : DataloaderBuilder

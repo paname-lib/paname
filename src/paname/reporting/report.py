@@ -22,7 +22,7 @@ import pandas as pd
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.metrics.mia import MIAResult
 from paname.metrics.reconstruction import DESCRIBE_METRICS as DESCRIBE_RECONSTRUCTION_METRICS
 from paname.metrics.reconstruction import REPRESENTATIVE_PAIRS, ReconstructionResult
@@ -939,12 +939,12 @@ class _ReconstructionReport:
             for dataset in (result.reconstructed_dataset, result.ground_truth_dataset)
         )
 
-    def _get_text(self, dataset: MIADataset, index: int) -> str:
+    def _get_text(self, dataset: PanameDataset, index: int) -> str:
         """Returns the text of a sample, truncated and safe to put in a Markdown table.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             Dataset holding the sample, with a ``text_column`` column.
         index : int
             Index of the sample.

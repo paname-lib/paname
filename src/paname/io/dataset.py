@@ -5,7 +5,7 @@
 
 """Dataset wrappers and dataloader utilities for MIA tasks.
 
-This module provides the `MIADataset` wrapper to ensure datasets contain
+This module provides the `PanameDataset` wrapper to ensure datasets contain
 required features for Membership Inference Attacks, and utilities to enforce
 deterministic data loading.
 """
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass
-class MIADataset:
+class PanameDataset:
     """Encapsulate a Hugging Face or PyTorch dataset object.
 
     May be further extended later (other format, viewers).
@@ -137,7 +137,7 @@ class MIADataset:
         return self.ds[item]
 
 
-def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MIADataset]:
+def split_calibration_and_audit(mia_dataset: PanameDataset) -> tuple[PanameDataset, PanameDataset]:
     """Build the offline calibration and audit datasets from a whole MIA dataset.
 
     Members and non-members are each split in half: the first half of both
@@ -153,19 +153,19 @@ def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MI
     Parameters
     ----------
 
-    mia_dataset : MIADataset
+    mia_dataset : PanameDataset
         Full dataset containing both members and non-members.
 
     Returns
     -------
 
-    tuple[MIADataset, MIADataset]
+    tuple[PanameDataset, PanameDataset]
         ``(calibration_dataset, audit_dataset)`` — each with a balanced
         member / non-member split.
     """
     hf_dataset = cast(datasets.Dataset, mia_dataset.ds)
-    dataset_members = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 1))
-    dataset_nonmembers = MIADataset(hf_dataset.filter(lambda x: x["membership"] == 0))
+    dataset_members = PanameDataset(hf_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = PanameDataset(hf_dataset.filter(lambda x: x["membership"] == 0))
     n_members = len(dataset_members)
     n_nonmembers = len(dataset_nonmembers)
 
@@ -173,7 +173,7 @@ def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MI
     nonmembers_hf = cast(datasets.Dataset, dataset_nonmembers.ds)
 
     # First half of both members and non-members for calibration
-    dataset_calibration = MIADataset(
+    dataset_calibration = PanameDataset(
         datasets.concatenate_datasets(
             [
                 members_hf.select(range(n_members // 2)),
@@ -183,7 +183,7 @@ def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MI
     )
 
     # Second half of both members and non-members for audit
-    dataset_audit = MIADataset(
+    dataset_audit = PanameDataset(
         datasets.concatenate_datasets(
             [
                 members_hf.select(range(n_members // 2, n_members)),
@@ -197,7 +197,7 @@ def split_calibration_and_audit(mia_dataset: MIADataset) -> tuple[MIADataset, MI
 
 class DataloaderBuilder(Protocol[BatchT_co]):
     """
-    Protocol for functions that create dataloaders from MIADataset.
+    Protocol for functions that create dataloaders from PanameDataset.
 
     Important:
         For MIA signal extraction, the dataloader must preserve sample ordering.
@@ -206,13 +206,13 @@ class DataloaderBuilder(Protocol[BatchT_co]):
         raise_if_non_deterministic_dataloader can be used for this purpose.
     """
 
-    def __call__(self, dataset: MIADataset) -> Iterable[BatchT_co]:
+    def __call__(self, dataset: PanameDataset) -> Iterable[BatchT_co]:
         """Create a dataloader from the given dataset.
 
         Parameters
         ----------
 
-        dataset : MIADataset
+        dataset : PanameDataset
             The source dataset wrapper.
 
         Returns
