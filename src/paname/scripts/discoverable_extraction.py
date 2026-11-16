@@ -14,12 +14,7 @@ from paname.extraction_techniques.discoverable_extraction.evaluation import Disc
 
 logger = logging.getLogger(name="paname")
 
-try:
-    from use_cases import discoverable_extraction_wikipedia
-except ImportError:
-    # Optional use case: requires the reporting group (matplotlib) to plot results.
-    logger.warning("Discoverable-extraction use cases unavailable: install the 'reporting' extra to enable them.")
-    discoverable_extraction_wikipedia = None
+from use_cases import discoverable_extraction_wikipedia
 
 ## Registry
 # Registry of discoverable-extraction techniques & use cases.
@@ -35,10 +30,9 @@ DiscoverableExtractionUseCaseName = Literal["DISCOVERABLE_EXTRACTION_WIKIPEDIA",
 
 FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY = {}
 
-if discoverable_extraction_wikipedia is not None:
-    FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY["DISCOVERABLE_EXTRACTION_WIKIPEDIA"] = (
-        discoverable_extraction_wikipedia
-    )
+FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY["DISCOVERABLE_EXTRACTION_WIKIPEDIA"] = (
+    discoverable_extraction_wikipedia
+)
 
 
 ## Commands
