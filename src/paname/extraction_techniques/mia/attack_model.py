@@ -16,7 +16,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.model_wrappers.base import (
     EmbeddingsModelWrapper,
@@ -144,10 +144,10 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
         return attack_model
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         raise NotImplementedError
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Compute MIA scores over the whole dataset using the fitted binary classifier.
 
         Acquires the target-model signals on ``mia_dataset`` via ``_acquire_signals``,
@@ -155,7 +155,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to score.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
@@ -180,13 +180,13 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         )
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]
     ) -> AttackModelSignals:
         """Acquire the raw target-model signals over the whole dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
@@ -306,7 +306,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         target data for training.
     """
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Compute wrapped target model signals on mia_dataset and train the binary classifier.
 
         This method computes signals for the (wrapped) target model on the provided dataset,
@@ -316,7 +316,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         Parameters
         ----------
 
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Target-model samples with known membership labels for attack-model training.
 
         dataloader_builder : DataloaderBuilder

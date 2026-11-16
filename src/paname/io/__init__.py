@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 
 
-__all__ = ["MIADataset"]
+__all__ = ["PanameDataset"]

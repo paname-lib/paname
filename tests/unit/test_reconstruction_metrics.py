@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import torch
 
-from paname.io.dataset import DataLoader, MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.metrics import (
     precision_count_curve,
     precision_count_delta_curve,
@@ -39,21 +39,21 @@ from tests.unit.reconstruction_data import (
 )
 
 
-def make_mia_dataset(n_samples: int, membership: list[int]) -> MIADataset:
+def make_dataset(n_samples: int, membership: list[int]) -> PanameDataset:
     ds = datasets.Dataset.from_dict(
         {
             "text": ["hello"] * n_samples,
             "membership": membership,
         }
     )
-    return MIADataset(ds=ds)
+    return PanameDataset(ds=ds)
 
 
 @pytest.fixture(name="dummy_dataloader_builder")
 def dummy_dataloader_builder_fixture():
     """Returns a deterministic dataloader builder (PyTorch)."""
 
-    def _build(dataset: MIADataset) -> DataLoader:
+    def _build(dataset: PanameDataset) -> DataLoader:
         def collate(batch: Any) -> dict[str, np.ndarray]:
             text_batch = np.array([item["text"] for item in batch])
             return {"text": text_batch}
@@ -72,8 +72,8 @@ def dummy_dataloader_builder_fixture():
 
 @pytest.fixture(name="reconstruction_datasets")
 def reconstruction_datasets_fixture():
-    reconstructed = make_mia_dataset(n_samples=4, membership=[0] * 4)
-    ground_truth = make_mia_dataset(n_samples=3, membership=[1] * 3)
+    reconstructed = make_dataset(n_samples=4, membership=[0] * 4)
+    ground_truth = make_dataset(n_samples=3, membership=[1] * 3)
     return reconstructed, ground_truth
 
 
@@ -895,7 +895,7 @@ def test_k_in_formatted_datasets(dataset_format):
 
     def formatted(texts, k):
         ds = datasets.Dataset.from_dict({"text": texts, "k": [ids[value] for value in k], "membership": [0] * len(k)})
-        return MIADataset(ds.with_format(dataset_format))
+        return PanameDataset(ds.with_format(dataset_format))
 
     result = ReconstructionResult(
         formatted(TEXT_TARGETS, TEXT_TARGET_K),

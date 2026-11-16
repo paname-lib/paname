@@ -7,7 +7,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, Generic, NamedTuple
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.typing import (
     DataT,
     MIAScore,
@@ -30,7 +30,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         return False
 
     @abstractmethod
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Fit the MIA.
 
         Some MIAs require fitting (e.g. fitting n shadow models for RMIA,
@@ -40,7 +40,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         Parameters
         ----------
 
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset used to fit the MIA.
 
         dataloader_builder : DataloaderBuilder[DataT]
@@ -49,7 +49,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         ...
 
     @abstractmethod
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Compute the continuous MIA score on dataset.
 
         The higher the score the higher the chance to be a member.
@@ -62,7 +62,7 @@ class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
         Parameters
         ----------
 
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to score.
 
         dataloader_builder : DataloaderBuilder[DataT]
@@ -109,12 +109,12 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
         return {}
 
     @abstractmethod
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> NamedTuple:
+    def _acquire_signals(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> NamedTuple:
         """Acquire the raw (cacheable) signals for the MIA over the whole dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
@@ -153,7 +153,7 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
         """
         raise NotImplementedError()
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Compute the continuous MIA score on the dataset.
 
         This method extracts the raw signals via :meth:`_acquire_signals`, then converts
@@ -163,7 +163,7 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to score.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.

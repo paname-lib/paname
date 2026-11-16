@@ -116,7 +116,7 @@ def main() -> None:
 
     ########################### USER DEFINED : Paname Adapters #############################
 
-    # MIADataset : PANAME needs datasets with membership labels.
+    # PanameDataset : PANAME needs datasets with membership labels.
     mia_dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
     # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
     calibration_dataset, audit_dataset = split_calibration_and_audit(mia_dataset)
