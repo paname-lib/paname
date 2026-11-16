@@ -7,6 +7,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, Generic, NamedTuple
 
+from paname.extraction_techniques.configurable import Configurable
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.typing import (
     DataT,
@@ -15,7 +16,7 @@ from paname.typing import (
 )
 
 
-class AbstractMIA(ABC, Generic[ModelWrapperT, DataT]):
+class AbstractMIA(Configurable, ABC, Generic[ModelWrapperT, DataT]):
     """Legacy interface for compatibility of MIAs that are too complex to decompose
     between signal extraction and attack logic
     """

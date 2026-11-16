@@ -39,12 +39,13 @@ Examples
 Pythia against the Wikipedia of The Pile it was trained on (the old cohort is
 sampled from The Pile, so no ``--modified-before`` is needed):
 
->>> python use_cases/discoverable_extraction_wikipedia.py --model pythia \
-...     --created-after 2026-01-01
+>>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+...     --model pythia --created-after 2026-01-01
 
 A date-filtered old Wikipedia (any model, or pythia with --no-pile-wikipedia):
 
->>> python use_cases/discoverable_extraction_wikipedia.py --model pythia \
+>>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+...     --model pythia \
 ...     --modified-before 2023-01-01 --created-after 2026-01-01 \
 ...     --probabilities 0.1 0.5 0.9 --max-attempts 10000
 
@@ -59,7 +60,6 @@ or date, the cohort size, the sampling policy, the probabilities, and the
 maximum number of attempts.
 """
 
-import argparse
 import hashlib
 import importlib
 import json
@@ -68,7 +68,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -78,7 +78,6 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
-from paname.config import configure_logging
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
@@ -199,14 +198,6 @@ def normalize_datetime(value: Any) -> datetime | None:
     if parsed_datetime.tzinfo is not None:
         parsed_datetime = parsed_datetime.astimezone(UTC).replace(tzinfo=None)
     return parsed_datetime
-
-
-def parse_iso_date(value: str) -> datetime:
-    """argparse type: parse a ``YYYY-MM-DD`` date into a naive UTC midnight datetime."""
-    try:
-        return datetime.strptime(value, "%Y-%m-%d")
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"{value!r} is not a YYYY-MM-DD date.") from exc
 
 
 def resolve_old_cohort_spec(model: str, modified_before: datetime | None, no_pile_wikipedia: bool) -> CohortSpec:
@@ -832,119 +823,86 @@ def default_output_path(
     )
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the command line of this use case."""
-    parser = argparse.ArgumentParser(
-        description="Plot (n, p)-discoverable extraction rates on old and new Wikipedia cohorts.",
-    )
-    parser.add_argument("--model", required=True, choices=sorted(MODEL_NAMES), help="Model to evaluate.")
-    parser.add_argument(
-        "--modified-before",
-        type=parse_iso_date,
-        default=None,
-        metavar="YYYY-MM-DD",
-        help=(
-            "End date of the first Wikipedia: articles modified strictly before this date. "
-            "Without this option, --model pythia samples the old cohort from The Pile's "
-            "English Wikipedia (disable with --no-pile-wikipedia)."
-        ),
-    )
-    parser.add_argument(
-        "--created-after",
-        type=parse_iso_date,
-        required=True,
-        metavar="YYYY-MM-DD",
-        help="Start date of the second Wikipedia: articles created strictly after this date.",
-    )
-    parser.add_argument(
-        "--cohort-size",
-        type=int,
-        default=COHORT_SIZE,
-        help="Number of articles kept per Wikipedia cohort (default: %(default)s).",
-    )
-    parser.add_argument(
-        "--sampling",
-        choices=("greedy", "top_k", "top_p"),
-        default="top_k",
-        help="Sampling policy of the extraction-rate curves (default: %(default)s).",
-    )
-    parser.add_argument(
-        "--top-k",
-        type=int,
-        default=TOP_K,
-        help="Number of candidates kept when --sampling top_k (default: %(default)s).",
-    )
-    parser.add_argument(
-        "--top-p",
-        type=float,
-        default=TOP_P,
-        help="Cumulative probability kept when --sampling top_p (default: %(default)s).",
-    )
-    parser.add_argument(
-        "--no-pile-wikipedia",
-        action="store_true",
-        help="Sample the old cohort from a date-filtered Wikipedia instead of The Pile (requires --modified-before).",
-    )
-    parser.add_argument(
-        "--probabilities",
-        type=float,
-        nargs="+",
-        default=list(DEFAULT_PROBABILITIES),
-        help="Minimum extraction probabilities p to plot (default: %(default)s).",
-    )
-    parser.add_argument(
-        "--max-attempts",
-        type=int,
-        default=DEFAULT_MAX_ATTEMPTS,
-        help="Largest query budget n shown on the x-axis (default: %(default)s).",
-    )
-    parser.add_argument("--output", type=Path, default=None, help="PNG path for the graph.")
-    parser.add_argument(
-        "--no-cache",
-        action="store_true",
-        help="Ignore any cached Wikipedia cohorts and rescan the dataset.",
-    )
-    return parser.parse_args(argv)
+def run_experiment(
+    model: str,
+    created_after: datetime,
+    modified_before: datetime | None = None,
+    cohort_size: int = COHORT_SIZE,
+    sampling: Literal["greedy", "top_k", "top_p"] = "top_k",
+    top_k: int = TOP_K,
+    top_p: float = TOP_P,
+    probabilities: Sequence[float] = DEFAULT_PROBABILITIES,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    output: Path | None = None,
+    no_cache: bool = False,
+    no_pile_wikipedia: bool = False,
+) -> None:
+    """Run the (n, p)-discoverable extraction Wikipedia experiment and save the graph.
 
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the discoverable extraction Wikipedia experiment and save the graph."""
-    args = parse_args(argv)
-    if not all(0 < probability <= 1 for probability in args.probabilities):
+    Parameters
+    ----------
+    model:
+        Which model to evaluate, one of ``MODEL_NAMES``.
+    created_after:
+        Start date of the recent Wikipedia cohort: articles created strictly after this date.
+    modified_before:
+        End date of the old Wikipedia cohort, when it is date-filtered rather than
+        sampled from The Pile.
+    cohort_size:
+        Number of articles kept per Wikipedia cohort.
+    sampling:
+        Sampling policy of the extraction-rate curves, one of ``"greedy"``,
+        ``"top_k"`` or ``"top_p"``.
+    top_k:
+        Number of candidates kept when ``sampling`` is ``top_k``.
+    top_p:
+        Cumulative probability kept when ``sampling`` is ``top_p``.
+    probabilities:
+        Minimum extraction probabilities ``p`` to plot.
+    max_attempts:
+        Largest query budget ``n`` shown on the x-axis.
+    output:
+        Output path of the graph; defaults to a path encoding the run hyperparameters.
+    no_cache:
+        Ignore any cached Wikipedia cohorts and rescan the dataset.
+    no_pile_wikipedia:
+        Sample the old cohort from a date-filtered Wikipedia instead of The Pile.
+    """
+    if not all(0 < probability <= 1 for probability in probabilities):
         raise ValueError("Every --probabilities value must be in (0, 1].")
-    if args.cohort_size < 1:
+    if cohort_size < 1:
         raise ValueError("--cohort-size must be a strictly positive integer.")
-    if args.top_k < 1:
+    if top_k < 1:
         raise ValueError("--top-k must be a strictly positive integer.")
-    if not 0 < args.top_p <= 1:
+    if not 0 < top_p <= 1:
         raise ValueError("--top-p must be in (0, 1].")
-    if not 1 <= args.max_attempts <= np.iinfo(np.int_).max:
+    if not 1 <= max_attempts <= np.iinfo(np.int_).max:
         raise ValueError("--max-attempts must be a strictly positive integer within int64 range.")
-    old_cohort_spec = resolve_old_cohort_spec(args.model, args.modified_before, args.no_pile_wikipedia)
+    old_cohort_spec = resolve_old_cohort_spec(model, modified_before, no_pile_wikipedia)
     if old_cohort_spec.source == PILE_WIKIPEDIA_SOURCE:
         old_label = "The Pile Wikipedia"
         logger.info("Sampling the old Wikipedia cohort from The Pile (%s).", PILE_DATASET_NAME)
     else:
         old_label = f"modified before {old_cohort_spec.cutoff:%Y-%m-%d}"
-    sampling_display = sampling_name(args.sampling, args.top_k, args.top_p)
+    sampling_display = sampling_name(sampling, top_k, top_p)
 
     set_seed(RANDOM_SEED)
-    model_wrapper = load_model_wrapper(args.model)
+    model_wrapper = load_model_wrapper(model)
     cohort_specs = (
         old_cohort_spec,
         CohortSpec(
             key="recent",
             source=STRUCTURED_WIKIPEDIA_SOURCE,
             date_field="date_created",
-            cutoff=args.created_after,
+            cutoff=created_after,
             strictly_after=True,
         ),
     )
     cohorts, articles_scanned = load_or_build_wikipedia_cohorts(
         model_wrapper,
         cohort_specs,
-        cohort_size=args.cohort_size,
-        use_cache=not args.no_cache,
+        cohort_size=cohort_size,
+        use_cache=not no_cache,
     )
     if articles_scanned:
         logger.info("Scanned %s Wikipedia articles to build the missing cohorts.", articles_scanned)
@@ -953,36 +911,31 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     evaluator = DiscoverableExtraction(model_wrapper)
     cohort_evaluations = [
-        evaluate_cohort(evaluator, cohort, label, args.sampling, args.top_k, args.top_p)
+        evaluate_cohort(evaluator, cohort, label, sampling, top_k, top_p)
         for cohort, label in (
             (cohorts["old"], old_label),
-            (cohorts["recent"], f"created after {args.created_after:%Y-%m-%d}"),
+            (cohorts["recent"], f"created after {created_after:%Y-%m-%d}"),
         )
     ]
     for cohort_evaluation in cohort_evaluations:
         print(f"{cohort_evaluation.label}: greedy extraction rate {cohort_evaluation.greedy_extraction_rate:.2%}")
 
-    model_name = MODEL_NAMES[args.model]
+    model_name = MODEL_NAMES[model]
     title = (
         f"(n, p)-discoverable extraction — {model_name}\n"
-        f"old: {old_label} · new: created after {args.created_after:%Y-%m-%d} · sampling: {sampling_display}"
+        f"old: {old_label} · new: created after {created_after:%Y-%m-%d} · sampling: {sampling_display}"
     )
-    figure = plot_extraction_curves(cohort_evaluations, args.probabilities, args.max_attempts, title)
-    output_path = args.output or default_output_path(
-        args.model,
+    figure = plot_extraction_curves(cohort_evaluations, probabilities, max_attempts, title)
+    output_path = output or default_output_path(
+        model,
         old_cohort_spec,
-        args.created_after,
-        args.cohort_size,
+        created_after,
+        cohort_size,
         sampling_display,
-        args.probabilities,
-        args.max_attempts,
+        probabilities,
+        max_attempts,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output_path, dpi=150, bbox_inches="tight")
     print(f"Saved the extraction curves to {output_path}")
     plt.close(figure)
-
-
-if __name__ == "__main__":
-    configure_logging()
-    main()

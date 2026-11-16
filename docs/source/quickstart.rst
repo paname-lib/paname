@@ -35,10 +35,21 @@ To run the ``Loss`` MIA attack on the pre-registered use-case ``SKLEARN_CLASSIFI
 
 .. code-block:: bash
 
-   uv run paname run-mia --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+   uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+
+   # Override the default constructor parameters of selected techniques with
+   # a ``--configs.<group>.*`` clause (see ``uv run paname <technique> run --help``).
+   uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
+       --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
 
 .. note::
 
    An MIA may require more than just the audit dataset and the target model.
    For example, a calibration dataset or additional proxy models. MIA-PanameUseCase
    compatibility is currently the user’s responsibility.
+
+.. note::
+
+   The CLI is organized by extraction technique (``mia``, ``discoverable-extraction``,
+   ``reconstruction``), each with ``list``, ``run`` and ``use-cases`` subcommands; run
+   ``uv run paname --help`` (or e.g. ``uv run paname mia --help``) to explore them.
