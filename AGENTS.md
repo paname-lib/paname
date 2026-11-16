@@ -18,17 +18,16 @@ Human-facing process (issues, branches, reviews) lives in `CONTRIBUTING.md`; ins
 
 ## Commands
 
-Tooling is `uv` (0.13.4, Python 3.11 as in CI). **A hardware dependency group is mandatory**
-because `torch` and `onnxruntime` ship hardware-specific wheels: exactly one of
-`--group cpu`, `--group mac`, `--group cu126`, `--group cu130`.
-Below, `$HW` stands for that group, e.g. `HW=cpu`.
-If you don't know which one the user's machine needs, ask — don't guess `cu*`.
+Tooling is `uv` (0.13.4, Python 3.11 as in CI).
+Core dependencies (`torch`, `torchvision`) are in base project dependencies.
 
-- Install (contributor): `uv sync --group $HW --dev --group docs`
+- Install (contributor): `uv sync --dev --group docs`
 - Optional extras, only when the task needs them (add to the `uv sync` line):
+  - `--extra onnx-cpu` — ONNX model wrapper and use case (CPU)
+  - `--extra onnx-gpu` — ONNX model wrapper and use case with GPU runtime (**not available on macOS**)
   - `--extra diffusion` — diffusion-model use cases and their tests
   - `--extra gguf-llm` — llama.cpp backend (GPU build needs `CMAKE_ARGS="-DGGML_CUDA=ON"`)
-  - `--extra vllm-llm` — vLLM offline inference (**not available on macOS or CPU**)
+  - `--extra vllm-llm` — vLLM offline inference (**not directly available on macOS or CPU**)
 
 Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[tool.poe.tasks]` of
 `pyproject.toml` (the single source of truth — if a command changes, change it there).
@@ -37,9 +36,7 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
 - `uv run poe check` — **required before proposing any commit**: format, lint, type check, fast tests
 - `uv run poe format` / `lint` / `typecheck` — individual steps of `check`
 - `uv run poe test-fast` — tests without Hugging Face downloads
-- `uv run poe test` — most tests, fine on CPU (no notebook tests); run it when touching model wrappers,
-  use cases, or anything Hugging Face–related
-- `uv run poe test-all` — all tests, CUDA only; if you couldn't run it, say so in the MR rather than
+- `uv run poe test-all` — all tests; if you couldn't run it, say so in the MR rather than
   skipping silently
 - `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
 - `uv run poe docs` — Sphinx docs (needs `--group docs`)
@@ -67,6 +64,7 @@ creating a parallel one.**
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
 | CLI (`paname run-mia`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/run_mia.py` |
+| Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
 
 Conventions to follow:
 - Attacks declare what they need from the model through a wrapper **Protocol** type, not a concrete class.
@@ -79,6 +77,34 @@ Conventions to follow:
 - Reference-free attacks set `requires_fitting = False` and make `fit_mia` a no-op.
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
 - New MIAs and use cases must be registered in `src/paname/scripts/run_mia.py`.
+
+### Report localisation
+Report text is not hard-coded in `src/paname/reporting/report.py`. Every user-facing string, whether Markdown
+text or a matplotlib figure label (titles, headings, axis labels, legends, alt texts, defaults, disclaimer),
+lives in `src/paname/reporting/lang.py`.
+- `Lexicon` is a frozen dataclass with one field per string. `LEXICON: dict[str, Lexicon]` maps a language
+  code to a complete instance.
+- `_MIAReport.__post_init__` resolves `self.lexicon = LEXICON[language]` and raises `ValueError` for unknown
+  codes. Render code then reads `lex.<field>`. `run_mia.py` also uses `LEXICON[report_language]` to build the
+  default title.
+- Some fields are templates filled with `str.format` at the call site: `header_line` and `disclaimer`
+  (`{version}`, `{commit}`), `run_mia_title` (`{use_case_name}`, `{mias}`), `audit_set_summary`
+  (`{n_samples}`, `{n_members}`, `{n_non_members}`), `roc_legend_entry` (`{name}`, `{auc}`). The comment above
+  each field in `Lexicon` lists its placeholders; keep the same placeholders in every language.
+- `metric_descriptions` maps each metric name to its description. `report.py` indexes it with every metric
+  name in `MIAResult.metrics`, so **adding a metric requires adding its description in every language**,
+  otherwise report generation raises `KeyError`.
+
+To add a string: add a field to `Lexicon` (with a comment if it is a template), fill it in for **every** entry
+of `LEXICON`, and use `lex.<field>` in `report.py`. Never put literals in `report.py`.
+
+To add a language: add a complete `LEXICON["xx"]` entry **and** extend `ReportLanguage = Literal["en", "fr"]`
+in `src/paname/scripts/run_mia.py` (it duplicates the `LEXICON` keys; otherwise the language is unreachable
+from the CLI).
+
+`tests/unit/test_reporting.py::test_generate_mia_report_language` loops over `LEXICON` and checks the strings
+appear in the report; extend it when you add a section. Don't translate the disclaimer or other legal wording
+on your own: keep it consistent across languages and ask a human to review it.
 
 ### When an interface looks wrong
 Do **not** silently work around it, fork it, or change its signature inside an unrelated task.
@@ -115,6 +141,7 @@ Full process in `CONTRIBUTING.md`. The rules you must always follow:
 - Don't duplicate helpers across `use_cases/` or `examples/` — factor them into
   a shared helpers module in `use_cases/utils/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
   or into `src/paname/utils/`.
+- Don't hard-code user-facing report text in `report.py` or `run_mia.py`; add it to `Lexicon` in `reporting/lang.py`.
 - Don't bypass hooks with `--no-verify`.
 
 <!-- How to handle knowledge / documentation ? Split what can be modified by AI and what should stay full human ? -->

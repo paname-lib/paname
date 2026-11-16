@@ -6,14 +6,19 @@
 
 import logging
 
+import numpy as np
 import torch
 
 from paname.signal_extraction.model_wrappers.base import (
+    AllParametersGradientModelWrapper,
+    AllParametersGradientReconstructionErrorModelWrapper,
     ArraySignalBatch,
+    InputShapeModelWrapper,
     LabelSignalBatch,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
+    ParameterModelWrapper,
     ScalarSignalBatch,
     TrueAndPredictedLabelModelWrapper,
 )
@@ -24,10 +29,14 @@ logger = logging.getLogger(__name__)
 
 
 class TorchClassifierWrapper(
+    AllParametersGradientModelWrapper[TorchBatch],
+    AllParametersGradientReconstructionErrorModelWrapper[TorchBatch],
+    InputShapeModelWrapper[TorchBatch],
     LossModelWrapper[TorchBatch],
     LossGradientModelWrapper[TorchBatch],
     LogitsModelWrapper[TorchBatch],
     TrueAndPredictedLabelModelWrapper[TorchBatch],
+    ParameterModelWrapper,
 ):
     """Paname allowed methods on target models for PyTorch classifiers.
 
@@ -229,3 +238,159 @@ class TorchClassifierWrapper(
         # Note: Shape is [Batch, Classes, Hidden + 1]
         # If your base class strictly requires [Batch, Hidden + 1, Classes], add .transpose(1, 2)
         return last_layer_gradients.detach().cpu().numpy()
+
+    def get_loss_gradient_wrt_all_params(self, batch: TorchBatch) -> ArraySignalBatch:
+        """
+        Compute the gradient of the loss w.r.t. all model parameters for each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : TorchBatch
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+
+        batch_loss_gradient : ArraySignalBatch, shape (n_samples, n_parameters)
+            Concatenated loss gradients for each input sample.
+        """
+        x, y = batch
+        x, y = x.to(self.device), y.to(self.device)
+        out = self.model(x)
+
+        # Compute per-sample gradient of loss wrt parameters
+        losses = self._compute_loss_without_reduction(out, y)
+        gradients = [
+            torch.cat(
+                [
+                    grad.flatten()
+                    for grad in torch.autograd.grad(
+                        loss, tuple(self.model.parameters()), create_graph=True, retain_graph=True
+                    )
+                ]
+            )
+            for loss in losses
+        ]
+
+        # Stack the gradients and convert them to NumPy before returning
+        stacked_gradients = torch.stack(gradients)
+        return stacked_gradients.detach().cpu().numpy()
+
+    def get_loss_gradient_reconstruction_error(  # type: ignore
+        self,
+        batch: TorchBatch,
+        target_gradients: torch.Tensor,
+        reconstruction_loss: torch.nn.Module,
+        return_gradients: bool = False,
+    ) -> float | tuple[float, ArraySignalBatch]:
+        """
+        Compute the specified reconstruction error function for the gradient of the loss w.r.t. all
+        parameters.
+        Optionally returns the gradient of this function w.r.t. input data.
+
+        Parameters
+        ----------
+
+        batch : TorchBatch
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+        target_gradients : torch.Tensor
+            Gradient of the loss w.r.t. all parameters for the true input samples.
+        reconstruction_loss : torch.nn.Module
+            Loss function for the predicted gradients.
+        return_gradients : bool, default = False
+            If True, the gradient of the reconstruction error w.r.t. the input samples is returned.
+
+        Returns
+        -------
+
+        reconstruction_error : float
+            Total difference between the computed gradients and the provided targets according
+            to the provided error function.
+        reconstruction_error_gradient : ArraySignalBatch (optional)
+            Gradient of the reconstruction error w.r.t. the input samples.
+        """
+        x, y = batch
+        x, y = x.to(self.device).requires_grad_(), y.to(self.device)
+        target_gradients = target_gradients.to(self.device)
+        out = self.model(x)
+
+        # Compute per-sample gradient of loss wrt parameters
+        losses = self._compute_loss_without_reduction(out, y)
+        gradients = [
+            torch.cat(
+                [
+                    grad.flatten()
+                    for grad in torch.autograd.grad(
+                        loss, tuple(self.model.parameters()), create_graph=True, retain_graph=True
+                    )
+                ]
+            )
+            for loss in losses
+        ]
+        stacked_gradients = torch.stack(gradients)
+
+        reconstruction_error = reconstruction_loss(stacked_gradients, target_gradients)
+        if not return_gradients:
+            return reconstruction_error.data.item()
+
+        reconstruction_error_gradient = torch.autograd.grad(reconstruction_error, x)[0]
+        return reconstruction_error.data.item(), reconstruction_error_gradient.detach().cpu().numpy()
+
+    def _compute_loss_without_reduction(self, predictions: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+        """
+        Helper function to compute the loss without reduction.
+        If the provided loss function implements reduction, the standard cross-entropy loss is used as a fallback.
+
+        Parameters
+        ----------
+
+        predictions : torch.Tensor, shape=(n_samples,)
+            Model outputs.
+        labels : torch.Tensor, shape=(n_samples,)
+            Target labels.
+
+        Returns
+        -------
+
+        losses : torch.Tensor, shape=(n_samples,)
+            Sample-wise loss.
+        """
+        if getattr(self.criterion, "reduction", None) == "none":
+            losses = self.criterion(predictions, labels)
+        else:
+            # Re-implementing reduction='none' to get per-sample gradients
+            losses = torch.nn.functional.cross_entropy(predictions, labels, reduction="none")
+        return losses
+
+    def get_parameters(self) -> ArraySignalBatch:
+        """Returns all model parameters as a 1D array.
+
+        Returns
+        -------
+
+        parameters : ArraySignalBatch, shape=(n_parameters,)
+            Model parameters.
+        """
+        parameters = [param.detach().cpu().numpy().flatten() for param in self.model.parameters()]
+        return np.concatenate(parameters)
+
+    def get_input_shape(self, batch: TorchBatch) -> tuple[int, ...]:
+        """Returns the shape of each input sample in a batch.
+
+        Parameters
+        ----------
+        batch : TorchBatch
+            Input samples.
+            The first tensor contains the features; the second tensor contains the labels.
+
+        Returns
+        -------
+
+        sample_shape : tuple[int, ...]
+            Shape of each input sample (e.g. (3, 64, 64) for an RGB image).
+        """
+        x, _ = batch
+        return tuple(x.shape[1:])

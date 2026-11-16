@@ -10,71 +10,55 @@ authors = [
   { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
 ]
 license = "LicenseRef-PanameLicense"
+readme = "README_EN.md"
 requires-python = ">=3.11"
 
 dependencies = [
+    # Core
     "numpy>=2.0.2",
-    "datasets>=4.4.1",
-    "scikit-learn>=1.7.2",
-    "protobuf>=6.33.0",
-    "transformers>=4.45.0",
-    "sentencepiece>=0.2.1",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
-    "onnx>=1.15.0",
-    "rapidfuzz>=3.0.0", # potentially in extra
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
+
+    # Backend / model access
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "accelerate>=1.12.0",
+    "transformers>=4.45.0",
+    "sentencepiece>=0.2.1",
     "openai>=2.29.0",
-    "onnxscript>=0.6.2",
-    "pandas>=2.3.3",
-    "requests>=2.33.1",
     "networkx>=3.0",
-    "certifi>=2026.10.19", # pinned minimal for vulnerability
+
+    # Data handling
+    "datasets>=4.4.1",
+    "scikit-learn>=1.7.2",
+    "pandas>=2.3.3",
+
+    # Network
+    "requests>=2.33.1",
+
     # Reporting
-    "jupyter>=1.1.1",
-    "notebook>=7.4.7",
     "matplotlib>=3.10.7",
     "seaborn>=0.13.2",
+
+    # Pinned package for vulnerabilities 
+    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
+    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
 
 [dependency-groups]
-cpu = [
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-]
-
-mac = [
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-]
-
-cu126 = [
-    "accelerate>=1.12.0",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime-gpu>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-    # "tensorrt-cu12>=10.0",
-]
-
-cu130 = [
-    "accelerate>=1.12.0",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime-gpu>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-    # "tensorrt-cu13>=10.0", # used by gguf-llm as alternative runtime
+notebook = [
+    # Not shipped with the published library: only installed via uv on a repo clone.
+    "jupyter>=1.1.1",
+    "notebook>=7.4.7",
+    "rapidfuzz>=3.0.0",
 ]
 
 dev = [
     { include-group = "test" },
     { include-group = "lint" },
-    { include-group = "quality" },
+    { include-group = "licensing" },
     { include-group = "tasks" },
 ]
 
@@ -90,13 +74,13 @@ lint = [
     "pyright[nodejs]>=1.1.410",
 ]
 
-quality = [
-    "pre-commit~=4.3",
+licensing = [
     "licensecheck>=2025.1",
     "reuse~=5.0",
 ]
 
 tasks = [
+    "pre-commit~=4.3",
     "poethepoet>=0.37",
 ]
 
@@ -106,6 +90,20 @@ docs = [
 ]
 
 [project.optional-dependencies]
+onnx-cpu = [
+    "onnx>=1.15.0",
+    "onnxruntime>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "onnxscript>=0.7.0",
+]
+
+onnx-gpu = [
+    "onnx>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "onnxruntime-gpu>=1.15.0 ; sys_platform != 'darwin'",
+    "onnxscript>=0.7.0",
+]
+
 gguf-llm = [
     "llama-cpp-python>=0.3.18,<0.3.26",
 ]
@@ -119,63 +117,17 @@ diffusion = [
 ]
 
 [tool.uv]
-default-groups = ["dev"]
+default-groups = ["dev", "notebook", "docs"]
 
 conflicts = [
   [
-    { group = "cpu" },
-    { group = "mac" },
-    { group = "cu130" },
-    { group = "cu126" },
+    { extra = "onnx-cpu" },
+    { extra = "onnx-gpu" },
   ],
-  [ # mac is incompatible with vllm-llm
-    { group = "mac" },
-    { extra = "vllm-llm" },
-  ],
-  [ # cpu is incompatible with vllm-llm
-    { group = "cpu" },
-    { extra = "vllm-llm" },
-  ]
-]
-
-[tool.uv.sources]
-llama-cpp-python = { index = "llama-cpp-cu130", extra = "gguf-llm" }
-
-torch = [
-  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
-]
-
-torchvision = [
-  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [project.scripts]
 paname = "paname.scripts.run_mia:main"
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-# mac torch get automatically to the right wheels
-
-[[tool.uv.index]]
-name = "pytorch-cu126"
-url = "https://download.pytorch.org/whl/cu126"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cu130"
-url = "https://download.pytorch.org/whl/cu130"
-explicit = true
-
-[[tool.uv.index]]
-name = "llama-cpp-cu130"
-url = "https://abetlen.github.io/llama-cpp-python/whl/cu130"
-explicit = true
 
 [build-system]
 requires = ["hatchling"]
@@ -196,44 +148,35 @@ _pylint = "pylint ."
 lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
 typecheck = { cmd = "pyright .", help = "Type check with pyright" }
 test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging Face downloads" }
-test = { cmd = "pytest -m 'not accelerate'", help = "Most tests, fine on CPU" }
-test-all = { cmd = "pytest --run-all", help = "All tests, with CUDA only" }
+test-all = { cmd = "pytest --run-all", help = "All tests" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
 check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
 docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
 
 [tool.poe.tasks.test-py-311]
 cmd = "pytest"
-executor = { isolated = true, group = ["cpu"], python = "3.11" }
+executor = { isolated = true, python = "3.11" }
 help = "Execute most of test on CPU with py3.11 in an isolated environment"
 
 [tool.poe.tasks.test-py-312]
 cmd = "pytest"
-executor = { isolated = true, group = ["cpu"], python = "3.12" }
+executor = { isolated = true, python = "3.12" }
 help = "Execute most of test on CPU with py3.12 in an isolated environment"
 
 [tool.poe.tasks.test-py-313]
 cmd = "pytest"
-executor = { isolated = true, group = ["cpu"], python = "3.13" }
+executor = { isolated = true, python = "3.13" }
 help = "Execute most of test on CPU with py3.13 in an isolated environment"
 
 [tool.poe.tasks.test-py-314]
 cmd = "pytest"
-executor = { isolated = true, group = ["cpu"], python = "3.14" }
+executor = { isolated = true, python = "3.14" }
 help = "Execute most of test on CPU with py3.14 in an isolated environment"
 
 [tool.poe.tasks.test-py-all]
 sequence = ["test-py-311", "test-py-312", "test-py-313", "test-py-314"]
 help= "Run tests sequencially on py311, py312, py313, py314 (as tox)"
 
-[tool.poe.tasks.test-py-gpu]
-cmd = "pytest --run-all"
-executor = { isolated = true, group = ["cu130"] }
-help = "Execute all tests on GPU in a isolated environment"
-
-[tool.poe.tasks.test-py-cpu-gpu]
-parallel = ["test-py-311", "test-py-gpu"]
-help = "Execute tests on CPU and GPU in parallel in isolated environments"
 
 [tool.licensecheck]
 format = "ansi"

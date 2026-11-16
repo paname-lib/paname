@@ -26,6 +26,7 @@ from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
 from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
+from paname.reporting.lang import LEXICON
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
 from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
@@ -52,6 +53,8 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 
 ## Registry
 # Registry of use-cases & MIAs
+
+ReportLanguage = Literal["en", "fr"]
 
 MIAName = Literal[
     # Simple score based attacks
@@ -142,6 +145,7 @@ def run_mia_cli(
     use_case_name: PanameUseCaseName,
     mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
+    report_language: ReportLanguage = "en",
 ) -> None:
     """
 
@@ -194,7 +198,8 @@ def run_mia_cli(
     report_path = generate_mia_report(
         results=mia_results_dict,
         output_dir=output_dir,
-        title=f"MIA Report — run {use_case_name} with mias {', '.join(mias)}",
+        title=LEXICON[report_language].run_mia_title.format(use_case_name=use_case_name, mias=", ".join(mias)),
+        language=report_language,
         target_model_name=target_model_name,
     )
 
