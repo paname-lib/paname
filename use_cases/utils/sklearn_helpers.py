@@ -13,7 +13,6 @@ from typing import Any, Protocol, TypeVar, cast
 import numpy as np
 from datasets import Dataset
 from sklearn.base import BaseEstimator, clone, is_classifier
-from tqdm import tqdm
 
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
