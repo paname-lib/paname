@@ -16,7 +16,7 @@ from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 _DEFAULT_STD_RATIO = 0.1

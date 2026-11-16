@@ -133,7 +133,7 @@ def fake_use_cases(monkeypatch):
         "ministrallm_fineweb_vllm_offline": ["MINISTRAL_FINEWEB_SAFETENSORS"],
     }
     for name, exports in use_cases.items():
-        module = ModuleType(f"use_cases.{name}")
+        module = ModuleType(f"paname_use_cases.{name}")
         for export in exports:
             setattr(module, export, Mock())
         monkeypatch.setitem(sys.modules, module.__name__, module)
