@@ -16,7 +16,7 @@ from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import DiffusionReconstruction
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from use_cases.gpt2_imdb import GPT2_IMDB
 
@@ -139,8 +139,8 @@ def run(
         example["text"] = example["text"][:prefix_len]
         return example
 
-    prefix_dataset = MIADataset(ds=hf_members.map(truncate_to_prefix))
-    ground_truth_dataset = MIADataset(ds=hf_members)
+    prefix_dataset = PanameDataset(ds=hf_members.map(truncate_to_prefix))
+    ground_truth_dataset = PanameDataset(ds=hf_members)
 
     mia_evaluator = PerplexityMIA(model_wrapper=model_wrapper)  # type: ignore
     attack = LLMReconstruction(
