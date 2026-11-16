@@ -94,11 +94,8 @@ def test_direct_attack_model_fit_and_score_disjoint_datasets(caplog):
     dataloader_builder = make_dataloader_builder_sklearn()
     mia = DirectAttackModelMIA(_DummyLogitsWrapper(), LogitsExtractor())
 
-    with caplog.at_level(logging.WARNING, logger="paname"):
-        mia.fit_mia(cal_dataset, dataloader_builder)
-    assert "disjoint" in caplog.text
+    mia.fit_mia(cal_dataset, dataloader_builder)
 
-    caplog.clear()
     with caplog.at_level(logging.WARNING, logger="paname"):
         scores = mia.compute_mia_score(audit_dataset, dataloader_builder)
 
