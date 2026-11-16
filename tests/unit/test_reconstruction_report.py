@@ -12,7 +12,7 @@ import pytest
 import torch
 from matplotlib.axes import Axes
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import REPRESENTATIVE_PAIRS, ReconstructionResult
 from paname.reporting import report
 from paname.reporting.report import (
@@ -114,8 +114,8 @@ def test_text_report_escapes_and_truncates_texts(tmp_path):
 def test_text_report_custom_text_column(tmp_path):
     """The text column can be renamed."""
 
-    def renamed(dataset: MIADataset) -> MIADataset:
-        return MIADataset(dataset.ds.rename_column("text", "prompt"))  # type: ignore
+    def renamed(dataset: PanameDataset) -> PanameDataset:
+        return PanameDataset(dataset.ds.rename_column("text", "prompt"))  # type: ignore
 
     result = make_text_result()
     result.reconstructed_dataset = renamed(result.reconstructed_dataset)
@@ -161,7 +161,7 @@ def test_image_report_custom_image_column(tmp_path):
 
     def as_arrays(levels):
         images = [np.full((8, 8, 3), level, dtype=np.uint8).tolist() for level in levels]
-        return MIADataset(datasets.Dataset.from_dict({"picture": images, "membership": [0] * len(levels)}))
+        return PanameDataset(datasets.Dataset.from_dict({"picture": images, "membership": [0] * len(levels)}))
 
     result = make_image_result()
     result.reconstructed_dataset = as_arrays(IMAGE_CANDIDATE_LEVELS)
@@ -458,7 +458,7 @@ def test_report_with_unsupported_images(tmp_path, caplog, image):
     """Images that cannot be displayed are replaced by a placeholder with a warning, instead of failing the report."""
 
     def dataset(n):
-        return MIADataset(datasets.Dataset.from_dict({"image": [image] * n, "membership": [0] * n}))
+        return PanameDataset(datasets.Dataset.from_dict({"image": [image] * n, "membership": [0] * n}))
 
     result = make_image_result()
     result.reconstructed_dataset = dataset(len(result.reconstructed_dataset))

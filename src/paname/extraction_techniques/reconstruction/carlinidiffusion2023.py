@@ -4,9 +4,9 @@
 
 """Implement the diffusion model extraction attacks from https://arxiv.org/pdf/2301.13188"""
 
+import logging
 from itertools import combinations
 from typing import Any, cast
-from warnings import warn
 
 import datasets
 import networkx as nx
@@ -18,10 +18,13 @@ from tqdm import tqdm
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import BatchT, ReconstructionScore
 from paname.utils.device import resolve_device
+
+
+logger = logging.getLogger(__name__)
 
 
 class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
@@ -114,7 +117,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.parallel = parallel
         self.device = resolve_device(device)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
         """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
         ...
 
@@ -186,7 +189,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
     def compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[dict[str, Any]] | None = None,
     ) -> ReconstructionScore:
         """
@@ -200,7 +203,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The pool of candidate generated images under the "image" key (typically all
             candidates generated from a single prompt).
         dataloader_builder : DataloaderBuilder[dict[str, Any]] | None, default=None
@@ -401,16 +404,16 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: MIADataset | None = None,
-    ) -> MIADataset:
+        prefix_dataset: PanameDataset | None = None,
+    ) -> PanameDataset:
         """
         Generate candidate reconstructed image samples using the target diffusion model.
 
         Parameters
         ----------
         dataloader_builder : DataloaderBuilder
-            The builder used to batch the MIADataset for generation.
-        prefix_dataset : MIADataset | None, default=None
+            The builder used to batch the PanameDataset for generation.
+        prefix_dataset : PanameDataset | None, default=None
             A dataset containing text prompts to condition generation on.
             If None, candidates are sampled unconditionally.
             If it has a ``k`` column, its values are the auxiliary knowledge of the candidates generated
@@ -418,7 +421,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
 
         Returns
         -------
-        candidates : MIADataset
+        candidates : PanameDataset
             The generated candidate samples structured inside a Hugging Face dataset container. For conditional
             generation, a ``k`` column holds the auxiliary knowledge of the prompt each candidate was generated
             from, so that the evaluation is targeted. Unconditional candidates have no ``k`` column (untargeted
@@ -509,18 +512,18 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             dataset_dict["k"] = candidate_k
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
-        return MIADataset(hf_dataset)
+        return PanameDataset(hf_dataset)
 
     def _score_candidates(
         self,
-        dataset: MIADataset,
+        dataset: PanameDataset,
     ) -> ReconstructionScore:
         """
         Score the generated candidate images using the integrated graph-clique MIA strategy.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             The candidate image samples generated via `_generate_candidate`.
         Returns
         -------
@@ -532,12 +535,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             # No grouping information (e.g. a dataset built outside `_generate_candidate`):
             # assume that the user has separated candidates and fall back to scoring the
             # whole set as a single candidate pool.
-            warn(
+            logger.warning(
                 "Dataset has no 'group_id' column; scoring all candidates as a single "
                 "pool. If candidates come from multiple prompts, this mixes them and "
                 "invalidates the clique MIA signal, which is only meaningful within a "
                 "single prompt's candidate set.",
-                stacklevel=2,
             )
             return np.asarray(self.mia_evaluator.compute_mia_score(dataset), dtype=np.float32)
 
@@ -549,7 +551,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         # clique MIA signal is only meaningful within a single prompt's candidate set.
         for group_id in np.unique(group_ids):
             indices = np.flatnonzero(group_ids == group_id)
-            group_dataset = MIADataset(ds.select(indices.tolist()))
+            group_dataset = PanameDataset(ds.select(indices.tolist()))
             scores[indices] = self.mia_evaluator.compute_mia_score(group_dataset)
 
         return scores

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from time import perf_counter
 
@@ -18,6 +19,7 @@ def run_mia_audit(
     use_case: PanameUseCase,
     mia_list: list[AbstractMIA | SignalBasedAbstractMIA],
     output_dir: Path,
+    tpr_fprs: Sequence[float] | None = None,
 ) -> dict[str, MIAResult]:
     """Run Membership Inference Attacks (MIAs) on a given use case and generate a report.
 
@@ -29,6 +31,9 @@ def run_mia_audit(
         List of MIA instances to run.
     output_dir : Path
         Directory to save the report.
+    tpr_fprs : sequence of floats, default=None
+        False positive rates at which the TPR metrics of :class:`MIAResult` are computed.
+        If set to ``None``, the defaults of :class:`MIAResult` are used.
     """
 
     started = perf_counter()
@@ -73,7 +78,7 @@ def run_mia_audit(
 
         # Compute MIA metrics from ground truth (membership_audit: list[bool]) & scores (mia_scores: list[float])
         logger.debug("Computing metrics for attack %s", attack_name)
-        mia_results = MIAResult(membership_audit, mia_scores)
+        mia_results = MIAResult(membership_audit, mia_scores, tpr_fprs=tpr_fprs)
         mia_results_dict[attack_name] = mia_results
         logger.info("Completed attack %s in %.2f seconds", attack_name, perf_counter() - attack_started)
 

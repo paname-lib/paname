@@ -41,7 +41,9 @@ Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[to
 - `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
 - `uv run poe docs` — Sphinx docs (needs `--group docs`)
 - Run an audit:
-  `uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity`
+  `uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity`
+- Override a MIA's default constructor parameters via `--configs.*` flags, e.g.
+  `--configs.min-k-prob.k 5` or `--configs.rmia.z-sample-fraction 0.5` (see `mia run --help`).
 
 ## Architecture: core interfaces
 
@@ -52,7 +54,7 @@ creating a parallel one.**
 |---|---|---|
 | Use case (model + data + dataloader bundle) | `PanameUseCase` | `src/paname/use_case.py` |
 | Registered use cases | one module per use case | `use_cases/` (repo root) |
-| Audit dataset (must have a `membership` column) | `MIADataset` | `src/paname/io/dataset.py` |
+| Audit dataset (must have a `membership` column) | `PanameDataset` | `src/paname/io/dataset.py` |
 | Dataset → batches | `DataloaderBuilder` (Protocol) | `src/paname/io/dataset.py` |
 | Model capabilities (loss, logits, logprobs, labels…) | `*ModelWrapper` Protocols | `src/paname/signal_extraction/model_wrappers/base.py` |
 | Wrapper + batch → signal | `SignalExtractor` | `src/paname/signal_extraction/extractors.py` |
@@ -63,8 +65,15 @@ creating a parallel one.**
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
-| CLI (`paname run-mia`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/run_mia.py` |
+| CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/mia.py` |
+| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/scripts/discoverable_extraction.py` |
+| CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/scripts/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
+
+The CLI is organized by extraction technique — `mia`, `discoverable-extraction` and
+`reconstruction` — each exposing `list`, `run` and `use-cases` subcommands (the historical
+flat `run-mia` / `list-mias` / `list-use-cases` names remain as aliases). Explore with
+`uv run paname --help`, or per technique with e.g. `uv run paname mia --help`.
 
 Conventions to follow:
 - Attacks declare what they need from the model through a wrapper **Protocol** type, not a concrete class.
@@ -76,7 +85,9 @@ Conventions to follow:
   Use `AbstractMIA` (per-batch `compute_batch_mia_score`) only when the attack cannot be decomposed this way.
 - Reference-free attacks set `requires_fitting = False` and make `fit_mia` a no-op.
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
-- New MIAs and use cases must be registered in `src/paname/scripts/run_mia.py`.
+- New MIAs and MIA use cases must be registered in `src/paname/scripts/mia.py`
+  (discoverable-extraction and reconstruction techniques/use cases have their own
+  registries in `src/paname/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
 
 ### Report localisation
 Report text is not hard-coded in `src/paname/reporting/report.py`. Every user-facing string, whether Markdown
@@ -114,7 +125,7 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
 ## Tests
 
 - **Unit tests** — no use cases, no network, no model downloads. Use mocks, tiny dummy
-  `MIADataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
+  `PanameDataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
 - **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
   - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.io.dataset import DataLoader, MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
@@ -47,9 +47,9 @@ class FakeMIA:
     """Scores each candidate by its length (stands in for e.g. ``PerplexityMIA``)."""
 
     def __init__(self):
-        self.scored: list[MIADataset] = []
+        self.scored: list[PanameDataset] = []
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: Any) -> np.ndarray:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: Any) -> np.ndarray:
         """Return the length of each candidate text."""
         del dataloader_builder
         self.scored.append(mia_dataset)
@@ -60,7 +60,7 @@ class FakeMIA:
 def dataloader_builder_fixture():
     """Returns a deterministic dataloader builder yielding batches of 2 texts."""
 
-    def _build(dataset: MIADataset) -> DataLoader:
+    def _build(dataset: PanameDataset) -> DataLoader:
         def collate(batch: Any) -> dict[str, list[str]]:
             return {"text": [item["text"] for item in batch]}
 
@@ -94,12 +94,12 @@ def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[
     return attack, mia
 
 
-def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> MIADataset:
+def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> PanameDataset:
     """Build a prefix dataset, with a ``k`` column if ``k`` is given."""
     data: dict[str, list[Any]] = {"text": texts, "membership": [0] * len(texts)}
     if k is not None:
         data["k"] = k
-    return MIADataset(datasets.Dataset.from_dict(data))
+    return PanameDataset(datasets.Dataset.from_dict(data))
 
 
 def test_generate_candidate_conditional_k_defaults_to_prefix(dataloader_builder):
@@ -146,7 +146,7 @@ def test_reconstruct_conditional_end_to_end(dataloader_builder):
     np.testing.assert_array_equal(scores, [3.0, 3.0, 5.0, 5.0])
     assert mia.scored == [candidates]
 
-    targets = MIADataset(
+    targets = PanameDataset(
         datasets.Dataset.from_dict({"text": ["abX", "cdefX"], "k": ["id_a", "id_b"], "membership": [1, 1]})
     )
     result = ReconstructionResult(
@@ -169,7 +169,7 @@ def test_reconstruct_conditional_compares_only_to_targets_with_same_k(dataloader
 
     candidates, scores = attack.reconstruct(dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset)
 
-    targets = MIADataset(
+    targets = PanameDataset(
         datasets.Dataset.from_dict({"text": ["abX", "cdX"], "k": ["id_a", "id_b"], "membership": [1, 1]})
     )
     result = ReconstructionResult(
@@ -192,7 +192,7 @@ def test_conditional_attack_report_is_targeted(dataloader_builder, tmp_path):
     # "cdX" is a training sample, but not one consistent with the prefix "cd" (k = id_b): the candidates
     # generated from "cd" do not count as successes (Precision), although Count,
     # which considers the candidates of any k, includes this sample
-    targets = MIADataset(
+    targets = PanameDataset(
         datasets.Dataset.from_dict(
             {"text": ["abX", "cdX", "zzz"], "k": ["id_a", "id_a", "id_b"], "membership": [1, 1, 1]}
         )

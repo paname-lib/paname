@@ -4,8 +4,8 @@
 
 """
 To run :
-uv run python scripts/run_mia.py run-mia --use-case-name TORCH_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
-uv run python scripts/run_mia.py run-mia --use-case-name ONNX_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
+uv run paname mia run --use-case-name TORCH_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
+uv run paname mia run --use-case-name ONNX_IMAGE_CLASSIFIER_CIFAR10 --mias Loss
 """
 
 import functools
@@ -21,7 +21,7 @@ from torchvision import datasets, transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _CACHE_PATH, _ONNX_CACHE_DIR
-from paname.io.dataset import DataLoader, MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.io.torch import make_dataloader_torch, make_mia_dataset_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
@@ -121,7 +121,7 @@ def _build_training_dataloader() -> DataLoader:
     return DataLoader(preprocessed_dataset, batch_size=_TRAIN_BATCH_SIZE, shuffle=False, drop_last=False)
 
 
-def _build_torch_audit_dataset() -> MIADataset:
+def _build_torch_audit_dataset() -> PanameDataset:
     audit_subset = _build_audit_subset()
     return make_mia_dataset_torch(
         train_dataset=Subset(audit_subset, range(_N_MEMBERS)),

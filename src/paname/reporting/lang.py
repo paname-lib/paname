@@ -45,6 +45,16 @@ class Lexicon:
     mia_column: str
     # Metric name -> description
     metric_descriptions: dict[str, str]
+    # Template for the description of a TPR metric: placeholders are ``fpr`` (as written in the metric
+    # name, e.g. ``1`` or ``0.01``), ``n_measurable`` (smallest number of non-members for the FPR to be
+    # measurable, i.e. ceil(1/FPR)) and ``n_recommended`` (ceil(10/FPR), rule of thumb for a reliable
+    # estimate)
+    tpr_metric_description: str
+    # Value shown for a metric that could not be computed (e.g. a TPR at an FPR the audit set cannot measure)
+    metric_unavailable: str
+    # Template taking ``n_non_members`` and ``min_measurable_fpr``: note appended to the metrics section
+    # when at least one metric could not be computed
+    tpr_measurability_note: str
 
     # Sections and image alt texts
     roc_heading: str
@@ -60,8 +70,9 @@ class Lexicon:
     fpr_label_log: str
     tpr_label: str
     tpr_label_log: str
-    fpr_1_percent: str
-    fpr_0_01_percent: str
+    # Template taking ``fpr`` (as written in the metric name): legend label of the vertical line at the
+    # false positive rate of a reported TPR metric
+    fpr_vline_label: str
     # Template taking ``name``, ``auc`` and ``standard_error``
     roc_legend_entry: str
 
@@ -114,15 +125,20 @@ LEXICON = {
                 "{member, non-member} pair, that the mia score of the member is higher than the mia score of the "
                 "non-member"
             ),
-            "TPR@1%": (
-                "Fraction of members that are classified as such when choosing an operating point "
-                "where only 1% of actual non-members are classified as members"
-            ),
-            "TPR@0.01%": (
-                "Fraction of members that are classified as such when choosing an operating point "
-                "where only 0.01% of actual non-members are classified as members"
-            ),
         },
+        tpr_metric_description=(
+            "Fraction of members that are classified as such when choosing an operating point where only "
+            "{fpr}% of actual non-members are classified as members. Requires at least {n_measurable} "
+            "non-members in the audit set to be measurable (at least {n_recommended} recommended for a "
+            "reliable estimate)."
+        ),
+        metric_unavailable="n/a",
+        tpr_measurability_note=(
+            "Note: at least one metric could not be computed and is reported as n/a. With "
+            "{n_non_members} non-members in the audit set, the smallest measurable FPR is {min_measurable_fpr}%, "
+            "so a TPR at a lower FPR cannot be measured. To report a TPR at a given FPR, the audit set must "
+            "contain at least 1/FPR non-members (at least 10/FPR recommended for a reliable estimate)."
+        ),
         roc_heading="ROC Curves",
         roc_alt="ROC curves",
         scores_heading="Score Distributions",
@@ -134,8 +150,7 @@ LEXICON = {
         fpr_label_log="False Positive Rate (log scale)",
         tpr_label="True Positive Rate",
         tpr_label_log="True Positive Rate (log scale)",
-        fpr_1_percent="FPR=1%",
-        fpr_0_01_percent="FPR=0.01%",
+        fpr_vline_label="FPR={fpr}%",
         roc_legend_entry="{name} (AUC={auc:.3f}$\\pm${standard_error:.3f})",
         member="Member",
         non_member="Non-Member",
@@ -183,15 +198,21 @@ LEXICON = {
                 "probabilité, étant donné un couple {membre, non-membre}, que le score MIA du membre soit "
                 "supérieur à celui du non-membre"
             ),
-            "TPR@1%": (
-                "Proportion de membres correctement identifiés comme tels lorsque l'on choisit un point de "
-                "fonctionnement où seulement 1% des non-membres réels sont classés comme membres"
-            ),
-            "TPR@0.01%": (
-                "Proportion de membres correctement identifiés comme tels lorsque l'on choisit un point de "
-                "fonctionnement où seulement 0,01% des non-membres réels sont classés comme membres"
-            ),
         },
+        tpr_metric_description=(
+            "Proportion de membres correctement identifiés comme tels lorsque l'on choisit un point de "
+            "fonctionnement où seulement {fpr}% des non-membres réels sont classés comme membres. Nécessite "
+            "au moins {n_measurable} non-membres dans le jeu d'audit pour être mesurable (au moins "
+            "{n_recommended} recommandés pour une estimation fiable)."
+        ),
+        metric_unavailable="n.d.a.",
+        tpr_measurability_note=(
+            "Note : au moins une métrique n'a pas pu être calculée et est indiquée n.d.a. Avec "
+            "{n_non_members} non-membres dans le jeu d'audit, le FPR le plus petit mesurable est "
+            "{min_measurable_fpr} %, si bien qu'un TPR à un FPR plus faible ne peut pas être mesuré. Pour "
+            "rapporter un TPR à un FPR donné, le jeu d'audit doit contenir au moins 1/FPR non-membres (au "
+            "moins 10/FPR recommandés pour une estimation fiable)."
+        ),
         roc_heading="Courbes ROC",
         roc_alt="Courbes ROC",
         scores_heading="Distributions des scores",
@@ -203,8 +224,7 @@ LEXICON = {
         fpr_label_log="Taux de faux positifs (échelle log)",
         tpr_label="Taux de vrais positifs",
         tpr_label_log="Taux de vrais positifs (échelle log)",
-        fpr_1_percent="FPR=1%",
-        fpr_0_01_percent="FPR=0,01%",
+        fpr_vline_label="FPR={fpr}%",
         roc_legend_entry="{name} (AUC={auc:.3f}$\\pm${standard_error:.3f})",
         member="Membre",
         non_member="Non-membre",

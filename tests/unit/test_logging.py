@@ -4,7 +4,6 @@
 
 """Logging configuration and CLI tests without loading models or datasets."""
 
-import importlib.util
 import logging
 import os
 import subprocess
@@ -138,18 +137,19 @@ def fake_use_cases(monkeypatch):
         for export in exports:
             setattr(module, export, Mock())
         monkeypatch.setitem(sys.modules, module.__name__, module)
-    source = Path(__file__).resolve().parents[2] / "src/paname/scripts/run_mia.py"
-    spec = importlib.util.spec_from_file_location("paname.scripts.run_mia", source)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    import paname.scripts as cli_module
+
+    return cli_module
 
 
 @pytest.fixture(name="command_dispatch")
 def fake_command_dispatch(monkeypatch, cli_module):
+    from tyro.extras import SubcommandApp
+
     dispatch = Mock()
-    monkeypatch.setattr(cli_module, "dispatch", dispatch)
+    # ``main`` dispatches through ``SubcommandApp.cli``; intercept it so that the
+    # command is never parsed or executed.
+    monkeypatch.setattr(SubcommandApp, "cli", dispatch)
     return dispatch
 
 
@@ -157,9 +157,9 @@ def fake_command_dispatch(monkeypatch, cli_module):
 def test_cli_configures_before_dispatch_and_separates_output(
     cli_module, command_dispatch, tmp_path, capsys, flags_first
 ):
-    def dispatch(args):
+    def dispatch(*, args):
         assert args == ["list-mias"]
-        logging.getLogger("paname.scripts.run_mia").debug("Startup diagnostic")
+        logging.getLogger("paname.scripts").debug("Startup diagnostic")
         print("Loss")
 
     command_dispatch.side_effect = dispatch
@@ -181,7 +181,7 @@ def test_cli_logs_failure_once_and_exits(cli_module, command_dispatch, capsys, u
     assert raised.value.code == 1
     output = capsys.readouterr()
     assert output.out == ""
-    assert output.err.count("ERROR [paname.scripts.run_mia]") == 1
+    assert output.err.count("ERROR [paname.scripts]") == 1
     assert ("Traceback" in output.err) is unexpected
     assert str(error) in output.err
 

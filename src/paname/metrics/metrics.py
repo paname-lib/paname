@@ -4,6 +4,8 @@
 
 """Performance metric implementations."""
 
+import logging
+import math
 from collections.abc import Iterable
 from typing import cast
 
@@ -11,6 +13,9 @@ import numpy as np
 from scipy.stats import mannwhitneyu, norm
 from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
 from sklearn.utils import check_random_state
+
+
+logger = logging.getLogger(__name__)
 
 
 def average_precision(
@@ -155,11 +160,50 @@ def tpr_at_fpr(
     tpr_p_value : float
         P-value of the one-sided Z-test for the true positive rate; the desired FPR and the bootstrap standard error
         are used as estimates for the mean and standard deviation, respectively.
+
+    Notes
+    -----
+    With ``n`` non-members, the FPR can only take the values ``0, 1/n, 2/n, ...``:
+
+    - if ``fpr`` is lower than ``1/n``, the TPR at this FPR is not measurable (the value that would be
+      returned is the TPR at FPR = 0, i.e. the fraction of members scored above the highest non-member):
+      ``(nan, nan, nan)`` is returned and a warning is emitted;
+    - if ``fpr`` is lower than ``10/n``, the estimate is imprecise: a warning is emitted but the value
+      is still returned.
     """
 
     labels, predictions = _check_binary_classification_inputs(labels, predictions)
     if fpr < 0 or fpr > 1:
         raise ValueError(f"FPR should be between 0 and 1; got {fpr}")
+
+    # With n non-members, the FPR can only take the values 0, 1/n, 2/n, ...
+    n_non_members = int((labels == 0).sum())
+    if fpr < 1.0 / n_non_members:
+        logger.warning(
+            "TPR at FPR=%g is not measurable with %d non-members: the FPR can only take the values 0, 1/%d, "
+            "2/%d, ..., so the value that would be returned is the TPR at FPR = 0, i.e. the fraction of members "
+            "scored above the highest non-member: it is very noisy and strongly overestimated. Returning NaN. "
+            "To report TPR at FPR=%g, evaluate on a dataset with at least %d non-members (%d recommended for "
+            "a reliable estimate).",
+            fpr,
+            n_non_members,
+            n_non_members,
+            n_non_members,
+            fpr,
+            math.ceil(1 / fpr),
+            math.ceil(10 / fpr),
+        )
+        nan = float("nan")
+        return nan, nan, nan
+    if fpr < 10.0 / n_non_members:
+        logger.warning(
+            "TPR at FPR=%g is estimated with %d non-members, fewer than the recommended 10 / FPR = %d: the "
+            "estimate is imprecise, and its standard error does not reflect the uncertainty of the decision "
+            "threshold.",
+            fpr,
+            n_non_members,
+            math.ceil(10 / fpr),
+        )
 
     fprs, tprs, _thresholds = roc_curve(labels, predictions, pos_label=1)
     tpr_at_fpr = float(tprs[fprs <= fpr][-1])

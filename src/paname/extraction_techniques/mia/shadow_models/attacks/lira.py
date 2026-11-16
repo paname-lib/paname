@@ -12,7 +12,7 @@ from sklearn.exceptions import NotFittedError
 from paname.config import EPSILON
 from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
@@ -143,7 +143,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
     def fit_mia(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> None:
         """Fit the MIA using the provided dataset.
@@ -154,7 +154,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -163,7 +163,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
         -----
         It is very important to ensure consistency between user trained ShadowModelPool (LocalModelShadowModelPool
         at __init__ or eventually fit with TrainableShadowModelPool) and the shadow training dataset
-        (MIADataset argument).
+        (PanameDataset argument).
 
         For example we could save here statistics on the rescaled logits (e.g. intra/inter variance ...) that
         we could leverage to assess the ShadowModelPool relevance (distribution shift) at inference.
@@ -339,7 +339,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
     def compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Compute membership inference score for a non-transductive dataset.
@@ -347,7 +347,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -392,14 +392,14 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
     def fit_compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Fit and compute membership inference score on the same dataset (transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
