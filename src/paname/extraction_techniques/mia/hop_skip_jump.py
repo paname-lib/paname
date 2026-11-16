@@ -13,7 +13,7 @@ from sklearn.exceptions import NotFittedError
 from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 from paname.typing import MIAScore, ScikitBatch, ScikitData, TorchBatch, TorchData
@@ -166,7 +166,9 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]) -> None:
+    def fit_mia(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+    ) -> None:
         """Build the per-class seed examples used by the boundary-distance attacks.
 
         This MIA requires fitting before scoring: the attack needs one ``seed`` tensor
@@ -177,7 +179,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset used to pick the per-class seed examples.
         dataloader_builder : DataloaderBuilder[TorchData | ScikitData]
             A callable that returns an iterable dataloader over the dataset.
@@ -200,7 +202,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
 
     def _create_one_target_per_class_dict(
-        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+        self, dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
     ) -> list:
         """Build a list of seed tensors (one per class) by iterating the dataset via the dataloader
         and picking the first sample predicted as each class by the model wrapper."""
@@ -249,7 +251,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         return candidates
 
     def compute_mia_score(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
     ) -> MIAScore:
         """Compute MIA scores over the dataset using the multi-target HSJA boundary distance.
 
@@ -261,7 +263,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to score.
         dataloader_builder : DataloaderBuilder[TorchData | ScikitData]
             A callable that returns an iterable dataloader over the dataset.

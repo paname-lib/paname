@@ -12,14 +12,14 @@ import pytest
 from datasets import Dataset
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.mia_runner import run_mia_audit
 from paname.use_case import PanameUseCase
 
 
 @pytest.fixture(name="audit_inputs")
 def fake_audit_inputs():
-    dataset = MIADataset(Dataset.from_dict({"membership": [True, True, False, False]}))
+    dataset = PanameDataset(Dataset.from_dict({"membership": [True, True, False, False]}))
     use_case = PanameUseCase(
         name="dummy-use-case",
         target_model_name="dummy-model",

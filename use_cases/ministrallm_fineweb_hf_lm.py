@@ -24,7 +24,7 @@ from transformers.models.auto.configuration_auto import CONFIG_MAPPING
 from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING
 from transformers.models.mistral3.configuration_mistral3 import Mistral3Config
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
@@ -107,7 +107,7 @@ def _load_fineweb_non_members() -> Dataset:
 # =====================
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     members = _load_fineweb_members()
     non_members = _load_fineweb_non_members()
 

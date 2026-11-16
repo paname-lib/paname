@@ -14,7 +14,7 @@ from typing import Any, Generic, Self
 
 import numpy as np
 
-from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
+from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
 from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import (
     precision_count_curve,
@@ -58,7 +58,7 @@ REPRESENTATIVE_PAIRS = {
 
 
 # TODO: the ground truth dataset does not need to contain non members, it could be a simple arrow dataset
-# rather than a MIADataset. Similarly, the reconstructed dataset does not need a membership column (assumed at 0).
+# rather than a PanameDataset. Similarly, the reconstructed dataset does not need a membership column (assumed at 0).
 class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     """Handles the computation, storing, and export of results and performance metrics
     for reconstruction attacks.
@@ -85,9 +85,9 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     Parameters
     ----------
-    ground_truth_dataset : MIADataset
+    ground_truth_dataset : PanameDataset
         Target dataset, i.e. the training samples the attack can be expected to reconstruct.
-    reconstructed_dataset : MIADataset
+    reconstructed_dataset : PanameDataset
         Reconstructed samples.
     dataloader_builder : DataloaderBuilder
         Builds the dataloaders used to compute distances on both datasets. They must preserve the order of
@@ -128,7 +128,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     Attributes
     ----------
-    ground_truth_dataset, reconstructed_dataset : MIADataset
+    ground_truth_dataset, reconstructed_dataset : PanameDataset
         The target and reconstructed datasets, as given.
     dataloader_builder : DataloaderBuilder
         The dataloader builder, as given.
@@ -177,9 +177,9 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     Targeted evaluation, with the prefix id that produced each candidate and the prefix id each target is
     consistent with (``k`` could also be the prefix itself, as a string):
 
-    >>> candidates = MIADataset(datasets.Dataset.from_dict(
+    >>> candidates = PanameDataset(datasets.Dataset.from_dict(
     ...     {"text": generated_texts, "k": candidate_prefix_ids, "membership": [0] * len(generated_texts)}))
-    >>> targets = MIADataset(datasets.Dataset.from_dict(
+    >>> targets = PanameDataset(datasets.Dataset.from_dict(
     ...     {"text": training_texts, "k": target_prefix_ids, "membership": [1] * len(training_texts)}))
     >>> result = ReconstructionResult(targets, candidates, dataloader_builder, distance_fn, 0.1, scores)
     >>> result.metrics["Precision"], result.metrics["Count"], result.results["per_k"]
@@ -187,8 +187,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     def __init__(
         self: Self,
-        ground_truth_dataset: MIADataset,
-        reconstructed_dataset: MIADataset,
+        ground_truth_dataset: PanameDataset,
+        reconstructed_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[BatchT],
         distance_fn: Callable[[BatchT, BatchT], Any],
         threshold: float,
@@ -794,12 +794,12 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         )
 
 
-def _k_strings(dataset: MIADataset, k_column: str, dataset_name: str) -> list[str]:
+def _k_strings(dataset: PanameDataset, k_column: str, dataset_name: str) -> list[str]:
     """Returns the auxiliary knowledge values of a dataset as strings.
 
     Parameters
     ----------
-    dataset : MIADataset
+    dataset : PanameDataset
         Dataset holding the auxiliary knowledge column.
     k_column : str
         Name of the auxiliary knowledge column.
@@ -823,12 +823,12 @@ def _k_strings(dataset: MIADataset, k_column: str, dataset_name: str) -> list[st
     return [str(value) for value in values]
 
 
-def _column_values(dataset: MIADataset, column: str) -> list[Any]:
+def _column_values(dataset: PanameDataset, column: str) -> list[Any]:
     """Returns the values of a column as Python objects, whatever the format of the dataset (e.g. torch).
 
     Parameters
     ----------
-    dataset : MIADataset
+    dataset : PanameDataset
         Dataset holding the column.
     column : str
         Name of the column.

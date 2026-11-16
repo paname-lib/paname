@@ -7,11 +7,11 @@
 from abc import ABC, abstractmethod
 from typing import Generic
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.typing import BatchT, ModelWrapperT, ReconstructionScore
 
 
-# TODO: we use MIADataset but in practice, the reconstructed dataset does not need a membership column
+# TODO: we use PanameDataset but in practice, the reconstructed dataset does not need a membership column
 # (assumed at 0). We could use a simpler Dataset class.
 class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     """Reconstruction attacks aim to reconstruct data samples from a model's outputs.
@@ -29,7 +29,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
       prefix itself, or its id; values are compared as strings). The evaluation is then targeted: a candidate is
       only compared to the target samples consistent with its ``k``, which the user provides in the target dataset
       with the same column. Without a ``k`` column, the attack is evaluated as untargeted.
-    - **Membership**: the ``membership`` column of the candidates dataset is only required by ``MIADataset``; it is
+    - **Membership**: the ``membership`` column of the candidates dataset is only required by ``PanameDataset``; it is
       set to 0 by convention and not used by the evaluation.
 
     Parameters
@@ -41,7 +41,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
     def __init__(self, model_wrapper: ModelWrapperT):
         self._model_wrapper = model_wrapper
 
-    def reconstruct(self, **kwargs) -> tuple[MIADataset, ReconstructionScore]:
+    def reconstruct(self, **kwargs) -> tuple[PanameDataset, ReconstructionScore]:
         """Reconstruct training samples and score them.
 
         This is the main entry point for reconstruction attacks. It returns both the reconstructed dataset
@@ -63,7 +63,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
 
         Returns
         -------
-        dataset : MIADataset
+        dataset : PanameDataset
             The reconstructed samples, membership set to 0 by convention, with a ``k`` column if the attack is
             conditioned on auxiliary knowledge.
         scores : ReconstructionScore
@@ -74,7 +74,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         return candidates, scores
 
     @abstractmethod
-    def _generate_candidate(self, **kwargs) -> MIADataset:
+    def _generate_candidate(self, **kwargs) -> PanameDataset:
         """Generate candidate reconstructed samples.
 
         Parameters
@@ -85,7 +85,7 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
 
         Returns
         -------
-        candidates : MIADataset
+        candidates : PanameDataset
             The generated candidate samples, membership set to 0 by convention. If the generation is
             conditioned on auxiliary knowledge, a ``k`` column holds the auxiliary knowledge that produced each
             candidate.
@@ -93,13 +93,13 @@ class AbstractReconstruction(ABC, Generic[ModelWrapperT, BatchT]):
         ...
 
     @abstractmethod
-    def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
+    def _score_candidates(self, dataset: PanameDataset) -> ReconstructionScore:
         """Score the reconstructed samples according to their likelihood of being a member of the training set.
         Practically, this is often implemented as an MIA on the candidate samples.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             The candidate samples to score.
 
         Returns
