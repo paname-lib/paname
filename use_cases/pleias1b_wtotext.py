@@ -5,7 +5,7 @@ Fine-tuning : YES (cf examples/others/mia_perplexity_Pleaias1.2B_finetuned_MIA.i
 
 Tu run :
 
-uv run python scripts/run_mia.py run-mia --use-case-name PLEIAS_WTOTEXT --mias Perplexity
+uv run paname mia run --use-case-name PLEIAS_WTOTEXT --mias Perplexity
 
 #NOTE : avoid downloading all dataset ? (then can be used as functional test)
 """

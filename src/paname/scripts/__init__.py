@@ -30,11 +30,6 @@ def main(args: list[str] | None = None) -> None:
     app.command(discoverable_extraction.build_app(), name="discoverable-extraction")
     app.command(reconstruction.build_app(), name="reconstruction")
 
-    # Historical names kept as aliases of the mia group.
-    app.command(name="list-mias")(mia.list_techniques)
-    app.command(name="list-use-cases")(mia.use_cases)
-    app.command(name="run-mia")(mia.run)
-
     # ``--log-level`` / ``--log-file`` are parsed up front so that subcommands
     # log through the configured handler.
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
