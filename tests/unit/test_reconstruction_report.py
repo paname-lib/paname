@@ -13,8 +13,9 @@ import torch
 from matplotlib.axes import Axes
 
 from paname.io.dataset import PanameDataset
-from paname.metrics.reconstruction import REPRESENTATIVE_PAIRS, ReconstructionResult
+from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting import report
+from paname.reporting.lang import LEXICON
 from paname.reporting.report import (
     _distance_histogram_edges,
     _format_metric,
@@ -88,7 +89,7 @@ def test_text_report_content(tmp_path):
     assert "| p | 0.5000 | 2 | 2 | 2 |" in per_k
     assert "Count considers the targets of k matched by a candidate generated from any k" in per_k
 
-    for description in REPRESENTATIVE_PAIRS.values():
+    for description in LEXICON["en"].recon_pair_categories.values():
         assert description in content
     # Targeted attacks show the k of each pair, untargeted ones do not
     assert "| Score (normalized) | k | Reconstructed text | Target text |" in content
@@ -673,3 +674,42 @@ def test_pr_tau_figure_one_plot_per_attack(tmp_path, monkeypatch):
     for ax in plots:
         assert sorted(label for curve_ax, label in curves if curve_ax is ax) == ["δ = 0.5", "δ = 1"]
     assert sorted(ax.get_title() for ax in plots) == ["targeted", "untargeted"]
+
+
+def test_report_language(tmp_path):
+    """The report is written in the requested language, from the lexicon of that language; unsupported
+    languages are rejected."""
+
+    with pytest.raises(ValueError, match="Unsupported report language"):
+        generate_reconstruction_report({"text attack": make_text_result()}, output_dir=tmp_path, language="de")
+
+    for lang, lex in LEXICON.items():
+        md_path = generate_reconstruction_report(
+            {"targeted": make_text_result(), "untargeted": make_text_result(targeted=False)},
+            output_dir=tmp_path / lang,
+            language=lang,
+        )
+        content = md_path.read_text(encoding="utf-8")
+
+        # Default title and metadata values come from the lexicon of the requested language
+        assert content.startswith(f"# {lex.recon_default_title}\n")
+        assert f"| **{lex.recon_generated_by}** | {lex.default_generated_by} |" in content
+        assert f"## {lex.metadata_heading}" in content
+        assert lex.operator_metadata in content
+        assert lex.execution_metadata in content
+        assert lex.use_case_metadata in content
+
+        # Section headings, paragraphs and metric descriptions
+        assert f"## {lex.recon_pr_tau_heading}" in content
+        assert lex.recon_pr_tau_paragraph in content
+        assert f"## {lex.recon_distance_hist_heading}" in content
+        assert lex.recon_distance_hist_paragraph in content
+        assert f"## {lex.recon_tau_split_heading}" in content
+        assert f"## {lex.recon_pairs_heading}" in content
+        assert lex.recon_pairs_paragraph in content
+        assert f"## {lex.recon_per_k_heading}" in content
+        assert lex.recon_per_k_precision_count_explanation in content
+        for description in lex.recon_metric_descriptions.values():
+            assert description in content
+        for label in lex.recon_pair_categories.values():
+            assert label in content
