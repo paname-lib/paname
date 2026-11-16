@@ -6,7 +6,7 @@
 
 import pytest
 
-from paname.scripts import discoverable_extraction, main, mia, reconstruction
+from paname.scripts import discoverable_extraction, mia, reconstruction
 
 
 def _subcommand_names(app) -> set[str]:
@@ -102,13 +102,3 @@ def test_use_case_registries_are_split_per_technique():
 def test_reconstruction_run_rejects_unavailable_diffusion_technique():
     with pytest.raises(ValueError, match="carlinidiffusion2023"):
         reconstruction.run(use_case_name="GPT2_IMDB", technique="carlinidiffusion2023")
-
-
-def test_run_mia_shim_reexports_historical_symbols():
-    from paname.scripts import run_mia
-
-    assert run_mia.main is main
-    assert run_mia.run_mia_cli is mia.run
-    assert run_mia.list_mias is mia.list_techniques
-    assert run_mia.list_paname_use_cases is mia.use_cases
-    assert run_mia.MIA_REGISTRY is mia.MIA_REGISTRY

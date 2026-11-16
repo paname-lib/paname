@@ -10,11 +10,11 @@ from typing import Any, Literal
 from tyro.extras import SubcommandApp
 
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
+from use_cases import discoverable_extraction_wikipedia
 
 
 logger = logging.getLogger(name="paname")
 
-from use_cases import discoverable_extraction_wikipedia
 
 ## Registry
 # Registry of discoverable-extraction techniques & use cases.
@@ -99,33 +99,20 @@ def run(
         raise ImportError(f"Use case {use_case_name} is unavailable: install the 'reporting' extra to run it.")
     if probabilities is None:
         probabilities = [0.1, 0.5, 0.9]
-    main_argv = [
-        "--model",
-        model,
-        "--created-after",
-        created_after.strftime("%Y-%m-%d"),
-        "--cohort-size",
-        str(cohort_size),
-        "--sampling",
-        sampling,
-        "--top-k",
-        str(top_k),
-        "--top-p",
-        str(top_p),
-        "--probabilities",
-        *(str(probability) for probability in probabilities),
-        "--max-attempts",
-        str(max_attempts),
-    ]
-    if modified_before is not None:
-        main_argv += ["--modified-before", modified_before.strftime("%Y-%m-%d")]
-    if output is not None:
-        main_argv += ["--output", str(output)]
-    if no_cache:
-        main_argv.append("--no-cache")
-    if no_pile_wikipedia:
-        main_argv.append("--no-pile-wikipedia")
-    use_case_module.main(main_argv)  # type: ignore[arg-type]
+    use_case_module.run_experiment(
+        model=model,
+        created_after=created_after,
+        modified_before=modified_before,
+        cohort_size=cohort_size,
+        sampling=sampling,
+        top_k=top_k,
+        top_p=top_p,
+        probabilities=probabilities,
+        max_attempts=max_attempts,
+        output=output,
+        no_cache=no_cache,
+        no_pile_wikipedia=no_pile_wikipedia,
+    )
 
 
 def build_app() -> SubcommandApp:
