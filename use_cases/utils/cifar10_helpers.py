@@ -24,7 +24,7 @@ from torch.utils.data import Dataset as TorchDataset
 from torchvision import datasets, transforms
 
 from paname.config import _CACHE_PATH
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.torch import make_mia_dataset_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 
@@ -74,7 +74,7 @@ def build_member_subset(n_members) -> Subset:
     return Subset(dataset, list(range(n_members)))
 
 
-def build_torch_audit_dataset(n_members: int, n_non_members: int) -> MIADataset:
+def build_torch_audit_dataset(n_members: int, n_non_members: int) -> PanameDataset:
     """First ``n_samples`` samples of ``dataset``, used as the audit set."""
     dataset = load_cifar10_train_dataset(train=True)
     subset_members = Subset(dataset, list(range(n_members)))
@@ -85,7 +85,7 @@ def build_torch_audit_dataset(n_members: int, n_non_members: int) -> MIADataset:
     )
 
 
-def build_torch_calibration_dataset(n_calibration: int) -> MIADataset:
+def build_torch_calibration_dataset(n_calibration: int) -> PanameDataset:
     """Samples right after the audit set, used for calibration."""
     dataset = load_cifar10_train_dataset(train=False)
     subset = Subset(dataset, list(range(n_calibration)))

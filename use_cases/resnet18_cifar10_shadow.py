@@ -38,7 +38,7 @@ from tqdm import tqdm
 
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.torch import make_dataloader_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
@@ -125,7 +125,7 @@ def _train_resnet18_model(dataloader: DataLoader) -> nn.Module:
     return train_model(base_model, dataloader, _N_EPOCHS, model_name="Resnet18", use_tqdm=True)
 
 
-def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+def _build_shadow_pool(dataset: PanameDataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
     # The shadow pool is built on the CALIBRATION (CIFAR-10 TEST) dataset, which
     # run_mia.py passes in here and which is disjoint from the audited TRAIN
     # samples. Each shadow model is trained on a strict half of that reference
@@ -149,7 +149,7 @@ def _build_shadow_pool(dataset: MIADataset, root_dir_shadow: Path) -> LocalModel
 
 
 def _train_shadow_models(
-    dataset: MIADataset,
+    dataset: PanameDataset,
     root_dir_shadow: Path,
     n_shadow_models: int,
     model_name: str,
