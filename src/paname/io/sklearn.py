@@ -4,6 +4,8 @@
 
 """Helpers for building PANAME inputs from scikit-learn datasets."""
 
+import logging
+
 import numpy as np
 import numpy.typing as npt
 from datasets import Dataset as ArrowDataset
@@ -11,6 +13,8 @@ from datasets import Dataset as ArrowDataset
 from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
 from paname.typing import ScikitBatch
 
+
+logger = logging.getLogger(__name__)
 
 FULL_DATASET_BATCH_SIZE = -1
 ScikitDataloaderBuilder = DataloaderBuilder[ScikitBatch]
@@ -110,7 +114,9 @@ def make_mia_dataset_sklearn(
             np.zeros(len(X_test_array), dtype=bool),
         )
     )
-    return PanameDataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
+    dataset = ArrowDataset.from_dict({"x": X, "y": y, "membership": membership})
+    logger.info("MIA dataset columns: %s", dataset.column_names)
+    return PanameDataset(dataset)
 
 
 def make_dataloader_builder_sklearn(

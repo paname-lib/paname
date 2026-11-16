@@ -4,6 +4,7 @@
 
 """Helpers for building PANAME inputs from Hugging Face datasets."""
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -12,8 +13,24 @@ from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset
 from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
 
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_BATCH_SIZE = 8
 HuggingfaceDataloaderBuilder = DataloaderBuilder[Any]
+
+
+def _log_dataset_schema(dataset: Dataset, label: str) -> None:
+    """Log the schema of a HF dataset for early format diagnosis.
+
+    The real schema of a Hugging Face dataset may differ from the examples
+    shown in use cases (e.g. direct columns versus a nested ``attributes``
+    field). Logging ``column_names`` (and the row count) lets a user spot a
+    format mismatch before signal extraction fails deep inside a wrapper.
+    Only the schema is logged, never the sample content.
+    """
+    logger.info("%s (%d rows) columns: %s", label, len(dataset), dataset.column_names)
+    if len(dataset) == 0:
+        logger.warning("%s is empty", label)
 
 
 def _with_membership(dataset: Dataset, membership: bool) -> Dataset:
@@ -58,8 +75,10 @@ def make_mia_dataset_huggingface(
 
     labelled_splits = []
     if train_dataset is not None:
+        _log_dataset_schema(train_dataset, "train")
         labelled_splits.append(_with_membership(train_dataset, True))
     if test_dataset is not None:
+        _log_dataset_schema(test_dataset, "test")
         labelled_splits.append(_with_membership(test_dataset, False))
 
     if sum(len(split) for split in labelled_splits) == 0:
@@ -69,6 +88,7 @@ def make_mia_dataset_huggingface(
         dataset = labelled_splits[0] if len(labelled_splits) == 1 else concatenate_datasets(labelled_splits)
     except (TypeError, ValueError) as error:
         raise ValueError("Training and test datasets must have compatible schemas.") from error
+    logger.info("MIA dataset columns: %s", dataset.column_names)
     return PanameDataset(dataset)
 
 
