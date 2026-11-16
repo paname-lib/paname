@@ -257,7 +257,7 @@ class _MIAReport:
         execution_metadata = {
             lex.used_commit: _get_commit(lex),
             lex.generation_date: str(date.today()),
-            lex.random_state: self.random_state or lex.random_state_unspecified,
+            lex.random_state: self.random_state if self.random_state is not None else lex.random_state_unspecified,
         }
 
         def _get_audit_set_infos(results) -> str:

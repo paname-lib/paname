@@ -62,6 +62,7 @@ def main():
         num_samples=3,
         max_new_tokens=MAX_NEW_TOKENS,
         generation_batch_size=4,
+        seed=GPT2_IMDB.seed,
     )
 
     print("\n--- Phase 1: Generating tails ---")

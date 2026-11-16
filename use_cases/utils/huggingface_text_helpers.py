@@ -44,12 +44,13 @@ def finetune_language_model(
     collate_fn,
     output_dir: str,
     num_train_epochs: int | float | None = None,
+    seed: int = 42,
 ) -> PreTrainedModel:
     training_kwargs = {}
     if num_train_epochs is not None:
         training_kwargs["num_train_epochs"] = num_train_epochs
 
-    training_args = TrainingArguments(output_dir, **training_kwargs)
+    training_args = TrainingArguments(output_dir, seed=seed, data_seed=seed, **training_kwargs)
     trainer = Trainer(
         model,
         training_args,

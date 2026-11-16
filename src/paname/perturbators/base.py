@@ -12,6 +12,7 @@ import numpy as np
 import torch
 
 from paname.typing import DataMask, DataT
+from paname.utils.seeding import make_torch_generator
 
 
 class PerturbationResult(NamedTuple, Generic[DataT]):
@@ -55,8 +56,23 @@ class AbstractPerturbator(ABC, Generic[DataT]):
 
     def __init__(self, seed: int | None = None) -> None:
         super().__init__()
+        self.reset_seed(seed)
+
+    def reset_seed(self, seed: int | None) -> None:
+        """Reset every local random generator owned by this perturbator.
+
+        Perturbators deliberately do not seed the process-wide Python, NumPy or
+        PyTorch generators.  This keeps independent attacks reproducible without
+        changing randomness in the user's application.
+        """
         self.seed = seed
+        self._python_rn_generator = self._make_base_python_rn_generator(seed)
+        self._np_rn_generator = self._make_numpy_rn_generator(seed)
         self._torch_device_rn_generators: dict[str, torch.Generator] = {}
+
+    def _next_seed(self) -> int:
+        """Return a deterministic child seed from this perturbator's RNG stream."""
+        return int(self._np_rn_generator.integers(0, np.iinfo(np.int64).max))
 
     @staticmethod
     def _make_base_python_rn_generator(seed: int | None = None) -> random.Random:
@@ -68,12 +84,8 @@ class AbstractPerturbator(ABC, Generic[DataT]):
 
     @staticmethod
     def _make_torch_rn_generator(seed: int | None = None, device: str | torch.device = "cpu") -> torch.Generator:
-        g = torch.Generator(device=device)
-        if seed is not None:
-            g.manual_seed(seed)
-        else:
-            g.seed()
-        return g
+        """Get a torch random generator with object's seed and a device"""
+        return make_torch_generator(seed, device)
 
     def _get_or_add_device_torch_rn_generator(self, device: torch.device | str) -> torch.Generator:
         """Return the torch generator bound to ``device``, creating it if missing.
