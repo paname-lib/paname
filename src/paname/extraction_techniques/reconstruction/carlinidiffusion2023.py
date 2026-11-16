@@ -4,9 +4,9 @@
 
 """Implement the diffusion model extraction attacks from https://arxiv.org/pdf/2301.13188"""
 
+import logging
 from itertools import combinations
 from typing import Any, cast
-from warnings import warn
 
 import datasets
 import networkx as nx
@@ -22,6 +22,9 @@ from paname.io.dataset import DataloaderBuilder, MIADataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import BatchT, ReconstructionScore
 from paname.utils.device import resolve_device
+
+
+logger = logging.getLogger(__name__)
 
 
 class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
@@ -518,12 +521,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             # No grouping information (e.g. a dataset built outside `_generate_candidate`):
             # assume that the user has separated candidates and fall back to scoring the
             # whole set as a single candidate pool.
-            warn(
+            logger.warning(
                 "Dataset has no 'group_id' column; scoring all candidates as a single "
                 "pool. If candidates come from multiple prompts, this mixes them and "
                 "invalidates the clique MIA signal, which is only meaningful within a "
                 "single prompt's candidate set.",
-                stacklevel=2,
             )
             return np.asarray(self.mia_evaluator.compute_mia_score(dataset), dtype=np.float32)
 

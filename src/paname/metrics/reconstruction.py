@@ -6,11 +6,11 @@
 
 import csv
 import json
+import logging
 import math
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, Generic, Self
-from warnings import warn
 
 import numpy as np
 
@@ -23,6 +23,9 @@ from paname.metrics.metrics import (
     reconstruction_precision,
 )
 from paname.typing import BatchT
+
+
+logger = logging.getLogger(__name__)
 
 
 # Default metrics computed from the success labels and normalized scores of the retained reconstructed samples.
@@ -394,10 +397,10 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         if not (in_reconstructed and in_ground_truth):
             if in_reconstructed or in_ground_truth:
                 missing = "target" if in_reconstructed else "reconstructed"
-                warn(
-                    f"Column '{self.k_column}' is missing from the {missing} dataset: "
-                    "the attack is evaluated as an untargeted attack.",
-                    stacklevel=3,
+                logger.warning(
+                    "Column '%s' is missing from the %s dataset: the attack is evaluated as an untargeted attack.",
+                    self.k_column,
+                    missing,
                 )
             return None, None
 
@@ -486,7 +489,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
                     )
                 if np.isnan(distances).any():
                     if not warned_nan:
-                        warn("Some distances are nan: they are treated as non-matching (inf).", stacklevel=3)
+                        logger.warning("Some distances are nan: they are treated as non-matching (inf).")
                         warned_nan = True
                     distances = np.where(np.isnan(distances), np.inf, distances)
                 rows = slice(start_reconstructed, start_reconstructed + n_batch)

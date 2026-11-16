@@ -38,6 +38,9 @@ logger = logging.getLogger(__name__)
 
 sns.set_theme(style="whitegrid")
 
+# Pattern of a TPR metric name, capturing the false positive rate as written in the name (e.g. "TPR@0.01%")
+_TPR_METRIC_NAME = re.compile(r"^TPR@(\d+(?:\.\d+)?)%$")
+
 
 def _get_paname_version() -> str:
     """Return the installed PANAME version, or ``"unknown"`` if unavailable."""
@@ -71,10 +74,11 @@ def _get_disclaimer(lexicon: Lexicon) -> str:
     return lexicon.disclaimer.format(version=_get_paname_version(), commit=_get_commit(lexicon))
 
 
-def _make_metrics_string(value: float, std_error: float, p_value: float) -> str:
+def _make_metrics_string(value: float, std_error: float, p_value: float, unavailable: str) -> str:
     """Generate a Markdown string from a metric's value, standard error, and p-value.
     The generated string has the following format: {value}[*[*]] ({std_error}), where one asterisk means that
     the p-value is below 5% and two asterisks mean that it is below 1%.
+    If the value is ``nan``, the metric could not be computed and ``unavailable`` is returned instead.
 
     Parameters
     ----------
@@ -84,12 +88,16 @@ def _make_metrics_string(value: float, std_error: float, p_value: float) -> str:
         Standard error of the metric.
     p_value : float
         P-value of a significance test applied to the metric.
+    unavailable : str
+        String shown when the metric could not be computed (its value is ``nan``).
 
     Returns
     -------
     string : str
         Formatted string generated from the inputs.
     """
+    if isinstance(value, float) and math.isnan(value):
+        return unavailable
     string = f"{value:.4f}"
     if p_value < 0.05:
         string += r"\*"
@@ -193,6 +201,40 @@ class _MIAReport:
         self.model_wrapper = self.model_wrapper or self.lexicon.default_model_wrapper
         self.target_model_name = self.target_model_name or self.lexicon.default_target_model_name
 
+    def _format_localized(self, number: str) -> str:
+        """Formats a decimal number for the report language (comma decimal separator in French)."""
+        return number.replace(".", ",") if self.language == "fr" else number
+
+    def _format_count(self, value: int) -> str:
+        """Formats an integer with thousands separators for the report language."""
+        formatted = f"{value:,}"
+        return formatted.replace(",", " ") if self.language == "fr" else formatted
+
+    def _metric_description(self, metric_name: str) -> str:
+        """Returns the localized description of a metric; the description of a TPR metric is built
+        from the ``tpr_metric_description`` template."""
+        lex = self.lexicon
+        if match := _TPR_METRIC_NAME.match(metric_name):
+            # The name holds the FPR in percent (e.g. "TPR@0.2%" means fpr = 0.002)
+            fpr = float(match.group(1)) / 100.0
+            return lex.tpr_metric_description.format(
+                fpr=self._format_localized(match.group(1)),
+                n_measurable=self._format_count(math.ceil(1.0 / fpr)),
+                n_recommended=self._format_count(math.ceil(10.0 / fpr)),
+            )
+        return lex.metric_descriptions[metric_name]
+
+    def _reported_tpr_fprs(self) -> list[tuple[float, str]]:
+        """Returns the (false positive rate, FPR as written in the metric name) of the reported
+        TPR metrics, in decreasing order of FPR."""
+        fprs: dict[float, str] = {}
+        for result in self.results.values():
+            for metric_name in result.metrics:
+                if match := _TPR_METRIC_NAME.match(metric_name):
+                    # The name holds the FPR in percent (e.g. "TPR@0.2%" means fpr = 0.002)
+                    fprs[float(match.group(1)) / 100.0] = match.group(1)
+        return sorted(fprs.items(), reverse=True)
+
     def generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
 
         logger.info("Generating report")
@@ -273,8 +315,14 @@ class _MIAReport:
         ax_log.set_ylim(5e-5, 1)
         fpr_chance = np.logspace(-4, 0, 200)
         ax_log.plot(fpr_chance, fpr_chance, "k--", linewidth=0.8, label=lex.chance_level)
-        ax_log.axvline(1e-2, color="gray", linestyle="--", linewidth=0.8, label=lex.fpr_1_percent)
-        ax_log.axvline(1e-4, color="gray", linestyle=":", linewidth=0.8, label=lex.fpr_0_01_percent)
+        for i, (fpr, fpr_str) in enumerate(self._reported_tpr_fprs()):
+            ax_log.axvline(
+                fpr,
+                color="gray",
+                linestyle="--" if i % 2 == 0 else ":",
+                linewidth=0.8,
+                label=lex.fpr_vline_label.format(fpr=self._format_localized(fpr_str)),
+            )
         ax_log.set_xlabel(lex.fpr_label_log)
         ax_log.set_ylabel(lex.tpr_label_log)
         ax_log.set_title(lex.roc_zoom_title)
@@ -330,14 +378,29 @@ class _MIAReport:
         lines += [header, separator]
         for name, result in self.results.items():
             values = " | ".join(
-                _make_metrics_string(result.metrics[m], result.standard_errors[m], result.p_values[m])
+                _make_metrics_string(
+                    result.metrics[m], result.standard_errors[m], result.p_values[m], lex.metric_unavailable
+                )
                 for m in metric_names
             )
             lines.append(f"| {name} | {values} |")
         lines.append("")
         for metric_name in metric_names:
-            lines.append(f"- **{metric_name}**: {lex.metric_descriptions[metric_name]}")
+            lines.append(f"- **{metric_name}**: {self._metric_description(metric_name)}")
         lines.append("")
+        if self.results and any(
+            isinstance(result.metrics[m], float) and math.isnan(result.metrics[m])
+            for result in self.results.values()
+            for m in metric_names
+        ):
+            membership = next(iter(self.results.values())).results["membership"]
+            n_non_members = len(membership) - sum(membership)
+            lines.append(
+                lex.tpr_measurability_note.format(
+                    n_non_members=n_non_members, min_measurable_fpr=f"{100.0 / n_non_members:.6g}"
+                )
+            )
+            lines.append("")
 
         # ROC curves
         lines += [
