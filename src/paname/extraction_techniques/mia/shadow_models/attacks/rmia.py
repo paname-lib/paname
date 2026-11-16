@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
+import warnings
 from dataclasses import dataclass
 from functools import partial
 from typing import Generic
@@ -114,6 +115,8 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
         Softmax temperature scaling applied to logits before scoring.
     z_sample_fraction : float, default=1.0
         Fraction of population points :math:`z` to keep to reduce memory usage.
+    seed : int or None, default=None
+        Seed used to subsample the reference population.
 
     See Also
     --------
@@ -131,16 +134,24 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
         temperature: float = 2.0,
         z_sample_fraction: float = 1.0,
         epsilon: float = DIV_EPSILON,
+        seed: int | None = None,
         random_state: int | None = None,
     ):
         super().__init__(model_wrapper, shadow_model_pool, online)
+
+        if seed is not None and random_state is not None:
+            raise ValueError("Pass only 'seed'; 'random_state' is a deprecated alias.")
+        if random_state is not None:
+            warnings.warn("'random_state' is deprecated; use 'seed' instead.", DeprecationWarning, stacklevel=2)
+            seed = random_state
 
         self.gamma = gamma
         self.offline_a = offline_a
         self.temperature = temperature
         self.z_sample_fraction = z_sample_fraction
         self.epsilon = epsilon
-        self._rng = np.random.default_rng(random_state)
+        self.seed = seed
+        self._rng = np.random.default_rng(seed)
         self._state: RMIAState | None = None
 
     @property

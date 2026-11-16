@@ -6,7 +6,7 @@
 
 import logging
 from dataclasses import dataclass, field
-from typing import Generic, NamedTuple, TypeVar
+from typing import Generic, NamedTuple, TypeVar, cast
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -26,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
+from paname.utils.seeding import seed_sklearn_estimator
 
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,6 @@ DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50,
     max_depth=3,
     class_weight="balanced",
-    random_state=42,  # Balance IN/OUT
 )
 
 
@@ -81,6 +81,9 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
     attack_model_blueprint : ScikitBaseEstimator, optional
         An unfitted sklearn-compatible classifier (e.g., RandomForest, MLP).
         If ``None``, a default RandomForestClassifier is used.
+    seed : int or None, default=None
+        Seed propagated to every ``random_state`` parameter exposed by the
+        cloned attack model.
 
     Attributes
     ----------
@@ -101,6 +104,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
+        seed: int | None = None,
     ):
         SignalBasedAbstractMIA.__init__(self, model_wrapper)
         self._signal_extractor = signal_extractor
@@ -112,6 +116,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         # Possibly Fitted  Attributes
         self._state: StateT | None = None
         self._attack_model_blueprint = attack_model_blueprint
+        self.seed = seed
 
     @property
     def state(self) -> StateT:
@@ -138,6 +143,8 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             attack_model: SklearnClassifier = clone(self._attack_model_blueprint)  # type: ignore[no-untyped-call]
         else:
             attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
+
+        seed_sklearn_estimator(cast(ScikitBaseEstimator, attack_model), self.seed)
 
         if not hasattr(attack_model, "fit"):
             raise ValueError("Cloned binary classifier must have a 'fit' method")
@@ -313,6 +320,8 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     attack_model_blueprint : ScikitBaseEstimator, optional
         An unfitted sklearn-compatible classifier. If ``None``, a default
         RandomForestClassifier is used.
+    seed : int or None, default=None
+        Seed propagated to the cloned attack model.
 
     See Also
     --------

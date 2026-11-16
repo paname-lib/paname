@@ -5,15 +5,19 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic
+from typing import Generic, Protocol
 
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.typing import BatchT, ModelWrapperT
 
 
-ShadowModelPoolFactory = Callable[[PanameDataset, Path], LocalModelShadowModelPool]
-"""Build a shadow model pool from a dataset and a cache directory."""
+class ShadowModelPoolFactory(Protocol):
+    """Build a shadow pool, optionally overriding its configured training seed."""
+
+    def __call__(
+        self, dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
+    ) -> LocalModelShadowModelPool: ...
 
 
 @dataclass(frozen=True)
@@ -22,7 +26,7 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
 
     `calibration_dataset_factory` is optional. Used for MIAs that require fitting.
     `shadow_model_pool_factory` is optional. It receives the shadow training
-    dataset and a cache directory. The caller decides which dataset to pass
+    dataset, a cache directory, and an optional seed override. The caller decides which dataset to pass
     (population for offline, audit for transductive/online).
     `reference_model_wrapper_factory` is optional. Used for reference-based
     MIAs that compare the audited model against a relevant reference model.
@@ -46,3 +50,4 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     calibration_dataset_factory: Callable[[], PanameDataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
     reference_model_wrapper_factory: Callable[[], ModelWrapperT] | None = None
+    seed: int | None = None

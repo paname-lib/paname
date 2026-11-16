@@ -117,6 +117,8 @@ def _finetune_ner_model(
     training_args = TrainingArguments(
         _OUTPUT_DIR,
         num_train_epochs=_N_EPOCH_FINETUNING,
+        seed=_SEED,
+        data_seed=_SEED,
         learning_rate=2e-5,
         weight_decay=0.01,
         per_device_train_batch_size=_BATCH_SIZE,
@@ -139,6 +141,7 @@ def _load_audit_dataset() -> PanameDataset:
 
 
 def _load_model_wrapper() -> HuggingfaceTokenClassificationWrapper:
+    set_seed(_SEED)
     wnut_dataset = _load_wnut17_dataset()
     model, tokenizer = _load_model_and_tokenizer(_MODEL_NAME)
     finetuned_model = _finetune_ner_model(model, tokenizer, wnut_dataset)
@@ -156,4 +159,5 @@ BERT_WNUT17 = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(batch_size=_BATCH_SIZE, collate_fn=_collate_fn),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

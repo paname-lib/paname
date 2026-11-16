@@ -19,6 +19,9 @@ from paname.signal_extraction.extractors import LogitsExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper
 
 
+RANDOM_SEED = 42
+torch.manual_seed(RANDOM_SEED)
+
 TEST_MODE = os.environ.get("PANAME_TEST_MODE") == "1"
 N_SAMPLES = 100 if TEST_MODE else 1000
 N_EPOCHS = 10 if TEST_MODE else 100
@@ -32,7 +35,8 @@ if torch.cuda.is_available():
         print(f"Detected GPU {i}: {torch.cuda.get_device_properties(i).name}")
 
 
-def generate_synthetic_timeseries(n_samples=1000, seq_length=100):
+def generate_synthetic_timeseries(n_samples=1000, seq_length=100, seed=RANDOM_SEED):
+    rng = np.random.default_rng(seed)
     X = np.zeros((n_samples, 1, seq_length))  # Shape: (Batch, Channels, Timesteps)
     y = np.zeros(n_samples)
 
@@ -40,7 +44,7 @@ def generate_synthetic_timeseries(n_samples=1000, seq_length=100):
 
     for i in range(n_samples):
         # High noise forces the model to memorize/overfit
-        noise = np.random.normal(0, 1.5, seq_length)
+        noise = rng.normal(0, 1.5, seq_length)
 
         if i % 2 == 0:
             X[i, 0, :] = np.sin(time) + noise
@@ -100,7 +104,7 @@ with torch.no_grad():
 
 train_dataset = TensorDataset(X_train, y_train)
 test_dataset = TensorDataset(X_test, y_test)
-mia_dataset, dataloader_builder = make_torch_mia_inputs(train_dataset, test_dataset, batch_size=32)
+mia_dataset, dataloader_builder = make_torch_mia_inputs(train_dataset, test_dataset, batch_size=32, seed=RANDOM_SEED)
 
 # The dataloader yields PyTorch tensors directly.
 batch = next(iter(dataloader_builder(mia_dataset)))
@@ -146,4 +150,5 @@ md_path = generate_mia_report(
     generated_by="examples notebook",
     target_model_name="cnn_1D_time_series",
     model_wrapper="CustomWrapperTimeSeries",
+    random_state=RANDOM_SEED,
 )

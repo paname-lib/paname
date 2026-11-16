@@ -28,6 +28,7 @@ from paname.signal_extraction.model_wrappers.text_sampling import (
     TextSamplingParameters,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
+from paname.utils.seeding import make_torch_generator
 
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,10 @@ class AbstractHuggingfaceLMWrapper(
     Adds a ``DataCollatorForLanguageModeling`` and the text-based preprocessing
     shared by both CLM and MLM wrappers.
 
+    ``seed`` controls the local stream used for random masking in MLM signal
+    extraction. It does not configure text generation; use
+    ``TextSamplingParameters.seed`` for that.
+
     Parameters
     ----------
 
@@ -122,6 +127,8 @@ class AbstractHuggingfaceLMWrapper(
         Optional custom preprocessing function.
     device : str or torch.device, default="auto"
         Device to map the model to.
+    seed : int or None, default=None
+        Seed for local MLM masking. Use TextSamplingParameters.seed for generation.
     """
 
     mlm: bool
@@ -133,13 +140,20 @@ class AbstractHuggingfaceLMWrapper(
         custom_preprocess_batch: Callable | None = None,
         max_length: int = 1024,
         device: str | torch.device = "auto",
+        seed: int | None = None,
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
+        self.reset_seed(seed)
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
         self.max_length = min(max_length, self.tokenizer.model_max_length)
+
+    def reset_seed(self, seed: int | None) -> None:
+        """Restart the local MLM masking stream; generation seeds are configured separately."""
+        self.seed = seed
+        self._masking_generator = make_torch_generator(seed)
 
     def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
@@ -186,7 +200,15 @@ class AbstractHuggingfaceLMWrapper(
 
         result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
-        result_collated = self.data_collator(result["input_ids"])
+        if self.mlm:
+            # Older transformers collators cannot accept a generator. Keep their
+            # CPU masking draws in a local stream and restore the caller's RNG.
+            with torch.random.fork_rng(devices=[]):
+                torch.set_rng_state(self._masking_generator.get_state())
+                result_collated = self.data_collator(result["input_ids"])
+                self._masking_generator.set_state(torch.get_rng_state())
+        else:
+            result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
             result[key] = result_collated[key]
 
@@ -637,6 +659,9 @@ class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
         Optional custom preprocessing function.
     device : str or torch.device, default="auto"
         Device to map the model to.
+    seed : int or None, default=None
+        Seed for local masking in loss, logits and gradient extraction.
+        Call reset_seed(seed) to replay the same masks.
     """
 
     mlm = True

@@ -94,6 +94,14 @@ MIA_REGISTRY: MiaRegistry = {
     "Reference-based": (ReferenceBasedMIA, {}),
 }
 
+STOCHASTIC_MIAS = {
+    "NoiseLabelOnly",
+    "direct-attack-model",
+    "shadow-attack-model",
+    "RMIA",
+    "Neighborhood",
+}
+
 # Bundle every per-attack ``Config`` dataclass (derived from each registered MIA's
 # constructor) into a container whose groups the ``mia run`` command renders into
 # ``--configs.<group>.*`` flags. Only tunable MIAs are included.
@@ -157,9 +165,14 @@ def run(
     output_dir: Path = Path("output/reports/cli"),
     configs: MIAConfigs = DEFAULT_MIA_CONFIGS,  # type: ignore[reportInvalidTypeForm]
     report_language: ReportLanguage = "en",
+    seed: int | None = None,
     tpr_fprs: list[float] | None = None,
 ) -> None:
     """
+
+    ``seed`` controls stochastic MIAs and shadow model training. If omitted,
+    use the use case's seed (or 0). Target-model training and dataset selection
+    keep the seeds configured by the use case factories.
 
     Note: ShadowModelPool should be a singleton
     """
@@ -174,6 +187,8 @@ def run(
     if use_case_name not in FILTERED_PANAME_USE_CASE_REGISTRY:
         raise ValueError(f"Use case '{use_case_name}' unavailable; check its optional dependencies.")
     use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
+    if seed is None:
+        seed = use_case.seed if use_case.seed is not None else 0
     started = perf_counter()
     logger.info("Loading target model for use case %s", use_case_name)
     model_wrapper = use_case.model_wrapper_factory()
@@ -183,7 +198,7 @@ def run(
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
         logger.info("Loading shadow model pool for use case %s", use_case_name)
         shadow_dataset = use_case.calibration_dataset_factory()
-        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
+        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name, seed)
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
@@ -198,12 +213,18 @@ def run(
     for mia_name in mias:
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
-
         # Override the registry defaults with the CLI-tunable parameters,
         # when the selected MIA exposes a parameter group.
         config_group = MIA_CONFIG_GROUPS.get(mia_name)
         if config_group is not None:
             run_mia_kwargs.update(config_groups[config_group])
+
+        if (
+            mia_name in STOCHASTIC_MIAS
+            and run_mia_kwargs.get("seed") is None
+            and run_mia_kwargs.get("random_state") is None
+        ):
+            run_mia_kwargs["seed"] = seed
 
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
@@ -222,6 +243,7 @@ def run(
         title=LEXICON[report_language].run_mia_title.format(use_case_name=use_case_name, mias=", ".join(mias)),
         language=report_language,
         target_model_name=target_model_name,
+        random_state=seed,
     )
 
     logger.info(
