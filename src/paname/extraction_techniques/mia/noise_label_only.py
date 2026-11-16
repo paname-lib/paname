@@ -4,13 +4,13 @@
 
 """Label-only MIAs based on resistance of label to random noise."""
 
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.io.dataset import DataloaderBuilder, PanameDataset
-from paname.perturbators.gaussian import GaussianNoisePerturbator
+from paname.perturbators.gaussian import GaussianNoisePerturbator, ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
 from paname.typing import LabelSignal, MIAScore, ScikitData, TorchData
@@ -78,9 +78,11 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbator : GaussianNoisePerturbator
+    perturbator : GaussianNoisePerturbator or None, default=None
         The component responsible for applying noise (e.g., Gaussian,
-        adversarial) to the input batches.
+        adversarial) to the input batches. Defaults to a
+        :class:`~paname.perturbators.gaussian.ScikitGaussianNoisePerturbator`
+        which is suited to ``ScikitBatch`` inputs.
     num_perturb : int, default=25
         The number of perturbed versions to generate per sample. Increasing
         this improves the statistical estimate of robustness but increases
@@ -97,10 +99,14 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbator: GaussianNoisePerturbator[ScikitData | TorchData],
+        perturbator: GaussianNoisePerturbator[ScikitData | TorchData] | None = None,
         num_perturb: int = 25,
     ):
         super().__init__(model_wrapper)
+        if perturbator is None:
+            # Default to the scikit perturbator, which expects ``ScikitBatch``
+            # inputs (matches the sklearn classifier use cases).
+            perturbator = cast(GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator())
         self.perturbator = perturbator
         self.num_perturb = num_perturb
         self._true_label_extractor = TrueLabelExtractor()

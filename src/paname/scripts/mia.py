@@ -2,15 +2,16 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-import argparse
 import logging
+from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
-import tyro
+from tyro.extras import SubcommandApp
 
-from paname.config import _CACHE_PATH, configure_logging
+from paname.config import _CACHE_PATH
+from paname.extraction_techniques.configurable import build_config_container
 from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
@@ -47,12 +48,11 @@ try:
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 
-logger = logging.getLogger(__name__)
-
-ModelWrapperT = TypeVar("ModelWrapperT")
+logger = logging.getLogger(name="paname")
 
 ## Registry
 # Registry of use-cases & MIAs
+# TODO define registry automatically from files ?
 
 ReportLanguage = Literal["en", "fr"]
 
@@ -94,6 +94,14 @@ MIA_REGISTRY: MiaRegistry = {
     "Reference-based": (ReferenceBasedMIA, {}),
 }
 
+# Bundle every per-attack ``Config`` dataclass (derived from each registered MIA's
+# constructor) into a container whose groups the ``mia run`` command renders into
+# ``--configs.<group>.*`` flags. Only tunable MIAs are included.
+MIA_CONFIG_GROUPS, MIAConfigs = build_config_container(MIA_REGISTRY, "MIAConfigs")
+
+# Registry default parameters, overridable through ``--configs.*`` flags.
+DEFAULT_MIA_CONFIGS = MIAConfigs()
+
 PanameUseCaseName = Literal[
     "GPT2_WIKITEXT",
     "GPT2_IMDB",
@@ -123,28 +131,31 @@ PANAME_USE_CASE_REGISTRY = {
 FILTERED_PANAME_USE_CASE_REGISTRY = {}
 
 for k, v in PANAME_USE_CASE_REGISTRY.items():
-    if v is not None:
+    if v is None:
+        logger.warning("Use case '%s' not available due to missing dependency, check install section if needed", k)
+    else:
         FILTERED_PANAME_USE_CASE_REGISTRY[k] = v
 
 
-## CLI
-def list_paname_use_cases() -> None:
-    """List all available use cases and exit."""
-    for use_case_name in FILTERED_PANAME_USE_CASE_REGISTRY:
-        print(use_case_name)
-
-
-def list_mias() -> None:
+## Commands
+def list_techniques() -> None:
     """List all possible MIAs.
     Note that MIAs are not necessary compatible with the use-case."""
     for mia_name in MIA_REGISTRY:
         print(mia_name)
 
 
-def run_mia_cli(
+def use_cases() -> None:
+    """List all available MIA use cases and exit."""
+    for use_case_name in FILTERED_PANAME_USE_CASE_REGISTRY:
+        print(use_case_name)
+
+
+def run(
     use_case_name: PanameUseCaseName,
     mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
+    configs: MIAConfigs = DEFAULT_MIA_CONFIGS,  # type: ignore[reportInvalidTypeForm]
     report_language: ReportLanguage = "en",
     tpr_fprs: list[float] | None = None,
 ) -> None:
@@ -155,6 +166,9 @@ def run_mia_cli(
 
     if mias is None:
         mias = ["Loss"]
+
+    # Per-attack tunable parameters, keyed by the matching config group name.
+    config_groups = asdict(configs)
 
     # Load use-case from registered
     if use_case_name not in FILTERED_PANAME_USE_CASE_REGISTRY:
@@ -185,6 +199,12 @@ def run_mia_cli(
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
 
+        # Override the registry defaults with the CLI-tunable parameters,
+        # when the selected MIA exposes a parameter group.
+        config_group = MIA_CONFIG_GROUPS.get(mia_name)
+        if config_group is not None:
+            run_mia_kwargs.update(config_groups[config_group])
+
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
             run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
@@ -194,12 +214,7 @@ def run_mia_cli(
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
         mia_list.append(mia)
 
-    mia_results_dict = run_mia_audit(
-        use_case=use_case,
-        mia_list=mia_list,
-        output_dir=output_dir,
-        tpr_fprs=tpr_fprs,
-    )
+    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir, tpr_fprs=tpr_fprs)
 
     report_path = generate_mia_report(
         results=mia_results_dict,
@@ -217,41 +232,10 @@ def run_mia_cli(
     )
 
 
-def dispatch(args: list[str]) -> None:
-    """Parse commands after application logging has been configured."""
-    for name, use_case in PANAME_USE_CASE_REGISTRY.items():
-        if use_case is None:
-            logger.debug("Use case '%s' unavailable due to a missing optional dependency", name)
-    tyro.extras.subcommand_cli_from_dict(
-        {
-            "list-use-cases": list_paname_use_cases,
-            "list-mias": list_mias,
-            "run-mia": run_mia_cli,
-        },
-        args=args,
-        description="Logging options: --log-level {DEBUG,INFO,WARNING,ERROR,CRITICAL}, --log-file PATH.",
-    )
-
-
-def main(args: list[str] | None = None) -> None:
-    """Run commands, recording terminal failures once and exiting unsuccessfully."""
-    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], default="INFO")
-    parser.add_argument("--log-file", type=Path)
-    options, remaining = parser.parse_known_args(args)
-    try:
-        configure_logging(options.log_level, options.log_file)
-    except (ValueError, OSError) as error:
-        parser.error(f"Cannot configure logging: {error}")
-    try:
-        dispatch(remaining)
-    except (ValueError, FileNotFoundError, PermissionError) as error:
-        logger.error("Command failed: %s", error)
-        raise SystemExit(1) from None
-    except Exception:  # pylint: disable=broad-exception-caught
-        logger.exception("Command failed unexpectedly")
-        raise SystemExit(1) from None
-
-
-if __name__ == "__main__":
-    main()
+def build_app() -> SubcommandApp:
+    """Build the ``mia`` subcommand group (``list``, ``run``, ``use-cases``)."""
+    app = SubcommandApp()
+    app.command(name="list")(list_techniques)
+    app.command(name="use-cases")(use_cases)
+    app.command(name="run")(run)
+    return app

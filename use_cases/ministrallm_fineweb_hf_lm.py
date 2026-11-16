@@ -4,7 +4,7 @@
 
 """
 To run a minimal Perplexity MIA :
-uv run python scripts/run_mia.py run-mia --use-case-name MINISTRAL_FINEWEB_HF --mias Perplexity
+uv run paname mia run --use-case-name MINISTRAL_FINEWEB_HF --mias Perplexity
 """
 
 import functools
