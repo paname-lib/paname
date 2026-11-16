@@ -30,7 +30,7 @@ from paname.signal_extraction.model_wrappers.text_sampling import (
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 _DEFAULT_CONTEXT_LENGTH = 1024
 _MAX_CONTEXT_LENGTH = 1_000_000
@@ -120,7 +120,7 @@ class AbstractHuggingfaceLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -132,7 +132,7 @@ class AbstractHuggingfaceLMWrapper(
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
         max_length: int = 1024,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
@@ -253,7 +253,7 @@ class HuggingfaceCausalLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -582,7 +582,6 @@ class HuggingfaceCausalLMWrapper(
             if sampling_parameters.seed is not None:
                 torch.manual_seed(sampling_parameters.seed)
             try:
-                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
                 outputs = self.model.generate(**gen_kwargs)  # type: ignore
             finally:
                 if prev_rng_state is not None:
@@ -636,7 +635,7 @@ class HuggingfaceMaskedLMWrapper(AbstractHuggingfaceLMWrapper):
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 

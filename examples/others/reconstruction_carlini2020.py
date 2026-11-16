@@ -4,13 +4,13 @@
 
 from typing import cast
 
-import Levenshtein
 import numpy as np
 from datasets import Dataset
+from rapidfuzz.distance import Levenshtein
 
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
@@ -50,9 +50,9 @@ def main():
         return example
 
     prefix_hf = hf_members.map(truncate_to_prefix)
-    prefix_dataset = MIADataset(ds=prefix_hf)
+    prefix_dataset = PanameDataset(ds=prefix_hf)
 
-    ground_truth_dataset = MIADataset(ds=hf_members)
+    ground_truth_dataset = PanameDataset(ds=hf_members)
 
     mia_evaluator = PerplexityMIA(model_wrapper=model_wrapper)  # type: ignore
     attack = LLMReconstruction(

@@ -41,8 +41,8 @@ class AbstractHuggingfaceWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
-        Device to map the model to (e.g., "auto", "cpu", "cuda").
+    device : str or torch.device, default="auto"
+        Device to map the model to (e.g., "auto", "cpu", "cuda", "mps").
     """
 
     def __init__(
@@ -50,7 +50,7 @@ class AbstractHuggingfaceWrapper(
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         self.model = model
         if device == "auto":

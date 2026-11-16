@@ -17,6 +17,9 @@ from use_cases.gpt2_imdb import GPT2_IMDB
 # from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 
 
+pytestmark = pytest.mark.huggingface
+
+
 @pytest.fixture(name="llm_use_case")
 def llm_use_case_fixture(monkeypatch):
     """Get minimal version of GPT2 IMDB for tests."""
@@ -61,7 +64,7 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
             "reference_model_wrapper": llm_use_case.reference_model_wrapper_factory(),
         }
     else:
-        mia_class, mia_kwargs = build_mia_registry()[mia_name]
+        mia_class, mia_kwargs = build_mia_registry(mia_name)
         run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
@@ -92,7 +95,7 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
 #             "reference_model_wrapper": llm_use_case_pythia_mimir.reference_model_wrapper_factory(),
 #         }
 #     else:
-#         mia_class, mia_kwargs = build_mia_registry()[mia_name]
+#         mia_class, mia_kwargs = build_mia_registry(mia_name)
 #         run_mia_kwargs = mia_kwargs.copy()
 #     mia = mia_class(wrapped_model, **run_mia_kwargs)
 #

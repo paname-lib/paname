@@ -9,9 +9,9 @@ from typing import Any
 
 import numpy as np
 from datasets import Dataset as HuggingFaceDataset
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, IterableDataset, default_collate
+from torch.utils.data import ConcatDataset, Dataset, IterableDataset, default_collate
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
 
 
 FULL_DATASET_BATCH_SIZE = -1
@@ -185,8 +185,8 @@ def make_mia_dataset_torch(
     test_dataset: Dataset | HuggingFaceDataset | None = None,
     input_column: str | None = None,
     target_column: str | None = None,
-) -> MIADataset:
-    """Build a lazy :class:`MIADataset` from PyTorch or HuggingFace train/test datasets.
+) -> PanameDataset:
+    """Build a lazy :class:`PanameDataset` from PyTorch or HuggingFace train/test datasets.
 
     The source datasets are not traversed or copied. Samples are read through
     ``__getitem__`` or ``__iter__`` when the resulting dataset is iterated,
@@ -221,7 +221,7 @@ def make_mia_dataset_torch(
 
     Returns
     -------
-    MIADataset
+    PanameDataset
         A lazy view exposing ``x``, ``y``, and ``membership`` for each sample.
     """
     train_dataset, test_dataset = _adapt_datasets(train_dataset, test_dataset, input_column, target_column)
@@ -239,7 +239,7 @@ def make_mia_dataset_torch(
         dataset = _MIAIterableDataset(source_datasets, lengths, train_size)
     else:
         dataset = _MIAConcatDataset(source_datasets, train_size)
-    return MIADataset(dataset)
+    return PanameDataset(dataset)
 
 
 def make_dataloader_torch(
@@ -247,12 +247,12 @@ def make_dataloader_torch(
     collate_fn: Callable[[list[Any]], Any] | None = None,
     transform: Callable[[Any], Any] | None = None,
 ) -> DataloaderBuilder[Any]:
-    """Create a deterministic dataloader builder for a PyTorch-backed MIADataset.
+    """Create a deterministic dataloader builder for a PyTorch-backed PanameDataset.
 
     ``transform`` is applied lazily to each sample's ``x`` value before
     collation. Targets and membership metadata are left unchanged.
     ``collate_fn`` receives the original ``(x, y)`` samples after this optional
-    transformation. Membership metadata remains on :class:`MIADataset` and is
+    transformation. Membership metadata remains on :class:`PanameDataset` and is
     not included in model inputs.
     """
     if batch_size != FULL_DATASET_BATCH_SIZE and batch_size <= 0:
@@ -263,9 +263,9 @@ def make_dataloader_torch(
             batch = [(transform(x), y) for x, y in batch]
         return collate_fn(batch) if collate_fn is not None else default_collate(batch)
 
-    def dataloader_builder(dataset: MIADataset) -> DataLoader:
+    def dataloader_builder(dataset: PanameDataset) -> DataLoader:
         if not isinstance(dataset.ds, Dataset):
-            raise ValueError("make_dataloader_torch requires a PyTorch-backed MIADataset.")
+            raise ValueError("make_dataloader_torch requires a PyTorch-backed PanameDataset.")
         effective_batch_size = len(dataset) if batch_size == FULL_DATASET_BATCH_SIZE else batch_size
         return DataLoader(
             dataset.ds,
@@ -286,7 +286,7 @@ def make_torch_mia_inputs(
     transform: Callable[[Any], Any] | None = None,
     input_column: str | None = None,
     target_column: str | None = None,
-) -> tuple[MIADataset, DataloaderBuilder[Any]]:
+) -> tuple[PanameDataset, DataloaderBuilder[Any]]:
     """Build the dataset and dataloader inputs for a PyTorch MIA workflow.
 
     Source datasets may be map-style or finite, sized, re-iterable PyTorch

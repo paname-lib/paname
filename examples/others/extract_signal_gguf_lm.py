@@ -4,23 +4,21 @@
 
 # pylint: disable=redefined-outer-name
 
-import json
 import logging
-import logging.config
 import random
 
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
-from paname.config import env_config
+from paname.config import configure_logging
 from paname.signal_extraction.model_wrappers.gguf_lm import GGUFModelWrapper
 
 
-logging.config.dictConfig(json.loads(env_config.logging_conf_str))
-logger = logging.getLogger(name="scripts")
+logger = logging.getLogger("paname.examples." + __name__)
 
 
 if __name__ == "__main__":
+    configure_logging()
     ########################### USER USE-CASE #############################
 
     # Text Dataset

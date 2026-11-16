@@ -11,17 +11,17 @@ Fine-tuning : NO
 from sklearn.datasets import make_classification
 from sklearn.ensemble import GradientBoostingClassifier
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from use_cases.sklearn_helpers import build_sklearn_use_case
+from use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 600
 _N_MEMBERS = 150
 
 
-def _build_dataset() -> MIADataset:
+def _build_dataset() -> PanameDataset:
     X, y = make_classification(  # type: ignore
         n_samples=600,
         n_features=20,

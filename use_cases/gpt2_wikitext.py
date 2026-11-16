@@ -10,11 +10,11 @@ Fine-tuning : NO
 
 from datasets import Dataset, load_dataset
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.huggingface_text_helpers import (
+from use_cases.utils.huggingface_text_helpers import (
     load_causal_language_model_and_tokenizer,
 )
 
@@ -50,7 +50,7 @@ def _load_wikitext_dataset(split: str, n_samples: int) -> Dataset:
     return ds
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     """WikiText-2 train = members, validation = non-members."""
     members = _load_wikitext_dataset("train", _N_MEMBERS)
     non_members = _load_wikitext_dataset("validation", _N_NON_MEMBERS)

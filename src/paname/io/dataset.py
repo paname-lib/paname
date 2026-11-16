@@ -5,7 +5,7 @@
 
 """Dataset wrappers and dataloader utilities for MIA tasks.
 
-This module provides the `MIADataset` wrapper to ensure datasets contain
+This module provides the `PanameDataset` wrapper to ensure datasets contain
 required features for Membership Inference Attacks, and utilities to enforce
 deterministic data loading.
 """
@@ -17,16 +17,18 @@ from typing import Protocol, cast
 
 import datasets
 import numpy as np
+from torch.utils.data import DataLoader as TorchDataLoader
 from torch.utils.data import Dataset as TorchDataset
+from tqdm import tqdm
 
 from paname.typing import BatchT_co
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 @dataclass
-class MIADataset:
+class PanameDataset:
     """Encapsulate a Hugging Face or PyTorch dataset object.
 
     May be further extended later (other format, viewers).
@@ -45,10 +47,11 @@ class MIADataset:
     """
 
     REQUIRED_COLUMN = "membership"
-    ds: datasets.Dataset | TorchDataset  # TODO handle also DatasetDict ?
+    ds: datasets.Dataset | TorchDataset
 
     def __post_init__(self):
         self._ensure_column()
+        self._ensure_balanced()
 
     def _ensure_column(self) -> None:
         """Validate that the wrapped dataset exposes the membership labels.
@@ -68,7 +71,19 @@ class MIADataset:
         has_membership_column = self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ())
         if not (has_membership_attr or has_membership_column):
             raise KeyError("Dataset has no 'membership' feature.")
-        # TODO: type error if not a boolean
+
+    def _ensure_balanced(self) -> None:
+        """Check if the dataset is balanced, log a warning otherwise."""
+        member = self.membership
+
+        total = len(member)
+        try:
+            r = len(member[member == 1]) / total
+
+            if r <= 0.4 or r >= 0.6:
+                logger.warning("MIA dataset is imbalanced (members/non members distribution is %.2f / %.2f)", r, 1 - r)
+        except ZeroDivisionError:
+            pass
 
     @property
     def membership(self) -> np.ndarray:
@@ -122,9 +137,67 @@ class MIADataset:
         return self.ds[item]
 
 
+def split_calibration_and_audit(mia_dataset: PanameDataset) -> tuple[PanameDataset, PanameDataset]:
+    """Build the offline calibration and audit datasets from a whole MIA dataset.
+
+    Members and non-members are each split in half: the first half of both
+    groups forms the calibration dataset, the second half forms the audit
+    dataset, so both splits keep the same member / non-member balance. Other
+    automatic split strategies are possible (e.g. a non-member-only
+    population, as in the LiRA/RMIA use-case); this one also works when the
+    dataset contains members.
+
+    The wrapped dataset must support Hugging Face ``filter`` / ``select``
+    operations (i.e. be a ``datasets.Dataset``).
+
+    Parameters
+    ----------
+
+    mia_dataset : PanameDataset
+        Full dataset containing both members and non-members.
+
+    Returns
+    -------
+
+    tuple[PanameDataset, PanameDataset]
+        ``(calibration_dataset, audit_dataset)`` — each with a balanced
+        member / non-member split.
+    """
+    hf_dataset = cast(datasets.Dataset, mia_dataset.ds)
+    dataset_members = PanameDataset(hf_dataset.filter(lambda x: x["membership"] == 1))
+    dataset_nonmembers = PanameDataset(hf_dataset.filter(lambda x: x["membership"] == 0))
+    n_members = len(dataset_members)
+    n_nonmembers = len(dataset_nonmembers)
+
+    members_hf = cast(datasets.Dataset, dataset_members.ds)
+    nonmembers_hf = cast(datasets.Dataset, dataset_nonmembers.ds)
+
+    # First half of both members and non-members for calibration
+    dataset_calibration = PanameDataset(
+        datasets.concatenate_datasets(
+            [
+                members_hf.select(range(n_members // 2)),
+                nonmembers_hf.select(range(n_nonmembers // 2)),
+            ]
+        )
+    )
+
+    # Second half of both members and non-members for audit
+    dataset_audit = PanameDataset(
+        datasets.concatenate_datasets(
+            [
+                members_hf.select(range(n_members // 2, n_members)),
+                nonmembers_hf.select(range(n_nonmembers // 2, n_nonmembers)),
+            ]
+        )
+    )
+
+    return dataset_calibration, dataset_audit
+
+
 class DataloaderBuilder(Protocol[BatchT_co]):
     """
-    Protocol for functions that create dataloaders from MIADataset.
+    Protocol for functions that create dataloaders from PanameDataset.
 
     Important:
         For MIA signal extraction, the dataloader must preserve sample ordering.
@@ -133,13 +206,13 @@ class DataloaderBuilder(Protocol[BatchT_co]):
         raise_if_non_deterministic_dataloader can be used for this purpose.
     """
 
-    def __call__(self, dataset: MIADataset) -> Iterable[BatchT_co]:
+    def __call__(self, dataset: PanameDataset) -> Iterable[BatchT_co]:
         """Create a dataloader from the given dataset.
 
         Parameters
         ----------
 
-        dataset : MIADataset
+        dataset : PanameDataset
             The source dataset wrapper.
 
         Returns
@@ -151,12 +224,31 @@ class DataloaderBuilder(Protocol[BatchT_co]):
         ...
 
 
+class DataLoader(TorchDataLoader[BatchT_co]):
+    """Torch DataLoader whose iteration is wrapped in a tqdm progress bar."""
+
+    def __iter__(self):  # type: ignore[override]
+        try:
+            n_samples = len(cast(Sized, self.dataset))
+        except TypeError:
+            n_samples = None
+
+        step = self.batch_size or 1
+
+        with tqdm(total=n_samples) as progress_instance:
+            for it in super().__iter__():
+                yield it
+                if n_samples is not None:
+                    progress_instance.update(min(step, n_samples - progress_instance.n))
+                else:
+                    progress_instance.update(step)
+
+
 def raise_if_non_deterministic_dataloader(dataloader: Iterable[BatchT_co]) -> None:
     """Check if a dataloader appears to be non-deterministic.
 
     This function verifies that the dataloader is compatible with MIA requirements
     by checking for shuffling or dropped samples.
-    #TODO only works in the pytorch case for now. To work on non-pytorch, should see the dataloader_factory as input ?
 
     Parameters
     ----------

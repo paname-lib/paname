@@ -12,18 +12,21 @@ checkpoint (pythia-2.8b, pythia-6.9b) for more realistic MIA signal.
 """
 
 import json
+import logging
 
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.huggingface_text_helpers import (
+from use_cases.utils.huggingface_text_helpers import (
     load_causal_language_model_and_tokenizer,
 )
 
+
+logger = logging.getLogger(f"paname.{__name__}")
 
 _MODEL_NAME = "EleutherAI/pythia-70m"
 _MAX_LENGTH = 512
@@ -48,10 +51,10 @@ def build_mimir_membership_dataset(
     member_file = f"{cache_dir}/train/{subset_name}.jsonl"
     nonmember_file = f"{cache_dir}/test/{subset_name}.jsonl"
 
-    print(f"Downloading member file: {member_file}...")
+    logger.info("Downloading member file: %s", member_file)
     member_path = hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=member_file)
 
-    print(f"Downloading non-member file: {nonmember_file}...")
+    logger.info("Downloading non-member file: %s", nonmember_file)
     nonmember_path = hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=nonmember_file)
 
     def data_generator():
@@ -77,7 +80,7 @@ def build_mimir_membership_dataset(
                 text_content = row.get("text", str(row)) if isinstance(row, dict) else str(row)
                 yield {"text": text_content, "membership": 0}
 
-    print("Compiling Hugging Face Dataset...")
+    logger.info("Compiling Hugging Face dataset")
     dataset = Dataset.from_generator(data_generator)
     dataset = dataset.shuffle(seed=seed)
 
@@ -89,8 +92,8 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
     return HuggingfaceCausalLMWrapper(model, tokenizer=tokenizer)
 
 
-def _load_mimir_dataset() -> MIADataset:
-    return MIADataset(
+def _load_mimir_dataset() -> PanameDataset:
+    return PanameDataset(
         build_mimir_membership_dataset(
             subset_name="pile_cc_ngram_13_0.8", seed=_SEED, n_members=_N_TRAIN, n_nonmembers=_N_TEST
         )

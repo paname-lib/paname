@@ -1,10 +1,7 @@
-<<<<<<< HEAD
 # SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-=======
->>>>>>> refs/remotes/origin/260-singularity-jean-zay
 Bootstrap: docker
 From: nvidia/cuda:13.0.0-base-ubuntu22.04
 
@@ -28,11 +25,7 @@ From: nvidia/cuda:13.0.0-base-ubuntu22.04
     # ============================================
     # apt
     # ============================================
-<<<<<<< HEAD
     apt update && apt-get -y install --no-install-recommends curl ca-certificates gcc g++
-=======
-    apt update && apt-get -y install --no-install-recommends curl ca-certificates
->>>>>>> refs/remotes/origin/260-singularity-jean-zay
     rm -rf /var/lib/apt/lists/*
 
     # ============================================

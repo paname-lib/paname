@@ -5,28 +5,59 @@
 """Computation, storing, and export of performance metrics for MIAs."""
 
 import csv
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Self
 
 from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import roc_auc, tpr_at_fpr
 
 
-DEFAULT_METRICS = {
-    "AUC": roc_auc,
-    "TPR@1%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-2),
-    "TPR@0.01%": lambda labels, predictions: tpr_at_fpr(labels, predictions, fpr=1e-4),
-}
+# False positive rates of the TPR metrics computed by default
+DEFAULT_TPR_FPRS: list[float] = [1e-2, 1e-4]
 
-DESCRIBE_METRICS = {
-    "AUC": "Illustrates the performance of the classifier : formally, it is the area under the TPR@FPR curve for "
-    "different values of FPR. Probabilistically, one can interpret that as the probability, given a "
-    "{member, non-member} pair, that the mia score of the member is higher than the mia score of the non-member",
-    "TPR@1%": "Fraction of members that are classified as such when choosing an operating point"
-    " where only 1% of actual non-members are classified as members",
-    "TPR@0.01%": "Fraction of members that are classified as such when choosing an operating point"
-    " where only 0.01% of actual non-members are classified as members",
-}
+
+def format_tpr_fpr(fpr: float) -> str:
+    """Formats a false positive rate as the percentage written in the metric name
+    (e.g. ``1`` for 1%, ``0.01`` for 0.01%)."""
+    return f"{fpr * 100:.10f}".rstrip("0").rstrip(".")
+
+
+def build_mia_metrics(tpr_fprs: Sequence[float] | None = None) -> dict:
+    """Builds the MIA metrics: the AUC and the TPR at each given false positive rate.
+
+    Parameters
+    ----------
+    tpr_fprs : sequence of floats, default=None
+        False positive rates at which the TPR is computed; one ``"TPR@{fpr}%"`` metric per value.
+        If set to ``None``, ``DEFAULT_TPR_FPRS`` is used.
+
+    Returns
+    -------
+    metrics : dict
+        Metric name -> callable, as expected by :class:`MIAResult`.
+
+    Raises
+    ------
+    ValueError
+        If a false positive rate is not strictly between 0 and 1, or if two values give the same
+        metric name.
+    """
+    if tpr_fprs is None:
+        tpr_fprs = DEFAULT_TPR_FPRS
+    fprs = [float(fpr) for fpr in tpr_fprs]
+    for fpr in fprs:
+        if not 0 < fpr < 1:
+            raise ValueError(f"Each TPR false positive rate should be strictly between 0 and 1; got {fpr}")
+    names = [f"TPR@{format_tpr_fpr(fpr)}%" for fpr in fprs]
+    if len(set(names)) != len(names):
+        raise ValueError(f"The TPR false positive rates should give distinct metric names; got {names}")
+    metrics: dict = {"AUC": roc_auc}
+    for name, fpr in zip(names, fprs, strict=True):
+        metrics[name] = lambda labels, predictions, fpr=fpr: tpr_at_fpr(labels, predictions, fpr=fpr, random_state=0)
+    return metrics
+
+
+DEFAULT_METRICS = build_mia_metrics()
 
 
 class MIAResult(ExtractionTechniqueResults):
@@ -47,23 +78,52 @@ class MIAResult(ExtractionTechniqueResults):
         values are callables implementing the metrics.
         Each callable must take two arguments: the membership labels
         (``membership``) and the membership scores (``mia_scores``).
-        If set to ``None``, the default metrics stored in the global variable
-        ``DEFAULT_METRICS`` are used.
+        If set to ``None``, the default metrics are used: the AUC and the TPR at each FPR of
+        ``tpr_fprs`` (see :func:`build_mia_metrics`).
+
+        Note: a TPR at a given FPR is only measurable if ``membership`` contains at least 1 / FPR
+        non-members; otherwise its value, standard error and p-value are ``nan`` and a warning is
+        emitted (see :func:`~paname.metrics.metrics.tpr_at_fpr`).
+    tpr_fprs : sequence of floats, default=None
+        False positive rates at which the TPR metrics are computed when ``metrics`` is set to
+        ``None`` (one ``"TPR@{fpr}%"`` metric per value, plus the AUC). If set to ``None``,
+        ``DEFAULT_TPR_FPRS`` is used.
+
+    Raises
+    ------
+    ValueError
+        If both ``metrics`` and ``tpr_fprs`` are provided, or if a FPR of ``tpr_fprs`` is invalid
+        (see :func:`build_mia_metrics`).
 
     Attributes
     ----------
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
+    standard_errors : dict
+        Standard errors of the performance metrics, stored as a metric_name -> metric_standard_error map.
+    p_values : dict
+        P-values for the performance metrics, stored as a metric_name -> metric_p_value map.
     results : dict
         Raw MIA results.
     """
 
-    def __init__(self: Self, membership: Iterable[bool], mia_scores: Iterable[float], metrics: dict | None = None):
+    def __init__(
+        self: Self,
+        membership: Iterable[bool],
+        mia_scores: Iterable[float],
+        metrics: dict | None = None,
+        tpr_fprs: Sequence[float] | None = None,
+    ):
         super().__init__()
+        if metrics is not None and tpr_fprs is not None:
+            raise ValueError("Provide either the 'metrics' dictionary or 'tpr_fprs', not both.")
         if metrics is None:
-            metrics = DEFAULT_METRICS
+            metrics = build_mia_metrics(tpr_fprs)
         self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}
-        self.metrics = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
+        metrics_tuples = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
+        self.metrics = {name: value for name, (value, _, _) in metrics_tuples.items()}
+        self.standard_errors = {name: std_error for name, (_, std_error, _) in metrics_tuples.items()}
+        self.p_values = {name: p_value for name, (_, _, p_value) in metrics_tuples.items()}
 
     def _json_preprocessed_results(self: Self) -> dict:
         """Returns the raw results as a JSON-serializable dictionary.

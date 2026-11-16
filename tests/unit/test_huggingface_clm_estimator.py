@@ -30,6 +30,9 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
 from paname.typing import TextBatch
 
 
+pytestmark = pytest.mark.huggingface
+
+
 DEVICE = "cpu"
 MODEL_NAME = "trl-internal-testing/tiny-Qwen2ForCausalLM-2.5"
 
@@ -106,8 +109,10 @@ def test_get_loss(transformers_model_wrapper, transformers_dataset):
     Check constant behavior of get_loss function of HuggingfaceCausalLMWrapper
     """
     batch_loss = transformers_model_wrapper.get_loss(transformers_dataset)
+    assert isinstance(batch_loss, np.ndarray)
+    assert np.issubdtype(batch_loss.dtype, np.floating)
+    assert batch_loss.shape == (len(transformers_dataset["text"]),)
     assert pytest.approx(11.9290, abs=0.1) == batch_loss.sum()
-    assert len(batch_loss) == 1
 
 
 def test_get_logits(transformers_model_wrapper, transformers_dataset):
@@ -155,9 +160,6 @@ def test_get_loss_gradient_wrt_last_layer_values(
 
     ref_backward_values = compute_last_layer_grads_using_model_backward(model, tokenizer, result)
     assert np.allclose(batch_loss_gradient, ref_backward_values, atol=1e-6), "Gradients values do not match"
-
-
-# TODO do we have to test the types of torch_model_wrapper.get_loss(batch) ??
 
 
 def test_get_causal_logprobs(transformers_model_wrapper, transformers_dataset):

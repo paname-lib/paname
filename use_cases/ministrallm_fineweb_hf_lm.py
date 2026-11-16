@@ -4,13 +4,13 @@
 
 """
 To run a minimal Perplexity MIA :
-uv run python scripts/run_mia.py run-mia --use-case-name MINISTRAL_FINEWEB_HF --mias Perplexity
+uv run paname mia run --use-case-name MINISTRAL_FINEWEB_HF --mias Perplexity
 """
 
 import functools
+import logging
 import random
 
-import transformers
 from datasets import Dataset, load_dataset
 from transformers import (
     AutoModelForCausalLM,
@@ -24,11 +24,13 @@ from transformers.models.auto.configuration_auto import CONFIG_MAPPING
 from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING
 from transformers.models.mistral3.configuration_mistral3 import Mistral3Config
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
 
+
+logger = logging.getLogger(f"paname.{__name__}")
 
 CONFIG_MAPPING._extra_content["ministral3"] = Mistral3Config  # pylint: disable=protected-access
 MODEL_FOR_CAUSAL_LM_MAPPING.register(Mistral3Config, Mistral3ForConditionalGeneration)  # type: ignore
@@ -105,7 +107,7 @@ def _load_fineweb_non_members() -> Dataset:
 # =====================
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     members = _load_fineweb_members()
     non_members = _load_fineweb_non_members()
 
@@ -119,15 +121,13 @@ def load_causal_language_model_and_tokenizer(
     model_name: str, model_max_length=None
 ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
 
-    transformers.utils.logging.set_verbosity_info()
-
-    print(f"--- Starting to load model: {model_name} ---")
+    logger.info("Loading model %s", model_name)
 
     model = AutoModelForCausalLM.from_pretrained(model_name, dtype="auto", device_map="cuda")
 
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
-    print(model, tokenizer)
+    logger.debug("Loaded model class %s and tokenizer class %s", type(model).__name__, type(tokenizer).__name__)
 
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token

@@ -1,0 +1,182 @@
+# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+#
+# SPDX-License-Identifier: LicenseRef-PanameLicense
+
+import functools
+import logging
+import pickle
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, Protocol, TypeVar, cast
+
+import numpy as np
+from datasets import Dataset
+from sklearn.base import BaseEstimator, clone, is_classifier
+from tqdm import tqdm
+
+from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.io.dataset import PanameDataset, split_calibration_and_audit
+from paname.io.sklearn import make_dataloader_builder_sklearn
+from paname.use_case import PanameUseCase
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+
+
+ModelWrapperT = TypeVar("ModelWrapperT")
+
+logger = logging.getLogger(f"paname.{__name__}")
+
+
+class ScikitLearnModel(Protocol):
+    def fit(self, X: Any, y: Any) -> Any: ...
+    def score(self, X: Any, y: Any) -> float: ...
+
+
+def get_x_y_from_mia_dataset(mia_dataset: PanameDataset) -> tuple[np.ndarray, np.ndarray]:
+    hf_dataset = cast(Dataset, mia_dataset.ds)
+    X = hf_dataset.with_format("numpy")[:]["x"]
+    y = hf_dataset.with_format("numpy")[:]["y"]
+    return X, y
+
+
+def _build_target_model(
+    model_blueprint: BaseEstimator,
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_test: np.ndarray | None = None,
+    y_test: np.ndarray | None = None,
+    metric_name: str = "score",
+) -> Any:
+    target_model = clone(model_blueprint)
+
+    target_model = cast(ScikitLearnModel, clone(model_blueprint))
+    target_model.fit(X_train, y_train)
+
+    if X_test is not None and y_test is not None:
+        train_score = target_model.score(X_train, y_train)
+        test_score = target_model.score(X_test, y_test)
+        logger.info(
+            "Target model trained. Train %s: %.3f, Test %s: %.3f", metric_name, train_score, metric_name, test_score
+        )
+
+    return target_model
+
+
+def _train_shadow_models(
+    X: np.ndarray,
+    y: np.ndarray,
+    root_dir_shadow: Path,
+    model_blueprint: BaseEstimator,
+    n_shadow_models: int,
+    random_state: int,
+    model_name: str,
+) -> tuple[list[Path], list[list[bool]]]:
+    n_samples = len(X)
+    indices_list = resampling_indices_strict_half(n_shadow_models, n_samples)
+    membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
+
+    model_paths: list[Path] = []
+    for i, member_indices in tqdm(enumerate(indices_list), desc="Fitting shadow models"):
+        shadow = clone(model_blueprint)
+
+        shadow = cast(ScikitLearnModel, clone(model_blueprint))
+        shadow.set_params(random_state=random_state + i + 1)  # type: ignore
+        shadow.fit(X[member_indices], y[member_indices])
+        shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
+        with open(shadow_model_path, "wb") as f:
+            pickle.dump(shadow, f)
+        model_paths.append(shadow_model_path)
+
+    return model_paths, membership_masks
+
+
+def build_sklearn_use_case(
+    dataset_name: str,
+    model_name: str,
+    model_blueprint: Any,
+    wrapper_class: type[ModelWrapperT],
+    dataset_factory: Callable[[], PanameDataset],
+    metric_name: str | None = None,
+    n_shadow_models: int = 6,
+    random_state: int = 0,
+) -> PanameUseCase:
+    """Build a PanameUseCase from an sklearn model blueprint and a dataset factory.
+
+    Parameters
+    ----------
+    dataset_name : str
+        Name of the dataset (e.g. "synthetic-classification", "iris").
+    model_name : str
+        Name of the model (e.g. "GradientBoostingClassifier").
+    model_blueprint : estimator
+        An unfitted sklearn estimator instance used as blueprint.
+    wrapper_class : type[ModelWrapperT]
+        The model wrapper class (ScikitClassifierWrapper or ScikitRegressorWrapper).
+    dataset_factory : Callable[[], PanameDataset]
+        A callable returning a PanameDataset (members first, then non-members).
+    metric_name : str or None, default=None
+        Metric name for logging. Defaults to "acc" for classifiers, "R2" for regressors.
+    n_shadow_models : int, default=6
+        Number of shadow models to train.
+    random_state : int, default=0
+        Base random state for shadow model training.
+
+    Returns
+    -------
+    PanameUseCase
+        A fully configured use case ready for MIA evaluation.
+    """
+    if metric_name is None:
+        metric_name = "acc" if is_classifier(model_blueprint) else "R2"
+
+    @functools.lru_cache(maxsize=1)
+    def _get_dataset() -> PanameDataset:
+        return dataset_factory()
+
+    @functools.lru_cache(maxsize=1)
+    def _get_split_datasets() -> tuple[PanameDataset, PanameDataset]:
+        return split_calibration_and_audit(_get_dataset())
+
+    def _load_calibration_dataset() -> PanameDataset:
+        return _get_split_datasets()[0]
+
+    def _load_audit_dataset() -> PanameDataset:
+        return _get_split_datasets()[1]
+
+    def _load_model_wrapper() -> ModelWrapperT:
+        mia_dataset = _get_dataset()
+        X_all, y_all = get_x_y_from_mia_dataset(mia_dataset)
+        membership = mia_dataset.membership
+        X_train, y_train = X_all[membership == 1], y_all[membership == 1]
+        X_test, y_test = X_all[membership == 0], y_all[membership == 0]
+        target_model = _build_target_model(model_blueprint, X_train, y_train, X_test, y_test, metric_name)
+        return wrapper_class(target_model)  # type: ignore
+
+    def _build_shadow_pool(dataset: PanameDataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+        root_dir_shadow.mkdir(parents=True, exist_ok=True)
+        X, y = get_x_y_from_mia_dataset(dataset)
+        model_paths, membership_masks = _train_shadow_models(
+            X,
+            y,
+            root_dir_shadow,
+            model_blueprint,
+            n_shadow_models,
+            random_state,
+            model_name,
+        )
+        return LocalModelShadowModelPool(
+            resampling_details=ResamplingDetails(membership_masks=membership_masks),
+            model_paths=model_paths,
+            model_loader=lambda path: pickle.load(open(path, "rb")),
+            model_wrapper=wrapper_class,
+        )
+
+    return PanameUseCase(
+        name=f"{dataset_name}_{model_name}",
+        model_wrapper_factory=_load_model_wrapper,
+        calibration_dataset_factory=_load_calibration_dataset,
+        audit_dataset_factory=_load_audit_dataset,
+        dataloader_builder=make_dataloader_builder_sklearn(),
+        target_model_name=model_name,
+        shadow_model_pool_factory=_build_shadow_pool,
+    )

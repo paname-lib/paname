@@ -7,9 +7,8 @@
 import numpy as np
 import numpy.typing as npt
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader
 
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
 from paname.typing import ScikitBatch
 
 
@@ -64,8 +63,8 @@ def make_mia_dataset_sklearn(
     y_train: npt.ArrayLike | None = None,
     X_test: npt.ArrayLike | None = None,
     y_test: npt.ArrayLike | None = None,
-) -> MIADataset:
-    """Build an :class:`MIADataset` from a scikit-learn train/test split.
+) -> PanameDataset:
+    """Build a :class:`PanameDataset` from a scikit-learn train/test split.
 
     Training samples are marked as members and test samples as non-members.
     Their original order is preserved, with all training samples first.
@@ -79,7 +78,7 @@ def make_mia_dataset_sklearn(
 
     Returns
     -------
-    MIADataset
+    PanameDataset
         A dataset with ``x``, ``y``, and boolean ``membership`` columns.
 
     Raises
@@ -111,7 +110,7 @@ def make_mia_dataset_sklearn(
             np.zeros(len(X_test_array), dtype=bool),
         )
     )
-    return MIADataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
+    return PanameDataset(ArrowDataset.from_dict({"x": X, "y": y, "membership": membership}))
 
 
 def make_dataloader_builder_sklearn(
@@ -139,7 +138,7 @@ def make_dataloader_builder_sklearn(
     if batch_size != FULL_DATASET_BATCH_SIZE and batch_size <= 0:
         raise ValueError("batch_size must be -1 or a positive integer.")
 
-    def dataloader_builder(dataset: MIADataset) -> DataLoader[ScikitBatch]:
+    def dataloader_builder(dataset: PanameDataset) -> DataLoader[ScikitBatch]:
         effective_batch_size = len(dataset) if batch_size == FULL_DATASET_BATCH_SIZE else batch_size
         if effective_batch_size == 0:
             raise ValueError("Cannot build a dataloader for an empty dataset.")
@@ -166,13 +165,13 @@ def make_sklearn_mia_inputs(
     X_test: npt.ArrayLike | None = None,
     y_test: npt.ArrayLike | None = None,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
-) -> tuple[MIADataset, ScikitDataloaderBuilder]:
+) -> tuple[PanameDataset, ScikitDataloaderBuilder]:
     """Build both PANAME inputs needed for a scikit-learn MIA workflow:
-        - the MIADataset containing the train and test data
+        - the PanameDataset containing the train and test data
         - the function that will load the dataloader during the MIA
     Returns
     -------
-    tuple[MIADataset, DataloaderBuilder[ScikitBatch]]
+    tuple[PanameDataset, DataloaderBuilder[ScikitBatch]]
         The membership-labelled dataset and its deterministic dataloader
         builder.
     """

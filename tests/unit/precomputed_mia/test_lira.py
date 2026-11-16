@@ -9,7 +9,7 @@ import pytest
 from scipy.stats import norm
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.lira import LiRA
+from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
 
 
 def test_estimate_gaussian_shadow_distribution_raises_on_zero_count():
@@ -46,6 +46,14 @@ def test_offline_equals_gaussian_logcdf():
 
     assert scores.shape == (len(labels),)
     np.testing.assert_allclose(scores, expected, rtol=1e-6)
+
+
+@pytest.mark.parametrize("mask_kwargs", [{}, {"out_mask": None}])
+def test_online_requires_out_mask(mask_kwargs):
+    target_logits, shadow_logits, labels = _synthetic_signals()
+
+    with pytest.raises(ValueError, match="out_mask is required when online=True"):
+        LiRA.compute_mia_score_from_signals(target_logits, shadow_logits, labels, online=True, **mask_kwargs)
 
 
 def test_online_uses_two_sided_test():

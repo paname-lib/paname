@@ -4,17 +4,26 @@
 
 """Label-only MIAs based on resistance of label to random noise."""
 
+from typing import NamedTuple, cast
+
 import numpy as np
 
-from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbators.gaussian import GaussianNoisePerturbator
+from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
+from paname.io.dataset import DataloaderBuilder, PanameDataset
+from paname.perturbators.gaussian import GaussianNoisePerturbator, ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
-from paname.typing import BatchT, MIAScore
+from paname.typing import LabelSignal, MIAScore, ScikitData, TorchData
 
 
-class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
+class NoiseLabelOnlySignal(NamedTuple):
+    """Signals extracted by :class:`MinKProbMIA._acquire_signals`."""
+
+    true_labels: LabelSignal
+    perturbated_pred_labels: tuple[LabelSignal, ...]
+
+
+class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper, ScikitData | TorchData]):
     r"""
     Label-Only Robustness Membership Inference Attack.
 
@@ -69,10 +78,12 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbation_estimator : GaussianNoisePerturbator
+    perturbator : GaussianNoisePerturbator or None, default=None
         The component responsible for applying noise (e.g., Gaussian,
-        adversarial) to the input batches.
-    n_queries : int, default=25
+        adversarial) to the input batches. Defaults to a
+        :class:`~paname.perturbators.gaussian.ScikitGaussianNoisePerturbator`
+        which is suited to ``ScikitBatch`` inputs.
+    num_perturb : int, default=25
         The number of perturbed versions to generate per sample. Increasing
         this improves the statistical estimate of robustness but increases
         computational cost.
@@ -88,20 +99,64 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbation_estimator: GaussianNoisePerturbator[BatchT],
-        n_queries: int = 25,
+        perturbator: GaussianNoisePerturbator[ScikitData | TorchData] | None = None,
+        num_perturb: int = 25,
     ):
         super().__init__(model_wrapper)
-        self.perturbation_estimator = perturbation_estimator
-        self.n_queries = n_queries
+        if perturbator is None:
+            # Default to the scikit perturbator, which expects ``ScikitBatch``
+            # inputs (matches the sklearn classifier use cases).
+            perturbator = cast(GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator())
+        self.perturbator = perturbator
+        self.num_perturb = num_perturb
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[BatchT]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
-    def compute_batch_mia_score(self, batch: BatchT) -> MIAScore:
-        """Compute the MIA score for a batch of data.
+    def _acquire_signals(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
+    ) -> NoiseLabelOnlySignal:
+        """Acquire the true labels and the predicted labels under each noise perturbation.
 
+        Parameters
+        ----------
+        mia_dataset : PanameDataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[ScikitData | TorchData]
+            A callable returning an iterable of ``(x, y)`` batches.
+
+        Returns
+        -------
+        signals : NoiseLabelOnlySignal
+            The true labels plus one predicted-label array per perturbation,
+            each aligned with ``true_labels`` (same sample ordering).
+        """
+        true_label_batches: list[LabelSignal] = []
+        per_perturbation_pred_batches: list[list[LabelSignal]] = [[] for _ in range(self.num_perturb)]
+
+        for batch in dataloader_builder(mia_dataset):
+            true_label_batches.append(self._true_label_extractor.extract(self._model_wrapper, batch))
+
+            pertubations = self.perturbator.perturbate(batch, self.num_perturb).perturbations
+            for pertubation_idx, pertubation in enumerate(pertubations):
+                per_perturbation_pred_batches[pertubation_idx].append(
+                    self._predicted_label_extractor.extract(self._model_wrapper, pertubation)
+                )
+
+        return NoiseLabelOnlySignal(
+            true_labels=np.concatenate(true_label_batches),
+            perturbated_pred_labels=tuple(
+                np.concatenate(per_perturbation_pred_batches[perturbation_idx])
+                for perturbation_idx in range(self.num_perturb)
+            ),
+        )
+
+    @staticmethod
+    def compute_mia_score_from_signals(  # pylint: disable=arguments-differ
+        true_labels: LabelSignal, perturbated_pred_labels: tuple[LabelSignal, ...]
+    ) -> MIAScore:
+        """
         The MIA score is defined as the empirical robustness of the predicted label
         under centered gaussian noise.
         The intuition is that training points are more robust than non-members.
@@ -109,30 +164,33 @@ class NoiseLabelOnlyMIA(AbstractMIA[TrueAndPredictedLabelModelWrapper, BatchT]):
 
         Parameters
         ----------
+        true_labels : LabelSignal
+            1D array of ground-truth labels, one per sample. Its length defines
+            the number of samples and must match each of the perturbed label
+            arrays.
 
-        batch : BatchT
-            The batch of data to evaluate.
+        perturbated_pred_labels : tuple[LabelSignal, ...]
+            One 1D array of predicted labels per perturbation (i.e. N arrays in
+            total). Each array holds the model's predicted label for every
+            sample under a given perturbation and must be aligned with
+            ``true_labels``.
 
         Returns
         -------
-
-        batch_scores : np.ndarray
-            A 1D array of mia scores containing the concatenated robustness score results per input in the batch.
-            Shape: `batch_size,)`.
+        scores : MIAScore
+            A 1D array of MIA scores, one per sample.
         """
 
-        # Get true labels once
-        true_labels = self._true_label_extractor.extract(self._model_wrapper, batch)
-
         correct_counts = np.zeros_like(true_labels, dtype=int)
-        for _ in range(self.n_queries):
-            # Create Gaussian noise
-            perturbed_batch, _ = self.perturbation_estimator.perturbate(batch)
 
-            # Predict labels on perturbed batch
-            predicted_labels = self._predicted_label_extractor.extract(self._model_wrapper, perturbed_batch)
+        for index, perturb_label in enumerate(perturbated_pred_labels):
+            if len(true_labels) != len(perturb_label):
+                raise ValueError(
+                    f"true_labels contains {len(true_labels)} samples but perturbation #{index} "
+                    f"contains {len(perturb_label)} predicted labels. Every perturbed predicted "
+                    "label array must hold exactly one predicted label per sample, aligned with "
+                    "true_labels (same sample ordering)."
+                )
+            correct_counts += perturb_label == true_labels
 
-            # Increment correct_counts to estimate robustness
-            correct_counts += predicted_labels == true_labels
-
-        return correct_counts / self.n_queries
+        return correct_counts / len(perturbated_pred_labels)

@@ -6,9 +6,9 @@
 
 import pytest
 import torch
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import TensorDataset
 
-from paname.io.dataset import raise_if_non_deterministic_dataloader
+from paname.io.dataset import DataLoader, raise_if_non_deterministic_dataloader
 
 
 @pytest.fixture
