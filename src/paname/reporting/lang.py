@@ -418,7 +418,7 @@ LEXICON = {
             "candidat généré depuis la connaissance auxiliaire k sont les cibles de k ; sinon, toute cible est "
             "éligible.",
             "Count": "Nombre d'échantillons cibles distincts appariés (distance <= seuil de distance δ) par au "
-            "moins un échantillon reconstruit retenu. Un même échantillon reconstruit peut en appairer plusieurs. "
+            "moins un échantillon reconstruit retenu. Un même échantillon reconstruit peut en apparier plusieurs. "
             "Chaque candidat est comparé à chaque cible, quel que soit leur k. Dans les attaques ciblées, une "
             "cible cohérente avec plusieurs k apparaît une fois par k, et est comptée une fois par k.",
             "#Candidates": (
@@ -449,7 +449,7 @@ LEXICON = {
             "cette classe, donc une distance égale à δ est à gauche de la ligne, comme les succès. Les candidats "
             "au-delà de 6δ sont regroupés dans la classe hachurée à droite, et le nombre de candidats sans "
             "distance finie à une cible éligible, qui ne sont pas affichés, est indiqué dans la légende. "
-            "Superposé sur un second axe, la moyenne du score normalisé (τ) des candidats de chaque classe, avec "
+            "Superposée sur un second axe, la moyenne du score normalisé (τ) des candidats de chaque classe, avec "
             "des barres d'erreur d'un écart-type."
         ),
         recon_distance_hist_alt="Distance à la cible éligible la plus proche",
