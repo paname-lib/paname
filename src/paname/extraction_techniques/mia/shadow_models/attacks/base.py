@@ -28,7 +28,7 @@ import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
+from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore, ModelWrapperT, SignalsT
@@ -121,7 +121,7 @@ class AbstractLikelihoodRatioMIA(
 
     def _get_labels(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
         signal_extractor: TrueLabelExtractor,
     ) -> LabelSignal:
@@ -152,7 +152,7 @@ class AbstractLikelihoodRatioMIA(
 
     def _get_target_model_signals(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
         signal_extractor: LogitsExtractor,
     ) -> ArraySignal:
@@ -160,7 +160,7 @@ class AbstractLikelihoodRatioMIA(
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -183,7 +183,7 @@ class AbstractLikelihoodRatioMIA(
 
     def _acquire_signals(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> LikelihoodRatioAttackSignals:
         """Extract raw (cacheable) signals from target and shadow models.
@@ -193,7 +193,7 @@ class AbstractLikelihoodRatioMIA(
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -220,7 +220,7 @@ class AbstractLikelihoodRatioMIA(
     @abstractmethod
     def fit_compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Fit and score on the same (population) dataset (transductive case).
@@ -229,7 +229,7 @@ class AbstractLikelihoodRatioMIA(
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[BatchT]
             Builder for data loaders.

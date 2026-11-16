@@ -16,7 +16,7 @@ from paname.extraction_techniques.mia.shadow_models.attacks.base import (
     LikelihoodRatioAttackSignals,
 )
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
@@ -407,12 +407,12 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
         )
         return RMIA._score_ratios(ratio_x, ratio_z, epsilon=epsilon, gamma=gamma)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Calibrate ``ratio_z`` on the population dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Population dataset used to calibrate the reference ratios.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -467,12 +467,14 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
             len(mia_dataset),
         )
 
-    def fit_compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def fit_compute_mia_score(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]
+    ) -> MIAScore:
         """Fit and compute membership inference score on the same dataset (transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference (assumed to be the same as the
             shadow model training dataset).
         dataloader_builder : DataloaderBuilder[DataT]
@@ -539,12 +541,12 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
 
         return score_mia
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Score an audit dataset different from the population dataset (non-transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Audit dataset to score (disjoint from the population dataset).
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.

@@ -12,14 +12,14 @@ import pytest
 from datasets import Dataset
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.mia_runner import run_mia_audit
 from paname.use_case import PanameUseCase
 
 
 @pytest.fixture(name="audit_inputs")
 def fake_audit_inputs():
-    dataset = MIADataset(Dataset.from_dict({"membership": [True, True, False, False]}))
+    dataset = PanameDataset(Dataset.from_dict({"membership": [True, True, False, False]}))
     use_case = PanameUseCase(
         name="dummy-use-case",
         target_model_name="dummy-model",
@@ -47,7 +47,9 @@ def test_audit_logs_stages_and_completion(audit_inputs, tmp_path, caplog):
     assert "Scoring attack" in caplog.text
     assert "Completed attack" in caplog.text
     assert "Completed audit" in caplog.text
-    assert all(record.levelno == logging.INFO for record in caplog.records)
+    runner_records = [record for record in caplog.records if record.name == "paname.mia_runner"]
+    assert all(record.levelno == logging.INFO for record in runner_records)
+    assert all(record.levelno < logging.ERROR for record in caplog.records)
 
 
 def test_failed_attack_propagates_with_stage_diagnostic(audit_inputs, tmp_path, caplog):

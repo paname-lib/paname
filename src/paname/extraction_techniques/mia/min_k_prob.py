@@ -8,7 +8,7 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import MIAScore, RaggedArraySignal, TextData
@@ -93,7 +93,7 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, 
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
         self.k = k
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
         """
         No-op for MinKProbMIA as it is reference-free and requires no calibration.
         """
@@ -110,13 +110,13 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, 
         return {"k": self.k}
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]
     ) -> MinKProbSignals:
         """Acquire the per-token causal log-probabilities of the target model on the audited dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[TextData]
             A callable that returns an iterable dataloader over the dataset.

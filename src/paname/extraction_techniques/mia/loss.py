@@ -9,7 +9,7 @@ from typing import NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import LossModelWrapper
 from paname.typing import DataT, MIAScore, ScalarSignal
@@ -77,14 +77,14 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT, LossSignals]):
 
     _loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
 
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
+    def _acquire_signals(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
         """Acquire the loss signals of the target model on the audited dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[BatchT]
             A callable that returns an iterable dataloader over the dataset.

@@ -9,7 +9,7 @@ from typing import NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import MIAScore, RaggedArraySignal, ScalarSignal, TextData
@@ -92,10 +92,10 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, Zlib
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None: ...
 
     @staticmethod
-    def compute_zlib_entropy(mia_dataset: MIADataset) -> ScalarSignal:
+    def compute_zlib_entropy(mia_dataset: PanameDataset) -> ScalarSignal:
         """Compute the zlib entropy of each text sequence in a dataset or batch.
 
         Parameters
@@ -118,12 +118,14 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, Zlib
             dtype=np.float64,
         )
 
-    def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> ZlibSignals:
+    def _acquire_signals(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]
+    ) -> ZlibSignals:
         """Acquire the causal log-probabilities and zlib entropies on the audited dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on. Its ``"text"`` column is
             used to compute the zlib entropies.
         dataloader_builder : DataloaderBuilder[TextBatch]

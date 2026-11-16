@@ -9,7 +9,7 @@ from typing import NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.perturbators.gaussian import GaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
@@ -108,16 +108,16 @@ class NoiseLabelOnlyMIA(
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
     ) -> NoiseLabelOnlySignal:
         """Acquire the true labels and the predicted labels under each noise perturbation.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[ScikitData | TorchData]
             A callable returning an iterable of ``(x, y)`` batches.

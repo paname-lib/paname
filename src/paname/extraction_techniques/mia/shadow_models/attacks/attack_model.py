@@ -13,7 +13,7 @@ from sklearn.base import BaseEstimator as ScikitBaseEstimator
 from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA, AttackModelSignals, LearnedMIAState
 from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.model_wrappers.base import (
     EmbeddingsModelWrapper,
@@ -120,7 +120,7 @@ class AttackModelWithShadowModelsMIA(
         AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint)
         AbstractShadowMIA.__init__(self, model_wrapper, shadow_model_pool)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Compute ShadowModelPool signals and train the binary classifier.
 
         This method computes signals for all shadow models on the provided dataset,
@@ -130,7 +130,7 @@ class AttackModelWithShadowModelsMIA(
         Parameters
         ----------
 
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset used to generate signals from the shadow models.
 
         dataloader_builder : DataloaderBuilder
