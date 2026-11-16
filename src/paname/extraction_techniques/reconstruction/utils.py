@@ -10,8 +10,8 @@ from typing import cast
 import numpy as np
 import torch
 from scipy.spatial.distance import cdist as sc_cdist
-from transformers import CLIPModel, CLIPProcessor
 from tqdm.auto import tqdm
+from transformers import CLIPModel, CLIPProcessor
 
 from paname.config import DIV_EPSILON
 from paname.utils.device import resolve_device
@@ -30,7 +30,7 @@ def _load_clip_model(device: torch.device):
 
 
 def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
-    
+
     # Resolve before the cached call so that e.g. "auto" and "cuda" share the same cached model
     _processor, _model = _load_clip_model(resolve_device(device))
 
@@ -50,8 +50,11 @@ def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT =
 
 
 def cosine_similarity(
-    input1: BatchT, input2: BatchT | None = None, do_rescale: bool = True,
-    device: DeviceT = "auto", batch_size: int = 64
+    input1: BatchT,
+    input2: BatchT | None = None,
+    do_rescale: bool = True,
+    device: DeviceT = "auto",
+    batch_size: int = 64,
 ):
     """Extracts CLIP embedding features of two image sets then compute cosine similarity between them.
 

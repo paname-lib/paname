@@ -297,7 +297,6 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         if len(valid) < 2:
             return node_scores
 
-
         # Compute the (num_samples, num_samples) normalized patched distance matrix.
         distance_matrix = self._compute_patched_distance_matrix(generated_images[valid])
 
@@ -317,7 +316,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         for clique in cliques:
             mean_distance = self._filter_and_compute_clique_mean_distance(clique, distance_matrix)
-            key = (len(clique), -mean_distance)          # bigger clique first, then tighter
+            key = (len(clique), -mean_distance)  # bigger clique first, then tighter
             for node in clique:
                 if best_key[node] is None or key > best_key[node]:
                     best_key[node] = key
