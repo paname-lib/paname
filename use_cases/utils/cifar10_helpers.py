@@ -14,6 +14,8 @@ truth for the image preprocessing.
 
 import functools
 import logging
+from collections import abc
+from typing import cast
 
 import torch.nn as nn
 import torch.optim as optim
@@ -29,7 +31,7 @@ from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassi
 
 logger = logging.getLogger(f"paname.{__name__}")
 
-CIFAR10_NUM_CLASSES = 10
+CIFAR10_NUM_CLASSES: int = 10
 
 CIFAR10_TRANSFORM = transforms.Compose(
     [
@@ -40,25 +42,29 @@ CIFAR10_TRANSFORM = transforms.Compose(
 )
 
 
-class TorchPreprocessedDataset(TorchDataset):
+class SizedTorchDataset(TorchDataset):
+    def __len__(self) -> int: ...
+
+
+class TorchPreprocessedDataset(SizedTorchDataset):
     """Apply a torchvision transform to a subset on access."""
 
-    def __init__(self, dataset, transform):
-        self.dataset = dataset
+    def __init__(self, dataset: SizedTorchDataset, transform: abc.Callable[[TorchDataset], TorchDataset]):
+        self.dataset: SizedTorchDataset = dataset
         self.transform = transform
 
-    def __getitem__(self, idx):
+    def __getitem__(self, idx: int):
         x, y = self.dataset[idx]
         if self.transform:
             x = self.transform(x)
         return x, y
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.dataset)
 
 
 @functools.lru_cache(maxsize=1)
-def load_cifar10_train_dataset(train=False):
+def load_cifar10_train_dataset(train: bool = False) -> TorchDataset:
     """Load (and cache) the raw CIFAR-10 training set, without preprocessing."""
     return datasets.CIFAR10(root=_CACHE_PATH / "data" / "cifar10", train=train, download=True, transform=None)
 
@@ -68,13 +74,7 @@ def build_member_subset(n_members) -> Subset:
     return Subset(dataset, list(range(n_members)))
 
 
-def build__torch_member_dataset(n_members: int) -> MIADataset:
-    """First ``n_members`` samples of ``dataset``, used as target training set."""
-    subset = build_member_subset(n_members)
-    return make_mia_dataset_torch(train_dataset=subset)
-
-
-def build_torch_audit_dataset(n_members, n_non_members) -> MIADataset:
+def build_torch_audit_dataset(n_members: int, n_non_members: int) -> MIADataset:
     """First ``n_samples`` samples of ``dataset``, used as the audit set."""
     dataset = load_cifar10_train_dataset(train=True)
     subset_members = Subset(dataset, list(range(n_members)))
@@ -98,7 +98,7 @@ def build_training_dataloader(
     transform=CIFAR10_TRANSFORM,
 ) -> DataLoader:
     """Dataloader over the member subset used to fine-tune the target model."""
-    member_subset = build_member_subset(n_members)
+    member_subset = cast(SizedTorchDataset, build_member_subset(n_members))
     preprocessed_dataset = TorchPreprocessedDataset(member_subset, transform)
     return DataLoader(preprocessed_dataset, batch_size=batch_size, shuffle=False, drop_last=False)
 
