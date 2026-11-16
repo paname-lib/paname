@@ -146,6 +146,7 @@ def run_mia_cli(
     mias: list[MIAName] | None = None,
     output_dir: Path = Path("output/reports/cli"),
     report_language: ReportLanguage = "en",
+    tpr_fprs: list[float] | None = None,
 ) -> None:
     """
 
@@ -193,7 +194,12 @@ def run_mia_cli(
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
         mia_list.append(mia)
 
-    mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir)
+    mia_results_dict = run_mia_audit(
+        use_case=use_case,
+        mia_list=mia_list,
+        output_dir=output_dir,
+        tpr_fprs=tpr_fprs,
+    )
 
     report_path = generate_mia_report(
         results=mia_results_dict,

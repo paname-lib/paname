@@ -4,6 +4,7 @@
 
 """Unit tests for the diffusion model reconstruction attack."""
 
+import logging
 from typing import Any
 
 import datasets
@@ -324,7 +325,7 @@ def test_generate_candidate_unconditional_trailing_partial_batch():
     assert [call["num_samples"] for call in wrapper.calls] == [2, 2, 1]
 
 
-def test_score_candidates_without_group_id_warns_and_scores_pool():
+def test_score_candidates_without_group_id_warns_and_scores_pool(caplog):
     """A dataset without a group_id column falls back to a single pool with a warning."""
     rng = np.random.default_rng(13)
     gallery = [_make_image(rng) for _ in range(3)]
@@ -334,8 +335,9 @@ def test_score_candidates_without_group_id_warns_and_scores_pool():
 
     ds = MIADataset(datasets.Dataset.from_dict({"image": gallery, "membership": [0, 0, 0]}))
 
-    with pytest.warns(UserWarning, match="no 'group_id' column"):
+    with caplog.at_level(logging.WARNING):
         scores = attack._score_candidates(ds)
+    assert "no 'group_id' column" in caplog.text
 
     np.testing.assert_array_equal(scores, np.asarray(mia.compute_mia_score(ds), dtype=np.float32))
 
