@@ -75,6 +75,15 @@ class TestResamplingDetails:
             ResamplingDetails(membership_masks=masks)
 
 
+def test_shadow_resampling_is_seeded_and_reproducible():
+    indices_a = resampling_indices_strict_half(6, 40, seed=42)
+    indices_b = resampling_indices_strict_half(6, 40, seed=42)
+    indices_c = resampling_indices_strict_half(6, 40, seed=43)
+
+    assert indices_a == indices_b
+    assert indices_a != indices_c
+
+
 ########################################################################
 ######### Shadow Model Pool
 ########################################################################

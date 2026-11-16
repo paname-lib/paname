@@ -152,6 +152,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         neighbour_shifts: list | None = None,
         norm: Literal["l2", "linf"] = "l2",
         device: str | torch.device = "auto",
+        seed: int | None = None,
         **hsja_kwargs,
     ):
 
@@ -163,6 +164,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         self.neighbour_shifts = neighbour_shifts
         self.norm: Literal["l2", "linf"] = norm
         self.device = resolve_device(device)
+        self.seed = seed
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
@@ -354,6 +356,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
             targeted=True,
             n_iter=1,
             device=self.device,
+            seed=self.seed,
             **self.hsja_kwargs,
         )
 
@@ -391,6 +394,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
                     targeted=True,
                     n_iter=self.n_iter,
                     device=self.device,
+                    seed=self.seed,
                     **self.hsja_kwargs,
                 )
                 nb_result = nb_perturbator.perturbate(

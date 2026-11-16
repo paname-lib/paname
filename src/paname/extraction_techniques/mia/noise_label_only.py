@@ -87,6 +87,9 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         The number of perturbed versions to generate per sample. Increasing
         this improves the statistical estimate of robustness but increases
         computational cost.
+    seed : int or None, default=None
+        Seed applied to the perturbation estimator. When provided, it takes
+        precedence over the estimator's existing seed.
 
     See Also
     --------
@@ -101,12 +104,16 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         model_wrapper: TrueAndPredictedLabelModelWrapper,
         perturbator: GaussianNoisePerturbator[ScikitData | TorchData] | None = None,
         num_perturb: int = 25,
+        seed: int | None = None,
     ):
         super().__init__(model_wrapper)
         if perturbator is None:
             # Default to the scikit perturbator, which expects ``ScikitBatch``
             # inputs (matches the sklearn classifier use cases).
             perturbator = cast(GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator())
+        if seed is not None:
+            perturbator.reset_seed(seed)
+        self.seed = perturbator.seed
         self.perturbator = perturbator
         self.num_perturb = num_perturb
         self._true_label_extractor = TrueLabelExtractor()

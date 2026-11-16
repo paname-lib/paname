@@ -33,7 +33,6 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
 
     def __init__(self, std: float = 0.25, seed: int | None = None):
         super().__init__(seed=seed, std=std)
-        self._np_rn_generator = self._make_numpy_rn_generator(seed=self.seed)
 
     def perturbate(self, data: ScikitData, num_perturb: int = 1) -> PerturbationResult[ScikitData]:  # pylint: disable=arguments-differ
         """Computes perturbation for each sample in the batch.
@@ -100,7 +99,15 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
         perturbations = []
 
         for _ in range(num_perturb):
-            noise = torch.randn_like(x, generator=self._get_or_add_device_torch_rn_generator(x.device)) * self.std
+            noise = (
+                torch.randn(
+                    x.shape,
+                    dtype=x.dtype,
+                    device=x.device,
+                    generator=self._get_or_add_device_torch_rn_generator(x.device),
+                )
+                * self.std
+            )
             perturbed_x = x + noise
             perturbations.append((perturbed_x, y))
 

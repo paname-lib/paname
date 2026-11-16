@@ -86,7 +86,7 @@ def compute_last_layer_grads_using_model_backward(
 def fixture_transformers_model_wrapper() -> HuggingfaceMaskedLMWrapper:
     set_seed()
     model, tokenizer = get_tokenizer_and_model(MODEL_NAME)
-    transformers_model_wrapper = HuggingfaceMaskedLMWrapper(model, tokenizer, device=DEVICE)
+    transformers_model_wrapper = HuggingfaceMaskedLMWrapper(model, tokenizer, device=DEVICE, seed=1337)
     return transformers_model_wrapper
 
 
@@ -160,12 +160,12 @@ def test_get_loss_gradient_wrt_last_layer_values(
     """
     Check actual values of gradients computed with get_loss_gradient_wrt_last_layer function
     """
-    set_seed(42)
+    transformers_model_wrapper.reset_seed(42)
     batch_loss_gradient = transformers_model_wrapper.get_loss_gradient_wrt_last_layer(transformers_dataset)
 
     # Adapt dataset to raw model input for backward pass
-    set_seed(42)  # This guarentees that the same tokens will be masked for both the model wrappers
-    # and the raw model backward pass
+    # Replay the same local masking stream for the raw model backward pass.
+    transformers_model_wrapper.reset_seed(42)
     processed_batch = transformers_model_wrapper._preprocess(transformers_dataset)  # pylint: disable=protected-access
     processed_batch["attention_mask"] = torch.tensor(processed_batch["attention_mask"])
 
