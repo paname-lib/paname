@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Sized
 from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
@@ -51,17 +51,8 @@ TopKLogProbsSequence: TypeAlias = tuple[npt.NDArray[np.integer], npt.NDArray[np.
 # (token_ids, logprobs), each of shape (n_positions, top_k), sorted by descending logprob
 TopKLogProbsSignalBatch: TypeAlias = list[TopKLogProbsSequence]
 # len: batch; element i is the (token_ids, logprobs) pair of sequence i
-SignalBatch: TypeAlias = (
-    LabelSignalBatch | ScalarSignalBatch | ArraySignalBatch | RaggedArraySignalBatch | TopKLogProbsSignalBatch
-)
-SignalBatchT = TypeVar(
-    "SignalBatchT",
-    LabelSignalBatch,
-    ScalarSignalBatch,
-    ArraySignalBatch,
-    RaggedArraySignalBatch,
-    TopKLogProbsSignalBatch,
-)
+
+SignalBatchT = TypeVar("SignalBatchT")
 
 LabelSignal: TypeAlias = npt.NDArray[np.integer]
 # shape: (,); one label (as int) per  element
@@ -74,3 +65,6 @@ RaggedArraySignal: TypeAlias = list[npt.NDArray[np.floating]]
 ModelSignal: TypeAlias = LabelSignal | ScalarSignal | ArraySignal | RaggedArraySignal
 ModelSignalT = TypeVar("ModelSignalT", LabelSignal, ScalarSignal, ArraySignal, RaggedArraySignal)
 OtherSignal: TypeAlias = np.ndarray | Sequence
+
+SignalsT = TypeVar("SignalsT")
+PoolSignalsT = TypeVar("PoolSignalsT", bound=Sized)

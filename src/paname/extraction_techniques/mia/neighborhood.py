@@ -25,7 +25,7 @@ class NeighborhoodSignals(NamedTuple):
     perturbated_text_mask: tuple[DataMask, ...] | None
 
 
-class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData]):
+class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData, NeighborhoodSignals]):
     r"""
     Neighborhood-based Membership Inference Attack.
 
@@ -176,6 +176,13 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
             perturbated_text_mask=tuple(
                 np.concatenate(per_variation_mask_batches[k]) for k in range(self.num_neighbor)
             ),
+        )
+
+    def _score_signals(self, signals: NeighborhoodSignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(
+            original_losses=signals.original_losses,
+            perturbated_text_losses=signals.perturbated_text_losses,
+            perturbated_text_mask=signals.perturbated_text_mask,
         )
 
     @staticmethod

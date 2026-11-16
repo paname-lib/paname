@@ -13,15 +13,17 @@ from paname.extraction_techniques.mia.shadow_models.pools.base import (
     AbstractShadowModelPool,
 )
 from paname.signal_extraction.extractors import SignalExtractor
-from paname.typing import ArraySignal, BatchT, LabelSignal, ScalarSignal
+from paname.typing import ArraySignal, DataT, LabelSignal, ModelWrapperT, ScalarSignal
 
 
 LocalModelT = TypeVar("LocalModelT")
-WrappedModelT = TypeVar("WrappedModelT")
 
 
 @dataclass
-class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, WrappedModelT]):
+class LocalModelShadowModelPool(
+    AbstractShadowModelPool[DataT, ModelWrapperT, LabelSignal | ScalarSignal | ArraySignal],
+    Generic[LocalModelT, DataT, ModelWrapperT],
+):
     """Instantiation of ShadowModelPool for locally stored models.
 
     This class handles the "IntermediateIntegration" scenario where the user has
@@ -37,7 +39,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_loader : Callable[[Path], LocalModelT]
         A function that loads a model from a given path.
 
-    model_wrapper : Callable[[LocalModelT], WrappedModelT]
+    model_wrapper : Callable[[LocalModelT], ModelWrapperT]
         A function that wraps the loaded model into a Paname-compatible format
         (e.g., a Huggingface wrapper, a Sklearn wrapper, etc.) that may inherit
         from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper).
@@ -62,7 +64,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
 
     model_paths: list[Path]
     model_loader: Callable[[Path], LocalModelT]
-    model_wrapper: Callable[[LocalModelT], WrappedModelT]
+    model_wrapper: Callable[[LocalModelT], ModelWrapperT]
 
     def __post_init__(self):
         """Validate consistency between model paths and resampling masks.
@@ -81,7 +83,10 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
             )
 
     def get_model_signals(
-        self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor
+        self,
+        i: int,
+        dataloader: Iterable[DataT],
+        signal_extractor: SignalExtractor[DataT, ModelWrapperT, LabelSignal | ScalarSignal | ArraySignal],
     ) -> LabelSignal | ScalarSignal | ArraySignal:
         """Extract signals for a specific local model.
 
@@ -94,7 +99,7 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
         i : int
             The index of the shadow model in `model_paths`.
 
-        dataloader : Iterable[BatchT]
+        dataloader : Iterable[DataT]
             The dataloader providing batches of data.
 
         signal_extractor : SignalExtractor

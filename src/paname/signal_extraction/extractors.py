@@ -2,15 +2,11 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""
-SignalExtractor aims at abstracting away signal extraction for inference techniques.
-SignalExtractor handle the typing of signals to extract from pair model+batch.
-Formatting is delegated in signal_utils.py.
-"""
+"""Extract typed signals from model wrappers and data batches."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import Generic
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -36,45 +32,52 @@ from paname.typing import (
     ArraySignalBatch,
     BatchT,
     LabelSignalBatch,
-    ModelWrapperT,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
-    SignalBatch,
     TextBatch,
     TopKLogProbsSignalBatch,
 )
 
 
-class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
-    """Encapsulates how to extract and format signals from a pair model+batch.
-    Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
+ExtractorBatchT = TypeVar("ExtractorBatchT", contravariant=True)
+ExtractorModelWrapperT = TypeVar("ExtractorModelWrapperT", contravariant=True)
+ExtractorSignalBatchT = TypeVar("ExtractorSignalBatchT", covariant=True)
+
+
+class SignalExtractor(ABC, Generic[ExtractorBatchT, ExtractorModelWrapperT, ExtractorSignalBatchT]):
+    """Extract signals from a model wrapper and a data batch.
+
+    The three type parameters describe the batch, model wrapper, and extracted
+    signal respectively.
     """
 
     @abstractmethod
-    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT) -> SignalBatch:
+    def extract(
+        self, model_wrapper: ExtractorModelWrapperT, batch: ExtractorBatchT, *args, **kwargs
+    ) -> ExtractorSignalBatchT:
         """
         Extracts the signal for a single batch.
 
         Parameters
         ----------
-        model_wrapper:ModelWrapperT
+        model_wrapper : ExtractorModelWrapperT
             Wrapped model.
-        batch : BatchT
+        batch : ExtractorBatchT
             Data batch.
 
         Returns
         -------
-        SignalBatch
-            Signal on the form of a np.ndarray of shape (batch_size, D)
+        ExtractorSignalBatchT
+            Signal in the representation defined by the concrete extractor.
         """
         ...
 
 
-class ModelOnlySignalExtractor(ABC, Generic[ModelWrapperT]):
+class ModelOnlySignalExtractor(ABC, Generic[ExtractorModelWrapperT, ExtractorSignalBatchT]):
     """Encapsulates how to extract and format signals from a model."""
 
     @abstractmethod
-    def extract(self, model_wrapper: ModelWrapperT) -> SignalBatch:
+    def extract(self, model_wrapper: ExtractorModelWrapperT, *args, **kwargs) -> ExtractorSignalBatchT:
         """
         Extracts the signal.
 
@@ -85,33 +88,35 @@ class ModelOnlySignalExtractor(ABC, Generic[ModelWrapperT]):
 
         Returns
         -------
-        SignalBatch
-            Signal (np.ndarray).
+        ExtractorSignalBatchT
+            Signals obtained from the batch processing
         """
         ...
 
 
-class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper]):
+class TrueLabelExtractor(SignalExtractor[BatchT, TrueLabelModelWrapper[BatchT], LabelSignalBatch]):
     def extract(self, model_wrapper: TrueLabelModelWrapper[BatchT], batch: BatchT) -> LabelSignalBatch:
         return model_wrapper.get_true_labels(batch)
 
 
-class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper]):
+class PredictedLabelExtractor(SignalExtractor[BatchT, PredictedLabelModelWrapper[BatchT], LabelSignalBatch]):
     def extract(self, model_wrapper: PredictedLabelModelWrapper[BatchT], batch: BatchT) -> LabelSignalBatch:
         return model_wrapper.get_predicted_labels(batch)
 
 
-class LossExtractor(SignalExtractor[BatchT, LossModelWrapper]):
+class LossExtractor(SignalExtractor[BatchT, LossModelWrapper[BatchT], ScalarSignalBatch]):
     def extract(self, model_wrapper: LossModelWrapper[BatchT], batch: BatchT) -> ScalarSignalBatch:
         return model_wrapper.get_loss(batch)
 
 
-class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper]):
+class LogitsExtractor(SignalExtractor[BatchT, LogitsModelWrapper[BatchT], ArraySignalBatch]):
     def extract(self, model_wrapper: LogitsModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
         return model_wrapper.get_logits(batch)
 
 
-class ActualCausalLogProbsExtractor(SignalExtractor[TextBatch, ActualCausalLogProbsWrapper]):
+class ActualCausalLogProbsExtractor(
+    SignalExtractor[TextBatch, ActualCausalLogProbsWrapper[TextBatch], RaggedArraySignalBatch]
+):
     """Extracts per-token causal (next-token) log-probabilities for each sequence in the batch.
     The result is ragged: one 1D array per sequence, as sequences have different lengths."""
 
@@ -121,7 +126,9 @@ class ActualCausalLogProbsExtractor(SignalExtractor[TextBatch, ActualCausalLogPr
         return model_wrapper.get_causal_logprobs(batch)
 
 
-class TopKCausalLogProbsExtractor(SignalExtractor[TextBatch, TopKCausalLogProbsWrapper]):
+class TopKCausalLogProbsExtractor(
+    SignalExtractor[TextBatch, TopKCausalLogProbsWrapper[TextBatch], TopKLogProbsSignalBatch]
+):
     """Extracts the top-k next-token log-probabilities at each position of each sequence in the batch.
     The result is ragged: one (token_ids, logprobs) pair per sequence, as sequences have different lengths."""
 
@@ -134,21 +141,25 @@ class TopKCausalLogProbsExtractor(SignalExtractor[TextBatch, TopKCausalLogProbsW
         return model_wrapper.get_causal_logprobs_topk(batch, sampling_parameters=sampling_parameters)
 
 
-class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper]):
+class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrapper[BatchT], ArraySignalBatch]):
     def extract(self, model_wrapper: LossGradientModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
         return model_wrapper.get_loss_gradient_wrt_last_layer(batch)
 
 
-class AllParametersGradientExtractor(SignalExtractor[BatchT, AllParametersGradientModelWrapper]):
+class AllParametersGradientExtractor(
+    SignalExtractor[BatchT, AllParametersGradientModelWrapper[BatchT], ArraySignalBatch]
+):
     def extract(self, model_wrapper: AllParametersGradientModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
         return model_wrapper.get_loss_gradient_wrt_all_params(batch)
 
 
 class AllParametersGradientReconstructionErrorExtractor(
-    SignalExtractor[BatchT, AllParametersGradientReconstructionErrorModelWrapper]
+    SignalExtractor[
+        BatchT, AllParametersGradientReconstructionErrorModelWrapper[BatchT], float | tuple[float, ArraySignalBatch]
+    ],
 ):
-    def extract(  # type: ignore
+    def extract(
         self,
         model_wrapper: AllParametersGradientReconstructionErrorModelWrapper[BatchT],
         batch: BatchT,
@@ -161,27 +172,27 @@ class AllParametersGradientReconstructionErrorExtractor(
         )
 
 
-class ParameterExtractor(ModelOnlySignalExtractor[ParameterModelWrapper]):
+class ParameterExtractor(ModelOnlySignalExtractor[ParameterModelWrapper, ArraySignalBatch]):
     def extract(self, model_wrapper: ParameterModelWrapper) -> ArraySignalBatch:
         return model_wrapper.get_parameters()
 
 
-class InputShapeExtractor(SignalExtractor[BatchT, InputShapeModelWrapper]):
+class InputShapeExtractor(SignalExtractor[BatchT, InputShapeModelWrapper[BatchT], tuple[int, ...]]):
     """Extracts the shape of each input sample in a batch."""
 
-    def extract(  # type: ignore
-        self, model_wrapper: InputShapeModelWrapper[BatchT], batch: BatchT
-    ) -> tuple[int, ...]:
+    def extract(self, model_wrapper: InputShapeModelWrapper[BatchT], batch: BatchT) -> tuple[int, ...]:
         return model_wrapper.get_input_shape(batch)
 
 
-class EmbeddingsExtractor(SignalExtractor[BatchT, EmbeddingsModelWrapper]):
+class EmbeddingsExtractor(SignalExtractor[BatchT, EmbeddingsModelWrapper[BatchT], ArraySignalBatch]):
     def extract(self, model_wrapper: EmbeddingsModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
         return model_wrapper.get_embeddings(batch)
 
 
-class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper]):
-    def extract(  # type: ignore
+class TextGenerationExtractor(
+    SignalExtractor[TextBatch, TextGenerationWrapper, tuple[list[TextBatch], list[FinishReasons]]]
+):
+    def extract(
         self,
         model_wrapper: TextGenerationWrapper,
         batch: TextBatch | None = None,
@@ -197,7 +208,7 @@ class TextGenerationExtractor(SignalExtractor[TextBatch, TextGenerationWrapper])
 ## ---------------------------------------------------------
 
 
-class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelModelWrapper]):
+class TrueClassLogitExtractor(SignalExtractor[BatchT, LogitsAndTrueLabelModelWrapper[BatchT], ScalarSignalBatch]):
     """Extracts the logits corresponding to the true labels.
     Used for both RMIA & LiRA."""
 

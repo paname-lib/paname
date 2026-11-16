@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
 
-from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA, LearnedMIAState
+from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA, AttackModelSignals, LearnedMIAState
 from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
@@ -35,7 +35,8 @@ class AttackModelWithShadowModelsMIAState(LearnedMIAState):
 
 
 class AttackModelWithShadowModelsMIA(
-    AbstractShadowMIA, AbstractAttackModelMIA[ModelWrapperT, DataT, AttackModelWithShadowModelsMIAState]
+    AbstractShadowMIA[ModelWrapperT, DataT, AttackModelSignals],
+    AbstractAttackModelMIA[ModelWrapperT, DataT, AttackModelWithShadowModelsMIAState],
 ):
     r"""
     Learned Shadow-Model Membership Inference Attack.
@@ -169,6 +170,7 @@ class AttackModelWithShadowModelsMIA(
         shadow_signals_per_model = self.shadow_model_pool.get_signals(
             mia_dataset, dataloader_builder, self._signal_extractor
         )
+
         shadow_signals = np.stack(shadow_signals_per_model, axis=0)
 
         # Prepare Training Data for the binary classifier

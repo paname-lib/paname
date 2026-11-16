@@ -20,7 +20,7 @@ class PerplexitySignals(NamedTuple):
     target_model_causal_logprobs: RaggedArraySignal
 
 
-class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
+class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, PerplexitySignals]):
     r"""
     Perplexity-based Membership Inference Attack.
 
@@ -118,8 +118,11 @@ class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData
         ]
         return PerplexitySignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
 
+    def _score_signals(self, signals: PerplexitySignals) -> MIAScore:
+        return self.compute_mia_score_from_signals(target_model_causal_logprobs=signals.target_model_causal_logprobs)
+
     @staticmethod
-    def compute_mia_score_from_signals(target_model_causal_logprobs: RaggedArraySignal) -> MIAScore:  # pylint: disable=arguments-differ
+    def compute_mia_score_from_signals(target_model_causal_logprobs: RaggedArraySignal) -> MIAScore:
         r"""Compute the MIA score from precomputed causal log-probabilities.
 
         The score is calculated as :math:`-\exp(-\text{mean}(\log P))`.

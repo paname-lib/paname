@@ -10,7 +10,10 @@ from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_models.attacks.base import (
+    AbstractLikelihoodRatioMIA,
+    LikelihoodRatioAttackSignals,
+)
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
@@ -383,11 +386,17 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
             )
 
         # Acquire raw signals
-        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        self.out_mask = None
+        signals = self._acquire_signals(mia_dataset, dataloader_builder)
+        return self._score_signals(signals)
 
-        # All shadow models assumed to be OUT in offline case => no membership mask filtering
+    def _score_signals(self, signals: LikelihoodRatioAttackSignals) -> MIAScore:
         return self.compute_mia_score_from_signals(
-            target_logits, shadow_logits, labels, online=self.online, out_mask=None
+            signals.target_logits,
+            signals.shadow_logits,
+            signals.labels,
+            online=self.online,
+            out_mask=self.out_mask,
         )
 
     def fit_compute_mia_score(
@@ -418,11 +427,9 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
         # In fit/predict (transductive mode) we assume input mia_dataset is the one that was used to train shadow models
         self.fit_mia(mia_dataset, dataloader_builder)
 
-        out_mask = ~self.shadow_model_pool.resampling_details.membership_masks_array
+        self.out_mask = ~self.shadow_model_pool.resampling_details.membership_masks_array
 
         # Acquire raw signals (rescaling happens inside compute_mia_score_from_signals)
-        target_logits, shadow_logits, labels = self._acquire_signals(mia_dataset, dataloader_builder)
+        signals = self._acquire_signals(mia_dataset, dataloader_builder)
 
-        return self.compute_mia_score_from_signals(
-            target_logits, shadow_logits, labels, out_mask=out_mask, online=self.online
-        )
+        return self._score_signals(signals)
