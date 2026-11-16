@@ -7,7 +7,7 @@ import random
 from datasets import Dataset, load_dataset
 from huggingface_hub import snapshot_download
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper
 from paname.use_case import PanameUseCase
@@ -52,7 +52,7 @@ def _load_fineweb_non_members() -> Dataset:
     return Dataset.from_dict({"text": [x["text"] for x in samples]})
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     members = _load_fineweb_members()
     non_members = _load_fineweb_non_members()
     return make_mia_dataset_huggingface(members, non_members)

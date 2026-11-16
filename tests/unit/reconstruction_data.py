@@ -23,7 +23,7 @@ from PIL import Image
 from torch.utils.data import DataLoader
 
 from paname.extraction_techniques.reconstruction.utils import normalized_l2_distance
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 
 
@@ -42,19 +42,19 @@ IMAGE_THRESHOLD = 0.1
 IMAGE_SIZE = 8
 
 
-def text_dataset(texts: list[str], k: list[str] | None = None) -> MIADataset:
+def text_dataset(texts: list[str], k: list[str] | None = None) -> PanameDataset:
     """Builds a text dataset, with a ``k`` column if given."""
 
     columns: dict[str, Any] = {"text": texts, "membership": [0] * len(texts)}
     if k is not None:
         columns["k"] = k
-    return MIADataset(datasets.Dataset.from_dict(columns))
+    return PanameDataset(datasets.Dataset.from_dict(columns))
 
 
 def make_text_dataloader_builder(batch_size: int = 2, **kwargs) -> DataloaderBuilder:
     """Dataloader builder yielding batches of texts; extra arguments are passed to the DataLoader."""
 
-    def build(dataset: MIADataset) -> DataLoader:
+    def build(dataset: PanameDataset) -> DataLoader:
         return DataLoader(
             dataset.ds,  # type: ignore
             batch_size=batch_size,
@@ -84,7 +84,7 @@ def gray_image(level: int) -> Image.Image:
     return Image.fromarray(np.full((IMAGE_SIZE, IMAGE_SIZE, 3), level, dtype=np.uint8))
 
 
-def image_dataset(levels: list[int], k: list[str] | None = None) -> MIADataset:
+def image_dataset(levels: list[int], k: list[str] | None = None) -> PanameDataset:
     """Builds a dataset of constant gray PIL images, with a ``k`` column if given."""
 
     features = {
@@ -95,10 +95,10 @@ def image_dataset(levels: list[int], k: list[str] | None = None) -> MIADataset:
     if k is not None:
         features["k"] = datasets.Value("string")
         columns["k"] = k
-    return MIADataset(datasets.Dataset.from_dict(columns, features=datasets.Features(features)))
+    return PanameDataset(datasets.Dataset.from_dict(columns, features=datasets.Features(features)))
 
 
-def image_dataloader_builder(dataset: MIADataset) -> DataLoader:
+def image_dataloader_builder(dataset: PanameDataset) -> DataLoader:
     """Deterministic dataloader yielding batches of 2 images as (B, C, H, W) float tensors in [0, 1]."""
 
     def collate(batch: list[dict[str, Any]]) -> dict[str, torch.Tensor]:

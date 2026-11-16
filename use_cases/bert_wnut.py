@@ -26,7 +26,7 @@ from transformers import (
 )
 
 from paname.config import _CACHE_PATH
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_token_classification import (
     HuggingfaceTokenClassificationWrapper,
@@ -135,7 +135,7 @@ def _finetune_ner_model(
     return model
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     wnut_dataset = _load_wnut17_dataset()
     return make_mia_dataset_huggingface(wnut_dataset["train"], wnut_dataset["test"])
 

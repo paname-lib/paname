@@ -17,7 +17,7 @@ import logging
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
@@ -92,8 +92,8 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
     return HuggingfaceCausalLMWrapper(model, tokenizer=tokenizer)
 
 
-def _load_mimir_dataset() -> MIADataset:
-    return MIADataset(
+def _load_mimir_dataset() -> PanameDataset:
+    return PanameDataset(
         build_mimir_membership_dataset(
             subset_name="pile_cc_ngram_13_0.8", seed=_SEED, n_members=_N_TRAIN, n_nonmembers=_N_TEST
         )

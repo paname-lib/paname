@@ -5,7 +5,7 @@
 """Membership inference using attack models trained on target or shadow signals."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Generic, NamedTuple, TypeVar, cast
 
 import numpy as np
@@ -16,7 +16,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import SignalExtractor
 from paname.signal_extraction.model_wrappers.base import (
     EmbeddingsModelWrapper,
@@ -57,6 +57,7 @@ class LearnedMIAState:
 
     binary_classifier: SklearnClassifier
     signal_extractor: SignalExtractor
+    fit_data_hash: int | None = field(default=None, kw_only=True)
 
 
 StateT = TypeVar("StateT", bound="LearnedMIAState")
@@ -151,10 +152,10 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             raise ValueError("Sklearn binary_classifier must implement 'predict_proba' method.")
         return attack_model
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         raise NotImplementedError
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Compute MIA scores over the whole dataset using the fitted binary classifier.
 
         Acquires the target-model signals on ``mia_dataset`` via ``_acquire_signals``,
@@ -162,7 +163,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to score.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
@@ -181,19 +182,27 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
+        if self.state.fit_data_hash is not None and hash(signals.target_signals.tobytes()) == self.state.fit_data_hash:
+            logger.warning(
+                "%s is being evaluated on the same data used in fit_mia. "
+                "This can cause the attack model to overfit and heavily bias the audit evaluation "
+                "(for example, inflating AUC toward 1.0). Use a disjoint calibration dataset "
+                "(e.g. via split_calibration_and_audit).",
+                self.__class__.__name__,
+            )
         return self.compute_mia_score_from_signals(
             target_signals=signals.target_signals,
             binary_classifier=self.state.binary_classifier,
         )
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]
     ) -> AttackModelSignals:
         """Acquire the raw target-model signals over the whole dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
@@ -245,6 +254,12 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     This attack trains a binary classifier (the attack model) directly on the
     signals produced by the target model. It requires a dataset where the
     membership status (IN or OUT) is already known for the target model.
+
+    .. warning::
+        The dataset passed to :meth:`fit_mia` must be disjoint from the audit
+        evaluation dataset passed to :meth:`compute_mia_score` (e.g., via
+        :func:`paname.io.dataset.split_calibration_and_audit`) to avoid
+        overfitting and biased evaluation metrics (such as an AUC of 1).
 
     **Overview**
 
@@ -315,7 +330,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         target data for training.
     """
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Compute wrapped target model signals on mia_dataset and train the binary classifier.
 
         This method computes signals for the (wrapped) target model on the provided dataset,
@@ -325,7 +340,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         Parameters
         ----------
 
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Target-model samples with known membership labels for attack-model training.
 
         dataloader_builder : DataloaderBuilder
@@ -334,7 +349,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         Notes
         -----
         Membership labels must refer to the target model. The fitted attack
-        model should be evaluated on separate samples.
+        model should be evaluated on a disjoint dataset (not the same samples used here).
         """
 
         ## Checks
@@ -369,4 +384,5 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         self._state = LearnedMIAState(
             binary_classifier=attack_model_to_train,
             signal_extractor=self._signal_extractor,
+            fit_data_hash=hash(X_train.tobytes()),
         )

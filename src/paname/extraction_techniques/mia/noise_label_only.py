@@ -4,13 +4,13 @@
 
 """Label-only MIAs based on resistance of label to random noise."""
 
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbators.gaussian import GaussianNoisePerturbator
+from paname.io.dataset import DataloaderBuilder, PanameDataset
+from paname.perturbators.gaussian import GaussianNoisePerturbator, ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import PredictedLabelExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import TrueAndPredictedLabelModelWrapper
 from paname.typing import LabelSignal, MIAScore, ScikitData, TorchData
@@ -78,9 +78,11 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     ----------
     model_wrapper : TrueAndPredictedLabelModelWrapper
         The model wrapper providing the ground truth and predicted labels.
-    perturbator : GaussianNoisePerturbator
+    perturbator : GaussianNoisePerturbator or None, default=None
         The component responsible for applying noise (e.g., Gaussian,
-        adversarial) to the input batches.
+        adversarial) to the input batches. Defaults to a
+        :class:`~paname.perturbators.gaussian.ScikitGaussianNoisePerturbator`
+        which is suited to ``ScikitBatch`` inputs.
     num_perturb : int, default=25
         The number of perturbed versions to generate per sample. Increasing
         this improves the statistical estimate of robustness but increases
@@ -100,11 +102,15 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     def __init__(
         self,
         model_wrapper: TrueAndPredictedLabelModelWrapper,
-        perturbator: GaussianNoisePerturbator[ScikitData | TorchData],
+        perturbator: GaussianNoisePerturbator[ScikitData | TorchData] | None = None,
         num_perturb: int = 25,
         seed: int | None = None,
     ):
         super().__init__(model_wrapper)
+        if perturbator is None:
+            # Default to the scikit perturbator, which expects ``ScikitBatch``
+            # inputs (matches the sklearn classifier use cases).
+            perturbator = cast(GaussianNoisePerturbator[ScikitData | TorchData], ScikitGaussianNoisePerturbator())
         if seed is not None:
             perturbator.reset_seed(seed)
         self.seed = perturbator.seed
@@ -113,16 +119,16 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[ScikitData | TorchData]
     ) -> NoiseLabelOnlySignal:
         """Acquire the true labels and the predicted labels under each noise perturbation.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[ScikitData | TorchData]
             A callable returning an iterable of ``(x, y)`` batches.

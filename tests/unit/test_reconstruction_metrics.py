@@ -6,6 +6,7 @@
 
 import csv
 import json
+import logging
 import math
 from typing import Any
 
@@ -14,7 +15,7 @@ import numpy as np
 import pytest
 import torch
 
-from paname.io.dataset import DataLoader, MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.metrics import (
     precision_count_curve,
     precision_count_delta_curve,
@@ -38,21 +39,21 @@ from tests.unit.reconstruction_data import (
 )
 
 
-def make_mia_dataset(n_samples: int, membership: list[int]) -> MIADataset:
+def make_dataset(n_samples: int, membership: list[int]) -> PanameDataset:
     ds = datasets.Dataset.from_dict(
         {
             "text": ["hello"] * n_samples,
             "membership": membership,
         }
     )
-    return MIADataset(ds=ds)
+    return PanameDataset(ds=ds)
 
 
 @pytest.fixture(name="dummy_dataloader_builder")
 def dummy_dataloader_builder_fixture():
     """Returns a deterministic dataloader builder (PyTorch)."""
 
-    def _build(dataset: MIADataset) -> DataLoader:
+    def _build(dataset: PanameDataset) -> DataLoader:
         def collate(batch: Any) -> dict[str, np.ndarray]:
             text_batch = np.array([item["text"] for item in batch])
             return {"text": text_batch}
@@ -71,8 +72,8 @@ def dummy_dataloader_builder_fixture():
 
 @pytest.fixture(name="reconstruction_datasets")
 def reconstruction_datasets_fixture():
-    reconstructed = make_mia_dataset(n_samples=4, membership=[0] * 4)
-    ground_truth = make_mia_dataset(n_samples=3, membership=[1] * 3)
+    reconstructed = make_dataset(n_samples=4, membership=[0] * 4)
+    ground_truth = make_dataset(n_samples=3, membership=[1] * 3)
     return reconstructed, ground_truth
 
 
@@ -278,10 +279,10 @@ def test_text_untargeted_metrics():
 
 
 @pytest.mark.parametrize("dataset_with_k", ["reconstructed", "ground_truth"])
-def test_text_k_in_one_dataset_only(dataset_with_k):
+def test_text_k_in_one_dataset_only(dataset_with_k, caplog):
     """A k column in only one dataset warns and falls back to an untargeted evaluation."""
 
-    with pytest.warns(UserWarning, match="untargeted"):
+    with caplog.at_level(logging.WARNING):
         result = ReconstructionResult(
             ground_truth_dataset=text_dataset(
                 TEXT_TARGETS, TEXT_TARGET_K if dataset_with_k == "ground_truth" else None
@@ -294,6 +295,7 @@ def test_text_k_in_one_dataset_only(dataset_with_k):
             threshold=TEXT_THRESHOLD,
             scores=TEXT_SCORES,
         )
+    assert "untargeted" in caplog.text
     assert not result.targeted
 
 
@@ -667,14 +669,14 @@ def test_text_target_k_without_candidates():
 
 
 @pytest.mark.parametrize("batch_size", [1, 2, 3])
-def test_nan_distances_are_non_matching(batch_size):
+def test_nan_distances_are_non_matching(batch_size, caplog):
     """nan distances are treated as inf, with a warning, whatever the batch size."""
 
     def distance_with_nan(batch1, batch2):
         distances = hamming_distance(batch1, batch2)
         return np.where(np.array(batch2["text"])[None, :] == "abcd", np.nan, distances)
 
-    with pytest.warns(UserWarning, match="nan"):
+    with caplog.at_level(logging.WARNING):
         result = ReconstructionResult(
             text_dataset(TEXT_TARGETS),
             text_dataset(TEXT_CANDIDATES),
@@ -683,6 +685,7 @@ def test_nan_distances_are_non_matching(batch_size):
             TEXT_THRESHOLD,
             TEXT_SCORES,
         )
+    assert "nan" in caplog.text
     # Without T0, C0 still matches T1 (distance 1) and C2 matches T1 (distance 1)
     assert result.membership == [True, True, True, False, False]
     assert result.results["matched_target"][:3] == [1, 2, 1]
@@ -892,7 +895,7 @@ def test_k_in_formatted_datasets(dataset_format):
 
     def formatted(texts, k):
         ds = datasets.Dataset.from_dict({"text": texts, "k": [ids[value] for value in k], "membership": [0] * len(k)})
-        return MIADataset(ds.with_format(dataset_format))
+        return PanameDataset(ds.with_format(dataset_format))
 
     result = ReconstructionResult(
         formatted(TEXT_TARGETS, TEXT_TARGET_K),

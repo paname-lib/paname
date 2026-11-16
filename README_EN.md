@@ -93,8 +93,17 @@ To run these pre-registered use cases, run the following command after installin
 
 ```
 # Run CLI example
-uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+
+# Override the default constructor parameters of selected MIAs
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
+    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
 ```
+
+The CLI is organized by extraction technique — `mia`, `discoverable-extraction`, and
+`reconstruction` — each with `list`, `run`, and `use-cases` subcommands. Use
+`uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
+`list-use-cases` commands remain available).
 
 ## Documentation
 

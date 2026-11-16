@@ -11,7 +11,7 @@ import pytest
 from datasets import Dataset
 
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.signal_extraction.model_wrappers.base import FinishReasons
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import TextBatch
@@ -44,7 +44,7 @@ def _prefix_batches(dataset):
 @pytest.mark.parametrize("conditional", [False, True])
 @pytest.mark.parametrize("seed", [None, 0, 1234])
 def test_reconstruction_seeds_every_batch(conditional, seed):
-    prefixes = MIADataset(Dataset.from_dict({"text": ["prefix:"] * 3, "membership": [False] * 3}))
+    prefixes = PanameDataset(Dataset.from_dict({"text": ["prefix:"] * 3, "membership": [False] * 3}))
 
     def run(run_seed):
         wrapper = _TextSampler()

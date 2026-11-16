@@ -11,7 +11,7 @@ from transformers import (
 )
 
 from paname.config import _CACHE_PATH
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.io.huggingface import load_imdb_dataset, make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
@@ -38,7 +38,7 @@ def _load_imdb_dataset() -> DatasetDict:
     return load_imdb_dataset(seed=_SEED, n_train=_N_TRAIN, n_test=_N_TEST)
 
 
-def _load_audit_dataset() -> MIADataset:
+def _load_audit_dataset() -> PanameDataset:
     imdb_dataset = _load_imdb_dataset()
     return make_mia_dataset_huggingface(imdb_dataset["train"], imdb_dataset["test"])
 

@@ -16,7 +16,7 @@ from sklearn.base import BaseEstimator, clone, is_classifier
 
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import MIADataset, split_calibration_and_audit
+from paname.io.dataset import PanameDataset, split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
@@ -33,7 +33,7 @@ class ScikitLearnModel(Protocol):
     def score(self, X: Any, y: Any) -> float: ...
 
 
-def get_x_y_from_mia_dataset(mia_dataset: MIADataset) -> tuple[np.ndarray, np.ndarray]:
+def get_x_y_from_mia_dataset(mia_dataset: PanameDataset) -> tuple[np.ndarray, np.ndarray]:
     hf_dataset = cast(Dataset, mia_dataset.ds)
     X = np.stack(hf_dataset.with_format("numpy")["x"])
     y = np.stack(hf_dataset.with_format("numpy")["y"])
@@ -96,7 +96,7 @@ def build_sklearn_use_case(
     model_name: str,
     model_blueprint: Any,
     wrapper_class: type[ModelWrapperT],
-    dataset_factory: Callable[[], MIADataset],
+    dataset_factory: Callable[[], PanameDataset],
     metric_name: str | None = None,
     n_shadow_models: int = 6,
     seed: int | None = None,
@@ -115,8 +115,8 @@ def build_sklearn_use_case(
         An unfitted sklearn estimator instance used as blueprint.
     wrapper_class : type[ModelWrapperT]
         The model wrapper class (ScikitClassifierWrapper or ScikitRegressorWrapper).
-    dataset_factory : Callable[[], MIADataset]
-        A callable returning an MIADataset (members first, then non-members).
+    dataset_factory : Callable[[], PanameDataset]
+        A callable returning a PanameDataset (members first, then non-members).
     metric_name : str or None, default=None
         Metric name for logging. Defaults to "acc" for classifiers, "R2" for regressors.
     n_shadow_models : int, default=6
@@ -144,17 +144,17 @@ def build_sklearn_use_case(
         metric_name = "acc" if is_classifier(model_blueprint) else "R2"
 
     @functools.lru_cache(maxsize=1)
-    def _get_dataset() -> MIADataset:
+    def _get_dataset() -> PanameDataset:
         return dataset_factory()
 
     @functools.lru_cache(maxsize=1)
-    def _get_split_datasets() -> tuple[MIADataset, MIADataset]:
+    def _get_split_datasets() -> tuple[PanameDataset, PanameDataset]:
         return split_calibration_and_audit(_get_dataset())
 
-    def _load_calibration_dataset() -> MIADataset:
+    def _load_calibration_dataset() -> PanameDataset:
         return _get_split_datasets()[0]
 
-    def _load_audit_dataset() -> MIADataset:
+    def _load_audit_dataset() -> PanameDataset:
         return _get_split_datasets()[1]
 
     def _load_model_wrapper() -> ModelWrapperT:
@@ -167,7 +167,7 @@ def build_sklearn_use_case(
         return wrapper_class(target_model)  # type: ignore
 
     def _build_shadow_pool(
-        dataset: MIADataset, root_dir_shadow: Path, run_seed: int | None = None
+        dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
     ) -> LocalModelShadowModelPool:
         root_dir_shadow.mkdir(parents=True, exist_ok=True)
         X, y = get_x_y_from_mia_dataset(dataset)

@@ -93,16 +93,16 @@ def test_shadow_training_accepts_estimator_without_random_state(tmp_path):
 
 @pytest.mark.parametrize("seed,expected", [(None, 73), (0, 0), (1234, 1234)])
 def test_cli_seed_reaches_attack_shadow_factory_and_report(monkeypatch, tmp_path, seed, expected):
-    from paname.scripts import run_mia
+    from paname.scripts import mia
 
     use_case = Mock(seed=73, target_model_name="tiny")
-    monkeypatch.setattr(run_mia, "FILTERED_PANAME_USE_CASE_REGISTRY", {"SKLEARN_CLASSIFIER_SYNTHETIC": use_case})
-    monkeypatch.setattr(run_mia, "_CACHE_PATH", tmp_path)
+    monkeypatch.setattr(mia, "FILTERED_PANAME_USE_CASE_REGISTRY", {"SKLEARN_CLASSIFIER_SYNTHETIC": use_case})
+    monkeypatch.setattr(mia, "_CACHE_PATH", tmp_path)
     audit = Mock(return_value={})
     report = Mock()
-    monkeypatch.setattr(run_mia, "run_mia_audit", audit)
-    monkeypatch.setattr(run_mia, "generate_mia_report", report)
-    run_mia.run_mia_cli("SKLEARN_CLASSIFIER_SYNTHETIC", ["direct-attack-model"], output_dir=tmp_path, seed=seed)
+    monkeypatch.setattr(mia, "run_mia_audit", audit)
+    monkeypatch.setattr(mia, "generate_mia_report", report)
+    mia.run("SKLEARN_CLASSIFIER_SYNTHETIC", ["direct-attack-model"], output_dir=tmp_path, seed=seed)
     use_case.shadow_model_pool_factory.assert_called_once_with(
         use_case.calibration_dataset_factory.return_value, tmp_path / "SKLEARN_CLASSIFIER_SYNTHETIC", expected
     )

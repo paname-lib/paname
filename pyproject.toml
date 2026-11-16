@@ -127,7 +127,7 @@ conflicts = [
 ]
 
 [project.scripts]
-paname = "paname.scripts.run_mia:main"
+paname = "paname.scripts:main"
 
 [build-system]
 requires = ["hatchling"]

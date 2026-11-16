@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Generic, Protocol
 
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.typing import BatchT, ModelWrapperT
 
 
@@ -16,7 +16,7 @@ class ShadowModelPoolFactory(Protocol):
     """Build a shadow pool, optionally overriding its configured training seed."""
 
     def __call__(
-        self, dataset: MIADataset, root_dir_shadow: Path, run_seed: int | None = None
+        self, dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
     ) -> LocalModelShadowModelPool: ...
 
 
@@ -42,12 +42,12 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
 
     # Required
     model_wrapper_factory: Callable[[], ModelWrapperT]
-    audit_dataset_factory: Callable[[], MIADataset]
+    audit_dataset_factory: Callable[[], PanameDataset]
     dataloader_builder: DataloaderBuilder[BatchT]  # NOTE: Maybe should be in dataset ?
     target_model_name: str
 
     # Optional
-    calibration_dataset_factory: Callable[[], MIADataset] | None = None
+    calibration_dataset_factory: Callable[[], PanameDataset] | None = None
     shadow_model_pool_factory: ShadowModelPoolFactory | None = None
     reference_model_wrapper_factory: Callable[[], ModelWrapperT] | None = None
     seed: int | None = None

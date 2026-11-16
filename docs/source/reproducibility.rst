@@ -43,12 +43,14 @@ For the CLI, use for example:
 
 .. code-block:: bash
 
-   uv run paname run-mia --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias RMIA --seed 1234
+   uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias RMIA --seed 1234
 
 The CLI seed controls the attacks and shadow training, and is recorded in the
 report. When omitted, it defaults to ``PanameUseCase.seed``, or 0 if that is unset.
 Dataset selection and target-model training use the seeds configured in their
 use case factories; the CLI does not override them.
+An explicit per-attack seed such as ``--configs.rmia.seed 0`` overrides the CLI
+seed for that attack only.
 
 Generation and preprocessing
 ----------------------------
