@@ -14,6 +14,7 @@ from tqdm.auto import tqdm
 from transformers import CLIPModel, CLIPProcessor
 
 from paname.config import DIV_EPSILON
+from paname.typing import DeviceT
 from paname.utils.device import resolve_device
 
 

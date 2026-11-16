@@ -492,7 +492,9 @@ def test_clique_mia_accepts_already_normalized_numpy_images():
 def test_clique_mia_clique_enumeration_errors_propagate(monkeypatch):
     """Clique enumeration failures must propagate instead of being silently swallowed."""
     rng = np.random.default_rng(21)
-    ds = PanameDataset(datasets.Dataset.from_dict({"image": [_make_image(rng)], "membership": [0]}))
+    # At least two non-black images, otherwise scoring short-circuits before clique enumeration.
+    images = [_make_image(rng) for _ in range(2)]
+    ds = PanameDataset(datasets.Dataset.from_dict({"image": images, "membership": [0, 0]}))
 
     def _raise(*args: Any, **kwargs: Any) -> Any:
         raise MemoryError("simulated clique enumeration failure")

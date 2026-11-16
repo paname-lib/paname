@@ -18,7 +18,7 @@ from paname.extraction_techniques.reconstruction.base import AbstractReconstruct
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
-from paname.typing import BatchT, ReconstructionScore
+from paname.typing import BatchT, MIAScore, ReconstructionScore
 from paname.utils.device import resolve_device
 
 
@@ -115,10 +115,6 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.parallel = parallel
         self.device = resolve_device(device)
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
-        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
-        ...
-
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:
         """Compute the pairwise distance matrix over the full candidate set.
 
@@ -187,7 +183,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
     def fit_mia(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[dict[str, Any]],
     ) -> None:
         """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
