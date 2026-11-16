@@ -88,8 +88,8 @@ class ModelOnlySignalExtractor(ABC, Generic[ExtractorModelWrapperT, ExtractorSig
 
         Returns
         -------
-        SignalBatch
-            Signal (np.ndarray).
+        ExtractorSignalBatchT
+            Signals obtained from the batch processing
         """
         ...
 
@@ -180,9 +180,7 @@ class ParameterExtractor(ModelOnlySignalExtractor[ParameterModelWrapper, ArraySi
 class InputShapeExtractor(SignalExtractor[BatchT, InputShapeModelWrapper[BatchT], tuple[int, ...]]):
     """Extracts the shape of each input sample in a batch."""
 
-    def extract(  # type: ignore
-        self, model_wrapper: InputShapeModelWrapper[BatchT], batch: BatchT
-    ) -> tuple[int, ...]:
+    def extract(self, model_wrapper: InputShapeModelWrapper[BatchT], batch: BatchT) -> tuple[int, ...]:
         return model_wrapper.get_input_shape(batch)
 
 
