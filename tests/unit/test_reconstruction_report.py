@@ -13,7 +13,7 @@ import torch
 from matplotlib.axes import Axes
 
 from paname.io.dataset import PanameDataset
-from paname.metrics.reconstruction import REPRESENTATIVE_PAIRS, ReconstructionResult
+from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting import report
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import (
@@ -89,7 +89,7 @@ def test_text_report_content(tmp_path):
     assert "| p | 0.5000 | 2 | 2 | 2 |" in per_k
     assert "Count considers the targets of k matched by a candidate generated from any k" in per_k
 
-    for description in REPRESENTATIVE_PAIRS.values():
+    for description in LEXICON["en"].recon_pair_categories.values():
         assert description in content
     # Targeted attacks show the k of each pair, untargeted ones do not
     assert "| Score (normalized) | k | Reconstructed text | Target text |" in content

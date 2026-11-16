@@ -34,28 +34,6 @@ DEFAULT_METRICS = {
     "Precision": reconstruction_precision,
 }
 
-DESCRIBE_METRICS = {
-    "Precision": "Fraction of the retained reconstructed samples matching at least one eligible target sample "
-    "(distance <= distance threshold δ). In targeted attacks, the eligible targets of a candidate generated from "
-    "auxiliary knowledge k are the targets of k; otherwise, every target is eligible.",
-    "Count": "Number of distinct target samples matched (distance <= distance threshold δ) by at least one retained "
-    "reconstructed sample. A single reconstructed sample may match several targets. Every candidate is compared to "
-    "every target, whatever their k. In targeted attacks, a target consistent with several k appears once per k, "
-    "and is counted once per k.",
-    "#Candidates": "Number of retained reconstructed samples, i.e. not filtered out by the attack (score > -inf).",
-    "#Targets": "Number of samples in the target dataset (in targeted attacks, one per (target, k) pair).",
-}
-
-# Categories of representative (reconstructed, closest eligible target) pairs
-REPRESENTATIVE_PAIRS = {
-    "success_closest_to_threshold": "Successful reconstructions closest to the distance threshold δ "
-    "(largest distances)",
-    "success_closest_to_target": "Successful reconstructions closest to their target (smallest distances)",
-    "failure_closest_to_threshold": "Failed reconstructions closest to the distance threshold δ (smallest distances)",
-    "around_1.5_threshold": "Reconstructions with a distance closest to 1.5δ",
-    "around_2_threshold": "Reconstructions with a distance closest to 2δ",
-}
-
 
 # TODO: the ground truth dataset does not need to contain non members, it could be a simple arrow dataset
 # rather than a PanameDataset. Similarly, the reconstructed dataset does not need a membership column (assumed at 0).
@@ -107,7 +85,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Each callable must take two arguments: the success labels of the reconstructed samples
         (``success``) and their normalized scores (``scores``), excluding filtered out samples.
         If set to ``None``, the default metrics stored in the global variable ``DEFAULT_METRICS`` are used.
-        Count and the numbers of candidates and targets (see ``DESCRIBE_METRICS``) do not depend on this
+        Count and the numbers of candidates and targets (``#Candidates`` and ``#Targets``) do not depend on this
         argument: they are always computed.
     k_column : str, default="k"
         Name of the column holding the auxiliary knowledge in both datasets (e.g. prompts, or integer ids after
@@ -118,7 +96,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Distance thresholds swept for the curves as a function of the threshold.
         If set to ``None``, 21 values evenly spaced between 0 and twice ``threshold`` are used.
     n_representative_pairs : int, default=5
-        Number of (reconstructed, target) pairs reported in each category of ``REPRESENTATIVE_PAIRS``.
+        Number of (reconstructed, target) pairs reported in each category of ``representative_pairs`` (see
+        ``results``).
 
     Raises
     ------
@@ -169,8 +148,11 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         - ``per_k``: for each ``k`` (targeted only), precision, count, number of candidates and of targets, and
           the two curves above (``pr_curve_tau`` and ``curve_delta``). Precision only considers the candidates of
           ``k``; count considers the targets of ``k`` matched by a candidate of any ``k``;
-        - ``representative_pairs``: representative (reconstructed, target) pairs for each category
-          of ``REPRESENTATIVE_PAIRS``.
+        - ``representative_pairs``: representative (reconstructed, closest eligible target) pairs for each
+          category: ``success_closest_to_threshold`` (successes with the largest distances),
+          ``success_closest_to_target`` (successes with the smallest distances), ``failure_closest_to_threshold``
+          (failures with the smallest distances), ``around_1.5_threshold`` and ``around_2_threshold`` (distances
+          closest to 1.5 and 2 times the distance threshold).
 
     Examples
     --------
@@ -668,7 +650,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Returns
         -------
         pairs : dict[str, list[dict[str, Any]]]
-            For each category of ``REPRESENTATIVE_PAIRS``, the selected pairs.
+            For each category (see ``representative_pairs`` in ``results``), the selected pairs.
         """
 
         has_target = self._retained & np.isfinite(self._min_distance)
