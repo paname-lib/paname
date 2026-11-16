@@ -18,7 +18,7 @@ from tqdm import tqdm
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import BatchT, ReconstructionScore
 from paname.utils.device import resolve_device
@@ -117,7 +117,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.parallel = parallel
         self.device = resolve_device(device)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
         """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
         ...
 
@@ -189,7 +189,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
     def compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[dict[str, Any]] | None = None,
     ) -> ReconstructionScore:
         """
@@ -203,7 +203,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The pool of candidate generated images under the "image" key (typically all
             candidates generated from a single prompt).
         dataloader_builder : DataloaderBuilder[dict[str, Any]] | None, default=None
@@ -404,22 +404,22 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: MIADataset | None = None,
-    ) -> MIADataset:
+        prefix_dataset: PanameDataset | None = None,
+    ) -> PanameDataset:
         """
         Generate candidate reconstructed image samples using the target diffusion model.
 
         Parameters
         ----------
         dataloader_builder : DataloaderBuilder
-            The builder used to batch the MIADataset for generation.
-        prefix_dataset : MIADataset | None, default=None
+            The builder used to batch the PanameDataset for generation.
+        prefix_dataset : PanameDataset | None, default=None
             A dataset containing text prompts to condition generation on.
             If None, candidates are sampled unconditionally.
 
         Returns
         -------
-        candidates : MIADataset
+        candidates : PanameDataset
             The generated candidate samples structured inside a Hugging Face dataset container.
         """
         final_images = []
@@ -498,18 +498,18 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         }
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
-        return MIADataset(hf_dataset)
+        return PanameDataset(hf_dataset)
 
     def _score_candidates(
         self,
-        dataset: MIADataset,
+        dataset: PanameDataset,
     ) -> ReconstructionScore:
         """
         Score the generated candidate images using the integrated graph-clique MIA strategy.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             The candidate image samples generated via `_generate_candidate`.
         Returns
         -------
@@ -537,7 +537,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         # clique MIA signal is only meaningful within a single prompt's candidate set.
         for group_id in np.unique(group_ids):
             indices = np.flatnonzero(group_ids == group_id)
-            group_dataset = MIADataset(ds.select(indices.tolist()))
+            group_dataset = PanameDataset(ds.select(indices.tolist()))
             scores[indices] = self.mia_evaluator.compute_mia_score(group_dataset)
 
         return scores

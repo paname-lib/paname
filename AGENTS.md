@@ -52,7 +52,7 @@ creating a parallel one.**
 |---|---|---|
 | Use case (model + data + dataloader bundle) | `PanameUseCase` | `src/paname/use_case.py` |
 | Registered use cases | one module per use case | `use_cases/` (repo root) |
-| Audit dataset (must have a `membership` column) | `MIADataset` | `src/paname/io/dataset.py` |
+| Audit dataset (must have a `membership` column) | `PanameDataset` | `src/paname/io/dataset.py` |
 | Dataset → batches | `DataloaderBuilder` (Protocol) | `src/paname/io/dataset.py` |
 | Model capabilities (loss, logits, logprobs, labels…) | `*ModelWrapper` Protocols | `src/paname/signal_extraction/model_wrappers/base.py` |
 | Wrapper + batch → signal | `SignalExtractor` | `src/paname/signal_extraction/extractors.py` |
@@ -114,7 +114,7 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
 ## Tests
 
 - **Unit tests** — no use cases, no network, no model downloads. Use mocks, tiny dummy
-  `MIADataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
+  `PanameDataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
 - **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
   - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a

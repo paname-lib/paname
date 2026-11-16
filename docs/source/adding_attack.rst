@@ -107,9 +107,9 @@ An attack class is a subclass of :class:`~paname.extraction_techniques.mia.base.
 
        _loss_extractor = LossExtractor()
 
-       def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
+       def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
 
-       def _acquire_signals(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
+       def _acquire_signals(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
            """Acquire the loss signals of the target model on the audited dataset."""
            loss = [self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)]
            return LossSignals(target_model_loss=np.concat(loss))
