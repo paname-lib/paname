@@ -26,9 +26,9 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
