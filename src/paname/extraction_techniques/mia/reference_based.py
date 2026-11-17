@@ -25,8 +25,8 @@ class ReferenceBasedSignals(NamedTuple):
     scalar signal the ``signal_extractor`` of the MIA produces.
     """
 
-    target_model_loss: ScalarSignal
-    reference_model_loss: ScalarSignal
+    target_model_signal: ScalarSignal
+    reference_model_signal: ScalarSignal
 
 
 class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
@@ -146,27 +146,29 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
         -------
         signals : ReferenceBasedSignals
             A NamedTuple holding :
-            - `target_model_loss`: signal of the audited target model on the audited samples, as
+            - `target_model_signal`: signal of the audited target model on the audited samples, as
               extracted by the ``signal_extractor`` (the loss by default).
               Shape: `(n_samples,)`.
-            - `reference_model_loss`: same signal for the reference model on the same samples.
+            - `reference_model_signal`: same signal for the reference model on the same samples.
               Shape: `(n_samples,)`.
         """
-        target_loss = [
+        target_signal = [
             self._signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
         ]
-        reference_loss = [
+        reference_signal = [
             self._signal_extractor.extract(self._reference_model_wrapper, batch)
             for batch in dataloader_builder(mia_dataset)
         ]
 
         return ReferenceBasedSignals(
-            target_model_loss=np.concat(target_loss).astype(np.float64),
-            reference_model_loss=np.concat(reference_loss).astype(np.float64),
+            target_model_signal=np.concat(target_signal).astype(np.float64),
+            reference_model_signal=np.concat(reference_signal).astype(np.float64),
         )
 
     @staticmethod
-    def compute_mia_score_from_signals(target_model_loss: ScalarSignal, reference_model_loss: ScalarSignal) -> MIAScore:  # pylint: disable=arguments-differ
+    def compute_mia_score_from_signals(
+        target_model_signal: ScalarSignal, reference_model_signal: ScalarSignal
+    ) -> MIAScore:  # pylint: disable=arguments-differ
         """Compute the reference-based MIA score from precomputed losses (or other scalar signals).
 
         The MIA score per sample is `Loss(Reference) - Loss(Target)`. Members are expected
@@ -175,10 +177,10 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
 
         Parameters
         ----------
-        target_model_loss : ScalarSignal
+        target_model_signal : ScalarSignal
             Loss (or other scalar signal) of the audited target model on the audited samples.
             Shape: `(n_samples,)`.
-        reference_model_loss : ScalarSignal
+        reference_model_signal : ScalarSignal
             Same signal for the reference model on the same samples. Shape: `(n_samples,)`.
 
         Returns
@@ -186,5 +188,5 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
         mia_scores : np.ndarray
             A 1D array of MIA scores (signal difference). Shape: `(n_samples,)`.
         """
-        assert len(reference_model_loss) == len(target_model_loss)
-        return reference_model_loss - target_model_loss
+        assert len(reference_model_signal) == len(target_model_signal)
+        return reference_model_signal - target_model_signal
