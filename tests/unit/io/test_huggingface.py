@@ -97,4 +97,3 @@ def test_make_mia_dataset_huggingface_rejects_existing_membership_column():
 
     with pytest.raises(ValueError, match="must not already contain a 'membership' column"):
         make_mia_dataset_huggingface(dataset)
-

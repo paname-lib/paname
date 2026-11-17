@@ -8,8 +8,8 @@ import pytest
 
 from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
-from tests.functional.conftest import build_mia_registry
 from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from tests.functional.conftest import build_mia_registry
 
 
 @pytest.fixture(name="regressor_use_case")
