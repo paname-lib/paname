@@ -248,6 +248,25 @@ def test_clique_mia_scores_exact_duplicates():
     assert scores[2] == -np.inf
 
 
+def test_clique_mia_filter_black_images_is_opt_in():
+    """A fully black image is excluded from the graph only when filter_black_images is set."""
+    black = Image.fromarray(np.zeros((8, 8, 3), dtype=np.uint8))
+    near_black = np.zeros((8, 8, 3), dtype=np.uint8)
+    near_black[0, 0, 0] = 1  # near duplicate of black, but not fully black
+    ds = PanameDataset(
+        datasets.Dataset.from_dict({"image": [black, Image.fromarray(near_black)], "membership": [0, 0]})
+    )
+
+    # Default: legitimately dark images are scored like any other (the pair forms a clique).
+    scores = DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS).compute_mia_score(ds)
+    assert np.isfinite(scores).all()
+
+    # Opt-in: the fully black image is dropped as a safety-checker replacement, leaving a
+    # single valid image, so the whole pool scores -inf.
+    filtered = DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "filter_black_images": True}).compute_mia_score(ds)
+    assert (filtered == -np.inf).all()
+
+
 def test_clique_mia_accepts_numpy_images():
     """numpy (H, W, C) images in [0, 255] are rescaled, transposed and scored like PIL images."""
     rng = np.random.default_rng(9)

@@ -71,6 +71,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         Whether to compute patch distances in parallel.
     device : str or torch.device, default="auto"
         Device computation backend.
+    filter_black_images : bool, default=False
+        Whether to exclude fully black images from the distance graph. Some pipelines replace
+        unsafe generations with a black image (safety-checker mechanism); being identical to
+        each other, such replacements would form spurious cliques. Enable this only when the
+        scored pool is known to contain such replacements, since legitimately dark images are
+        excluded as well.
     """
 
     requires_fitting: bool = False
@@ -84,6 +90,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         early_exiting_threshold: float | None = None,
         parallel: bool = False,
         device: str | torch.device = "auto",
+        filter_black_images: bool = False,
     ):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
         # structure, not on the target model, so the model wrapper is ``None``.
@@ -114,6 +121,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
         self.device = resolve_device(device)
+        self.filter_black_images = filter_black_images
 
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:
         """Compute the pairwise distance matrix over the full candidate set.
@@ -287,9 +295,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         node_scores = np.full(n_samples, -np.inf, dtype=np.float32)
 
-        # Exclude fully black images (safety-checker replacements): identical to each other, they
-        # would form spurious cliques. `valid` maps graph node i to its position valid[i] in the pool.
-        valid = np.flatnonzero(generated_images.reshape(n_samples, -1).max(axis=1) > 0)
+        if self.filter_black_images:
+            # Exclude fully black images (safety-checker replacements): identical to each other, they
+            # would form spurious cliques. `valid` maps graph node i to its position valid[i] in the pool.
+            valid = np.flatnonzero(generated_images.reshape(n_samples, -1).max(axis=1) > 0)
+        else:
+            valid = np.arange(n_samples)
         if len(valid) < 2:
             return node_scores
 
