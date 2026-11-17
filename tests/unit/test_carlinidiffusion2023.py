@@ -19,6 +19,9 @@ from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import (
     DiffusionReconstruction,
 )
 from paname.io.dataset import DataLoader, PanameDataset
+from paname.metrics.reconstruction import ReconstructionResult
+from paname.reporting.report import generate_reconstruction_report
+from tests.unit.reconstruction_data import gray_image, image_dataloader_builder, image_dataset, image_distance
 
 
 class FakeDiffusionWrapper:
@@ -148,6 +151,45 @@ def test_generate_candidate_conditional(dummy_dataloader_builder):
     assert sum(call["num_samples"] * len(call["batch"]["text"]) for call in wrapper.calls) == 6
     # Each prompt's samples are pooled under a distinct, contiguous group id.
     assert list(candidates["group_id"]) == [0, 0, 0, 1, 1, 1]
+
+
+def test_generate_candidate_conditional_k_defaults_to_prompt(dummy_dataloader_builder):
+    """Without a k column in the prompts, each candidate's k is the prompt it was generated from."""
+    rng = np.random.default_rng(1)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prompts = ["a cat", "a dog", "a bird"]  # 3 prompts over batches of 2: k must follow across batches
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": prompts, "membership": [0, 0, 0]}))
+
+    candidates = attack._generate_candidate(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
+
+    assert list(candidates["k"]) == ["a cat", "a cat", "a dog", "a dog", "a bird", "a bird"]
+    assert list(candidates["group_id"]) == [0, 0, 1, 1, 2, 2]
+
+
+def test_generate_candidate_conditional_k_from_prompt_dataset(dummy_dataloader_builder):
+    """A k column in the prompts is propagated to the candidates generated from each prompt."""
+    rng = np.random.default_rng(1)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(
+        datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "k": ["id_7", "id_3"], "membership": [0, 0]})
+    )
+
+    candidates = attack._generate_candidate(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
+
+    assert list(candidates["k"]) == ["id_7", "id_7", "id_3", "id_3"]
+
+
+def test_generate_candidate_unconditional_has_no_k():
+    """Unconditional candidates carry no k column, so that their evaluation is untargeted."""
+    rng = np.random.default_rng(1)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
+
+    candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
+
+    assert "k" not in candidates.ds.column_names  # type: ignore[union-attr]
 
 
 def test_reconstruct_end_to_end():
@@ -508,3 +550,38 @@ def test_reconstruct_conditional_scores_per_prompt(dummy_dataloader_builder):
     assert abs(scores[0]) <= 0.1
     # Every other candidate is isolated -> -inf.
     assert (scores[2:] == -np.inf).all()
+
+
+def test_conditional_attack_report_is_targeted(dummy_dataloader_builder, tmp_path):
+    """The report of a prompt-conditioned attack is targeted and decomposed per k (here, the prompt)."""
+    # Each prompt yields a pair of near-duplicate images (a clique, hence finite scores)
+    wrapper = FakePromptedDiffusionWrapper(
+        {"a cat": [gray_image(0), gray_image(2)], "a dog": [gray_image(200), gray_image(202)]}
+    )
+    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "membership": [0, 0]}))
+    candidates, scores = attack.reconstruct(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
+    # The level 200 image is a training sample of "a cat", not of "a dog": the candidates generated from
+    # "a dog" do not count as successes (Precision), although Count,
+    # which considers the candidates of any k, includes this sample
+    targets = image_dataset([0, 200, 100], k=["a cat", "a cat", "a dog"])
+    result = ReconstructionResult(
+        ground_truth_dataset=targets,
+        reconstructed_dataset=candidates,
+        dataloader_builder=image_dataloader_builder,
+        distance_fn=image_distance,
+        threshold=0.1,
+        scores=scores,
+    )
+
+    md_path = generate_reconstruction_report({"diffusion": result}, output_dir=tmp_path)
+    content = md_path.read_text(encoding="utf-8")
+
+    assert list(candidates["k"]) == ["a cat", "a cat", "a dog", "a dog"]
+    assert result.success == [True, True, False, False]
+    assert "| diffusion | 0.1 | True | 0.5 | 2 | 4 | 3 |" in content
+    per_k = content.split("## Most vulnerable auxiliary knowledge")[1]
+    assert "### diffusion" in per_k
+    assert "| a cat | 1.0000 | 2 | 2 | 2 |" in per_k
+    assert "| a dog | 0.0000 | 0 | 2 | 1 |" in per_k
+    assert (tmp_path / "reconstruction_report_diffusion_per_k.png").is_file()
