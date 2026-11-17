@@ -35,7 +35,7 @@ def wrapper(mock_pipeline) -> DiffusersTextToImageWrapper:
 
 def test_init_moves_pipeline_to_device(mock_pipeline):
     DiffusersTextToImageWrapper(pipeline=mock_pipeline, device="cpu")
-    mock_pipeline.to.assert_called_once_with("cpu")
+    mock_pipeline.to.assert_called_once_with(torch.device("cpu"))
 
 
 def test_init_auto_device(mock_pipeline):

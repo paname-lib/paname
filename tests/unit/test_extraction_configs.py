@@ -40,6 +40,7 @@ def test_llm_reconstruction_config_is_derived_from_constructor():
         "final_temp",
         "top_k",
         "generation_batch_size",
+        "seed",
     }
     # The injected MIA evaluator is an object-typed dependency, not a tunable.
     assert "mia_evaluator" not in fields

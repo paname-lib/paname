@@ -93,6 +93,9 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         top-k-filtering.
     generation_batch_size : int, default=32
         Batch size for generation to manage GPU memory.
+    seed : int or None, default=None
+        Base seed for text sampling. Each generation batch uses a distinct seed.
+        Reproducibility requires the same backend and batching configuration.
 
     See Also
     --------
@@ -114,6 +117,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
+        seed: int | None = None,
     ):
         """
         Parameters
@@ -135,6 +139,8 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
             Top-K sampling constraint.
         generation_batch_size : int, default=32
             Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.
+        seed : int or None, default=None
+            Base seed forwarded to the backend sampler, offset for each batch.
         """
 
         super().__init__(model_wrapper)
@@ -146,6 +152,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         self.final_temp = final_temp
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
+        self.seed = seed
 
         self.sampling_parameters = TextSamplingParameters(
             num_samples=num_samples,
@@ -153,6 +160,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
             initial_temp=initial_temp,
             final_temp=final_temp,
             top_k=top_k,
+            seed=seed,
         )
 
         # Checked at init time
@@ -185,6 +193,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         """
         final_texts = []
         candidate_k: list | None = None
+        seed_offset = 0
 
         if prefix_dataset is not None:
             # Conditional generation from prefixes. The dataloader preserves the sample order,
@@ -199,7 +208,10 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
                 # Ask the wrapper to generate text continuations for this batch
                 generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=batch,
-                    sampling_parameters=self.sampling_parameters,
+                    sampling_parameters=replace(
+                        self.sampling_parameters,
+                        seed=None if self.seed is None else self.seed + seed_offset,
+                    ),
                 )
 
                 prefixes = list(batch["text"])
@@ -210,6 +222,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
                         final_texts.append(prefix + continuation)
                         candidate_k.append(prefix_k[prefix_index])
                     prefix_index += 1
+                seed_offset += len(prefixes) * self.num_samples
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
@@ -223,13 +236,18 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
 
                     generated_continuations, _ = self._model_wrapper.generate_text(
                         batch=None,
-                        sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
+                        sampling_parameters=replace(
+                            self.sampling_parameters,
+                            num_samples=current_batch_size,
+                            seed=None if self.seed is None else self.seed + seed_offset,
+                        ),
                     )
 
                     # Unconditional generation seeds a single BOS prompt, so there is
                     # one batch holding all the generated samples
                     for generated_batch in generated_continuations:
                         final_texts.extend(generated_batch["text"])
+                    seed_offset += current_batch_size
 
                     progress.update(current_batch_size)
 

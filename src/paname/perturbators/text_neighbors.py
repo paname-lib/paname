@@ -63,8 +63,21 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
         search_model = AutoModelForMaskedLM.from_pretrained(model_name)
         search_tokenizer.model_max_length = search_model.config.max_position_embeddings
 
+        def preprocess_neighbors(batch: TextData):
+            # Embeddings must represent the original tokens. The MLM wrapper's
+            # default collator randomly masks tokens for loss extraction.
+            return search_tokenizer(
+                batch["text"],
+                padding=True,
+                truncation=True,
+                max_length=search_tokenizer.model_max_length,
+                return_tensors="pt",
+            )
+
         self._device = resolve_device(device)
-        self._model_wrapper = HuggingfaceMaskedLMWrapper(search_model, search_tokenizer, device=self._device)
+        self._model_wrapper = HuggingfaceMaskedLMWrapper(
+            search_model, search_tokenizer, custom_preprocess_batch=preprocess_neighbors, device=self._device
+        )
 
         self._neighbors_batch_size = neighbors_batch_size
 

@@ -22,7 +22,8 @@ if __name__ == "__main__":
     ########################### USER USE-CASE #############################
 
     # Text Dataset
-    user_texts = ["".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=40)) for _ in range(10)]
+    rng = random.Random(42)
+    user_texts = ["".join(rng.choices("abcdefghijklmnopqrstuvwxyz", k=40)) for _ in range(10)]
     arrow_dataset_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
     full_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 

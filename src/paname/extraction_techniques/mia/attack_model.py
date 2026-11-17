@@ -5,8 +5,8 @@
 """Membership inference using attack models trained on target or shadow signals."""
 
 import logging
-from dataclasses import dataclass
-from typing import Generic, NamedTuple, TypeVar
+from dataclasses import dataclass, field
+from typing import Generic, NamedTuple, TypeVar, cast
 
 import numpy as np
 from sklearn.base import BaseEstimator as ScikitBaseEstimator
@@ -26,6 +26,7 @@ from paname.signal_extraction.model_wrappers.base import (
 )
 from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
+from paname.utils.seeding import seed_sklearn_estimator
 
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,6 @@ DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
     n_estimators=50,
     max_depth=3,
     class_weight="balanced",
-    random_state=42,  # Balance IN/OUT
 )
 
 
@@ -57,6 +57,7 @@ class LearnedMIAState:
 
     binary_classifier: SklearnClassifier
     signal_extractor: SignalExtractor
+    fit_data_hash: int | None = field(default=None, kw_only=True)
 
 
 StateT = TypeVar("StateT", bound="LearnedMIAState")
@@ -80,6 +81,9 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
     attack_model_blueprint : ScikitBaseEstimator, optional
         An unfitted sklearn-compatible classifier (e.g., RandomForest, MLP).
         If ``None``, a default RandomForestClassifier is used.
+    seed : int or None, default=None
+        Seed propagated to every ``random_state`` parameter exposed by the
+        cloned attack model.
 
     Attributes
     ----------
@@ -100,6 +104,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         signal_extractor: SignalExtractor,
         attack_model_blueprint: ScikitBaseEstimator | None = None,
+        seed: int | None = None,
     ):
         SignalBasedAbstractMIA.__init__(self, model_wrapper)
         self._signal_extractor = signal_extractor
@@ -111,6 +116,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         # Possibly Fitted  Attributes
         self._state: StateT | None = None
         self._attack_model_blueprint = attack_model_blueprint
+        self.seed = seed
 
     @property
     def state(self) -> StateT:
@@ -137,6 +143,8 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             attack_model: SklearnClassifier = clone(self._attack_model_blueprint)  # type: ignore[no-untyped-call]
         else:
             attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
+
+        seed_sklearn_estimator(cast(ScikitBaseEstimator, attack_model), self.seed)
 
         if not hasattr(attack_model, "fit"):
             raise ValueError("Cloned binary classifier must have a 'fit' method")
@@ -174,6 +182,14 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             raise NotFittedError(f"{self.__class__.__name__} must be fitted first.")
 
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
+        if self.state.fit_data_hash is not None and hash(signals.target_signals.tobytes()) == self.state.fit_data_hash:
+            logger.warning(
+                "%s is being evaluated on the same data used in fit_mia. "
+                "This can cause the attack model to overfit and heavily bias the audit evaluation "
+                "(for example, inflating AUC toward 1.0). Use a disjoint calibration dataset "
+                "(e.g. via split_calibration_and_audit).",
+                self.__class__.__name__,
+            )
         return self.compute_mia_score_from_signals(
             target_signals=signals.target_signals,
             binary_classifier=self.state.binary_classifier,
@@ -239,6 +255,12 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     signals produced by the target model. It requires a dataset where the
     membership status (IN or OUT) is already known for the target model.
 
+    .. warning::
+        The dataset passed to :meth:`fit_mia` must be disjoint from the audit
+        evaluation dataset passed to :meth:`compute_mia_score` (e.g., via
+        :func:`paname.io.dataset.split_calibration_and_audit`) to avoid
+        overfitting and biased evaluation metrics (such as an AUC of 1).
+
     **Overview**
 
     While shadow attacks use shadow models to estimate how the target model
@@ -298,6 +320,8 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     attack_model_blueprint : ScikitBaseEstimator, optional
         An unfitted sklearn-compatible classifier. If ``None``, a default
         RandomForestClassifier is used.
+    seed : int or None, default=None
+        Seed propagated to the cloned attack model.
 
     See Also
     --------
@@ -325,7 +349,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         Notes
         -----
         Membership labels must refer to the target model. The fitted attack
-        model should be evaluated on separate samples.
+        model should be evaluated on a disjoint dataset (not the same samples used here).
         """
 
         ## Checks
@@ -360,4 +384,5 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
         self._state = LearnedMIAState(
             binary_classifier=attack_model_to_train,
             signal_extractor=self._signal_extractor,
+            fit_data_hash=hash(X_train.tobytes()),
         )

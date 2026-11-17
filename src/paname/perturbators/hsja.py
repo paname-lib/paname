@@ -48,6 +48,8 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
         Else provide the actual min and max pixel values after the image is preprocessed.
     verbose : bool
         Print per-iteration progress.
+    seed : int or None, default=None
+        Seed for the local random directions generator.
 
     """
 
@@ -388,6 +390,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
                 clip_min=self.clip_min,
                 clip_max=self.clip_max,
                 max_batch_size=kwargs.get("max_batch_size", 256),
+                seed=self._next_seed(),
             )
 
             n_queries += num_evals * len(x_adv)
