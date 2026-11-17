@@ -10,17 +10,16 @@ import pytest
 import torch
 from transformers import set_seed
 
-from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
 from paname.extraction_techniques.mia.base import AbstractMIA
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LogitsExtractor

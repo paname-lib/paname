@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Generic, NamedTuple
 
 from paname.extraction_techniques.configurable import Configurable
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.typing import (
     DataT,
@@ -176,3 +177,19 @@ class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
         """
         signals = self._acquire_signals(mia_dataset, dataloader_builder)
         return self.compute_mia_score_from_signals(**signals._asdict(), **self._parameters)
+
+
+class AbstractShadowMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
+    """Abstract MIA that requires Shadow Model Pool.
+
+    Parameters
+    ----------
+    model_wrapper : ModelWrapperT
+        The target model or model wrapper which conformity we want to assess.
+    shadow_model_pool : LocalModelShadowModelPool
+        The pool of shadow models.
+    """
+
+    def __init__(self, model_wrapper: ModelWrapperT, shadow_model_pool: LocalModelShadowModelPool):
+        SignalBasedAbstractMIA.__init__(self, model_wrapper)
+        self.shadow_model_pool = shadow_model_pool
