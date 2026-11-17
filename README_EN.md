@@ -6,6 +6,10 @@
 
 # Getting started
 
+## Jean-Zay
+
+Instructions for the tests on Jean-Zay are [here](examples/jean-zay/README.md) (in french).
+
 ## Installation
 
 ```bash
@@ -83,14 +87,23 @@ The following notebooks explain how to build Paname use cases and adapters:
 
 ### Registered use cases
 
-The [`use_cases/`](use_cases/) folder (at the root of the repository) offers another approach: examples of what needs to be implemented to run membership inference attacks on a given target model + dataset pair.
+The [`paname_use_cases/`](paname_use_cases/) folder (at the root of the repository) offers another approach: examples of what needs to be implemented to run membership inference attacks on a given target model + dataset pair.
 
 To run these pre-registered use cases, run the following command after installing Paname with the `--group reporting` option:
 
 ```
 # Run CLI example
-uv run paname run-mia --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity
+
+# Override the default constructor parameters of selected MIAs
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
+    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
 ```
+
+The CLI is organized by extraction technique — `mia`, `discoverable-extraction`, and
+`reconstruction` — each with `list`, `run`, and `use-cases` subcommands. Use
+`uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
+`list-use-cases` commands remain available).
 
 ## Documentation
 
@@ -138,7 +151,7 @@ The performance of extraction techniques can vary depending on the Threat Model,
 
 ## Theoretical introduction
 
-An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md).
+An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md) (in french).
 
 
 ## License

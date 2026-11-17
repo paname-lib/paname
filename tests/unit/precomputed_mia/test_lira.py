@@ -48,6 +48,14 @@ def test_offline_equals_gaussian_logcdf():
     np.testing.assert_allclose(scores, expected, rtol=1e-6)
 
 
+@pytest.mark.parametrize("mask_kwargs", [{}, {"out_mask": None}])
+def test_online_requires_out_mask(mask_kwargs):
+    target_logits, shadow_logits, labels = _synthetic_signals()
+
+    with pytest.raises(ValueError, match="out_mask is required when online=True"):
+        LiRA.compute_mia_score_from_signals(target_logits, shadow_logits, labels, online=True, **mask_kwargs)
+
+
 def test_online_uses_two_sided_test():
     target_logits, shadow_logits, labels = _synthetic_signals()
     out_mask = np.array(

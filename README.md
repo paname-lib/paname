@@ -52,23 +52,26 @@ git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
 cd paname
 ```
 
-Comme PANAME a recours à des bibliothèques ayant des implémentations spécifiques selon le _hardware_ (`torch`, `onnx-runtime`), il est **nécessaire** d'installer un groupe adapté à une configuration via le gestionnaire des paquets et de projets `uv` (v0.13.4) parmi les options suivantes :
+Pour installer les dépendances du projet avec le gestionnaire de paquets et de projets `uv` (v0.13.4) :
 
 ```bash
-uv sync --group cpu    # si x86_64
-uv sync --group mac    # si macOS
-uv sync --group cu126  # avec CUDA 12 (sur x86_64) 
-uv sync --group cu130  # avec CUDA 13 (sur x86_64)
+uv sync
 ```
 
 Pour installer les dépendances nécessaires pour contribuer (analyse syntaxique, génération de la documentation, etc.), ajouter : `--dev --group docs`
 
+## Cas particulier pour les modèles ONNX
+
+Pour exécuter les cas d'utilisation reposant sur ONNX, installez l'extra approprié :
+- `uv sync --extra onnx-cpu` (pour l'inférence CPU)
+- `uv sync --extra onnx-gpu` (pour l'inférence GPU avec CUDA, ⚠️ **indisponible** sur macOS)
+
 ## Cas particulier pour les attaques de diffusion
 
-Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` en complément d'un groupe :
+Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` :
 
 ```bash
-uv sync --group <cpu | mac | cu126 | cu130> --extra diffusion
+uv sync --extra diffusion
 ```
 
 ## Cas particulier des moteurs d'inférence de LLM
@@ -92,7 +95,7 @@ docker container run -it --rm paname:latest  # utilisez l'image que vous venez d
 Puis, à l'intérieur du conteneur, installez les dépendances :
 
 ```bash
-uv sync --group cpu --dev --group docs
+uv sync --dev --group docs
 ```
 
 ## Documentation
@@ -142,16 +145,30 @@ Les notebooks suivants expliquent le processus de construction de cas d’usage 
 
 ## Cas d'usage enregistrés
 
-Le dossier [`use_cases`](use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
+Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
 
 Pour exécuter l'ataque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC` éxecutez :
 
 ```bash
-uv run paname run-mia --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+```
+
+Vous pouvez personnaliser les paramètres constructeurs des techniques extraites au travers
+d’une clause `--configs.<groupe>.*` (voir `uv run paname <technique> run --help`) :
+
+```bash
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
+    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
 ```
 
 > [!note]
 > Une MIA peut nécessiter plus que le dataset d'audit et le modèle cible. Par exemple un dataset de calibration, ou des modèles proxy supplémentaires. La compatibilité MIA-PanameUseCase est pour l'instant laissée à la charge de l'utilisateur.
+
+> [!note]
+> La CLI est organisée par technique d'extraction — `mia`, `discoverable-extraction` et
+> `reconstruction` — chacune disposant de sous-commandes `list`, `run` et `use-cases`.
+> Utilisez `uv run paname --help` pour les découvrir (les anciennes commandes
+> `run-mia` / `list-mias` / `list-use-cases` restent disponibles).
 
 # Consortium
 
@@ -161,3 +178,11 @@ PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
 
 Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
 de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+
+## Logging
+
+The CLI writes diagnostics to stderr at `INFO` level. Use `--log-level DEBUG` for
+more detail and `--log-file output/audit.log` to also save records. Library users
+control their own logging; imports no longer create log files. See
+[logging configuration and migration](docs/source/logging.rst) for scripts, notebooks
+and the existing `LOGGING_CONF_STR` setting.

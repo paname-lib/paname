@@ -4,21 +4,27 @@
 
 """Implement the diffusion model extraction attacks from https://arxiv.org/pdf/2301.13188"""
 
+import logging
 from itertools import combinations
 from typing import Any, cast
-from warnings import warn
 
 import datasets
 import networkx as nx
 import numpy as np
+import torch
 from PIL import Image
+from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
-from paname.typing import BatchT, MIAScore, ReconstructionScore
+from paname.typing import BatchT, ReconstructionScore
+from paname.utils.device import resolve_device
+
+
+logger = logging.getLogger(__name__)
 
 
 class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
@@ -54,16 +60,18 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         Distances from `patched_l2_distance` are normalized per patch, so values lie in [0, 1].
     clique_filter_threshold : int
         The minimum size of cliques to be considered for membership scoring.
-    patch_size : int | None, default=None
-        The size of the patches used in `patched_l2_distance`.
-        If None, each (resized) image is treated as a single patch, i.e. a whole-image normalized L2 distance.
-        Must divide both dimensions of `image_size` if provided.
+    patch_size : int
+        The size of the square patches used in `patched_l2_distance`. Required: there is no whole-image
+        fallback, since the patched distance is central to the clique clustering. Must divide both
+        dimensions of `image_size`. Images are resized to `image_size` before distance computation, so
+        pick an `image_size` whose height and width are both divisible by `patch_size` (only square
+        patches are supported).
     early_exiting_threshold : float | None, default=None
         Early exiting threshold for `patched_l2_distance`. Must be greater than or equal to
         `distance_threshold`, since early-exited distances are lower bounds.
     parallel : bool, default=False
         Whether to compute patch distances in parallel.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device computation backend.
     """
 
@@ -77,15 +85,23 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         patch_size: int | None = None,
         early_exiting_threshold: float | None = None,
         parallel: bool = False,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
         # structure, not on the target model, so the model wrapper is ``None``.
         super().__init__(None)
-        if patch_size is not None and (image_size[0] % patch_size != 0 or image_size[1] % patch_size != 0):
+        if patch_size is None:
+            raise ValueError(
+                "patch_size must be provided for DiffusionCliqueMIA: there is no whole-image fallback, "
+                "since the patched L2 distance is central to the clique clustering. Supply a patch_size "
+                "that divides both dimensions of image_size."
+            )
+        if image_size[0] % patch_size != 0 or image_size[1] % patch_size != 0:
             raise ValueError(
                 f"image_size {image_size} must be divisible by patch_size {patch_size} "
-                "for the patched distance computation."
+                "for the patched distance computation. Images are resized to image_size before the "
+                "patched distance is computed, so pick an image_size whose height and width are both "
+                "divisible by patch_size (only square patches are supported)."
             )
         if early_exiting_threshold is not None and early_exiting_threshold < distance_threshold:
             raise ValueError(
@@ -96,10 +112,14 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.image_size = image_size
         self.distance_threshold = distance_threshold
         self.clique_filter_threshold = clique_filter_threshold
-        self.patch_size = patch_size if patch_size is not None else min(image_size)
+        self.patch_size = patch_size
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
-        self.device = device
+        self.device = resolve_device(device)
+
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
+        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
+        ...
 
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:
         """Compute the pairwise distance matrix over the full candidate set.
@@ -167,41 +187,9 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         return np.asarray(img_np)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
-        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
-        ...
-
-    def compute_batch_mia_score(self, batch: dict[str, Any]) -> MIAScore:
-        # TODO : change AbstractMIA protocol to be more flexible and not to force it to work batchwise
-        """Score a set of candidate images as a single candidate pool.
-
-        This is a **pool-level convenience**, not the standard per-sample batch path: it scores
-        the images it is given *together* (as if they were one prompt's candidate set), building
-        the distance graph and cliques over that set only. It is a standalone primitive — the base
-        class's per-batch loop never calls it for this MIA, because :meth:`compute_mia_score` is
-        overridden to score the whole pool directly.
-
-        For the real (whole-pool) signal, use :meth:`compute_mia_score`, which scores all of a
-        prompt's candidates at once. If you pass only a *fragment* of a larger pool here, cliques
-        that cross the fragment boundary are missed, so the scores understate the signal — pass a
-        complete candidate pool for a meaningful result.
-
-        Parameters
-        ----------
-        batch : dict[str, Any]
-            The candidate data to score as one pool, holding the generated images under the
-            ``"image"`` key.
-
-        Returns
-        -------
-        batch_scores : MIAScore
-            A 1D array of scores, one per image. Higher = more likely a member.
-        """
-        return self._score_pool(batch["image"])
-
     def compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[dict[str, Any]] | None = None,
     ) -> ReconstructionScore:
         """
@@ -215,7 +203,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The pool of candidate generated images under the "image" key (typically all
             candidates generated from a single prompt).
         dataloader_builder : DataloaderBuilder[dict[str, Any]] | None, default=None
@@ -237,8 +225,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
     def _score_pool(self, images: Any) -> np.ndarray:
         """Score a pool of candidate images by graph-clique density.
 
-        Shared core for :meth:`compute_mia_score` (the whole pool) and
-        :meth:`compute_batch_mia_score` (a single batch treated as one pool).
+        Called by :meth:`compute_mia_score` (the whole pool).
 
         Parameters
         ----------
@@ -258,7 +245,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
             return np.array([], dtype=np.float32)
 
         # Preprocess images into (C, H, W) normalized arrays expected by patched_l2_distance.
-        processed_images = [self._preprocess_image(img) for img in images]
+        processed_images = [
+            self._preprocess_image(img)
+            for img in tqdm(
+                images, desc="Preprocessing images", total=(len(images) if hasattr(images, "__len__") else None)
+            )
+        ]
 
         # Stack into a batch of shape (num_samples, C, H, W) as expected by patched_l2_distance.
         generated_images = np.stack(processed_images).astype(np.float32, copy=False)
@@ -389,7 +381,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             mia_kwargs = mia_kwargs or {}
             missing = [
                 key
-                for key in ("image_size", "distance_threshold", "clique_filter_threshold")
+                for key in ("image_size", "distance_threshold", "clique_filter_threshold", "patch_size")
                 if mia_kwargs.get(key) is None
             ]
             if missing:
@@ -412,23 +404,28 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: MIADataset | None = None,
-    ) -> MIADataset:
+        prefix_dataset: PanameDataset | None = None,
+    ) -> PanameDataset:
         """
         Generate candidate reconstructed image samples using the target diffusion model.
 
         Parameters
         ----------
         dataloader_builder : DataloaderBuilder
-            The builder used to batch the MIADataset for generation.
-        prefix_dataset : MIADataset | None, default=None
+            The builder used to batch the PanameDataset for generation.
+        prefix_dataset : PanameDataset | None, default=None
             A dataset containing text prompts to condition generation on.
             If None, candidates are sampled unconditionally.
+            If it has a ``k`` column, its values are the auxiliary knowledge of the candidates generated
+            from each prompt; otherwise the prompt text itself is used.
 
         Returns
         -------
-        candidates : MIADataset
-            The generated candidate samples structured inside a Hugging Face dataset container.
+        candidates : PanameDataset
+            The generated candidate samples structured inside a Hugging Face dataset container. For conditional
+            generation, a ``k`` column holds the auxiliary knowledge of the prompt each candidate was generated
+            from, so that the evaluation is targeted. Unconditional candidates have no ``k`` column (untargeted
+            evaluation).
         """
         final_images = []
         # Group id per image: candidates generated from the same prompt (or, in the
@@ -440,9 +437,15 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         # every batch would re-emit the same images. Advance a running offset (by the number of
         # images drawn) so each call samples fresh, distinct noise.
         seed_offset = 0
+        candidate_k: list | None = None
 
         if prefix_dataset is not None:
             dataloader = dataloader_builder(prefix_dataset)
+            # The group id of a prompt is its index in the prefix dataset (the dataloader preserves
+            # the sample order), which also gives its auxiliary knowledge.
+            prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
+            prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
+            candidate_k = []
             next_group_id = 0
 
             for batch in dataloader:
@@ -464,6 +467,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
                 num_prompts_in_batch = len(images) // self.num_samples
                 for _ in range(num_prompts_in_batch):
                     group_ids.extend([next_group_id] * self.num_samples)
+                    candidate_k.extend([prefix_k[next_group_id]] * self.num_samples)
                     next_group_id += 1
 
                 final_images.extend(images)
@@ -471,26 +475,29 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         else:
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
-            for i in range(num_batches):
-                current_batch_size = min(
-                    self.generation_batch_size,
-                    self.num_samples - i * self.generation_batch_size,
-                )
-                current_seed = None if self.seed is None else self.seed + seed_offset
+            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
+                for i in range(num_batches):
+                    current_batch_size = min(
+                        self.generation_batch_size,
+                        self.num_samples - i * self.generation_batch_size,
+                    )
+                    current_seed = None if self.seed is None else self.seed + seed_offset
 
-                generated_images = self._model_wrapper.generate_images(
-                    batch=None,
-                    num_samples=current_batch_size,
-                    num_inference_steps=self.num_inference_steps,
-                    guidance_scale=self.guidance_scale,
-                    height=self.height,
-                    width=self.width,
-                    seed=current_seed,
-                )
+                    generated_images = self._model_wrapper.generate_images(
+                        batch=None,
+                        num_samples=current_batch_size,
+                        num_inference_steps=self.num_inference_steps,
+                        guidance_scale=self.guidance_scale,
+                        height=self.height,
+                        width=self.width,
+                        seed=current_seed,
+                    )
 
-                images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                final_images.extend(images)
-                seed_offset += len(images)
+                    images = generated_images if isinstance(generated_images, list) else list(generated_images)
+                    final_images.extend(images)
+                    seed_offset += len(images)
+
+                    progress.update(current_batch_size)
 
             # All unconditional samples are drawn from the same distribution (no prompt to
             # group by), so they form a single candidate pool.
@@ -501,20 +508,22 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             "membership": [0] * len(final_images),
             "group_id": group_ids,
         }
+        if candidate_k is not None:
+            dataset_dict["k"] = candidate_k
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
-        return MIADataset(hf_dataset)
+        return PanameDataset(hf_dataset)
 
     def _score_candidates(
         self,
-        dataset: MIADataset,
+        dataset: PanameDataset,
     ) -> ReconstructionScore:
         """
         Score the generated candidate images using the integrated graph-clique MIA strategy.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             The candidate image samples generated via `_generate_candidate`.
         Returns
         -------
@@ -526,12 +535,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             # No grouping information (e.g. a dataset built outside `_generate_candidate`):
             # assume that the user has separated candidates and fall back to scoring the
             # whole set as a single candidate pool.
-            warn(
+            logger.warning(
                 "Dataset has no 'group_id' column; scoring all candidates as a single "
                 "pool. If candidates come from multiple prompts, this mixes them and "
                 "invalidates the clique MIA signal, which is only meaningful within a "
                 "single prompt's candidate set.",
-                stacklevel=2,
             )
             return np.asarray(self.mia_evaluator.compute_mia_score(dataset), dtype=np.float32)
 
@@ -543,7 +551,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         # clique MIA signal is only meaningful within a single prompt's candidate set.
         for group_id in np.unique(group_ids):
             indices = np.flatnonzero(group_ids == group_id)
-            group_dataset = MIADataset(ds.select(indices.tolist()))
+            group_dataset = PanameDataset(ds.select(indices.tolist()))
             scores[indices] = self.mia_evaluator.compute_mia_score(group_dataset)
 
         return scores

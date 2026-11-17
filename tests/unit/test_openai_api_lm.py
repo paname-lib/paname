@@ -206,12 +206,12 @@ class TestInitLogic:
         with pytest.raises(ConnectionError, match="Connection failed"):
             OpenAICompatibleLLMWrapper(model="Qwen/Qwen2.5-VL-7B-Instruct", backend="vllm", url="http://localhost")
 
-    def test_backend_logs_error(self, mock_openai_client, caplog):
-        with caplog.at_level(logging.ERROR):
+    def test_backend_logs_warning(self, mock_openai_client, caplog):
+        with caplog.at_level(logging.WARNING):
             OpenAICompatibleLLMWrapper(model="Qwen/Qwen2.5-VL-7B-Instruct", backend="llama.cpp", url="http://localhost")
 
         assert "doesn't implement full compatibility" in caplog.text
-        assert any(record.levelno == logging.ERROR for record in caplog.records)
+        assert any(record.levelno == logging.WARNING for record in caplog.records)
         caplog.clear()
 
         with caplog.at_level(logging.WARNING):

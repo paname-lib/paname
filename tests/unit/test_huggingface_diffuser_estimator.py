@@ -15,6 +15,7 @@ pytest.importorskip("diffusers", reason="requires the `diffusion` extra")
 from paname.signal_extraction.model_wrappers.huggingface_diffuser import (  # noqa: E402
     DiffusersTextToImageWrapper,
 )
+from paname.utils.device import resolve_device  # noqa: E402
 
 
 @pytest.fixture
@@ -34,12 +35,13 @@ def wrapper(mock_pipeline) -> DiffusersTextToImageWrapper:
 
 def test_init_moves_pipeline_to_device(mock_pipeline):
     DiffusersTextToImageWrapper(pipeline=mock_pipeline, device="cpu")
-    mock_pipeline.to.assert_called_once_with("cpu")
+    mock_pipeline.to.assert_called_once_with(torch.device("cpu"))
 
 
 def test_init_auto_device(mock_pipeline):
     wrapper = DiffusersTextToImageWrapper(pipeline=mock_pipeline)
-    expected = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    expected = resolve_device("auto")
+    assert isinstance(wrapper.device, torch.device)
     assert wrapper.device == expected
     mock_pipeline.to.assert_called_once_with(expected)
 

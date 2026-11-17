@@ -27,16 +27,16 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
 
 from paname.config import _CACHE_PATH, _OUTPUT_PATH
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
+from paname.io.dataset import split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from use_cases.sklearn_helpers import _build_offline_calibration_and_audit as split_calibration_audit
 
 
 RANDOM_STATE = 42
@@ -58,7 +58,7 @@ class ScikitLocalModelSerializer:
 
 
 def sklearn_model_factory(random_state: int = 0) -> Any:
-    return GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0)
+    return GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=random_state)
 
 
 def sklearn_train_fn(model, dataset) -> None:
@@ -82,7 +82,7 @@ def main() -> None:
         random_state=RANDOM_STATE,
     )
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=RANDOM_STATE)
 
     # Step 1: the user trains a target model outside PANAME's registry.
     target_model = sklearn_model_factory()
@@ -101,7 +101,7 @@ def main() -> None:
 
     n_models = _N_SHADOW_MODELS
     n_pop = len(X_pop)
-    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop)
+    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop, seed=RANDOM_STATE)
 
     shadow_sklearn_infos = {}
     for i, shadow_indices in enumerate(shadow_indices_list):
@@ -116,10 +116,10 @@ def main() -> None:
 
     ########################### USER DEFINED : Paname Adapters #############################
 
-    # MIADataset : PANAME needs datasets with membership labels.
+    # PanameDataset : PANAME needs datasets with membership labels.
     mia_dataset = make_mia_dataset_sklearn(X_train, y_train, X_test, y_test)
     # Split between a calibration dataset used to fit the MIA, and an audit dataset used to compute MIA success metrics.
-    calibration_dataset, audit_dataset = split_calibration_audit(mia_dataset)
+    calibration_dataset, audit_dataset = split_calibration_and_audit(mia_dataset)
 
     # ShadowModelPool : PANAME needs to know where shadow models live and which samples were used to train each one.
     model_paths = [x["path"] for x in shadow_sklearn_infos.values()]
@@ -139,10 +139,11 @@ def main() -> None:
     ########################### RUN Shadow Model MIA #############################
 
     # With interfaces in place, the MIA can be instantiated normally.
-    mia = ShadowAttackModelMIA(
+    mia = AttackModelWithShadowModelsMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
+        seed=RANDOM_STATE,
     )
 
     from paname.extraction_techniques.mia.rmia import RMIA
@@ -150,6 +151,7 @@ def main() -> None:
     mia = RMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
+        seed=RANDOM_STATE,
     )
 
     # fit the attack on the calibration data, then score the member dataset.
@@ -166,7 +168,7 @@ def main() -> None:
 
     md_path = generate_mia_report(
         results={
-            "ShadowAttackModelMIA (Logits)": mia_result,
+            "AttackModelWithShadowModelsMIA (Logits)": mia_result,
         },
         output_dir=_OUTPUT_PATH,
         title="MIA Report — Synthetic Classification",

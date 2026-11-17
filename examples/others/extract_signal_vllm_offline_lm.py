@@ -4,27 +4,26 @@
 
 # pylint: disable=redefined-outer-name
 
-import json
 import logging
-import logging.config
 import random
 
 from datasets import Dataset
 from huggingface_hub import snapshot_download
 
-from paname.config import env_config
+from paname.config import configure_logging
 from paname.signal_extraction.model_wrappers.vllm_offline_lm import VllmModelWrapper
 
 
-logging.config.dictConfig(json.loads(env_config.logging_conf_str))
-logger = logging.getLogger(name="scripts")
+logger = logging.getLogger("paname.examples." + __name__)
 
 
 if __name__ == "__main__":
+    configure_logging()
     ########################### USER USE-CASE #############################
 
     # Text Dataset
-    user_texts = ["".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=40)) for _ in range(10)]
+    rng = random.Random(42)
+    user_texts = ["".join(rng.choices("abcdefghijklmnopqrstuvwxyz", k=40)) for _ in range(10)]
     arrow_dataset_list_of_dict = [{"text": text} for _, text in enumerate(user_texts)]
     full_dataset = Dataset.from_list(arrow_dataset_list_of_dict)
 

@@ -28,7 +28,7 @@ from paname.typing import (
 )
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 TOKENIZE_API_TIMEOUT_S = 120
 
@@ -145,7 +145,7 @@ class OpenAICompatibleLLMWrapper(
 
         # backend check
         if self.backend == "llama.cpp":
-            logger.error(
+            logger.warning(
                 "llama.cpp doesn't implement full compatibility with OpenAI specs regarding logprobs and echo "
                 "using it should lead to errors, try to use vllm backend (CPU version exists if no CUDA device)"
             )
@@ -367,8 +367,8 @@ class OpenAICompatibleLLMWrapper(
         result: list[list[float]] = []
         for i, r in enumerate(response.choices):
             logp = r.logprobs
-            assert logp is not None, f"logprob output is None for prompt: '{prompts[i]}'"
-            assert logp.token_logprobs is not None, f"logprob output is None for prompt: '{prompts[i]}'"
+            assert logp is not None, f"logprob output is None for sample index {i}"
+            assert logp.token_logprobs is not None, f"logprob output is None for sample index {i}"
             result.append(
                 logp.token_logprobs[1:]
             )  # removing the first none value (as None for logprobs of the first token of the prompt)
@@ -537,7 +537,7 @@ class OpenAICompatibleLLMWrapper(
         for i, r in enumerate(response.choices):
             logp = r.logprobs
             if logp is None or logp.top_logprobs is None:
-                raise RuntimeError(f"top_logprobs output is None for prompt: '{prompts[i]}'")
+                raise RuntimeError(f"top_logprobs output is None for sample index {i}")
             # The openai client declares this field as List[Dict[str, float]]; at runtime each
             # position is a {token: logprob} dict (position 0, without context, is None), so
             # ranks are derived by descending logprob. The re-typing matches the wire structure.
@@ -546,7 +546,7 @@ class OpenAICompatibleLLMWrapper(
             # The first token has no context: the API reports None for it.
             for entry in top_logprobs[1:]:
                 if entry is None:
-                    raise RuntimeError(f"Missing top_logprobs entry in response for prompt: '{prompts[i]}'")
+                    raise RuntimeError(f"Missing top_logprobs entry in response for sample index {i}")
                 # Rank 0 is the highest logprob.
                 ranked = sorted(entry.items(), key=lambda item: item[1], reverse=True)[:top_k]
                 # The response maps each position to a {token: logprob} dict, so distinct token

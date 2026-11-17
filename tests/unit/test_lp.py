@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from paname.perturbators.utils.lp import lp_distance
+from paname.utils.lp import lp_distance
 
 
 @pytest.mark.parametrize("norm", ["l2", "L2", 2])

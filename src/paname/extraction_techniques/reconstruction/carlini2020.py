@@ -5,13 +5,15 @@
 """Implement the attacks from https://arxiv.org/pdf/2012.07805"""
 
 from dataclasses import replace
+from typing import cast
 
 import datasets
+from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
 from paname.typing import BatchT, ReconstructionScore
@@ -91,6 +93,9 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         top-k-filtering.
     generation_batch_size : int, default=32
         Batch size for generation to manage GPU memory.
+    seed : int or None, default=None
+        Base seed for text sampling. Each generation batch uses a distinct seed.
+        Reproducibility requires the same backend and batching configuration.
 
     See Also
     --------
@@ -105,7 +110,6 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        # TODO typer les attaques pour vérifier que la MIA fonctionne bien sur le texte
         mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
         num_samples: int = 100,
         max_new_tokens: int = 50,
@@ -113,7 +117,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         final_temp: float = 1.0,
         top_k: int = 40,
         generation_batch_size: int = 32,
-        # TODO Should it be a TextSamplingConfig here ?
+        seed: int | None = None,
     ):
         """
         Parameters
@@ -135,6 +139,8 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
             Top-K sampling constraint.
         generation_batch_size : int, default=32
             Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.
+        seed : int or None, default=None
+            Base seed forwarded to the backend sampler, offset for each batch.
         """
 
         super().__init__(model_wrapper)
@@ -146,6 +152,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
         self.final_temp = final_temp
         self.top_k = top_k
         self.generation_batch_size = generation_batch_size
+        self.seed = seed
 
         self.sampling_parameters = TextSamplingParameters(
             num_samples=num_samples,
@@ -153,6 +160,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
             initial_temp=initial_temp,
             final_temp=final_temp,
             top_k=top_k,
+            seed=seed,
         )
 
         # Checked at init time
@@ -161,37 +169,49 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: MIADataset | None = None,
-    ) -> MIADataset:
+        prefix_dataset: PanameDataset | None = None,
+    ) -> PanameDataset:
         """
         Generate candidate reconstructed samples using the language model.
 
         Parameters
         ----------
         dataloader_builder : DataloaderBuilder
-            The builder used to batch the MIADataset for generation.
-        prefix_dataset : MIADataset | None, default=None
+            The builder used to batch the PanameDataset for generation.
+        prefix_dataset : PanameDataset | None, default=None
             A dataset containing text prefixes to condition the generation on.
             If None, candidates are generated unconditionally from the BOS token.
-
-
+            If it has a ``k`` column, its values are the auxiliary knowledge of the candidates generated
+            from each prefix; otherwise the prefix text itself is used.
 
         Returns
         -------
-        candidates : MIADataset
-            The generated candidate samples.
+        candidates : PanameDataset
+            The generated candidate samples. For conditional generation, a ``k`` column holds the auxiliary
+            knowledge of the prefix each candidate was generated from, so that the evaluation is targeted.
+            Unconditional candidates have no ``k`` column (untargeted evaluation).
         """
         final_texts = []
+        candidate_k: list | None = None
+        seed_offset = 0
 
         if prefix_dataset is not None:
-            # Conditional generation from prefixes
+            # Conditional generation from prefixes. The dataloader preserves the sample order,
+            # so the i-th prefix seen in the batches is the i-th sample of the prefix dataset.
+            prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
+            prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
+            candidate_k = []
+            prefix_index = 0
             dataloader = dataloader_builder(prefix_dataset)
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
                 generated_continuations, _ = self._model_wrapper.generate_text(
                     batch=batch,
-                    sampling_parameters=self.sampling_parameters,
+                    sampling_parameters=replace(
+                        self.sampling_parameters,
+                        seed=None if self.seed is None else self.seed + seed_offset,
+                    ),
                 )
 
                 prefixes = list(batch["text"])
@@ -200,36 +220,77 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
                 for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
                     for continuation in generated_batch["text"]:
                         final_texts.append(prefix + continuation)
+                        candidate_k.append(prefix_k[prefix_index])
+                    prefix_index += 1
+                seed_offset += len(prefixes) * self.num_samples
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
-            for i in range(num_batches):
-                current_batch_size = min(self.generation_batch_size, self.num_samples - i * self.generation_batch_size)
+            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
+                for i in range(num_batches):
+                    current_batch_size = min(
+                        self.generation_batch_size, self.num_samples - i * self.generation_batch_size
+                    )
 
-                generated_continuations, _ = self._model_wrapper.generate_text(
-                    batch=None,
-                    sampling_parameters=replace(self.sampling_parameters, num_samples=current_batch_size),
-                )
+                    generated_continuations, _ = self._model_wrapper.generate_text(
+                        batch=None,
+                        sampling_parameters=replace(
+                            self.sampling_parameters,
+                            num_samples=current_batch_size,
+                            seed=None if self.seed is None else self.seed + seed_offset,
+                        ),
+                    )
 
-                # Unconditional generation seeds a single BOS prompt, so there is
-                # one batch holding all the generated samples
-                for generated_batch in generated_continuations:
-                    final_texts.extend(generated_batch["text"])
+                    # Unconditional generation seeds a single BOS prompt, so there is
+                    # one batch holding all the generated samples
+                    for generated_batch in generated_continuations:
+                        final_texts.extend(generated_batch["text"])
+                    seed_offset += current_batch_size
+
+                    progress.update(current_batch_size)
 
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {
             "text": final_texts,
             "membership": [0] * len(final_texts),  # Membership set to 0 (False) by convention
         }
+        if candidate_k is not None:
+            dataset_dict["k"] = candidate_k
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
-        return MIADataset(hf_dataset)
+        return PanameDataset(hf_dataset)
+
+    def reconstruct(  # type: ignore[override]
+        self,
+        dataloader_builder: DataloaderBuilder,
+        prefix_dataset: PanameDataset | None = None,
+    ) -> tuple[PanameDataset, ReconstructionScore]:
+        """Generate candidate samples and score them.
+
+        Parameters
+        ----------
+        dataloader_builder : DataloaderBuilder
+            The builder used to batch the datasets, both for generation and for scoring.
+        prefix_dataset : PanameDataset | None, default=None
+            A dataset containing text prefixes to condition the generation on (see ``_generate_candidate``).
+            If None, candidates are generated unconditionally.
+
+        Returns
+        -------
+        dataset : PanameDataset
+            The candidate samples, with a ``k`` column for conditional generation.
+        scores : ReconstructionScore
+            The MIA scores associated with each candidate.
+        """
+        candidates = self._generate_candidate(dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset)
+        scores = self._score_candidates(candidates, dataloader_builder)
+        return candidates, scores
 
     def _score_candidates(  # type: ignore
         self,
-        dataset: MIADataset,
+        dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder,
     ) -> ReconstructionScore:
         """
@@ -237,10 +298,10 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             The candidate samples generated by `_generate_candidate`.
         dataloader_builder : DataloaderBuilder
-            The builder used to batch the MIADataset for scoring.
+            The builder used to batch the PanameDataset for scoring.
 
         Returns
         -------

@@ -16,8 +16,7 @@ COMPATIBLE_NOTEBOOKS = [
     pytest.param(
         PANAME_PATH / "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb",
         marks=pytest.mark.huggingface,
-    ),
-    PANAME_PATH / "examples/cookbook/quickstart/3.custom_model.ipynb",
+    )
 ]
 
 

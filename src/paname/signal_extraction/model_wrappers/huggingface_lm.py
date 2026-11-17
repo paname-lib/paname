@@ -36,9 +36,10 @@ from paname.typing import (
     TextBatch,
     TopKLogProbsSignalBatch,
 )
+from paname.utils.seeding import make_torch_generator
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 _DEFAULT_CONTEXT_LENGTH = 1024
 _MAX_CONTEXT_LENGTH = 1_000_000
@@ -119,6 +120,10 @@ class AbstractHuggingfaceLMWrapper(
     Adds a ``DataCollatorForLanguageModeling`` and the text-based preprocessing
     shared by both CLM and MLM wrappers.
 
+    ``seed`` controls the local stream used for random masking in MLM signal
+    extraction. It does not configure text generation; use
+    ``TextSamplingParameters.seed`` for that.
+
     Parameters
     ----------
 
@@ -128,8 +133,10 @@ class AbstractHuggingfaceLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
+    seed : int or None, default=None
+        Seed for local MLM masking. Use TextSamplingParameters.seed for generation.
     """
 
     mlm: bool
@@ -140,14 +147,21 @@ class AbstractHuggingfaceLMWrapper(
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
         max_length: int = 1024,
-        device: str = "auto",
+        device: str | torch.device = "auto",
+        seed: int | None = None,
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForLanguageModeling(self.tokenizer, mlm=self.mlm)
+        self.reset_seed(seed)
 
         self.custom_preprocess_batch = custom_preprocess_batch
 
         self.max_length = min(max_length, self.tokenizer.model_max_length)
+
+    def reset_seed(self, seed: int | None) -> None:
+        """Restart the local MLM masking stream; generation seeds are configured separately."""
+        self.seed = seed
+        self._masking_generator = make_torch_generator(seed)
 
     def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Choose whether to use a custom preprocess function sent by users or the default preprocess function.
@@ -202,7 +216,13 @@ class AbstractHuggingfaceLMWrapper(
         if not isinstance(texts, list):
             texts = list(texts)
 
-        return self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
+        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
+
+        result_collated = self.data_collator(result["input_ids"])
+        for key in result_collated:
+            result[key] = result_collated[key]
+
+        return result
 
     def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
         """Mask special tokens in labels before gradient computation."""
@@ -265,7 +285,7 @@ class HuggingfaceCausalLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
     """
 
@@ -594,7 +614,6 @@ class HuggingfaceCausalLMWrapper(
             if sampling_parameters.seed is not None:
                 torch.manual_seed(sampling_parameters.seed)
             try:
-                # TODO set model type as intersection of PreTrainedModel and GenerationMixin
                 outputs = self.model.generate(**gen_kwargs)  # type: ignore
             finally:
                 if prev_rng_state is not None:
@@ -648,8 +667,11 @@ class HuggingfaceMaskedLMWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device, default="auto"
         Device to map the model to.
+    seed : int or None, default=None
+        Seed for local masking in loss, logits and gradient extraction.
+        Call reset_seed(seed) to replay the same masks.
     """
 
     mlm = True

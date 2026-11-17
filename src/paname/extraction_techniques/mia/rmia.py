@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 import logging
+import warnings
 from dataclasses import dataclass
 from functools import partial
 from typing import Generic
@@ -11,14 +12,14 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -37,7 +38,7 @@ class RMIAState:
     ratio_z: np.ndarray
 
 
-class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
+class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
     r"""
     Robust Membership Inference Attack (RMIA).
 
@@ -114,6 +115,8 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         Softmax temperature scaling applied to logits before scoring.
     z_sample_fraction : float, default=1.0
         Fraction of population points :math:`z` to keep to reduce memory usage.
+    seed : int or None, default=None
+        Seed used to subsample the reference population.
 
     See Also
     --------
@@ -131,16 +134,24 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         temperature: float = 2.0,
         z_sample_fraction: float = 1.0,
         epsilon: float = DIV_EPSILON,
+        seed: int | None = None,
         random_state: int | None = None,
     ):
         super().__init__(model_wrapper, shadow_model_pool, online)
+
+        if seed is not None and random_state is not None:
+            raise ValueError("Pass only 'seed'; 'random_state' is a deprecated alias.")
+        if random_state is not None:
+            warnings.warn("'random_state' is deprecated; use 'seed' instead.", DeprecationWarning, stacklevel=2)
+            seed = random_state
 
         self.gamma = gamma
         self.offline_a = offline_a
         self.temperature = temperature
         self.z_sample_fraction = z_sample_fraction
         self.epsilon = epsilon
-        self._rng = np.random.default_rng(random_state)
+        self.seed = seed
+        self._rng = np.random.default_rng(seed)
         self._state: RMIAState | None = None
 
     @property
@@ -347,7 +358,7 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         target_logits: ArraySignal,
         shadow_logits: tuple[ArraySignal, ...],
         labels: LabelSignal,
-        ratio_z: np.ndarray,  # TODO fitted part of the attack ! Handle differently ?
+        ratio_z: np.ndarray,
         temperature: float,
         online: bool,
         offline_a: float,
@@ -356,8 +367,9 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
     ) -> MIAScore:
         """Compute RMIA score from pre-computed raw signals (offline, non-transductive).
 
-        Requires the MIA to be fitted (``ratio_z`` calibrated on the population dataset by
-        ``fit_mia``). All shadow models are treated as OUT, as in ``compute_mia_score``.
+        Uses precomputed reference ratios (``ratio_z``) calibrated on the population
+        dataset, without accessing an attack instance. All shadow models are treated
+        as OUT, as in ``compute_mia_score``.
 
         Parameters
         ----------
@@ -367,6 +379,11 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
             Raw logits from shadow models on audit samples. Shape: ``(n_shadow, n_samples, n_classes)``.
         labels : np.ndarray
             True class labels of audit samples. Shape: ``(n_samples,)``.
+        ratio_z : np.ndarray
+            Reference likelihood ratios calibrated on the population dataset by
+            ``fit_mia`` and stored in ``RMIAState.ratio_z``. Shape: ``(n_z,)``.
+            Pass these precomputed ratios explicitly to score without accessing
+            an attack instance or loading models.
 
         Returns
         -------
@@ -385,12 +402,12 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
         )
         return RMIA._score_ratios(ratio_x, ratio_z, epsilon=epsilon, gamma=gamma)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """Calibrate ``ratio_z`` on the population dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Population dataset used to calibrate the reference ratios.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -445,12 +462,14 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
             len(mia_dataset),
         )
 
-    def fit_compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def fit_compute_mia_score(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]
+    ) -> MIAScore:
         """Fit and compute membership inference score on the same dataset (transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference (assumed to be the same as the
             shadow model training dataset).
         dataloader_builder : DataloaderBuilder[DataT]
@@ -517,12 +536,12 @@ class RMIA(AbstractONOFFShadowMIA[DataT], Generic[DataT]):
 
         return score_mia
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
+    def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:
         """Score an audit dataset different from the population dataset (non-transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Audit dataset to score (disjoint from the population dataset).
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.

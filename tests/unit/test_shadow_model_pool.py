@@ -11,13 +11,12 @@ from typing import Any
 import numpy as np
 import pytest
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader
 
-from paname.extraction_techniques.mia.shadow_models.base import (
+from paname.extraction_techniques.mia.shadow_model_pool.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
 )
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
@@ -76,6 +75,15 @@ class TestResamplingDetails:
             ResamplingDetails(membership_masks=masks)
 
 
+def test_shadow_resampling_is_seeded_and_reproducible():
+    indices_a = resampling_indices_strict_half(6, 40, seed=42)
+    indices_b = resampling_indices_strict_half(6, 40, seed=42)
+    indices_c = resampling_indices_strict_half(6, 40, seed=43)
+
+    assert indices_a == indices_b
+    assert indices_a != indices_c
+
+
 ########################################################################
 ######### Shadow Model Pool
 ########################################################################
@@ -99,9 +107,9 @@ class FakeShadowModelPool(AbstractShadowModelPool):
 
 @pytest.fixture
 def mia_dataset_20():
-    """MIADataset with 20 samples for shadow model pool tests."""
+    """PanameDataset with 20 samples for shadow model pool tests."""
     ds = ArrowDataset.from_dict({"x": list(range(20)), "membership": [True] * 20})
-    return MIADataset(ds)
+    return PanameDataset(ds)
 
 
 @pytest.fixture
@@ -116,7 +124,9 @@ def fake_shadow_pool():
 def dummy_dataloader_builder():
     """Returns a deterministic dataloader builder (PyTorch)."""
 
-    def _build(dataset: MIADataset, batch_size: int = 1, shuffle: bool = False, drop_last: bool = False) -> DataLoader:
+    def _build(
+        dataset: PanameDataset, batch_size: int = 1, shuffle: bool = False, drop_last: bool = False
+    ) -> DataLoader:
 
         def collate(batch: Any) -> dict[str, np.ndarray]:
             x_batch = np.array([item["x"] for item in batch])
@@ -139,7 +149,7 @@ class TestAbstractShadowModelPool:
         fake_shadow_pool.assert_same_training_dataset_size(mia_dataset_20)
 
     def test_assert_same_training_dataset_size_mismatch_raises(self, fake_shadow_pool):
-        wrong_dataset = MIADataset(ArrowDataset.from_dict({"x": list(range(25)), "membership": [True] * 25}))
+        wrong_dataset = PanameDataset(ArrowDataset.from_dict({"x": list(range(25)), "membership": [True] * 25}))
         with pytest.raises(ValueError, match="Dataset size mismatch"):
             fake_shadow_pool.assert_same_training_dataset_size(wrong_dataset)
 

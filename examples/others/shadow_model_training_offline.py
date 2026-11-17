@@ -26,9 +26,9 @@ from sklearn.datasets import make_regression
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.config import _CACHE_PATH
-from paname.extraction_techniques.mia.shadow_models.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.extraction_techniques.mia.shokri2017 import ShadowAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
@@ -38,6 +38,7 @@ from paname.utils.resampling import indices_to_mask, resampling_indices_strict_h
 BatchT = TypeVar("BatchT")
 BatchSignalT = TypeVar("BatchSignalT")
 Model = Any
+RANDOM_SEED = 42
 
 
 class ScikitLocalModelSerializer:
@@ -69,12 +70,12 @@ def main() -> None:
     ########################### USER USE-CASE #############################
 
     # Step 1: the user trains a target model outside PANAME's registry.
-    train_dataset = make_regression(random_state=0)
-    target_model = scikit_model_factory()
+    train_dataset = make_regression(random_state=RANDOM_SEED)
+    target_model = scikit_model_factory(random_state=RANDOM_SEED)
     scikit_train_fn(target_model, train_dataset)
 
     # Step 2: the user also trains and persists shadow models offline.
-    population_dataset = make_regression(random_state=42)
+    population_dataset = make_regression(random_state=RANDOM_SEED + 1)
     X_pop, y_pop = population_dataset  # type: ignore
 
     ########################### USER DEFINED : Train Shadow Models for MIAs #############################
@@ -86,12 +87,12 @@ def main() -> None:
 
     n_models = 12
     n_pop = len(X_pop)
-    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop)
+    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop, seed=RANDOM_SEED)
 
     shadow_scikit_infos = {}
     for i, shadow_indices in enumerate(shadow_indices_list):
         shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]  # type: ignore
-        shadow_model = scikit_model_factory(random_state=i)
+        shadow_model = scikit_model_factory(random_state=RANDOM_SEED + i + 1)
         scikit_train_fn(shadow_model, shadow_dataset)
 
         shadow_model_path = shadow_model_path_prefix / f"shadow_model_{i}.pkl"
@@ -121,16 +122,14 @@ def main() -> None:
         model_loader=scikit_serializer.load,
     )
 
-    # TODO optional : register to Paname Use Case registry for better
-    # integration with Paname's evaluation and reporting tools.
-
     ########################### RUN Shadow Model MIA #############################
 
     # Step 5: once interfaces are in place, the MIA can be instantiated normally.
-    mia = ShadowAttackModelMIA(
+    mia = AttackModelWithShadowModelsMIA(
         model_wrapper=ScikitRegressorWrapper(target_model),  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
+        seed=RANDOM_SEED,
     )
 
     # Step 6: fit the attack on the population data, then score the member

@@ -22,6 +22,7 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
 from paname.typing import ArraySignalBatch, ScalarSignalBatch, TextBatch
+from paname.utils.device import resolve_device
 
 
 class AbstractHuggingfaceWrapper(
@@ -41,8 +42,8 @@ class AbstractHuggingfaceWrapper(
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
-        Device to map the model to (e.g., "auto", "cpu", "cuda").
+    device : str or torch.device, default="auto"
+        Device to map the model to (e.g., "auto", "cpu", "cuda", "mps").
     """
 
     def __init__(
@@ -50,13 +51,10 @@ class AbstractHuggingfaceWrapper(
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
+        device: str | torch.device = "auto",
     ):
         self.model = model
-        if device == "auto":
-            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        else:
-            self.device = device
+        self.device = resolve_device(device)
         self.model.to(self.device)  # type: ignore
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)

@@ -8,7 +8,7 @@ from typing import NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper
 from paname.typing import MIAScore, RaggedArraySignal, TextData
@@ -88,20 +88,20 @@ class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
         """
         No-op for PerplexityMIA as it is a reference-free attack.
         """
         ...
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder=DataloaderBuilder[TextData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]
     ) -> PerplexitySignals:
         """Acquire the per-token causal log-probabilities of the target model on the audited dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[TextData]
             A callable that returns an iterable dataloader over the dataset.

@@ -9,19 +9,24 @@ Formatting is delegated in signal_utils.py.
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Generic
 
 import numpy as np
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
+    AllParametersGradientModelWrapper,
+    AllParametersGradientReconstructionErrorModelWrapper,
     EmbeddingsModelWrapper,
     FinishReasons,
+    InputShapeModelWrapper,
     LogitsAndTrueLabelModelWrapper,
     LogitsModelWrapper,
     LossGradientModelWrapper,
     LossModelWrapper,
     MaskedLMEnergyModelWrapper,
+    ParameterModelWrapper,
     PredictedLabelModelWrapper,
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
@@ -62,6 +67,27 @@ class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
         -------
         SignalBatch
             Signal on the form of a np.ndarray of shape (batch_size, D)
+        """
+        ...
+
+
+class ModelOnlySignalExtractor(ABC, Generic[ModelWrapperT]):
+    """Encapsulates how to extract and format signals from a model."""
+
+    @abstractmethod
+    def extract(self, model_wrapper: ModelWrapperT) -> SignalBatch:
+        """
+        Extracts the signal.
+
+        Parameters
+        ----------
+        model_wrapper : ModelWrapperT
+            Wrapped model.
+
+        Returns
+        -------
+        SignalBatch
+            Signal (np.ndarray).
         """
         ...
 
@@ -113,6 +139,41 @@ class LastLayerGradientExtractor(SignalExtractor[BatchT, LossGradientModelWrappe
     def extract(self, model_wrapper: LossGradientModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
         # Raw last layer gradient shape: (batch_size, out_classes, in_features_last_layer)
         return model_wrapper.get_loss_gradient_wrt_last_layer(batch)
+
+
+class AllParametersGradientExtractor(SignalExtractor[BatchT, AllParametersGradientModelWrapper]):
+    def extract(self, model_wrapper: AllParametersGradientModelWrapper[BatchT], batch: BatchT) -> ArraySignalBatch:
+        return model_wrapper.get_loss_gradient_wrt_all_params(batch)
+
+
+class AllParametersGradientReconstructionErrorExtractor(
+    SignalExtractor[BatchT, AllParametersGradientReconstructionErrorModelWrapper]
+):
+    def extract(  # type: ignore
+        self,
+        model_wrapper: AllParametersGradientReconstructionErrorModelWrapper[BatchT],
+        batch: BatchT,
+        target_gradients: BatchT,
+        reconstruction_loss: Callable,
+        return_gradients: bool = False,
+    ) -> float | tuple[float, ArraySignalBatch]:
+        return model_wrapper.get_loss_gradient_reconstruction_error(
+            batch, target_gradients, reconstruction_loss, return_gradients=return_gradients
+        )
+
+
+class ParameterExtractor(ModelOnlySignalExtractor[ParameterModelWrapper]):
+    def extract(self, model_wrapper: ParameterModelWrapper) -> ArraySignalBatch:
+        return model_wrapper.get_parameters()
+
+
+class InputShapeExtractor(SignalExtractor[BatchT, InputShapeModelWrapper]):
+    """Extracts the shape of each input sample in a batch."""
+
+    def extract(  # type: ignore
+        self, model_wrapper: InputShapeModelWrapper[BatchT], batch: BatchT
+    ) -> tuple[int, ...]:
+        return model_wrapper.get_input_shape(batch)
 
 
 class EmbeddingsExtractor(SignalExtractor[BatchT, EmbeddingsModelWrapper]):

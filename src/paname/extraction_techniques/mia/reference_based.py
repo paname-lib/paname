@@ -10,12 +10,12 @@ from typing import NamedTuple
 import numpy as np
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
 from paname.typing import DataT, MIAScore, ModelWrapperT, ScalarSignal
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 class ReferenceBasedSignals(NamedTuple):
@@ -124,20 +124,20 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
         self._reference_model_wrapper = reference_model_wrapper
         self._signal_extractor: SignalExtractor = signal_extractor if signal_extractor is not None else LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
         """
         No-op for ReferenceBasedMIA, we assume a relevant reference model is provided by the user.
         """
         ...
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[DataT]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]
     ) -> ReferenceBasedSignals:
         """Acquire the signals of both the target and reference models on the audited dataset.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
