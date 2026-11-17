@@ -184,6 +184,16 @@ class AbstractHuggingfaceLMWrapper(
         result : BatchEncoding
             Tokenized and collated batch.
         """
+        result = self._tokenize_batch(batch)
+
+        result_collated = self.data_collator(result["input_ids"])
+        for key in result_collated:
+            result[key] = result_collated[key]
+
+        return result
+
+    def _tokenize_batch(self, batch: TextBatch) -> BatchEncoding:
+        """Tokenize a batch of texts without applying the language-modeling collator."""
         texts = batch["text"]
 
         if isinstance(texts, str):
@@ -192,13 +202,7 @@ class AbstractHuggingfaceLMWrapper(
         if not isinstance(texts, list):
             texts = list(texts)
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
-
-        result_collated = self.data_collator(result["input_ids"])
-        for key in result_collated:
-            result[key] = result_collated[key]
-
-        return result
+        return self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
     def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
         """Mask special tokens in labels before gradient computation."""
@@ -679,7 +683,7 @@ class HuggingfaceMaskedLMWrapper(
         if not isinstance(mask_token_id, int):
             raise ValueError(f"Tokenizer {type(self.tokenizer).__name__} has no single mask token.")
 
-        preprocessed_batch = self._preprocess(batch)
+        preprocessed_batch = self._preprocess(batch) if self.custom_preprocess_batch else self._tokenize_batch(batch)
         input_ids = torch.as_tensor(preprocessed_batch["input_ids"])
         attention_mask = torch.as_tensor(preprocessed_batch["attention_mask"])
         if "labels" in preprocessed_batch:
@@ -688,10 +692,11 @@ class HuggingfaceMaskedLMWrapper(
 
         masks = self._sample_energy_masks(input_ids, attention_mask, n_masks, mask_ratio, seed)
 
+        masks = masks.to(self.device)
         input_ids = input_ids.to(self.device)
         attention_mask = attention_mask.to(self.device)
         energies = torch.zeros(input_ids.shape[0], device=self.device)
-        for mask in masks.to(self.device):
+        for mask in masks:
             masked_input_ids = input_ids.masked_fill(mask, mask_token_id)
             with torch.no_grad():
                 logits = self.model(input_ids=masked_input_ids, attention_mask=attention_mask)["logits"]
