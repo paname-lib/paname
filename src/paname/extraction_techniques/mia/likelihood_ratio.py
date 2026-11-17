@@ -3,21 +3,17 @@
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
 
-"""Base classes for two families of membership inference attacks using shadow models.
+"""Base class for likelihood-ratio membership inference attacks using shadow models.
 
-- Attack models, implemented in
-  :class:`~paname.extraction_techniques.mia.shadow_models.attacks.attack_model.AttackModelWithShadowModelsMIA`,
-  train a binary classifier on shadow-model signals with known membership labels,
-  then apply it to target-model signals to predict membership.
-- Likelihood-ratio attacks (LiRA, RMIA), based on :class:`AbstractLikelihoodRatioMIA`,
-  use shadow models to estimate reference signal distributions or probabilities
-  and compare them with the target model's signals to compute membership scores.
+Likelihood-ratio attacks (LiRA, RMIA), based on :class:`AbstractLikelihoodRatioMIA`,
+use shadow models to estimate reference signal distributions or probabilities and
+compare them with the target model's signals to compute membership scores.
 
-For likelihood-ratio attacks, **online** mode uses shadow models trained with each
-sample being audited (IN) and others trained without it (OUT). **Offline** mode
-uses only OUT shadow models for that sample.
-Online mode currently requires :meth:`AbstractLikelihoodRatioMIA.fit_compute_mia_score`:
-the audit dataset must match the shadow pool's population dataset, in the same order.
+For these attacks, **online** mode uses shadow models trained with each sample being
+audited (IN) and others trained without it (OUT). **Offline** mode uses only OUT shadow
+models for that sample. Online mode currently requires
+:meth:`AbstractLikelihoodRatioMIA.fit_compute_mia_score`: the audit dataset must match
+the shadow pool's population dataset, in the same order.
 """
 
 import logging
@@ -26,31 +22,15 @@ from typing import NamedTuple, cast
 
 import numpy as np
 
-from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
 from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
-from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore, ModelWrapperT
+from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
 logger = logging.getLogger(__name__)
-
-
-class AbstractShadowMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
-    """Abstract MIA that requires Shadow Model Pool.
-
-    Parameters
-    ----------
-    model_wrapper : ModelWrapperT
-        The target model or model wrapper which conformity we want to assess.
-    shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models.
-    """
-
-    def __init__(self, model_wrapper: ModelWrapperT, shadow_model_pool: LocalModelShadowModelPool):
-        SignalBasedAbstractMIA.__init__(self, model_wrapper)
-        self.shadow_model_pool = shadow_model_pool
 
 
 class LikelihoodRatioAttackSignals(NamedTuple):
