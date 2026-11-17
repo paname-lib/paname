@@ -5,16 +5,16 @@
 
 import pytest
 
-import use_cases.gpt2_imdb as gpt2_imdb_module
+import paname_use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import build_mia_registry
-from use_cases.gpt2_imdb import GPT2_IMDB
 
 
 # remove pythia use case as model need approval to be pulled from huggingface
-# import use_cases.pythia_mimir as pythia_mimir_module
-# from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+# import paname_use_cases.pythia_mimir as pythia_mimir_module
+# from paname_use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
 
 
 pytestmark = pytest.mark.huggingface

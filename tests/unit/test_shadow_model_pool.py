@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from datasets import Dataset as ArrowDataset
 
-from paname.extraction_techniques.mia.shadow_models.pools.base import (
+from paname.extraction_techniques.mia.shadow_model_pool.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
 )

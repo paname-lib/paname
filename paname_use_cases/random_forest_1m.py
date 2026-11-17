@@ -8,7 +8,7 @@ from sklearn.ensemble import RandomForestClassifier
 from paname.io.dataset import PanameDataset
 from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from use_cases.utils.sklearn_helpers import build_sklearn_use_case
+from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
 _N_SAMPLES = 1_000_000

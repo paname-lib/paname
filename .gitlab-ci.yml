@@ -90,8 +90,8 @@ linting:
     - "$UV sync --extra onnx-gpu --extra vllm-llm --extra gguf-llm --extra diffusion"
     - "$UV run --no-sync ruff check ."
     - "$UV run --no-sync ruff format --check ."
-    - "$UV run --no-sync pylint src tests use_cases"
-    - "$UV run --no-sync pyright src tests use_cases"
+    - "$UV run --no-sync pylint src tests paname_use_cases"
+    - "$UV run --no-sync pyright src tests paname_use_cases"
 
 .test:
   stage: test

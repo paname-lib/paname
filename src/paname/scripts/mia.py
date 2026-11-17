@@ -12,41 +12,38 @@ from tyro.extras import SubcommandApp
 
 from paname.config import _CACHE_PATH
 from paname.extraction_techniques.configurable import build_config_container
-from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
-from use_cases.apertus70b_canaries import APERTUS70B_CANARIES
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.gpt2_imdb import GPT2_IMDB
-from use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
-from use_cases.random_forest_1m import RANDOM_FOREST_1M
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
-
+from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
+from paname_use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname_use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from paname_use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname_use_cases.apertus70b_canaries import APERTUS70B_CANARIES
+from paname_use_cases.random_forest_1m import RANDOM_FOREST_1M
 
 try:
-    from use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+    from paname_use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 except ImportError:
     MINISTRAL_FINEWEB_GGUF = None
 try:
-    from use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
+    from paname_use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 

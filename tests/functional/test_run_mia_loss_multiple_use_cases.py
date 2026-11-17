@@ -6,13 +6,13 @@
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
+from paname_use_cases.bert_wnut import BERT_WNUT17
+from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 from tests.functional.conftest import build_mia_registry
-from use_cases.bert_wnut import BERT_WNUT17
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):

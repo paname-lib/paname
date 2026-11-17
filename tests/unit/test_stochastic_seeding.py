@@ -20,7 +20,7 @@ from torch.utils.data import TensorDataset
 from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
 from paname.extraction_techniques.mia.hop_skip_jump import MultiTargetHSJA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.io.huggingface import make_mia_inputs_huggingface
 from paname.io.sklearn import make_sklearn_mia_inputs
