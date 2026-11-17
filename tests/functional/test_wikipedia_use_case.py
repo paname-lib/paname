@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
-from use_cases import discoverable_extraction_wikipedia as wikipedia
+from paname_use_cases import discoverable_extraction_wikipedia as wikipedia
 
 
 def _fake_model_wrapper() -> SimpleNamespace:
