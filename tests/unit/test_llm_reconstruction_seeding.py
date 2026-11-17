@@ -50,7 +50,7 @@ def test_reconstruction_seeds_every_batch(conditional, seed):
         wrapper = _TextSampler()
         attack = LLMReconstruction(wrapper, num_samples=5, generation_batch_size=2, seed=run_seed)
         # Isolate candidate generation from the independent scoring stage.
-        attack._score_candidates = Mock(side_effect=lambda dataset: np.zeros(len(dataset)))
+        attack._score_candidates = Mock(side_effect=lambda dataset, _dataloader_builder: np.zeros(len(dataset)))
         candidates, _ = attack.reconstruct(
             dataloader_builder=_prefix_batches, prefix_dataset=prefixes if conditional else None
         )

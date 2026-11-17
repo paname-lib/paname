@@ -416,11 +416,16 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         prefix_dataset : PanameDataset | None, default=None
             A dataset containing text prompts to condition generation on.
             If None, candidates are sampled unconditionally.
+            If it has a ``k`` column, its values are the auxiliary knowledge of the candidates generated
+            from each prompt; otherwise the prompt text itself is used.
 
         Returns
         -------
         candidates : PanameDataset
-            The generated candidate samples structured inside a Hugging Face dataset container.
+            The generated candidate samples structured inside a Hugging Face dataset container. For conditional
+            generation, a ``k`` column holds the auxiliary knowledge of the prompt each candidate was generated
+            from, so that the evaluation is targeted. Unconditional candidates have no ``k`` column (untargeted
+            evaluation).
         """
         final_images = []
         # Group id per image: candidates generated from the same prompt (or, in the
@@ -432,9 +437,15 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         # every batch would re-emit the same images. Advance a running offset (by the number of
         # images drawn) so each call samples fresh, distinct noise.
         seed_offset = 0
+        candidate_k: list | None = None
 
         if prefix_dataset is not None:
             dataloader = dataloader_builder(prefix_dataset)
+            # The group id of a prompt is its index in the prefix dataset (the dataloader preserves
+            # the sample order), which also gives its auxiliary knowledge.
+            prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
+            prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
+            candidate_k = []
             next_group_id = 0
 
             for batch in dataloader:
@@ -456,6 +467,7 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
                 num_prompts_in_batch = len(images) // self.num_samples
                 for _ in range(num_prompts_in_batch):
                     group_ids.extend([next_group_id] * self.num_samples)
+                    candidate_k.extend([prefix_k[next_group_id]] * self.num_samples)
                     next_group_id += 1
 
                 final_images.extend(images)
@@ -496,6 +508,8 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             "membership": [0] * len(final_images),
             "group_id": group_ids,
         }
+        if candidate_k is not None:
+            dataset_dict["k"] = candidate_k
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
         return PanameDataset(hf_dataset)
