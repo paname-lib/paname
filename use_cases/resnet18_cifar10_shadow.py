@@ -4,7 +4,7 @@
 
 """
 To run :
-uv run python scripts/run_mia.py run-mia --use-case-name RESNET18_CIFAR10_SHADOW --mias Loss LiRA RMIA
+uv run paname mia run --use-case-name RESNET18_CIFAR10_SHADOW --mias Loss LiRA RMIA
 
 This is an RMIA / LiRA-offline setup.
 
