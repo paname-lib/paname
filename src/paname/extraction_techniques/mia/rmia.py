@@ -12,8 +12,8 @@ import numpy as np
 from sklearn.exceptions import NotFittedError
 
 from paname.config import DIV_EPSILON
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
@@ -120,7 +120,7 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
 
     See Also
     --------
-    :class:`~paname.extraction_techniques.mia.shadow_models.attacks.lira.LiRA` :
+    :class:`~paname.extraction_techniques.mia.lira.LiRA` :
         A related parametric shadow-model attack.
     """
 

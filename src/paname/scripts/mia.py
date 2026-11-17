@@ -12,19 +12,17 @@ from tyro.extras import SubcommandApp
 
 from paname.config import _CACHE_PATH
 from paname.extraction_techniques.configurable import build_config_container
-from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.lang import LEXICON

@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
 from tests.functional.conftest import build_mia_registry
 from use_cases.bert_wnut import BERT_WNUT17

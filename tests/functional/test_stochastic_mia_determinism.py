@@ -23,11 +23,10 @@ This guards the seed propagation contract of each MIA:
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
