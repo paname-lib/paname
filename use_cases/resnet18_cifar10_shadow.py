@@ -34,7 +34,6 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 from torchvision.models import ResNet18_Weights, resnet18
-from tqdm import tqdm
 
 from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
@@ -122,7 +121,7 @@ def _train_resnet18_model(dataloader: DataLoader) -> nn.Module:
     base_model.fc = _make_resnet18_classifier_head(  # type: ignore[assignment]
         int(base_model.fc.in_features)
     )
-    return train_model(base_model, dataloader, _N_EPOCHS, model_name="Resnet18", use_tqdm=True)
+    return train_model(base_model, dataloader, _N_EPOCHS, model_name="Resnet18")
 
 
 def _build_shadow_pool(dataset: PanameDataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
@@ -163,7 +162,7 @@ def _train_shadow_models(
     membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
 
     model_paths: list[Path] = []
-    for i, member_indices in enumerate(tqdm(indices_list, desc="Training Shadow Models")):
+    for i, member_indices in enumerate(indices_list):
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         model_paths.append(shadow_model_path)
         if not (_SMALL_SCALE and shadow_model_path.exists()):

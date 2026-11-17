@@ -109,7 +109,6 @@ def train_model(
     n_epochs: int,
     *,
     model_name: str,
-    use_tqdm: bool = False,
 ) -> nn.Module:
     """Fine-tune ``model`` on ``dataloader`` with Adam and cross-entropy loss.
 
@@ -119,11 +118,6 @@ def train_model(
     optimizer = optim.Adam(model.parameters(), lr=0.0001)
 
     iterator = range(n_epochs)
-    if use_tqdm:
-        from tqdm import tqdm
-
-        iterator = tqdm(iterator, desc="Epoch", leave=False)
-
     model.train()
     for epoch in iterator:
         for step, (images, labels) in enumerate(dataloader):
