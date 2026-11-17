@@ -10,7 +10,7 @@ from typing import Any, Literal
 from tyro.extras import SubcommandApp
 
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
-from use_cases import discoverable_extraction_wikipedia
+from paname_use_cases import discoverable_extraction_wikipedia
 
 
 logger = logging.getLogger(name="paname")

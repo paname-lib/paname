@@ -53,7 +53,7 @@ creating a parallel one.**
 | Concept | Interface | Path |
 |---|---|---|
 | Use case (model + data + dataloader bundle) | `PanameUseCase` | `src/paname/use_case.py` |
-| Registered use cases | one module per use case | `use_cases/` (repo root) |
+| Registered use cases | one module per use case | `paname_use_cases/` (repo root) |
 | Audit dataset (must have a `membership` column) | `PanameDataset` | `src/paname/io/dataset.py` |
 | Dataset → batches | `DataloaderBuilder` (Protocol) | `src/paname/io/dataset.py` |
 | Model capabilities (loss, logits, logprobs, labels…) | `*ModelWrapper` Protocols | `src/paname/signal_extraction/model_wrappers/base.py` |
@@ -127,7 +127,7 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
 - **Unit tests** — no use cases, no network, no model downloads. Use mocks, tiny dummy
   `PanameDataset`s, fake wrappers implementing the Protocols, and the `*_from_signals` methods with
   hand-built arrays. Must run in seconds.
-- **Functional tests** — end-to-end on real use cases from `use_cases/` (small sizes).
+- **Functional tests** — end-to-end on real use cases from `paname_use_cases/` (small sizes).
   - Any test that downloads from Hugging Face must be marked with `@pytest.mark.huggingface` (a
     `pytestmark = pytest.mark.huggingface` at module level when the whole file downloads) so that
     `-m "not huggingface"` keeps the fast suite offline. Report to the user if use-case relies on download from other location than huggingface. Fallback to a huggingface solution or explicitely ask the user if another marker is relevant.
@@ -149,8 +149,8 @@ Full process in `CONTRIBUTING.md`. The rules you must always follow:
 
 - Don't add dependencies without asking.
 - Don't download large models or datasets in unit tests.
-- Don't duplicate helpers across `use_cases/` or `examples/` — factor them into
-  a shared helpers module in `use_cases/utils/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
+- Don't duplicate helpers across `paname_use_cases/` or `examples/` — factor them into
+  a shared helpers module in `paname_use_cases/utils/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
   or into `src/paname/utils/`.
 - Don't hard-code user-facing report text in `report.py` or `run_mia.py`; add it to `Lexicon` in `reporting/lang.py`.
 - Don't bypass hooks with `--no-verify`.

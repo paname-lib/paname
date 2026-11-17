@@ -22,7 +22,7 @@ from paname.io.dataset import DataLoader
 from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
-from use_cases.utils.sklearn_helpers import build_sklearn_use_case
+from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
 @pytest.mark.parametrize("nested", [False, True])
@@ -126,7 +126,7 @@ def test_sklearn_use_case_preserves_legacy_random_state_keyword():
 
 
 def test_cifar_training_replays_without_changing_global_rng(monkeypatch):
-    from use_cases import cifar10_mobilenet
+    from paname_use_cases import cifar10_mobilenet
 
     class TinyMobileNet(nn.Module):
         def __init__(self):

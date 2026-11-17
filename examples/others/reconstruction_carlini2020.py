@@ -14,7 +14,7 @@ from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstru
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
-from use_cases.gpt2_imdb_overfit import GPT2_IMDB
+from paname_use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 
 # --- CONFIGURATION ---
