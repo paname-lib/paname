@@ -198,14 +198,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         ...
 
     def compute_batch_mia_score(self, batch: dict[str, Any]) -> MIAScore:
-        # TODO : change AbstractMIA protocol to be more flexible and not to force it to work batchwise
         """Score a set of candidate images as a single candidate pool.
 
-        This is a **pool-level convenience**, not the standard per-sample batch path: it scores
-        the images it is given *together* (as if they were one prompt's candidate set), building
-        the distance graph and cliques over that set only. It is a standalone primitive — the base
-        class's per-batch loop never calls it for this MIA, because :meth:`compute_mia_score` is
-        overridden to score the whole pool directly.
+        This is a **pool-level convenience** primitive, not a protocol hook: the
+        :class:`AbstractMIA` interface has no per-batch scoring method, and nothing in-tree
+        dispatches to this one. It scores the images it is given *together* (as if they were one
+        prompt's candidate set), building the distance graph and cliques over that set only.
 
         For the real (whole-pool) signal, use :meth:`compute_mia_score`, which scores all of a
         prompt's candidates at once. If you pass only a *fragment* of a larger pool here, cliques
@@ -404,9 +402,12 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         A base random seed for initialization reproducibility.
     generation_batch_size : int, default=32
         Maximum number of images to generate in a single call by the model wrapper summed
-        over all prompts of a dataloader batch (conditional) or for unconditional generation
-        to prevent GPU VRAM exhaustion. Each prompt's ``num_samples`` images are produced over several calls
-        if needed. Lower this value to reduce GPU memory usage at the cost of more calls to the wrapper.
+        over all prompts of a dataloader batch (conditional) or for unconditional generation,
+        to prevent GPU VRAM exhaustion. Each prompt's ``num_samples`` images are produced over
+        several calls if needed. Lower this value to reduce GPU memory usage at the cost of more
+        calls to the wrapper. A conditional dataloader batch must not contain more prompts than
+        this value, otherwise a ``ValueError`` is raised (a wrapper call must generate at least
+        one image per prompt).
     mia_kwargs : dict | None, default=None
         Keyword arguments to pass if instantiating `mia_evaluator` from a class type.
 
@@ -451,6 +452,8 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
 
         if num_samples <= 0:
             raise ValueError("num_samples must be a positive integer.")
+        if generation_batch_size <= 0:
+            raise ValueError("generation_batch_size must be a positive integer.")
 
         self.num_samples = num_samples
         self.num_inference_steps = num_inference_steps
@@ -584,14 +587,28 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
 
         return scores
 
+    def _check_generation_batch_size(self, n_prompts: int) -> None:
+        """Ensure the per-call image cap can be met for a batch of ``n_prompts`` prompts.
+
+        Every wrapper call must generate at least one image per prompt, so a batch holding more
+        prompts than ``generation_batch_size`` can never honour the per-call cap.
+        """
+        if n_prompts > self.generation_batch_size:
+            raise ValueError(
+                f"generation_batch_size={self.generation_batch_size} is smaller than the number of "
+                f"prompts in the dataloader batch ({n_prompts}). Every wrapper call must generate at "
+                "least one image per prompt, so the per-call image cap cannot be met: increase "
+                f"generation_batch_size to at least {n_prompts}, or reduce the dataloader batch size."
+            )
+
     def _generate_pool(
         self, batch: Any, seed_offset: int, prompts_per_batch: int | None = None
     ) -> tuple[list[list], int]:
         """Generate ``self.num_samples`` images for every prompt of ``batch``, in chunks.
 
-        Each call to the wrapper produces at most about ``self.generation_batch_size`` images in
-        total, so GPU memory does not grow with ``num_samples``. Finished images come back as PIL
-        images (CPU RAM); only the chunk being generated is on the GPU.
+        Each call to the wrapper produces at most ``self.generation_batch_size`` images in total,
+        so GPU memory does not grow with ``num_samples``. Finished images come back as PIL images
+        (CPU RAM); only the chunk being generated is on the GPU.
 
         Parameters
         ----------
@@ -603,8 +620,10 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             calls reuse the same noise (identical noise -> identical images -> false cliques).
         prompts_per_batch : int | None
             Number of prompts in ``batch`` if known (e.g. the dataloader's batch size), used to
-            size the first chunk. If None, the first chunk assumes a single prompt; the real number
-            is read from the first call's output and used for the following chunks.
+            size each chunk. If None (conditional generation only), the first call is a
+            one-image-per-prompt probe: it stays within the per-call cap, and its output reveals
+            the real prompt count, used to size the following chunks. The probe's images are kept
+            in the pools.
 
         Returns
         -------
@@ -614,11 +633,22 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             The updated offset.
         """
         pools: list[list] | None = None
-        n_prompts = prompts_per_batch or 1
+        if batch is None:
+            n_prompts = 1  # unconditional generation: a single pool
+        elif prompts_per_batch is not None:
+            n_prompts = prompts_per_batch
+            self._check_generation_batch_size(n_prompts)
+        else:
+            n_prompts = 0  # unknown: discovered from the first (probe) call's output
         done = 0
         while done < self.num_samples:
-            per_prompt = max(1, self.generation_batch_size // n_prompts)
-            n = min(per_prompt, self.num_samples - done)
+            if n_prompts == 0:
+                # Conditional, unknown batch size: one image per prompt is the smallest call that
+                # reveals the prompt count while staying within the per-call cap.
+                n = 1
+            else:
+                per_prompt = self.generation_batch_size // n_prompts  # >= 1, enforced by the checks above
+                n = min(per_prompt, self.num_samples - done)
             seed = None if self.seed is None else self.seed + seed_offset
 
             generated = self._model_wrapper.generate_images(
@@ -639,9 +669,19 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
 
             if pools is None:
                 n_prompts = len(images) // n
+                if n_prompts < 1:
+                    raise RuntimeError("wrapper returned no images; expected at least one per prompt")
+                self._check_generation_batch_size(n_prompts)
                 pools = [[] for _ in range(n_prompts)]
             elif len(images) != n * n_prompts:
                 raise RuntimeError("number of prompts changed between chunks of the same batch")
+
+            if len(images) > self.generation_batch_size:
+                raise RuntimeError(
+                    f"wrapper call generated {len(images)} images, more than "
+                    f"generation_batch_size={self.generation_batch_size}: the dataloader batch holds "
+                    "more prompts than its batch_size attribute reports"
+                )
 
             for p, pool in enumerate(pools):  # wrapper output is prompt-major
                 pool.extend(images[p * n : (p + 1) * n])
