@@ -9,12 +9,12 @@ from dataclasses import replace
 import datasets
 from tqdm import tqdm
 
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
-from paname.typing import BatchT, ReconstructionScore, SignalsT
+from paname.typing import BatchT, ReconstructionScore
 
 
 class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
@@ -75,7 +75,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     ----------
     model_wrapper : TextGenerationWrapper
         The target LLM wrapper capable of text generation and logit extraction.
-    mia_evaluator : type[AbstractMIA | SignalBasedAbtractMIA]
+    mia_evaluator : type[AbstractMIA]
         The class of the MIA strategy used to rank the generated candidates.
     num_samples : int, default=100
         Number of sequences to generate. If a prefix dataset is provided,
@@ -105,8 +105,7 @@ class LLMReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        mia_evaluator: AbstractMIA[TextGenerationWrapper, BatchT]
-        | SignalBasedAbstractMIA[TextGenerationWrapper, BatchT, SignalsT],
+        mia_evaluator: AbstractMIA[TextGenerationWrapper, BatchT],
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,

@@ -25,7 +25,7 @@ class NeighborhoodSignals(NamedTuple):
     perturbated_text_mask: tuple[DataMask, ...] | None
 
 
-class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWrapper, TextData, NeighborhoodSignals]):
+class NeighborhoodMIA(SignalBasedAbstractMIA):
     r"""
     Neighborhood-based Membership Inference Attack.
 

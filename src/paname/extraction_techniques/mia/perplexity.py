@@ -20,7 +20,7 @@ class PerplexitySignals(NamedTuple):
     target_model_causal_logprobs: RaggedArraySignal
 
 
-class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData, PerplexitySignals]):
+class PerplexityMIA(SignalBasedAbstractMIA):
     r"""
     Perplexity-based Membership Inference Attack.
 

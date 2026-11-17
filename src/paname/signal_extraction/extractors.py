@@ -6,7 +6,7 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import Generic, TypeVar
+from typing import Generic
 
 import numpy as np
 
@@ -32,19 +32,16 @@ from paname.typing import (
     ArraySignalBatch,
     BatchT,
     LabelSignalBatch,
+    ModelWrapperT,
     RaggedArraySignalBatch,
     ScalarSignalBatch,
+    SignalsT,
     TextBatch,
     TopKLogProbsSignalBatch,
 )
 
 
-ExtractorBatchT = TypeVar("ExtractorBatchT", contravariant=True)
-ExtractorModelWrapperT = TypeVar("ExtractorModelWrapperT", contravariant=True)
-ExtractorSignalBatchT = TypeVar("ExtractorSignalBatchT", covariant=True)
-
-
-class SignalExtractor(ABC, Generic[ExtractorBatchT, ExtractorModelWrapperT, ExtractorSignalBatchT]):
+class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT, SignalsT]):
     """Extract signals from a model wrapper and a data batch.
 
     The three type parameters describe the batch, model wrapper, and extracted
@@ -52,32 +49,30 @@ class SignalExtractor(ABC, Generic[ExtractorBatchT, ExtractorModelWrapperT, Extr
     """
 
     @abstractmethod
-    def extract(
-        self, model_wrapper: ExtractorModelWrapperT, batch: ExtractorBatchT, *args, **kwargs
-    ) -> ExtractorSignalBatchT:
+    def extract(self, model_wrapper: ModelWrapperT, batch: BatchT, *args, **kwargs) -> SignalsT:
         """
         Extracts the signal for a single batch.
 
         Parameters
         ----------
-        model_wrapper : ExtractorModelWrapperT
+        model_wrapper : ModelWrapperT
             Wrapped model.
-        batch : ExtractorBatchT
+        batch : BatchT
             Data batch.
 
         Returns
         -------
-        ExtractorSignalBatchT
+        SignalsT
             Signal in the representation defined by the concrete extractor.
         """
         ...
 
 
-class ModelOnlySignalExtractor(ABC, Generic[ExtractorModelWrapperT, ExtractorSignalBatchT]):
+class ModelOnlySignalExtractor(ABC, Generic[ModelWrapperT, SignalsT]):
     """Encapsulates how to extract and format signals from a model."""
 
     @abstractmethod
-    def extract(self, model_wrapper: ExtractorModelWrapperT, *args, **kwargs) -> ExtractorSignalBatchT:
+    def extract(self, model_wrapper: ModelWrapperT, *args, **kwargs) -> SignalsT:
         """
         Extracts the signal.
 
@@ -88,7 +83,7 @@ class ModelOnlySignalExtractor(ABC, Generic[ExtractorModelWrapperT, ExtractorSig
 
         Returns
         -------
-        ExtractorSignalBatchT
+        SignalsT
             Signals obtained from the batch processing
         """
         ...

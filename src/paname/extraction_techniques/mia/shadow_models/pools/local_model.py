@@ -5,7 +5,7 @@
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic, TypeVar, cast
+from typing import Generic, TypeVar
 
 import numpy as np
 
@@ -13,7 +13,7 @@ from paname.extraction_techniques.mia.shadow_models.pools.base import (
     AbstractShadowModelPool,
 )
 from paname.signal_extraction.extractors import SignalExtractor
-from paname.typing import ArraySignal, DataT, LabelSignal, ModelWrapperT, ScalarSignal
+from paname.typing import DataT, ModelWrapperT
 
 
 LocalModelT = TypeVar("LocalModelT")
@@ -21,7 +21,7 @@ LocalModelT = TypeVar("LocalModelT")
 
 @dataclass
 class LocalModelShadowModelPool(
-    AbstractShadowModelPool[DataT, ModelWrapperT, LabelSignal | ScalarSignal | ArraySignal],
+    AbstractShadowModelPool[DataT, ModelWrapperT, np.ndarray],
     Generic[LocalModelT, DataT, ModelWrapperT],
 ):
     """Instantiation of ShadowModelPool for locally stored models.
@@ -86,8 +86,8 @@ class LocalModelShadowModelPool(
         self,
         i: int,
         dataloader: Iterable[DataT],
-        signal_extractor: SignalExtractor[DataT, ModelWrapperT, LabelSignal | ScalarSignal | ArraySignal],
-    ) -> LabelSignal | ScalarSignal | ArraySignal:
+        signal_extractor: SignalExtractor[DataT, ModelWrapperT, np.ndarray],
+    ) -> np.ndarray:
         """Extract signals for a specific local model.
 
         This method loads the model from disk, wraps it, and computes signals
@@ -122,6 +122,5 @@ class LocalModelShadowModelPool(
         batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
-        signals = cast(LabelSignal | ScalarSignal | ArraySignal, np.concatenate(batch_signals))
 
-        return signals
+        return np.concatenate(batch_signals)

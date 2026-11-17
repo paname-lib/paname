@@ -23,9 +23,7 @@ class NoiseLabelOnlySignal(NamedTuple):
     perturbated_pred_labels: tuple[LabelSignal, ...]
 
 
-class NoiseLabelOnlyMIA(
-    SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper, ScikitData | TorchData, NoiseLabelOnlySignal]
-):
+class NoiseLabelOnlyMIA(SignalBasedAbstractMIA):
     r"""
     Label-Only Robustness Membership Inference Attack.
 
