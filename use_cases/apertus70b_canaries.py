@@ -15,8 +15,8 @@ from use_cases.utils.huggingface_text_helpers import (
 )
 
 
-_MODEL_NAME = "swiss-ai/Apertus-70B-2509"
-_DATASET_NAME = "swiss-ai/apertus-pretrain-poisonandcanaries"
+_MODEL_NAME = "/lustre/fswork/projects/rech/bev/commun/models/Apertus-70B-Instruct-2509"
+_DATASET_NAME = "/lustre/fswork/projects/rech/bev/commun/datasets/apertus-pretrain-poisonandcanaries"
 _MAX_LENGTH = 8192
 _BATCH_SIZE = 32
 

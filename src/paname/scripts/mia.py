@@ -36,7 +36,7 @@ from use_cases.gpt2_imdb import GPT2_IMDB
 from use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
 from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
-from use_cases.sklearn_classifier_1m import SKLEARN_CLASSIFIER_1M
+from use_cases.random_forest_1m import RANDOM_FOREST_1M
 from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -124,7 +124,7 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_GGUF",
     "PYTHIA_MIMIR_PILE_13_0_8",
     "APERTUS70B_CANARIES",
-    "SKLEARN_CLASSIFIER_1M",
+    "RANDOM_FOREST_1M",
 ]
 
 PANAME_USE_CASE_REGISTRY = {
@@ -139,7 +139,7 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
     "PYTHIA_MIMIR_PILE_13_0_8": PYTHIA_MIMIR_PILE_13_0_8,
     "APERTUS70B_CANARIES": APERTUS70B_CANARIES,
-    "SKLEARN_CLASSIFIER_1M": SKLEARN_CLASSIFIER_1M,
+    "RANDOM_FOREST_1M": RANDOM_FOREST_1M,
 }
 
 FILTERED_PANAME_USE_CASE_REGISTRY = {}

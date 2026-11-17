@@ -2,18 +2,9 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Example: integrate PANAME with user-managed offline shadow models.
+"""Example: creates a PANAME report using a sythetic dataset containing 1 billion samples.
 
-This script demonstrates an integration pattern rather than a registered
-`PanameUseCase`:
-
-- Original Use-case : the user trains a target model outside the PANAME registry
-- Optional additions to improve MIA performance: the user trains and persists shadow models offline
-- PANAME is then configured with interfaces for dataset loading, model loading,
-  and model wrapping so a shadow-model-based MIA can run
-
-This script serve as an exempla of when shadow model artifacts are managed by the user outside PANAME's standard
-benchmark-style use cases. (Note that in-paname shadow model training is not yet supported).
+This script shows the scalability of the report generation.
 """
 
 # pylint: disable=all
@@ -34,7 +25,11 @@ N_SAMPLES = 1_000_000_000
 def main() -> None:
 
     print(f"{datetime.now()}: Generating data...")
+
+    # Simulation of an attack scoring 1B samples
     mia_scores = np.random.rand(N_SAMPLES)
+
+    # Half of the synthetic data are IN samples, the oter half are OUT
     membership_audit = np.ones(N_SAMPLES)
     membership_audit[: N_SAMPLES // 2] = 0
 

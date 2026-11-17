@@ -24,7 +24,7 @@ def _build_dataset() -> PanameDataset:
     )
 
 
-SKLEARN_CLASSIFIER_1M = build_sklearn_use_case(
+RANDOM_FOREST_1M = build_sklearn_use_case(
     dataset_name="random_forest_1m",
     model_name="RandomForestClassifier",
     model_blueprint=RandomForestClassifier(n_estimators=100, verbose=50),

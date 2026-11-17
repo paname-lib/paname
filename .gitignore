@@ -182,7 +182,7 @@ output/
 .onnx_cache/
 
 # Singularity
-*sif
+*.sif
 
 #Jean-Zay
 .nv/
