@@ -30,7 +30,7 @@ from paname.extraction_techniques.mia.rmia import RMIA
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 # Deliberately distinct from the conftest random state (42) and the use case seed (0) so that
