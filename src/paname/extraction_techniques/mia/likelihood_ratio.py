@@ -105,7 +105,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         ----------
         mia_dataset : PanameDataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
         signal_extractor : SignalExtractor
             Extractor for the desired signal (e.g., logits, labels).
@@ -138,7 +138,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         ----------
         mia_dataset : PanameDataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
 
         Returns
@@ -174,7 +174,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         ----------
         mia_dataset : PanameDataset
             Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
 
         Returns

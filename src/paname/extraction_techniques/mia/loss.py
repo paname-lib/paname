@@ -86,7 +86,7 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
         ----------
         mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
-        dataloader_builder : DataloaderBuilder[BatchT]
+        dataloader_builder : DataloaderBuilder[DataT]
             A callable that returns an iterable dataloader over the dataset.
 
         Returns
