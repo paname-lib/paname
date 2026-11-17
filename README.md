@@ -145,7 +145,7 @@ Les notebooks suivants expliquent le processus de construction de cas d’usage 
 
 ## Cas d'usage enregistrés
 
-Le dossier [`use_cases`](use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
+Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
 
 Pour exécuter l'ataque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC` éxecutez :
 

@@ -27,7 +27,7 @@ The following notebooks explain the process of building PANAME use cases and ada
 Registered use-cases
 --------------------
 
-The ``use_cases`` directory provides examples of what needs to be implemented to execute
+The ``paname_use_cases`` directory provides examples of what needs to be implemented to execute
 membership inference attacks on a target model and dataset pair, in the ``PanameUseCase``
 format defined in the ``src/paname/use_case.py`` script.
 

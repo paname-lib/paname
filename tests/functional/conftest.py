@@ -24,7 +24,7 @@ from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname.typing import DataT
-from use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
+from paname_use_cases.gpt2_wikitext import _load_model_wrapper as load_gpt2
 
 
 ModelWrapperT = TypeVar("ModelWrapperT")

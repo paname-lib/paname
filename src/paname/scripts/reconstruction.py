@@ -20,7 +20,7 @@ from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import Dif
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
-from use_cases.gpt2_imdb import GPT2_IMDB
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
 
 
 logger = logging.getLogger(name="paname")
