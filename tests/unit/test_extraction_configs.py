@@ -119,7 +119,7 @@ def test_dynamic_default_uses_none_sentinel():
     fields = set(_config(DiffusionCliqueMIA).__dataclass_fields__)
     # ``device`` is not a derived field: it is typed ``str | torch.device``
     # (a union mixing scalar and non-scalar), so it is excluded as non-scalar.
-    assert fields == {"patch_size", "early_exiting_threshold", "parallel"}
+    assert fields == {"patch_size", "early_exiting_threshold", "parallel", "filter_black_images"}
     assert _config(DiffusionCliqueMIA)().patch_size is None
 
 

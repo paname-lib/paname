@@ -183,3 +183,7 @@ output/
 
 # Singularity
 *sif
+
+# JeanZay use case related scripts
+jz_scripts/*
+reconstruction_on_SD_carlini_2023_use_case/*

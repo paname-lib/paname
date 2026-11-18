@@ -248,6 +248,25 @@ def test_clique_mia_scores_exact_duplicates():
     assert scores[2] == -np.inf
 
 
+def test_clique_mia_filter_black_images_is_opt_in():
+    """A fully black image is excluded from the graph only when filter_black_images is set."""
+    black = Image.fromarray(np.zeros((8, 8, 3), dtype=np.uint8))
+    near_black = np.zeros((8, 8, 3), dtype=np.uint8)
+    near_black[0, 0, 0] = 1  # near duplicate of black, but not fully black
+    ds = PanameDataset(
+        datasets.Dataset.from_dict({"image": [black, Image.fromarray(near_black)], "membership": [0, 0]})
+    )
+
+    # Default: legitimately dark images are scored like any other (the pair forms a clique).
+    scores = DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS).compute_mia_score(ds)
+    assert np.isfinite(scores).all()
+
+    # Opt-in: the fully black image is dropped as a safety-checker replacement, leaving a
+    # single valid image, so the whole pool scores -inf.
+    filtered = DiffusionCliqueMIA(**{**DEFAULT_MIA_KWARGS, "filter_black_images": True}).compute_mia_score(ds)
+    assert (filtered == -np.inf).all()
+
+
 def test_clique_mia_accepts_numpy_images():
     """numpy (H, W, C) images in [0, 255] are rescaled, transposed and scored like PIL images."""
     rng = np.random.default_rng(9)
@@ -297,6 +316,27 @@ def test_clique_mia_fit_mia_is_noop():
     ds = PanameDataset(datasets.Dataset.from_dict({"image": [], "membership": []}))
 
     mia.fit_mia(ds, _unused_dataloader_builder)  # should not raise
+
+
+def test_compute_batch_mia_score_scores_given_images_as_one_pool():
+    """compute_batch_mia_score is a standalone pool-level primitive: it scores its input as one pool."""
+    rng = np.random.default_rng(28)
+    img_a = _make_image(rng)
+    img_b_arr = np.array(img_a).copy()
+    img_b_arr[0, 0] = (img_b_arr[0, 0] + 1).astype(np.uint8)
+    img_b = Image.fromarray(img_b_arr)
+    img_c = _make_image(rng)  # isolated random image
+
+    mia = DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS)
+    ds = PanameDataset(datasets.Dataset.from_dict({"image": [img_a, img_b, img_c], "membership": [0, 0, 0]}))
+
+    scores = mia.compute_batch_mia_score({"image": [img_a, img_b, img_c]})
+
+    # Same pool-level semantics as compute_mia_score over the same pool.
+    np.testing.assert_array_equal(scores, np.asarray(mia.compute_mia_score(ds), dtype=np.float32))
+    # The near-duplicate pair shares a finite score; the isolated image scores -inf.
+    assert np.isfinite(scores[0]) and scores[0] == pytest.approx(scores[1])
+    assert scores[2] == -np.inf
 
 
 def test_preprocess_image_resizes_to_image_size_without_transpose():
@@ -367,6 +407,79 @@ def test_generate_candidate_unconditional_trailing_partial_batch():
 
     assert len(candidates) == 5
     assert [call["num_samples"] for call in wrapper.calls] == [2, 2, 1]
+
+
+def test_reconstruction_rejects_nonpositive_generation_batch_size():
+    """generation_batch_size must be a positive integer, like num_samples."""
+    rng = np.random.default_rng(29)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+
+    with pytest.raises(ValueError, match="generation_batch_size"):
+        DiffusionReconstruction(wrapper, generation_batch_size=0, mia_kwargs=DEFAULT_MIA_KWARGS)
+
+
+def test_generate_candidate_rejects_batch_wider_than_generation_batch_size():
+    """A dataloader batch with more prompts than generation_batch_size fails before generating."""
+    rng = np.random.default_rng(30)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+
+    def _builder(dataset: PanameDataset) -> DataLoader:
+        def collate(batch: Any) -> dict[str, np.ndarray]:
+            return {"text": np.array([item["text"] for item in batch])}
+
+        return DataLoader(dataset.ds, batch_size=4, shuffle=False, drop_last=False, collate_fn=collate)  # type: ignore
+
+    attack = DiffusionReconstruction(wrapper, num_samples=2, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(
+        datasets.Dataset.from_dict({"text": ["a", "b", "c", "d"], "membership": [0, 0, 0, 0]})
+    )
+
+    with pytest.raises(ValueError, match="generation_batch_size"):
+        attack._generate_candidate(dataloader_builder=_builder, prefix_dataset=prefix_dataset)
+    assert wrapper.calls == []  # fails fast: no wrapper call is made
+
+
+def test_generate_candidate_unknown_batch_size_stays_within_cap():
+    """Without a dataloader batch_size, a one-image-per-prompt probe keeps every call within the cap."""
+    wrapper = FakePromptedDiffusionWrapper({"p0": [gray_image(10)], "p1": [gray_image(128)], "p2": [gray_image(240)]})
+    attack = DiffusionReconstruction(wrapper, num_samples=3, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS)
+
+    def _builder(dataset: PanameDataset) -> list[dict[str, np.ndarray]]:
+        # A plain list of batches: no batch_size attribute, so the prompt count is unknown.
+        return [{"text": np.array(list(dataset.ds["text"]))}]
+
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["p0", "p1", "p2"], "membership": [0, 0, 0]}))
+
+    candidates = attack._generate_candidate(dataloader_builder=_builder, prefix_dataset=prefix_dataset)
+
+    # 3 prompts x 3 images, cap 4: one image per prompt per call.
+    assert [call["num_samples"] for call in wrapper.calls] == [1, 1, 1]
+    assert all(call["num_samples"] * len(call["batch"]["text"]) <= 4 for call in wrapper.calls)
+    assert list(candidates["group_id"]) == [0, 0, 0, 1, 1, 1, 2, 2, 2]
+    assert list(candidates["k"]) == ["p0", "p0", "p0", "p1", "p1", "p1", "p2", "p2", "p2"]
+    # Each prompt's pool contains only its own gallery's images (prompt-major reassembly across chunks).
+    images = [np.asarray(img.convert("RGB"), dtype=int) for img in candidates["image"]]
+    expected_levels = [10, 10, 10, 128, 128, 128, 240, 240, 240]
+    for img, level in zip(images, expected_levels, strict=True):
+        assert abs(float(img.mean()) - level) <= 8
+
+
+def test_generate_candidate_unknown_batch_size_above_cap_raises():
+    """When the discovered prompt count exceeds generation_batch_size, a ValueError stops generation."""
+    wrapper = FakePromptedDiffusionWrapper({f"p{i}": [gray_image(10 * (i + 1))] for i in range(5)})
+    attack = DiffusionReconstruction(wrapper, num_samples=2, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS)
+
+    def _builder(dataset: PanameDataset) -> list[dict[str, np.ndarray]]:
+        return [{"text": np.array(list(dataset.ds["text"]))}]
+
+    prefix_dataset = PanameDataset(
+        datasets.Dataset.from_dict({"text": [f"p{i}" for i in range(5)], "membership": [0] * 5})
+    )
+
+    with pytest.raises(ValueError, match="generation_batch_size"):
+        attack._generate_candidate(dataloader_builder=_builder, prefix_dataset=prefix_dataset)
+    # Only the probe call ran before the cap violation was detected.
+    assert [call["num_samples"] for call in wrapper.calls] == [1]
 
 
 def test_score_candidates_without_group_id_warns_and_scores_pool(caplog):
@@ -492,7 +605,9 @@ def test_clique_mia_accepts_already_normalized_numpy_images():
 def test_clique_mia_clique_enumeration_errors_propagate(monkeypatch):
     """Clique enumeration failures must propagate instead of being silently swallowed."""
     rng = np.random.default_rng(21)
-    ds = PanameDataset(datasets.Dataset.from_dict({"image": [_make_image(rng)], "membership": [0]}))
+    # At least two non-black images, otherwise scoring short-circuits before clique enumeration.
+    images = [_make_image(rng) for _ in range(2)]
+    ds = PanameDataset(datasets.Dataset.from_dict({"image": images, "membership": [0, 0]}))
 
     def _raise(*args: Any, **kwargs: Any) -> Any:
         raise MemoryError("simulated clique enumeration failure")
@@ -508,6 +623,7 @@ class FakePromptedDiffusionWrapper:
 
     def __init__(self, gallery: dict[str, list[Image.Image]]):
         self._gallery = gallery
+        self.calls: list[dict[str, Any]] = []
 
     def generate_images(
         self,
@@ -520,6 +636,17 @@ class FakePromptedDiffusionWrapper:
         seed: int | None,
     ) -> list[Image.Image]:
         assert batch is not None
+        self.calls.append(
+            {
+                "batch": batch,
+                "num_samples": num_samples,
+                "num_inference_steps": num_inference_steps,
+                "guidance_scale": guidance_scale,
+                "height": height,
+                "width": width,
+                "seed": seed,
+            }
+        )
         images: list[Image.Image] = []
         for prompt in batch["text"]:
             prompt_gallery = self._gallery[str(prompt)]
