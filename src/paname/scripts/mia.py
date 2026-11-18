@@ -33,6 +33,7 @@ from paname_use_cases.gpt2_imdb import GPT2_IMDB
 from paname_use_cases.gpt2_wikitext import GPT2_WIKITEXT
 from paname_use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
 from paname_use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+from paname_use_cases.resnet18_cifar10_shadow import RESNET18_CIFAR10_SHADOW
 from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
@@ -119,6 +120,7 @@ PanameUseCaseName = Literal[
     "MINISTRAL_FINEWEB_SAFETENSORS",
     "MINISTRAL_FINEWEB_GGUF",
     "PYTHIA_MIMIR_PILE_13_0_8",
+    "RESNET18_CIFAR10_SHADOW",
 ]
 
 PANAME_USE_CASE_REGISTRY = {
@@ -132,6 +134,7 @@ PANAME_USE_CASE_REGISTRY = {
     "MINISTRAL_FINEWEB_SAFETENSORS": MINISTRAL_FINEWEB_SAFETENSORS,
     "MINISTRAL_FINEWEB_GGUF": MINISTRAL_FINEWEB_GGUF,
     "PYTHIA_MIMIR_PILE_13_0_8": PYTHIA_MIMIR_PILE_13_0_8,
+    "RESNET18_CIFAR10_SHADOW": RESNET18_CIFAR10_SHADOW,
 }
 
 FILTERED_PANAME_USE_CASE_REGISTRY = {}
