@@ -17,6 +17,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from torch import nn
 from torch.utils.data import TensorDataset
+from torchvision.transforms import Compose
 
 from paname.io.dataset import DataLoader
 from paname.io.sklearn import make_mia_dataset_sklearn
@@ -148,4 +149,16 @@ def test_cifar_training_replays_without_changing_global_rng(monkeypatch):
     state = torch.get_rng_state().clone()
     first, second = train().state_dict(), train().state_dict()
     assert all(torch.equal(first[name], second[name]) for name in first)
+    assert torch.equal(state, torch.get_rng_state())
+
+
+def test_cifar_training_dataloader_preserves_global_rng(monkeypatch):
+    from paname_use_cases.utils import cifar10_helpers
+
+    dataset = TensorDataset(torch.arange(4), torch.arange(4))
+    monkeypatch.setattr(cifar10_helpers, "load_cifar10_train_dataset", lambda train: dataset)
+    loader = cifar10_helpers.build_training_dataloader(4, 2, transform=Compose([]), seed=42)
+
+    state = torch.get_rng_state().clone()
+    assert torch.equal(torch.cat([batch[0] for batch in loader]), torch.arange(4))
     assert torch.equal(state, torch.get_rng_state())
