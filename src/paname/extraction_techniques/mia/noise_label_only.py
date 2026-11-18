@@ -167,7 +167,6 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         The MIA score is defined as the empirical robustness of the predicted label
         under centered gaussian noise.
         The intuition is that training points are more robust than non-members.
-        Reference : https://arxiv.org/pdf/2007.14321
 
         Parameters
         ----------

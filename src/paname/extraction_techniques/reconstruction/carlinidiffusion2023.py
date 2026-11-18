@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Implement the diffusion model extraction attacks from https://arxiv.org/pdf/2301.13188"""
-
 import logging
 from itertools import combinations
 from typing import Any, cast
