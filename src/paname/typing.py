@@ -74,3 +74,5 @@ RaggedArraySignal: TypeAlias = list[npt.NDArray[np.floating]]
 ModelSignal: TypeAlias = LabelSignal | ScalarSignal | ArraySignal | RaggedArraySignal
 ModelSignalT = TypeVar("ModelSignalT", LabelSignal, ScalarSignal, ArraySignal, RaggedArraySignal)
 OtherSignal: TypeAlias = np.ndarray | Sequence
+
+DeviceT = TypeVar("DeviceT", bound=torch.device | str)
