@@ -399,7 +399,12 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     width : int | None, default=None
         The width of the generated images in pixels.
     seed : int | None, default=None
-        A base random seed for initialization reproducibility.
+        A base random seed for initialization reproducibility. Each wrapper call is
+        seeded with ``seed + offset``, where ``offset`` is the number of images drawn
+        so far and all prompts in a call share one generator. A run is therefore reproducible
+        if the same seed is used along with the same``generation_batch_size``, dataloader
+        batch size and prompt order; changing any if those changes the generated image
+        candidates.
     generation_batch_size : int, default=32
         Maximum number of images to generate in a single call by the model wrapper summed
         over all prompts of a dataloader batch (conditional) or for unconditional generation,
