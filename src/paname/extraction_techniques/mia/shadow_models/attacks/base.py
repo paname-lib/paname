@@ -29,7 +29,7 @@ import numpy as np
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
-from paname.signal_extraction.extractors import LogitsExtractor, TrueLabelExtractor
+from paname.signal_extraction.extractors import LogitsExtractor, SignalExtractor, TrueLabelExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore, ModelWrapperT, SignalsT
 
@@ -119,43 +119,12 @@ class AbstractLikelihoodRatioMIA(
         """
         return self._state is not None
 
-    def _get_labels(
-        self,
-        mia_dataset: PanameDataset,
-        dataloader_builder: DataloaderBuilder[DataT],
-        signal_extractor: TrueLabelExtractor,
-    ) -> LabelSignal:
-        """Extract true labels from the target model for the given dataset.
-
-        Parameters
-        ----------
-        mia_dataset : MIADataset
-            Dataset for membership inference.
-        dataloader_builder : DataloaderBuilder[DataT]
-            Builder for data loaders.
-        signal_extractor : TrueLabelExtractor
-            Extractor for true labels.
-
-        Returns
-        -------
-        LabelSignal
-            Concatenated labels in dataloader order, with one label per sample.
-
-        Notes
-        -----
-        - Ensures deterministic dataloader for consistency.
-        """
-        dataloader = dataloader_builder(mia_dataset)
-        raise_if_non_deterministic_dataloader(dataloader)
-        batch_scores = [signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader]
-        return np.concatenate(batch_scores)
-
     def _get_target_model_signals(
         self,
         mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
-        signal_extractor: LogitsExtractor,
-    ) -> ArraySignal:
+        signal_extractor: SignalExtractor,
+    ) -> np.ndarray:
         """Extract signals from the target model for the given dataset.
 
         Parameters
@@ -212,7 +181,7 @@ class AbstractLikelihoodRatioMIA(
         -----
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
         """
-        labels = self._get_labels(mia_dataset, dataloader_builder, self._true_labels_extractor)
+        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
         target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
         shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
         return LikelihoodRatioAttackSignals(target_logits, cast(tuple[ArraySignal, ...], shadow_logits), labels)
