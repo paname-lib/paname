@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Implement the attacks from https://arxiv.org/pdf/2012.07805"""
-
 from dataclasses import replace
 from typing import cast
 
