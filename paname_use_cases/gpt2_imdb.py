@@ -9,10 +9,13 @@ from transformers import set_seed
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import PanameDataset
-from paname.io.huggingface import load_imdb_dataset, make_dataloader_builder_huggingface, make_mia_dataset_huggingface
+from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.utils.huggingface_text_helpers import load_causal_language_model_and_tokenizer
+from paname_use_cases.utils.huggingface_text_helpers import (
+    load_causal_language_model_and_tokenizer,
+    load_imdb_dataset,
+)
 
 
 _MODEL_NAME = "gpt2"
@@ -50,5 +53,6 @@ GPT2_IMDB = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )

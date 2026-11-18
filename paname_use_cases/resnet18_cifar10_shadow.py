@@ -35,14 +35,14 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 from torchvision.models import ResNet18_Weights, resnet18
 
-from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import PanameDataset
 from paname.io.torch import make_dataloader_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
-from use_cases.utils.cifar10_helpers import (
+from paname_use_cases.utils.cifar10_helpers import (
     CIFAR10_NUM_CLASSES,
     CIFAR10_TRANSFORM,
     TorchPreprocessedDataset,
@@ -124,7 +124,9 @@ def _train_resnet18_model(dataloader: DataLoader) -> nn.Module:
     return train_model(base_model, dataloader, _N_EPOCHS, model_name="Resnet18")
 
 
-def _build_shadow_pool(dataset: PanameDataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+def _build_shadow_pool(
+    dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
+) -> LocalModelShadowModelPool:
     # The shadow pool is built on the CALIBRATION (CIFAR-10 TEST) dataset, which
     # run_mia.py passes in here and which is disjoint from the audited TRAIN
     # samples. Each shadow model is trained on a strict half of that reference

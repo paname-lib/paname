@@ -21,7 +21,7 @@ from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.utils.huggingface_text_helpers import (
+from paname_use_cases.utils.huggingface_text_helpers import (
     load_causal_language_model_and_tokenizer,
 )
 
@@ -106,4 +106,5 @@ PYTHIA_MIMIR_PILE_13_0_8 = PanameUseCase(
     audit_dataset_factory=_load_mimir_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

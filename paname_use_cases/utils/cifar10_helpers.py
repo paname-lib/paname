@@ -19,6 +19,7 @@ from typing import cast
 
 import torch.nn as nn
 import torch.optim as optim
+from torch import Generator
 from torch.utils.data import DataLoader, Subset
 from torch.utils.data import Dataset as TorchDataset
 from torchvision import datasets, transforms
@@ -96,11 +97,14 @@ def build_training_dataloader(
     n_members: int,
     batch_size: int,
     transform=CIFAR10_TRANSFORM,
+    *,
+    seed: int | None = None,
 ) -> DataLoader:
     """Dataloader over the member subset used to fine-tune the target model."""
     member_subset = cast(SizedTorchDataset, build_member_subset(n_members))
     preprocessed_dataset = TorchPreprocessedDataset(member_subset, transform)
-    return DataLoader(preprocessed_dataset, batch_size=batch_size, shuffle=False, drop_last=False)
+    generator = Generator().manual_seed(seed) if seed is not None else None
+    return DataLoader(preprocessed_dataset, batch_size=batch_size, shuffle=False, drop_last=False, generator=generator)
 
 
 def train_model(

@@ -53,7 +53,7 @@ _REFERENCE_MAX_LENGTH = 1_024
 # =====================
 
 
-def _stream_subsample(dataset, n_samples, max_scan=5000):
+def _stream_subsample(dataset, n_samples, max_scan=5000, seed: int = _SEED):
     buffer = []
 
     for i, example in enumerate(dataset):
@@ -61,7 +61,7 @@ def _stream_subsample(dataset, n_samples, max_scan=5000):
             break
         buffer.append(example)
 
-    random.shuffle(buffer)
+    random.Random(seed).shuffle(buffer)
     return buffer[:n_samples]
 
 
@@ -81,7 +81,7 @@ def _load_fineweb_members() -> Dataset:
         streaming=True,
     )
 
-    samples = _stream_subsample(ds, _N_MEMBERS)
+    samples = _stream_subsample(ds, _N_MEMBERS, seed=_SEED)
 
     return Dataset.from_dict({"text": [x["text"] for x in samples]})
 
@@ -97,7 +97,7 @@ def _load_fineweb_non_members() -> Dataset:
         streaming=True,
     )
 
-    samples = _stream_subsample(ds, _N_NON_MEMBERS)
+    samples = _stream_subsample(ds, _N_NON_MEMBERS, seed=_SEED + 1)
 
     return Dataset.from_dict({"text": [x["text"] for x in samples]})
 
@@ -162,5 +162,6 @@ MINISTRAL_FINEWEB_HF = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
     reference_model_wrapper_factory=_load_reference_model_wrapper,
 )

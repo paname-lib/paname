@@ -14,7 +14,7 @@ from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.utils.huggingface_text_helpers import (
+from paname_use_cases.utils.huggingface_text_helpers import (
     load_causal_language_model_and_tokenizer,
 )
 
@@ -73,4 +73,5 @@ GPT2_WIKITEXT = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,  # To split auto between calibration & audit
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

@@ -10,8 +10,8 @@ from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
@@ -108,7 +108,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.shadow_models.attacks.base.AbstractLikelihoodRatioMIA`
+    :class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA`
         The base class for shadow-model based attacks.
     """
 

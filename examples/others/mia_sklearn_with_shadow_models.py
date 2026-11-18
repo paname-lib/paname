@@ -27,9 +27,9 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import train_test_split
 
 from paname.config import _CACHE_PATH, _OUTPUT_PATH
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.metrics.mia import MIAResult
@@ -58,7 +58,7 @@ class ScikitLocalModelSerializer:
 
 
 def sklearn_model_factory(random_state: int = 0) -> Any:
-    return GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0)
+    return GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=random_state)
 
 
 def sklearn_train_fn(model, dataset) -> None:
@@ -82,7 +82,7 @@ def main() -> None:
         random_state=RANDOM_STATE,
     )
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=RANDOM_STATE)
 
     # Step 1: the user trains a target model outside PANAME's registry.
     target_model = sklearn_model_factory()
@@ -101,7 +101,7 @@ def main() -> None:
 
     n_models = _N_SHADOW_MODELS
     n_pop = len(X_pop)
-    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop)
+    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop, seed=RANDOM_STATE)
 
     shadow_sklearn_infos = {}
     for i, shadow_indices in enumerate(shadow_indices_list):
@@ -143,13 +143,15 @@ def main() -> None:
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
+        seed=RANDOM_STATE,
     )
 
-    from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+    from paname.extraction_techniques.mia.rmia import RMIA
 
     mia = RMIA(
         model_wrapper=model_wrapper,  # type: ignore
         shadow_model_pool=shadow_model_pool,
+        seed=RANDOM_STATE,
     )
 
     # fit the attack on the calibration data, then score the member dataset.

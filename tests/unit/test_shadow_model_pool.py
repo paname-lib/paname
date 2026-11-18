@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from datasets import Dataset as ArrowDataset
 
-from paname.extraction_techniques.mia.shadow_models.pools.base import (
+from paname.extraction_techniques.mia.shadow_model_pool.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
 )
@@ -73,6 +73,15 @@ class TestResamplingDetails:
         masks = [[False] * n_samples for _ in range(n_models)]
         with pytest.raises(ValueError, match="Unbalanced resampling"):
             ResamplingDetails(membership_masks=masks)
+
+
+def test_shadow_resampling_is_seeded_and_reproducible():
+    indices_a = resampling_indices_strict_half(6, 40, seed=42)
+    indices_b = resampling_indices_strict_half(6, 40, seed=42)
+    indices_c = resampling_indices_strict_half(6, 40, seed=43)
+
+    assert indices_a == indices_b
+    assert indices_a != indices_c
 
 
 ########################################################################

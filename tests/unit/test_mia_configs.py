@@ -10,17 +10,18 @@
 import inspect
 from dataclasses import asdict
 from typing import Any, cast
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 import tyro
 
-from paname.extraction_techniques.mia import noise_label_only
+from paname.extraction_techniques.mia import neighborhood, noise_label_only
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.scripts import mia
 
 
@@ -42,8 +43,9 @@ class _FakeUseCase:
         self.dataloader_builder = None
         self.target_model_name = "fake"
         self.calibration_dataset_factory = (lambda: object()) if with_shadow else None
-        self.shadow_model_pool_factory = (lambda _dataset, _path: object()) if with_shadow else None
+        self.shadow_model_pool_factory = (lambda _dataset, _path, run_seed=None: object()) if with_shadow else None
         self.reference_model_wrapper_factory = None
+        self.seed = None
 
 
 @pytest.fixture
@@ -51,6 +53,7 @@ def run_mia_audit_capture(monkeypatch):
     """Point the ``mia run`` command at stubs and capture the instantiated MIAs."""
     fake_use_case = _FakeUseCase(with_shadow=True)
     monkeypatch.setitem(mia.FILTERED_PANAME_USE_CASE_REGISTRY, "GPT2_IMDB", fake_use_case)
+    monkeypatch.setattr(neighborhood, "TextNeighborPerturbator", lambda seed=None: Mock(seed=seed))
 
     captured = {}
 
@@ -81,6 +84,8 @@ def test_config_groups_cover_tunable_mias():
         "LiRA",
         "Neighborhood",
         "NoiseLabelOnly",
+        "direct-attack-model",
+        "shadow-attack-model",
     }
 
 
@@ -89,7 +94,9 @@ def test_asdict_produces_per_attack_groups():
     assert groups["min_k_prob"] == {"k": 10}
     assert groups["rmia"]["z_sample_fraction"] == 1.0
     assert groups["rmia"]["random_state"] is None
-    assert groups["noise_label_only"] == {"num_perturb": 25}
+    assert groups["noise_label_only"] == {"num_perturb": 25, "seed": None}
+    assert groups["direct_attack_model"] == {"seed": None}
+    assert groups["shadow_attack_model"] == {"seed": None}
 
 
 def test_min_k_prob_k_is_overrideable(run_mia_audit_capture):
@@ -135,6 +142,33 @@ def test_configs_only_affect_selected_mias(run_mia_audit_capture):
     rmia_mia, min_k_mia = run_mia_audit_capture["mia_list"]
     assert rmia_mia.z_sample_fraction == 0.25
     assert min_k_mia.k == 10
+
+
+@pytest.mark.parametrize("mia_name", sorted(mia.STOCHASTIC_MIAS))
+@pytest.mark.parametrize("seed", [None, 0, 1234])
+def test_default_configs_preserve_run_seed(run_mia_audit_capture, mia_name, seed):
+    mia.run(use_case_name="GPT2_IMDB", mias=[mia_name], seed=seed)
+    (attack,) = run_mia_audit_capture["mia_list"]
+    assert attack.seed == (0 if seed is None else seed)
+
+
+@pytest.mark.parametrize("mia_name", sorted(mia.STOCHASTIC_MIAS))
+@pytest.mark.parametrize("seed", [0, 1234])
+def test_per_attack_seed_overrides_run_seed(run_mia_audit_capture, mia_name, seed):
+    attack_class, _ = mia.MIA_REGISTRY[mia_name]
+    group = mia.MIA_CONFIG_GROUPS[mia_name]
+    configs = mia.MIAConfigs(**{group: _config(attack_class)(seed=seed)})
+    mia.run(use_case_name="GPT2_IMDB", mias=[mia_name], configs=configs, seed=73)
+    (attack,) = run_mia_audit_capture["mia_list"]
+    assert attack.seed == seed
+
+
+def test_rmia_legacy_config_seed_overrides_run_seed(run_mia_audit_capture):
+    configs = mia.MIAConfigs(rmia=_config(RMIA)(random_state=0))
+    with pytest.warns(DeprecationWarning, match="random_state"):
+        mia.run(use_case_name="GPT2_IMDB", mias=["RMIA"], configs=configs, seed=73)
+    (attack,) = run_mia_audit_capture["mia_list"]
+    assert attack.seed == 0
 
 
 @pytest.mark.parametrize(

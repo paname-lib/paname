@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from datasets import DatasetDict
+from datasets import DatasetDict, load_dataset
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -11,6 +11,40 @@ from transformers import (
     Trainer,
     TrainingArguments,
 )
+
+
+def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
+    """Load shuffled subsets of the ``stanfordnlp/imdb`` reviews dataset.
+
+    Downloads the dataset from the Hugging Face Hub, keeps only the ``text``
+    column, and returns ``n_train`` shuffled train reviews and ``n_test``
+    shuffled test reviews.
+
+    Parameters
+    ----------
+
+    seed : int
+        Shuffle seed for the train split (the test split is shuffled with
+        ``seed - 1``).
+    n_train : int
+        Number of train reviews to keep.
+    n_test : int
+        Number of test reviews to keep.
+
+    Returns
+    -------
+
+    DatasetDict
+        A dataset with ``train`` and ``test`` splits in ``text`` format.
+    """
+    imdb_dataset = load_dataset("stanfordnlp/imdb")
+    imdb_dataset.set_format(columns=["text"])  # type: ignore
+    return DatasetDict(
+        {
+            "train": imdb_dataset["train"].shuffle(seed=seed).select(range(n_train)),  # type: ignore
+            "test": imdb_dataset["test"].shuffle(seed=seed - 1).select(range(n_test)),  # type: ignore
+        }
+    )
 
 
 def load_causal_language_model_and_tokenizer(
@@ -44,12 +78,13 @@ def finetune_language_model(
     collate_fn,
     output_dir: str,
     num_train_epochs: int | float | None = None,
+    seed: int = 42,
 ) -> PreTrainedModel:
     training_kwargs = {}
     if num_train_epochs is not None:
         training_kwargs["num_train_epochs"] = num_train_epochs
 
-    training_args = TrainingArguments(output_dir, **training_kwargs)
+    training_args = TrainingArguments(output_dir, seed=seed, data_seed=seed, **training_kwargs)
     trainer = Trainer(
         model,
         training_args,

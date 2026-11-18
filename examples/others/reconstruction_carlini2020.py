@@ -8,11 +8,13 @@ import numpy as np
 from datasets import Dataset
 from rapidfuzz.distance import Levenshtein
 
+from paname.config import _OUTPUT_PATH
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
-from use_cases.gpt2_imdb_overfit import GPT2_IMDB
+from paname.reporting.report import generate_reconstruction_report
+from paname_use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 
 # --- CONFIGURATION ---
@@ -44,6 +46,9 @@ def main():
     print(f"Preparing Ground Truth and Prompts (Prefix length: {PREFIX_LEN})...")
     hf_dataset = cast(Dataset, audit_dataset.ds)
     hf_members = hf_dataset.filter(lambda x: x["membership"] == 1)
+    # Auxiliary knowledge: an id shared by each member and its prefix, so that each candidate
+    # is only compared to the member its prefix comes from (targeted evaluation)
+    hf_members = hf_members.add_column("k", list(range(len(hf_members))))
 
     def truncate_to_prefix(example):
         example["text"] = example["text"][:PREFIX_LEN]
@@ -62,17 +67,15 @@ def main():
         num_samples=3,
         max_new_tokens=MAX_NEW_TOKENS,
         generation_batch_size=4,
+        seed=GPT2_IMDB.seed,
     )
 
-    print("\n--- Phase 1: Generating tails ---")
-    candidates_dataset = attack._generate_candidate(
+    print("\n--- Phase 1: Generating and scoring tails ---")
+    candidates_dataset, scores = attack.reconstruct(
         dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset
     )
 
-    print("\n--- Phase 2: Scoring ---")
-    scores = attack._score_candidates(candidates_dataset, dataloader_builder)
-
-    print("\n--- Phase 3: Computing tail-only metrics ---")
+    print("\n--- Phase 2: Computing tail-only metrics ---")
     dist_matrix = tail_levenshtein_distance(candidates_dataset.ds[:], ground_truth_dataset.ds[:])
     min_dists = dist_matrix.min(axis=1)
 
@@ -99,9 +102,15 @@ def main():
         scores=scores,
     )
 
-    print("\n--- Results (Tail-Only Comparison) ---")
-    for name, val in results.metrics.items():
-        print(f"  {name}: {val:.4f}")
+    md_path = generate_reconstruction_report(
+        results={"LLMReconstruction (Perplexity)": results},
+        output_dir=_OUTPUT_PATH,
+        title="Reconstruction Report — GPT-2 fine-tuned on IMDB",
+        generated_by="Some entity name",
+        model_wrapper=type(model_wrapper).__name__,
+        target_model_name=GPT2_IMDB.target_model_name,
+    )
+    print(f"\nReport saved at {md_path}")
 
 
 if __name__ == "__main__":

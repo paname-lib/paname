@@ -12,12 +12,13 @@ from transformers import (
 
 from paname.config import _CACHE_PATH
 from paname.io.dataset import PanameDataset
-from paname.io.huggingface import load_imdb_dataset, make_dataloader_builder_huggingface, make_mia_dataset_huggingface
+from paname.io.huggingface import make_dataloader_builder_huggingface, make_mia_dataset_huggingface
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.use_case import PanameUseCase
-from use_cases.utils.huggingface_text_helpers import (
+from paname_use_cases.utils.huggingface_text_helpers import (
     finetune_language_model,
     load_causal_language_model_and_tokenizer,
+    load_imdb_dataset,
     load_tokenizer,
     tokenize_text_batch,
 )
@@ -44,6 +45,7 @@ def _load_audit_dataset() -> PanameDataset:
 
 
 def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
+    set_seed(_SEED)
     imdb_dataset = _load_imdb_dataset()
     model, _ = load_causal_language_model_and_tokenizer(_MODEL_NAME)
     tokenizer = load_tokenizer(_TOKENIZER_NAME, model=model)
@@ -62,6 +64,7 @@ def _load_model_wrapper() -> HuggingfaceCausalLMWrapper:
         collate_fn,
         output_dir=_OUTPUT_DIR,
         num_train_epochs=8,
+        seed=_SEED,
     )
     return HuggingfaceCausalLMWrapper(finetuned_model, tokenizer)
 
@@ -72,4 +75,5 @@ GPT2_IMDB = PanameUseCase(
     audit_dataset_factory=_load_audit_dataset,
     dataloader_builder=make_dataloader_builder_huggingface(),
     target_model_name=_MODEL_NAME,
+    seed=_SEED,
 )

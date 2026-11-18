@@ -5,6 +5,7 @@
 import functools
 import logging
 import pickle
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
@@ -13,12 +14,13 @@ import numpy as np
 from datasets import Dataset
 from sklearn.base import BaseEstimator, clone, is_classifier
 
-from paname.extraction_techniques.mia.shadow_models.pools.base import ResamplingDetails
-from paname.extraction_techniques.mia.shadow_models.pools.local_model import LocalModelShadowModelPool
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import PanameDataset, split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+from paname.utils.seeding import seed_sklearn_estimator
 
 
 ModelWrapperT = TypeVar("ModelWrapperT")
@@ -45,10 +47,11 @@ def _build_target_model(
     X_test: np.ndarray | None = None,
     y_test: np.ndarray | None = None,
     metric_name: str = "score",
+    seed: int | None = None,
 ) -> Any:
-    target_model = clone(model_blueprint)
-
-    target_model = cast(ScikitLearnModel, clone(model_blueprint))
+    target_model = cast(BaseEstimator, clone(model_blueprint))
+    seed_sklearn_estimator(target_model, seed)
+    target_model = cast(ScikitLearnModel, target_model)
     target_model.fit(X_train, y_train)
 
     if X_test is not None and y_test is not None:
@@ -67,19 +70,18 @@ def _train_shadow_models(
     root_dir_shadow: Path,
     model_blueprint: BaseEstimator,
     n_shadow_models: int,
-    random_state: int,
+    seed: int,
     model_name: str,
 ) -> tuple[list[Path], list[list[bool]]]:
     n_samples = len(X)
-    indices_list = resampling_indices_strict_half(n_shadow_models, n_samples)
+    indices_list = resampling_indices_strict_half(n_shadow_models, n_samples, seed=seed)
     membership_masks = [indices_to_mask(idx, n_samples) for idx in indices_list]
 
     model_paths: list[Path] = []
     for i, member_indices in enumerate(indices_list):
-        shadow = clone(model_blueprint)
-
-        shadow = cast(ScikitLearnModel, clone(model_blueprint))
-        shadow.set_params(random_state=random_state + i + 1)  # type: ignore
+        shadow = cast(BaseEstimator, clone(model_blueprint))
+        seed_sklearn_estimator(shadow, seed + i + 1)
+        shadow = cast(ScikitLearnModel, shadow)
         shadow.fit(X[member_indices], y[member_indices])
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
@@ -97,7 +99,9 @@ def build_sklearn_use_case(
     dataset_factory: Callable[[], PanameDataset],
     metric_name: str | None = None,
     n_shadow_models: int = 6,
-    random_state: int = 0,
+    seed: int | None = None,
+    *,
+    random_state: int | None = None,
 ) -> PanameUseCase:
     """Build a PanameUseCase from an sklearn model blueprint and a dataset factory.
 
@@ -117,14 +121,25 @@ def build_sklearn_use_case(
         Metric name for logging. Defaults to "acc" for classifiers, "R2" for regressors.
     n_shadow_models : int, default=6
         Number of shadow models to train.
-    random_state : int, default=0
-        Base random state for shadow model training.
+    seed : int or None, default=None
+        Base seed for target model training, dataset resampling and shadow model training.
+        Defaults to 0 when neither seed nor the legacy random_state is supplied.
+    random_state : int or None, default=None
+        Deprecated alias for seed.
 
     Returns
     -------
     PanameUseCase
         A fully configured use case ready for MIA evaluation.
     """
+    if seed is not None and random_state is not None:
+        raise ValueError("Pass only 'seed'; 'random_state' is a deprecated alias.")
+    if random_state is not None:
+        warnings.warn("'random_state' is deprecated; use 'seed' instead.", DeprecationWarning, stacklevel=2)
+        seed = random_state
+    if seed is None:
+        seed = 0
+
     if metric_name is None:
         metric_name = "acc" if is_classifier(model_blueprint) else "R2"
 
@@ -148,10 +163,12 @@ def build_sklearn_use_case(
         membership = mia_dataset.membership
         X_train, y_train = X_all[membership == 1], y_all[membership == 1]
         X_test, y_test = X_all[membership == 0], y_all[membership == 0]
-        target_model = _build_target_model(model_blueprint, X_train, y_train, X_test, y_test, metric_name)
+        target_model = _build_target_model(model_blueprint, X_train, y_train, X_test, y_test, metric_name, seed)
         return wrapper_class(target_model)  # type: ignore
 
-    def _build_shadow_pool(dataset: PanameDataset, root_dir_shadow: Path) -> LocalModelShadowModelPool:
+    def _build_shadow_pool(
+        dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
+    ) -> LocalModelShadowModelPool:
         root_dir_shadow.mkdir(parents=True, exist_ok=True)
         X, y = get_x_y_from_mia_dataset(dataset)
         model_paths, membership_masks = _train_shadow_models(
@@ -160,7 +177,7 @@ def build_sklearn_use_case(
             root_dir_shadow,
             model_blueprint,
             n_shadow_models,
-            random_state,
+            seed if run_seed is None else run_seed,
             model_name,
         )
         return LocalModelShadowModelPool(
@@ -175,7 +192,8 @@ def build_sklearn_use_case(
         model_wrapper_factory=_load_model_wrapper,
         calibration_dataset_factory=_load_calibration_dataset,
         audit_dataset_factory=_load_audit_dataset,
-        dataloader_builder=make_dataloader_builder_sklearn(),
+        dataloader_builder=make_dataloader_builder_sklearn(seed=seed),
         target_model_name=model_name,
+        seed=seed,
         shadow_model_pool_factory=_build_shadow_pool,
     )

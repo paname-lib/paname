@@ -12,40 +12,38 @@ from tyro.extras import SubcommandApp
 
 from paname.config import _CACHE_PATH
 from paname.extraction_techniques.configurable import build_config_container
-from paname.extraction_techniques.mia.attack_model import DirectAttackModelMIA
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
+from paname.extraction_techniques.mia.base import AbstractMIA, AbstractShadowMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
+from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.loss import LossMIA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractShadowMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.lira import LiRA
-from paname.extraction_techniques.mia.shadow_models.attacks.rmia import RMIA
+from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.gpt2_imdb import GPT2_IMDB
-from use_cases.gpt2_wikitext import GPT2_WIKITEXT
-from use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
-from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
-from use_cases.resnet18_cifar10_shadow import RESNET18_CIFAR10_SHADOW
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
+from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
+from paname_use_cases.gpt2_wikitext import GPT2_WIKITEXT
+from paname_use_cases.ministrallm_fineweb_hf_lm import MINISTRAL_FINEWEB_HF
+from paname_use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+from paname_use_cases.resnet18_cifar10_shadow import RESNET18_CIFAR10_SHADOW
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 try:
-    from use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
+    from paname_use_cases.ministrallm_fineweb_gguf import MINISTRAL_FINEWEB_GGUF
 except ImportError:
     MINISTRAL_FINEWEB_GGUF = None
 try:
-    from use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
+    from paname_use_cases.ministrallm_fineweb_vllm_offline import MINISTRAL_FINEWEB_SAFETENSORS
 except ImportError:
     MINISTRAL_FINEWEB_SAFETENSORS = None
 
@@ -93,6 +91,14 @@ MIA_REGISTRY: MiaRegistry = {
     "RMIA": (RMIA, {}),
     "Neighborhood": (NeighborhoodMIA, {}),
     "Reference-based": (ReferenceBasedMIA, {}),
+}
+
+STOCHASTIC_MIAS = {
+    "NoiseLabelOnly",
+    "direct-attack-model",
+    "shadow-attack-model",
+    "RMIA",
+    "Neighborhood",
 }
 
 # Bundle every per-attack ``Config`` dataclass (derived from each registered MIA's
@@ -160,9 +166,14 @@ def run(
     output_dir: Path = Path("output/reports/cli"),
     configs: MIAConfigs = DEFAULT_MIA_CONFIGS,  # type: ignore[reportInvalidTypeForm]
     report_language: ReportLanguage = "en",
+    seed: int | None = None,
     tpr_fprs: list[float] | None = None,
 ) -> None:
     """
+
+    ``seed`` controls stochastic MIAs and shadow model training. If omitted,
+    use the use case's seed (or 0). Target-model training and dataset selection
+    keep the seeds configured by the use case factories.
 
     Note: ShadowModelPool should be a singleton
     """
@@ -177,6 +188,8 @@ def run(
     if use_case_name not in FILTERED_PANAME_USE_CASE_REGISTRY:
         raise ValueError(f"Use case '{use_case_name}' unavailable; check its optional dependencies.")
     use_case = FILTERED_PANAME_USE_CASE_REGISTRY[use_case_name]
+    if seed is None:
+        seed = use_case.seed if use_case.seed is not None else 0
     started = perf_counter()
     logger.info("Loading target model for use case %s", use_case_name)
     model_wrapper = use_case.model_wrapper_factory()
@@ -186,7 +199,7 @@ def run(
     if use_case.shadow_model_pool_factory is not None and use_case.calibration_dataset_factory is not None:
         logger.info("Loading shadow model pool for use case %s", use_case_name)
         shadow_dataset = use_case.calibration_dataset_factory()
-        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name)
+        shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name, seed)
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
@@ -201,12 +214,18 @@ def run(
     for mia_name in mias:
         mia_class, mia_kwargs = MIA_REGISTRY[mia_name]
         run_mia_kwargs = mia_kwargs.copy()
-
         # Override the registry defaults with the CLI-tunable parameters,
         # when the selected MIA exposes a parameter group.
         config_group = MIA_CONFIG_GROUPS.get(mia_name)
         if config_group is not None:
             run_mia_kwargs.update(config_groups[config_group])
+
+        if (
+            mia_name in STOCHASTIC_MIAS
+            and run_mia_kwargs.get("seed") is None
+            and run_mia_kwargs.get("random_state") is None
+        ):
+            run_mia_kwargs["seed"] = seed
 
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
@@ -225,6 +244,7 @@ def run(
         title=LEXICON[report_language].run_mia_title.format(use_case_name=use_case_name, mias=", ".join(mias)),
         language=report_language,
         target_model_name=target_model_name,
+        random_state=seed,
     )
 
     logger.info(

@@ -4,6 +4,7 @@
 
 import logging
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Literal, cast
 
 import numpy as np
@@ -18,7 +19,8 @@ from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstru
 from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import DiffusionReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
-from use_cases.gpt2_imdb import GPT2_IMDB
+from paname.reporting.report import generate_reconstruction_report
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
 
 
 logger = logging.getLogger(name="paname")
@@ -105,9 +107,10 @@ def run(
     use_case_name: ReconstructionUseCaseName,
     technique: ReconstructionName = "carlini2020",
     prefix_len: int = PREFIX_LEN,
+    output_dir: Path = Path("output/reports/cli"),
     configs: ReconstructionConfigs = DEFAULT_RECONSTRUCTION_CONFIGS,  # type: ignore[reportInvalidTypeForm]
 ) -> None:
-    """Run a reconstruction attack against a registered use case and print its metrics.
+    """Run a reconstruction attack against a registered use case and generate its report.
 
     Parameters
     ----------
@@ -117,6 +120,8 @@ def run(
         Name of the reconstruction attack to run.
     prefix_len:
         Number of characters kept as public prefix of each training sample.
+    output_dir:
+        Directory where the reconstruction report is written.
     configs:
         Per-technique tunable parameters, exposed as ``--configs.<group>.*`` flags.
     """
@@ -134,6 +139,9 @@ def run(
     print(f"Preparing Ground Truth and Prompts (Prefix length: {prefix_len})...")
     hf_dataset = cast(Dataset, audit_dataset.ds)
     hf_members = hf_dataset.filter(lambda x: x["membership"] == 1)
+    # Auxiliary knowledge: an id shared by each member and its prefix, so that each candidate
+    # is only compared to the member its prefix comes from (targeted evaluation)
+    hf_members = hf_members.add_column("k", list(range(len(hf_members))))
 
     def truncate_to_prefix(example: dict) -> dict:
         example["text"] = example["text"][:prefix_len]
@@ -149,15 +157,12 @@ def run(
         **asdict(configs)[technique],
     )
 
-    print("\n--- Phase 1: Generating tails ---")
-    candidates_dataset = attack._generate_candidate(  # noqa: SLF001  # pylint: disable=protected-access
+    print("\n--- Phase 1: Generating and scoring tails ---")
+    candidates_dataset, scores = attack.reconstruct(
         dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset
     )
 
-    print("\n--- Phase 2: Scoring ---")
-    scores = attack._score_candidates(candidates_dataset, dataloader_builder)  # noqa: SLF001  # pylint: disable=protected-access
-
-    print("\n--- Phase 3: Computing tail-only metrics ---")
+    print("\n--- Phase 2: Computing tail-only metrics ---")
     dist_matrix = tail_levenshtein_distance(candidates_dataset.ds[:], ground_truth_dataset.ds[:])
     min_dists = dist_matrix.min(axis=1)
 
@@ -184,9 +189,14 @@ def run(
         scores=scores,
     )
 
-    print("\n--- Results (Tail-Only Comparison) ---")
-    for name, val in results.metrics.items():
-        print(f"  {name}: {val:.4f}")
+    report_path = generate_reconstruction_report(
+        results={technique: results},
+        output_dir=output_dir,
+        title=f"Reconstruction Report — {use_case_name} ({technique})",
+        model_wrapper=type(model_wrapper).__name__,
+        target_model_name=use_case.target_model_name,
+    )
+    logger.info("Reconstruction report for use case %s generated at %s", use_case_name, report_path)
 
 
 def build_app() -> SubcommandApp:
