@@ -38,52 +38,169 @@ class PanameDataset:
 
     ds : datasets.Dataset or torch.utils.data.Dataset
         The underlying Hugging Face dataset (arrow table) or PyTorch dataset instance.
+        Must expose one binary membership label per sample (``bool`` or numeric ``0``/``1``)
+        via a ``membership`` attribute or column.
 
     Attributes
     ----------
 
     REQUIRED_COLUMN : str
         The name of the column that must exist in the dataset (default is "membership").
+
+    Warnings
+    --------
+
+    Construction of the wrapper is tolerant: if the membership labels are missing
+    or have an unexpected format, a warning is logged and the dataset can still
+    be wrapped. The strict validation (``KeyError`` / ``TypeError`` /
+    ``ValueError`` below) is raised only when the ``membership`` property is
+    actually accessed, i.e. when the labels are needed by an attack.
+
+    Raises
+    ------
+
+    KeyError
+        On ``membership`` access, if the wrapped dataset exposes neither a
+        ``membership`` attribute nor a ``membership`` column.
+    TypeError
+        On ``membership`` access, if the membership labels do not have a
+        boolean or numeric dtype.
+    ValueError
+        On ``membership`` access, if the membership labels are not a 1D vector
+        of length ``len(dataset)`` containing only finite binary values
+        (``False``/``True`` or ``0``/``1``).
     """
 
     REQUIRED_COLUMN = "membership"
     ds: datasets.Dataset | TorchDataset
 
     def __post_init__(self):
+        self._log_dataset_format()
         self._ensure_column()
+        try:
+            self._validate_membership(self._get_raw_membership())
+        except (TypeError, ValueError, KeyError) as error:
+            logger.warning(
+                "Could not validate the '%s' feature during construction; the dataset "
+                "will fail when membership labels are accessed: %s",
+                self.REQUIRED_COLUMN,
+                error,
+            )
         self._ensure_balanced()
 
-    def _ensure_column(self) -> None:
-        """Validate that the wrapped dataset exposes the membership labels.
+    def _log_dataset_format(self) -> None:
+        """Log the structure (dataset type and per-column types) of the wrapped dataset."""
+        n_samples = len(cast(Sized, self.ds))
+        if isinstance(self.ds, datasets.Dataset):
+            feature_types = {name: str(feature) for name, feature in self.ds.features.items()}
+            logger.info(
+                "Dataset format: type=%s, n_samples=%s, feature_types=%s",
+                type(self.ds).__name__,
+                n_samples,
+                feature_types,
+            )
+        else:
+            logger.info(
+                "Dataset format: type=%s, n_samples=%s",
+                type(self.ds).__name__,
+                n_samples,
+            )
 
-        Membership may be exposed either as a ``membership`` attribute (property)
-        on the wrapped dataset, or as a ``membership`` column (columnar backends
-        such as HuggingFace / sklearn Arrow datasets).
+    def _get_raw_membership(self) -> object:
+        """Return the raw membership labels from the wrapped dataset.
+
+        Falls back from a ``membership`` attribute/property to the ``membership``
+        column (columnar backends).
 
         Raises
         ------
 
         KeyError
-            If the membership labels are missing from the wrapped dataset.
+            If neither a ``membership`` attribute nor a ``membership`` column is
+            available.
         """
+        if hasattr(self.ds, self.REQUIRED_COLUMN):
+            return getattr(self.ds, self.REQUIRED_COLUMN)
+        if self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ()):
+            return self.ds[self.REQUIRED_COLUMN]
+        raise KeyError(f"Dataset has no '{self.REQUIRED_COLUMN}' feature.")
 
-        has_membership_attr = hasattr(self.ds, "membership")
-        has_membership_column = self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ())
-        if not (has_membership_attr or has_membership_column):
-            raise KeyError("Dataset has no 'membership' feature.")
+    def _ensure_column(self) -> None:
+        """Ensure the wrapped dataset exposes the membership labels.
+
+        Membership may be exposed either as a ``membership`` attribute (property)
+        on the wrapped dataset, or as a ``membership`` column (columnar backends
+        such as HuggingFace / sklearn Arrow datasets).
+
+        This check is *not* fatal: any failure to detect the labels (missing
+        feature, or backend that cannot be inspected) is reported through a
+        warning so the wrapper can still be constructed and inspected. The
+        ``membership`` property raises a clear error only when the labels are
+        actually accessed.
+
+        Detection is delegated to ``_get_raw_membership``, the single place that
+        knows how to read the labels (attribute vs. column) from the wrapped
+        backend, so it is not re-implemented here.
+        """
+        try:
+            self._get_raw_membership()
+        except KeyError:
+            logger.warning(
+                "Dataset has no '%s' feature; membership labels are unavailable. "
+                "Add a boolean or numeric (0/1) '%s' column or attribute before "
+                "running a membership inference attack.",
+                self.REQUIRED_COLUMN,
+                self.REQUIRED_COLUMN,
+            )
+        except Exception as error:  # noqa: BLE001 - any backend quirk must not crash wrapping
+            logger.warning(
+                "Could not inspect the dataset for a '%s' feature: %s",
+                self.REQUIRED_COLUMN,
+                error,
+            )
+
+    def _validate_membership(self, raw_membership: object) -> np.ndarray:
+        """Validate membership labels and normalize them to a 1D boolean array."""
+        try:
+            membership = np.asarray(raw_membership)
+        except ValueError as error:
+            raise ValueError("Membership labels must form a homogeneous 1D array.") from error
+
+        if membership.dtype.kind not in ("b", "i", "u", "f"):
+            raise TypeError(f"Membership labels must be booleans or 0/1 numbers, got dtype {membership.dtype}.")
+        if membership.ndim != 1:
+            raise ValueError(
+                f"Membership labels must be a 1D array, got {membership.ndim}D array with shape {membership.shape}."
+            )
+        n_samples = len(self)
+        if len(membership) != n_samples:
+            raise ValueError(
+                f"Membership labels length ({len(membership)}) does not match dataset length ({n_samples})."
+            )
+        if membership.dtype.kind != "b" and not np.all((membership == 0) | (membership == 1)):
+            raise ValueError("Membership labels must contain only binary values (False/True or 0/1).")
+
+        return membership.astype(bool, copy=False)
 
     def _ensure_balanced(self) -> None:
-        """Check if the dataset is balanced, log a warning otherwise."""
-        member = self.membership
+        """Check if the dataset is balanced, log a warning otherwise.
+
+        Silent (no-op) when the membership labels cannot be resolved, so a
+        wrongly-formatted dataset does not crash construction.
+        """
+        try:
+            member = self.membership
+        except (TypeError, ValueError, KeyError):
+            return
 
         total = len(member)
-        try:
+        if total == 0:
+            logger.warning("No members in the dataset (maybe a placeholder)")
+        else:
             r = len(member[member == 1]) / total
 
             if r <= 0.4 or r >= 0.6:
                 logger.warning("MIA dataset is imbalanced (members/non members distribution is %.2f / %.2f)", r, 1 - r)
-        except ZeroDivisionError:
-            pass
 
     @property
     def membership(self) -> np.ndarray:
@@ -92,7 +209,9 @@ class PanameDataset:
         This is the canonical way to access membership across all backends.
         Backends exposing a ``membership`` property (e.g. the PyTorch datasets)
         return it lazily; columnar backends (HuggingFace / sklearn Arrow) fall
-        back to the ``membership`` column.
+        back to the ``membership`` column. Labels are validated on every access
+        (so mutations to the underlying dataset are caught) and normalized to
+        ``bool``.
 
         Returns
         -------
@@ -100,10 +219,8 @@ class PanameDataset:
         res : np.ndarray
             Boolean array of shape ``(n_samples,)``.
         """
-        member = getattr(self.ds, "membership", None)
-        if member is None:
-            return np.asarray(self.ds["membership"])
-        return np.asarray(member)
+        self._ensure_column()
+        return self._validate_membership(self._get_raw_membership())
 
     # methods to behave like wrapped dataset
     def __len__(self):
