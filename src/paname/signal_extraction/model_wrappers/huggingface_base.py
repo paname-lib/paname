@@ -22,7 +22,7 @@ from transformers import (
 
 from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
 from paname.typing import ArraySignalBatch, ScalarSignalBatch, TextBatch
-from paname.utils.device import resolve_device
+from paname.utils.device import place_model_on_device
 
 
 class AbstractHuggingfaceWrapper(
@@ -43,7 +43,11 @@ class AbstractHuggingfaceWrapper(
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
     device : str or torch.device, default="auto"
-        Device to map the model to (e.g., "auto", "cpu", "cuda", "mps").
+        Target device (e.g., "auto", "cpu", "cuda", "cuda:0", "mps"). A model
+        already distributed across several devices (e.g., loaded with
+        ``device_map="auto"``) must be passed with ``device="auto"``: it is
+        then used in place on its main input device instead of being moved to
+        a single device.
     """
 
     def __init__(
@@ -54,8 +58,7 @@ class AbstractHuggingfaceWrapper(
         device: str | torch.device = "auto",
     ):
         self.model = model
-        self.device = resolve_device(device)
-        self.model.to(self.device)  # type: ignore
+        self.device = place_model_on_device(model, device)
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
         self.tokenizer = tokenizer
@@ -235,6 +238,9 @@ class AbstractHuggingfaceWrapper(
         # Because loss_per_sample[i] is independent, summing them gives
         # the exact per-sample gradient wrt the original unshifted logits
         grad_y_hat = torch.autograd.grad(loss_per_sample.sum(), y_hat)[0]
+        # With a device_map-sharded model the logits are routed back to the main
+        # input device while hidden_states stay on the last layer's device.
+        grad_y_hat = grad_y_hat.to(hidden_states.device)
 
         # Compute per-sample weight gradients via simple Batched MatMul
         # grad_y_hat^T (Batch, Vocab, SeqLen) @ hidden_states (Batch, SeqLen, Hidden) -> (Batch, Vocab, Hidden)

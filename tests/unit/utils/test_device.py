@@ -6,8 +6,9 @@
 
 import pytest
 import torch
+import torch.nn as nn
 
-from paname.utils.device import resolve_device
+from paname.utils.device import place_model_on_device, resolve_device
 
 
 class TestResolveDevice:
@@ -144,3 +145,45 @@ class TestResolveDevice:
     )
     def test_always_returns_torch_device(self, device):
         assert isinstance(resolve_device(device), torch.device)
+
+
+class TestPlaceModelOnDevice:
+    """Machine-independent behaviour of place_model_on_device (real GPU moves are covered
+    in tests/unit/test_huggingface_wrapper_device.py)."""
+
+    @staticmethod
+    def _tiny_model() -> nn.Sequential:
+        return nn.Sequential(nn.Linear(4, 8), nn.Linear(8, 4))
+
+    def test_explicit_cpu_keeps_cpu_model(self):
+        model = self._tiny_model()
+        first_ptr = next(model.parameters()).data_ptr()
+
+        assert place_model_on_device(model, "cpu") == torch.device("cpu")
+        assert next(model.parameters()).data_ptr() == first_ptr
+
+    def test_auto_keeps_cpu_model_without_accelerator(self, monkeypatch):
+        model = self._tiny_model()
+        first_ptr = next(model.parameters()).data_ptr()
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+        monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+
+        assert place_model_on_device(model, "auto") == torch.device("cpu")
+        assert next(model.parameters()).data_ptr() == first_ptr
+
+    def test_auto_leaves_multi_device_model_in_place(self):
+        model = self._tiny_model()
+        model[1].to("meta")
+
+        assert place_model_on_device(model, "auto") == torch.device("cpu")
+        assert {param.device for param in model.parameters()} == {torch.device("cpu"), torch.device("meta")}
+
+    def test_explicit_device_raises_for_multi_device_model(self):
+        model = self._tiny_model()
+        model[1].to("meta")
+
+        with pytest.raises(ValueError, match="distributed across devices"):
+            place_model_on_device(model, "cpu")
+
+    def test_model_without_parameters(self):
+        assert place_model_on_device(nn.Module(), "cpu") == torch.device("cpu")
