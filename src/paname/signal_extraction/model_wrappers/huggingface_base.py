@@ -62,10 +62,6 @@ class AbstractHuggingfaceWrapper(
         self.tokenizer = tokenizer
         self.custom_preprocess_batch = custom_preprocess_batch
 
-    # ------------------------------------------------------------------
-    # Preprocessing
-    # ------------------------------------------------------------------
-
     def _preprocess(self, batch: TextBatch) -> BatchEncoding:
         """Dispatch to custom or default preprocessing.
 
@@ -90,31 +86,19 @@ class AbstractHuggingfaceWrapper(
         """Task-specific default preprocessing. Must be implemented by subclasses."""
         raise NotImplementedError
 
-    # ------------------------------------------------------------------
-    # Hooks for task-specific behaviour (MLM vs CLM)
-    # ------------------------------------------------------------------
-
     def _prepare_logits_and_labels(self, y_hat: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Override to apply task-specific logit/label transformations (e.g. causal shift)."""
+        """Hook to override to apply task-specific logit/label transformations (e.g. causal shift)."""
         return y_hat, y
 
     def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
-        """Override to mask additional label tokens before gradient computation."""
+        """Hook to override to mask additional label tokens before gradient computation."""
         return y
-
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
 
     def _to_device_tensor(self, data: torch.Tensor | list) -> torch.Tensor:
         """Move *data* to ``self.device``, converting from list if needed."""
         if isinstance(data, torch.Tensor):
             return data.to(self.device)
         return torch.tensor(data, device=self.device)
-
-    # ------------------------------------------------------------------
-    # Signal extraction (factorized for child-classes)
-    # ------------------------------------------------------------------
 
     def get_loss(self, batch: TextBatch) -> ScalarSignalBatch:
         """Compute per-sample cross-entropy loss.

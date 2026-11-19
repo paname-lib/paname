@@ -29,11 +29,6 @@ class SklearnClassifier(Protocol):
     def predict(self, X: np.ndarray) -> np.ndarray: ...
 
 
-## ---------------------------------------------------------
-## Regression
-## ---------------------------------------------------------
-
-
 class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch]):
     def __init__(self, model: SklearnRegressor):
         self.model = model
@@ -56,11 +51,6 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch]):
         x, y = batch
         y_hat = self.model.predict(x)
         return (y - y_hat) ** 2
-
-
-## ---------------------------------------------------------
-## Classification
-## ---------------------------------------------------------
 
 
 class ScikitClassifierWrapper(

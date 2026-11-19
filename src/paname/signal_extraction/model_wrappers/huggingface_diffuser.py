@@ -12,7 +12,7 @@ from PIL import Image
 
 
 try:
-    from diffusers.pipelines.pipeline_utils import DiffusionPipeline  # pyright: ignore
+    from diffusers.pipelines.pipeline_utils import DiffusionPipeline  # pyright: ignore[reportMissingImports]
 except ImportError as e:
     raise ImportError(
         "`diffusers` is not available, install project with right extras including `--extra diffusion`"
