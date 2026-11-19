@@ -13,6 +13,7 @@ with its constants).
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -82,8 +83,84 @@ def resolve_seed_token_id(bos_token_id: int | None, eos_token_id: int | None, to
     )
 
 
-#: Lowest temperature for decaying schedule
-MIN_DECAY_TEMPERATURE = 1e-2
+MIN_DECAY_TEMPERATURE = 1e-2  # Lowest temperature for decaying schedule
+
+
+def resolved_temperature_for_step(
+    step: int, initial_temp: float, final_temp: float, max_steps: int, min_decay_temp: float = MIN_DECAY_TEMPERATURE
+) -> float:
+    """Temperature in effect at step ``step`` of a linearly decaying schedule.
+
+    Decays from ``initial_temp`` at step 0 to ``final_temp`` at step
+    ``max_steps``, clamped to never drop below ``MIN_DECAY_TEMPERATURE`` so a
+    downstream ``logits / current_temp`` cannot divide by zero (a ``final_temp``
+    of 0 reads as "decay to near-greedy", floored at ``MIN_DECAY_TEMPERATURE``).
+
+    This is the single source of truth for the decay schedule applied by
+    :class:`DecayingTemperatureWarper`.
+
+    Parameters
+    ----------
+    step : int
+        Step index in ``[0, max_steps]``; 0 is the first generated token.
+    initial_temp : float
+        Temperature at step 0.
+    final_temp : float
+        Temperature at step ``max_steps``.
+    max_steps : int
+        Number of steps over which the decay runs. Must be ``>= 1``.
+    min_decay_temp : float
+        Lowest temperature for decaying schedule, default to 1e-2
+
+    Returns
+    -------
+    float
+        The clamped temperature to divide the logits by at ``step``.
+
+    Raises
+    ------
+    ValueError
+        If ``max_steps`` is ``< 1``.
+    """
+    if max_steps < 1:
+        raise ValueError(f"max_steps must be >= 1, got {max_steps}.")
+    progress = step / max_steps
+    temperature = initial_temp - (initial_temp - final_temp) * progress
+    return max(temperature, min_decay_temp)
+
+
+class DecayingTemperatureWarper:
+    """Apply a linearly decaying temperature to a batch of logits.
+
+    Shared by the Hugging Face and llama.cpp (GGUF) backends: the schedule is a
+    state machine driven by :func:`resolved_temperature_for_step`. It is
+    duck-typed over the ``scores`` array type (``torch.Tensor`` or
+    ``numpy.ndarray``); ``input_ids``, accepted for the common logits-processor
+    calling convention, is unused.
+
+    Parameters
+    ----------
+    initial_temp : float
+        Starting temperature, in effect at step 0.
+    final_temp : float
+        Final temperature after ``max_steps`` steps (clamped to
+        ``MIN_DECAY_TEMPERATURE``).
+    max_steps : int
+        Number of generation steps over which to decay.
+    """
+
+    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
+        self.initial_temp = initial_temp
+        self.final_temp = final_temp
+        self.max_steps = max_steps
+        self.step = 0
+
+    def __call__(self, input_ids: object, scores: Any) -> Any:
+        current_temp = resolved_temperature_for_step(self.step, self.initial_temp, self.final_temp, self.max_steps)
+
+        out = scores / current_temp
+        self.step += 1
+        return out
 
 
 @dataclass(frozen=True)
