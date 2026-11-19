@@ -10,6 +10,7 @@ import numpy as np
 import numpy.typing as npt
 import torch
 from datasets import Dataset
+from PIL import Image
 
 
 BatchT = TypeVar("BatchT")
@@ -36,6 +37,7 @@ DataMask: TypeAlias = np.ndarray | torch.Tensor
 
 MIAScore: TypeAlias = np.ndarray
 ReconstructionScore = np.ndarray
+DiffusionGenerations = list[Image.Image]
 
 ModelWrapperT = TypeVar("ModelWrapperT")
 

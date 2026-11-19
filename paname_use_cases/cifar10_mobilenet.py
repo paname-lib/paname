@@ -29,7 +29,7 @@ from paname_use_cases.utils.cifar10_helpers import (
 
 
 try:
-    from paname.signal_extraction.model_wrappers.onnx_classifier import ONNXWrapper
+    from paname.signal_extraction.model_wrappers.onnx import ONNXWrapper
 except ImportError:
     ONNXWrapper = None
 

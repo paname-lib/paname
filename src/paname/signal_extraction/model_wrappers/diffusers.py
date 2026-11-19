@@ -8,7 +8,6 @@ from collections.abc import Callable
 from typing import Any
 
 import torch
-from PIL import Image
 
 
 try:
@@ -19,15 +18,12 @@ except ImportError as e:
     ) from e
 
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
-from paname.typing import TextBatch
+from paname.typing import DiffusionGenerations, TextBatch
 from paname.utils.device import resolve_device
 
 
-HuggingfaceDiffusionGenerations = list[Image.Image]
-
-
 class DiffusersTextToImageWrapper(
-    ImageGenerationWrapper[TextBatch, HuggingfaceDiffusionGenerations],
+    ImageGenerationWrapper[TextBatch, DiffusionGenerations],
 ):
     """Wrapper to abstract text-to-image generation for HuggingFace diffusion pipelines.
 
@@ -90,7 +86,7 @@ class DiffusersTextToImageWrapper(
         height: int | None = None,
         width: int | None = None,
         seed: int | None = None,
-    ) -> HuggingfaceDiffusionGenerations:
+    ) -> DiffusionGenerations:
         """
         Generates images from provided text prompts or unconditionally.
 
@@ -116,7 +112,7 @@ class DiffusersTextToImageWrapper(
 
         Returns
         -------
-        generated_images : HuggingfaceDiffusionGenerations
+        generated_images : DiffusionGenerations
             List of generated PIL images.
         """
         # 1. Resolve Prompts and Generators
