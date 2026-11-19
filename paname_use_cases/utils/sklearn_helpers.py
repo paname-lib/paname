@@ -35,8 +35,8 @@ class ScikitLearnModel(Protocol):
 
 def get_x_y_from_mia_dataset(mia_dataset: PanameDataset) -> tuple[np.ndarray, np.ndarray]:
     hf_dataset = cast(Dataset, mia_dataset.ds)
-    X = np.stack(hf_dataset.with_format("numpy")["x"])
-    y = np.stack(hf_dataset.with_format("numpy")["y"])
+    X = hf_dataset.with_format("numpy")[:]["x"]
+    y = hf_dataset.with_format("numpy")[:]["y"]
     return X, y
 
 
