@@ -19,7 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from paname.signal_extraction.model_wrappers.text_sampling import MIN_DECAY_TEMPERATURE, TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import MIN_DECAY_TEMPERATURE, TextSamplingParameters
 from paname.typing import TopKLogProbsSignalBatch
 
 

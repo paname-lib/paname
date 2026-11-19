@@ -6,7 +6,7 @@
 
 import pytest
 
-from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_token_id_batch_preprocessor
+from paname.signal_extraction.utils.huggingface_text import make_token_id_batch_preprocessor
 
 
 class _StubTokenizer:

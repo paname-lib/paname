@@ -21,11 +21,12 @@ from paname.signal_extraction.model_wrappers.base import (
     TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.signal_extraction.model_wrappers.text_sampling import (
+from paname.signal_extraction.utils.text_generation import (
     DEFAULT_TEXT_SAMPLING,
     MIN_DECAY_TEMPERATURE,
     TextSamplingParameters,
+    normalize_texts,
+    resolve_seed_token_id,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
 from paname.utils.seeding import make_torch_generator

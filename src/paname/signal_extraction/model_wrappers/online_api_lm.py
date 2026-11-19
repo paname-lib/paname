@@ -18,8 +18,11 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row
-from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import (
+    DEFAULT_TEXT_SAMPLING,
+    TextSamplingParameters,
+    is_token_id_row,
+)
 from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,

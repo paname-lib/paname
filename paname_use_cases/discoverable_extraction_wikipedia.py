@@ -28,7 +28,7 @@ y-axis is scaled so that every curve and both greedy baselines stay visible.
 The result is a single PNG.
 
 The sampling policy is carried by the repository-wide
-:class:`~paname.signal_extraction.model_wrappers.text_sampling.TextSamplingParameters`
+:class:`~paname.signal_extraction.utils.text_generation.TextSamplingParameters`
 and scored by :class:`~paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
 on the top-k causal logprobs signal: greedy scores the argmax only, top-k
 keeps the top ``top_k`` candidates, and the nucleus (top-p) caps the
@@ -81,8 +81,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
-from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_token_id_batch_preprocessor
-from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
+from paname.signal_extraction.utils.huggingface_text import make_token_id_batch_preprocessor
+from paname.signal_extraction.utils.text_generation import TextSamplingParameters
 from paname.typing import DatasetLike
 
 

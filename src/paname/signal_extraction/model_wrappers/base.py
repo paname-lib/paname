@@ -10,14 +10,9 @@ from collections.abc import Callable
 from enum import Enum
 from typing import Protocol
 
-from paname.signal_extraction.model_wrappers.text_sampling import (
-    DEFAULT_TEXT_SAMPLING as DEFAULT_TEXT_SAMPLING,
-)
-from paname.signal_extraction.model_wrappers.text_sampling import (
-    MIN_DECAY_TEMPERATURE as MIN_DECAY_TEMPERATURE,
-)
-from paname.signal_extraction.model_wrappers.text_sampling import (
-    TextSamplingParameters as TextSamplingParameters,
+from paname.signal_extraction.utils.text_generation import (
+    DEFAULT_TEXT_SAMPLING,
+    TextSamplingParameters,
 )
 from paname.typing import (
     ArraySignalBatch,

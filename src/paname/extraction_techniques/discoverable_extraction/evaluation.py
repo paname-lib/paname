@@ -7,7 +7,7 @@
 A suffix is ``(n, p)``-discoverably extractable when a model can be made to
 generate it exactly after its prefix in at least a fraction ``p`` of ``n``
 independent attempts under a sampling policy. The policy is expressed with the
-repository-wide :class:`~paname.signal_extraction.model_wrappers.text_sampling.TextSamplingParameters`
+repository-wide :class:`~paname.signal_extraction.utils.text_generation.TextSamplingParameters`
 and evaluated on the top-k causal logprobs signal:
 :meth:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper.get_causal_logprobs_topk`
 provides the per-position next-token distributions, the
@@ -44,11 +44,11 @@ from paname.extraction_techniques.configurable import Configurable
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.extractors import TopKCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import TopKCausalLogProbsWrapper
-from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.signal_extraction.utils.process_logprobs import (
     _ScoringPolicy,
     log_probs_of_tokens,
 )
+from paname.signal_extraction.utils.text_generation import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import DatasetLike, TextBatch, TopKLogProbsSignalBatch
 
 
@@ -119,7 +119,7 @@ class DiscoverableExtraction(Configurable):
     ID sequences into the backend-specific input:
 
     - Hugging Face:
-      :func:`paname.signal_extraction.model_wrappers.huggingface_text_utils.make_token_id_batch_preprocessor`
+      :func:`paname.signal_extraction.utils.huggingface_text.make_token_id_batch_preprocessor`
       (cf the Wikipedia use case and the quickstart notebook);
     - GGUF: a hook returning the token ID sequences as-is;
     - vLLM offline and OpenAI-compatible API: a hook returning the token ID
