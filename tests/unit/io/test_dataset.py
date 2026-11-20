@@ -11,7 +11,7 @@ from datasets import Dataset
 from sklearn.datasets import make_regression
 from torch.utils.data import Dataset as TorchDataset
 
-from paname.io import PanameDataset
+from paname.io import InvalidMembershipError, PanameDataset
 from paname.io.dataset import split_calibration_and_audit
 
 
@@ -66,8 +66,8 @@ def test_init_missing_required_column(data_dict_no_membership, caplog):
         dataset = PanameDataset(data)
     assert "no 'membership' feature" in caplog.text
 
-    # Accessing the labels raises a clear KeyError.
-    with pytest.raises(KeyError):
+    # Accessing the labels raises a clear InvalidMembershipError.
+    with pytest.raises(InvalidMembershipError):
         _ = dataset.membership
 
 
@@ -185,7 +185,7 @@ def test_init_warns_instead_of_raising_on_bad_format(caplog):
     assert "Could not validate the 'membership' feature" in caplog.text
 
     # The strict validation is still raised when the labels are accessed.
-    with pytest.raises(TypeError, match="Membership labels must be booleans or 0/1 numbers"):
+    with pytest.raises(InvalidMembershipError, match="Membership labels must be booleans or 0/1 numbers"):
         _ = dataset.membership
 
 
@@ -222,7 +222,7 @@ def test_membership_accepts_empty_dataset():
 )
 def test_membership_rejects_non_boolean_or_non_numeric_types(invalid_membership):
     dataset = PanameDataset(_TorchMembershipDataset(2, invalid_membership))
-    with pytest.raises(TypeError, match="Membership labels must be booleans or 0/1 numbers"):
+    with pytest.raises(InvalidMembershipError, match="Membership labels must be booleans or 0/1 numbers"):
         _ = dataset.membership
 
 
@@ -230,7 +230,7 @@ def test_membership_rejects_string_column_in_huggingface_dataset():
     hf_dataset = Dataset.from_dict({"x": [1, 2], "membership": ["1", "0"]})
 
     dataset = PanameDataset(hf_dataset)
-    with pytest.raises(TypeError, match="Membership labels must be booleans or 0/1 numbers"):
+    with pytest.raises(InvalidMembershipError, match="Membership labels must be booleans or 0/1 numbers"):
         _ = dataset.membership
 
 
@@ -247,7 +247,7 @@ def test_membership_rejects_string_column_in_huggingface_dataset():
 )
 def test_membership_rejects_non_binary_or_non_finite_values(invalid_membership):
     dataset = PanameDataset(_TorchMembershipDataset(2, invalid_membership))
-    with pytest.raises(ValueError, match="only binary values"):
+    with pytest.raises(InvalidMembershipError, match="only binary values"):
         _ = dataset.membership
 
 
@@ -263,13 +263,13 @@ def test_membership_rejects_non_binary_or_non_finite_values(invalid_membership):
 )
 def test_membership_rejects_malformed_shapes(invalid_membership):
     dataset = PanameDataset(_TorchMembershipDataset(2, invalid_membership))
-    with pytest.raises(ValueError, match="1D array"):
+    with pytest.raises(InvalidMembershipError, match="1D array"):
         _ = dataset.membership
 
 
 def test_membership_rejects_length_mismatch():
     dataset = PanameDataset(_TorchMembershipDataset(3, [True, False]))
-    with pytest.raises(ValueError, match="does not match dataset length"):
+    with pytest.raises(InvalidMembershipError, match="does not match dataset length"):
         _ = dataset.membership
 
 
@@ -278,7 +278,7 @@ def test_membership_revalidates_mutable_dataset():
     dataset = PanameDataset(raw_dataset)
 
     raw_dataset.membership = [1, 2]
-    with pytest.raises(ValueError, match="only binary values"):
+    with pytest.raises(InvalidMembershipError, match="only binary values"):
         _ = dataset.membership
 
 

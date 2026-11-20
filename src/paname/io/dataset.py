@@ -27,6 +27,10 @@ from paname.typing import BatchT_co
 logger = logging.getLogger(__name__)
 
 
+class InvalidMembershipError(ValueError):
+    """Raised when the membership feature is missing or malformed."""
+
+
 @dataclass
 class PanameDataset:
     """Encapsulate a Hugging Face or PyTorch dataset object.
@@ -52,23 +56,18 @@ class PanameDataset:
 
     Construction of the wrapper is tolerant: if the membership labels are missing
     or have an unexpected format, a warning is logged and the dataset can still
-    be wrapped. The strict validation (``KeyError`` / ``TypeError`` /
-    ``ValueError`` below) is raised only when the ``membership`` property is
-    actually accessed, i.e. when the labels are needed by an attack.
+    be wrapped. The strict validation (``InvalidMembershipError`` below) is
+    raised only when the ``membership`` property is actually accessed, i.e. when
+    the labels are needed by an attack.
 
     Raises
     ------
 
-    KeyError
+    InvalidMembershipError
         On ``membership`` access, if the wrapped dataset exposes neither a
-        ``membership`` attribute nor a ``membership`` column.
-    TypeError
-        On ``membership`` access, if the membership labels do not have a
-        boolean or numeric dtype.
-    ValueError
-        On ``membership`` access, if the membership labels are not a 1D vector
-        of length ``len(dataset)`` containing only finite binary values
-        (``False``/``True`` or ``0``/``1``).
+        ``membership`` attribute nor a ``membership`` column, or if the labels
+        are not a 1D boolean/numeric vector of length ``len(dataset)``
+        containing only finite binary values (``False``/``True`` or ``0``/``1``).
     """
 
     REQUIRED_COLUMN = "membership"
@@ -79,7 +78,7 @@ class PanameDataset:
         self._ensure_column()
         try:
             self._validate_membership(self._get_raw_membership())
-        except (TypeError, ValueError, KeyError) as error:
+        except InvalidMembershipError as error:
             logger.warning(
                 "Could not validate the '%s' feature during construction; the dataset "
                 "will fail when membership labels are accessed: %s",
@@ -125,7 +124,7 @@ class PanameDataset:
         Raises
         ------
 
-        KeyError
+        InvalidMembershipError
             If neither a ``membership`` attribute nor a ``membership`` column is
             available.
         """
@@ -133,7 +132,7 @@ class PanameDataset:
             return getattr(self.ds, self.REQUIRED_COLUMN)
         if self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ()):
             return self.ds[self.REQUIRED_COLUMN]
-        raise KeyError(f"Dataset has no '{self.REQUIRED_COLUMN}' feature.")
+        raise InvalidMembershipError(f"Dataset has no '{self.REQUIRED_COLUMN}' feature.")
 
     def _ensure_column(self) -> None:
         """Ensure the wrapped dataset exposes the membership labels.
@@ -154,7 +153,7 @@ class PanameDataset:
         """
         try:
             self._get_raw_membership()
-        except KeyError:
+        except InvalidMembershipError:
             logger.warning(
                 "Dataset has no '%s' feature; membership labels are unavailable. "
                 "Add a boolean or numeric (0/1) '%s' column or attribute before "
@@ -174,21 +173,23 @@ class PanameDataset:
         try:
             membership = np.asarray(raw_membership)
         except ValueError as error:
-            raise ValueError("Membership labels must form a homogeneous 1D array.") from error
+            raise InvalidMembershipError("Membership labels must form a homogeneous 1D array.") from error
 
         if membership.dtype.kind not in ("b", "i", "u", "f"):
-            raise TypeError(f"Membership labels must be booleans or 0/1 numbers, got dtype {membership.dtype}.")
+            raise InvalidMembershipError(
+                f"Membership labels must be booleans or 0/1 numbers, got dtype {membership.dtype}."
+            )
         if membership.ndim != 1:
-            raise ValueError(
+            raise InvalidMembershipError(
                 f"Membership labels must be a 1D array, got {membership.ndim}D array with shape {membership.shape}."
             )
         n_samples = len(self)
         if len(membership) != n_samples:
-            raise ValueError(
+            raise InvalidMembershipError(
                 f"Membership labels length ({len(membership)}) does not match dataset length ({n_samples})."
             )
         if membership.dtype.kind != "b" and not np.all((membership == 0) | (membership == 1)):
-            raise ValueError("Membership labels must contain only binary values (False/True or 0/1).")
+            raise InvalidMembershipError("Membership labels must contain only binary values (False/True or 0/1).")
 
         return membership.astype(bool, copy=False)
 
@@ -200,7 +201,7 @@ class PanameDataset:
         """
         try:
             member = self.membership
-        except (TypeError, ValueError, KeyError):
+        except InvalidMembershipError:
             return
 
         total = len(member)
@@ -222,6 +223,12 @@ class PanameDataset:
         back to the ``membership`` column. Labels are validated on every access
         (so mutations to the underlying dataset are caught) and normalized to
         ``bool``.
+
+        Raises
+        ------
+
+        InvalidMembershipError
+            If the membership feature is missing or malformed.
 
         Returns
         -------
