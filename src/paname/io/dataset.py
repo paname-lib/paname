@@ -75,9 +75,8 @@ class PanameDataset:
 
     def __post_init__(self):
         self._log_dataset_format()
-        self._ensure_column()
         try:
-            self._validate_membership(self._get_raw_membership())
+            self._validate_membership()
         except InvalidMembershipError as error:
             logger.warning(
                 "Could not validate the '%s' feature during construction; the dataset "
@@ -134,42 +133,35 @@ class PanameDataset:
             return self.ds[self.REQUIRED_COLUMN]
         raise InvalidMembershipError(f"Dataset has no '{self.REQUIRED_COLUMN}' feature.")
 
-    def _ensure_column(self) -> None:
-        """Ensure the wrapped dataset exposes the membership labels.
+    def _validate_membership(self) -> np.ndarray:
+        """Validate the membership labels and normalize them to a 1D boolean array.
 
-        Membership may be exposed either as a ``membership`` attribute (property)
-        on the wrapped dataset, or as a ``membership`` column (columnar backends
-        such as HuggingFace / sklearn Arrow datasets).
+        Membership may be exposed either as a ``membership`` attribute
+        (property) on the wrapped dataset, or as a ``membership`` column
+        (columnar backends such as HuggingFace / sklearn Arrow datasets).
+        Detection and inspection are delegated to ``_get_raw_membership``, the
+        single place that knows how to read the labels from the wrapped backend,
+        so it is not re-implemented here.
 
-        This check is *not* fatal: any failure to detect the labels (missing
-        feature, or backend that cannot be inspected) is reported through a
-        warning so the wrapper can still be constructed and inspected. The
-        ``membership`` property raises a clear error only when the labels are
-        actually accessed.
-
-        Detection is delegated to ``_get_raw_membership``, the single place that
-        knows how to read the labels (attribute vs. column) from the wrapped
-        backend, so it is not re-implemented here.
+        Raises
+        ------
+        InvalidMembershipError
+            If the wrapped dataset exposes neither a ``membership`` attribute
+            nor a ``membership`` column, if the backend cannot be inspected, or
+            if the labels are not a 1D boolean/numeric vector of length
+            ``len(self)`` containing only finite binary values
+            (``False``/``True`` or ``0``/``1``).
         """
         try:
-            self._get_raw_membership()
+            raw_membership = self._get_raw_membership()
         except InvalidMembershipError:
-            logger.warning(
-                "Dataset has no '%s' feature; membership labels are unavailable. "
-                "Add a boolean or numeric (0/1) '%s' column or attribute before "
-                "running a membership inference attack.",
-                self.REQUIRED_COLUMN,
-                self.REQUIRED_COLUMN,
-            )
-        except Exception as error:  # noqa: BLE001 - any backend quirk must not crash wrapping
-            logger.warning(
-                "Could not inspect the dataset for a '%s' feature: %s",
-                self.REQUIRED_COLUMN,
-                error,
-            )
+            # Already carries a precise message (missing feature).
+            raise
+        except Exception as error:  # noqa: BLE001 - any backend quirk surfaces as an invalid label set
+            raise InvalidMembershipError(
+                f"Could not inspect the dataset for a '{self.REQUIRED_COLUMN}' feature: {error}"
+            ) from error
 
-    def _validate_membership(self, raw_membership: object) -> np.ndarray:
-        """Validate membership labels and normalize them to a 1D boolean array."""
         try:
             membership = np.asarray(raw_membership)
         except ValueError as error:
@@ -236,8 +228,7 @@ class PanameDataset:
         res : np.ndarray
             Boolean array of shape ``(n_samples,)``.
         """
-        self._ensure_column()
-        return self._validate_membership(self._get_raw_membership())
+        return self._validate_membership()
 
     # methods to behave like wrapped dataset
     def __len__(self):
