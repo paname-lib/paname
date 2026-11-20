@@ -38,7 +38,7 @@ class PanameDataset:
 
     ds : datasets.Dataset or torch.utils.data.Dataset
         The underlying Hugging Face dataset (arrow table) or PyTorch dataset instance.
-        Must expose one binary membership label per sample (``bool`` or numeric ``0``/``1``)
+        Must expose one binary membership label per sample (``bool``)
         via a ``membership`` attribute or column.
 
     Attributes
@@ -90,8 +90,7 @@ class PanameDataset:
 
     @property
     def dataset_info(self) -> dict[str, object]:
-        """Describe the wrapped dataset for logging purposes.
-        """
+        """Describe the wrapped dataset for logging purposes."""
         info: dict[str, object] = {
             "type": type(self.ds).__name__,
             "n_samples": len(self),
