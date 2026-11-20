@@ -2,12 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Membership inference attacks.
-
-Each concrete attack is re-exported at the package top level, so that users can
-``from paname.extraction_techniques.mia import LiRA`` rather than reaching into
-per-attack modules. Base classes and internal plumbing are not re-exported.
-"""
+"""Membership inference attacks."""
 
 from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA, DirectAttackModelMIA
 from paname.extraction_techniques.mia.gradient import GradientMIA
