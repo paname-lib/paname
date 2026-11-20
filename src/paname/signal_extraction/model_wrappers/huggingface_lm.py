@@ -200,7 +200,15 @@ class AbstractHuggingfaceLMWrapper(
         """
         result = self._tokenize_batch(batch)
 
-        result_collated = self.data_collator(result["input_ids"])
+        if self.mlm:
+            # Older transformers collators cannot accept a generator. Keep their
+            # CPU masking draws in a local stream and restore the caller's RNG.
+            with torch.random.fork_rng(devices=[]):
+                torch.set_rng_state(self._masking_generator.get_state())
+                result_collated = self.data_collator(result["input_ids"])
+                self._masking_generator.set_state(torch.get_rng_state())
+        else:
+            result_collated = self.data_collator(result["input_ids"])
         for key in result_collated:
             result[key] = result_collated[key]
 
@@ -216,13 +224,7 @@ class AbstractHuggingfaceLMWrapper(
         if not isinstance(texts, list):
             texts = list(texts)
 
-        result = self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
-
-        result_collated = self.data_collator(result["input_ids"])
-        for key in result_collated:
-            result[key] = result_collated[key]
-
-        return result
+        return self.tokenizer(texts, truncation=True, padding=True, max_length=self.max_length)
 
     def _prepare_gradient_labels(self, y: torch.Tensor) -> torch.Tensor:
         """Mask special tokens in labels before gradient computation."""
