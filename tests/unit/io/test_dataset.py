@@ -141,6 +141,42 @@ def test_init_logs_huggingface_dataset_format(caplog):
     assert "'text': 'sample'" not in caplog.text
 
 
+def test_dataset_info_is_overridable_per_backend():
+    hf_dataset = PanameDataset(Dataset.from_dict({"text": ["sample"], "membership": [True]}))
+    torch_dataset = PanameDataset(_TorchMembershipDataset(1, [True]))
+
+    hf_info = hf_dataset.dataset_info
+    assert hf_info["type"] == "Dataset"
+    assert hf_info["n_samples"] == 1
+    assert "feature_types" in hf_info
+    assert "'membership'" in str(hf_info["feature_types"])
+    assert "'text'" in str(hf_info["feature_types"])
+
+    # The default (non-columnar backend) only reports the base fields.
+    torch_info = torch_dataset.dataset_info
+    assert torch_info["type"] == "_TorchMembershipDataset"
+    assert torch_info["n_samples"] == 1
+    assert "feature_types" not in torch_info
+
+    # A backend-specific subclass can enrich the default descriptor.
+    class EnrichedDataset(PanameDataset):
+        @property
+        def dataset_info(self) -> dict[str, object]:
+            return {**super().dataset_info, "extra": "value"}
+
+    enriched = EnrichedDataset(_TorchMembershipDataset(1, [True]))
+    assert enriched.dataset_info["extra"] == "value"
+
+
+def test_init_logs_torch_dataset_format_without_feature_types(caplog):
+    with caplog.at_level(logging.INFO, logger="paname.io.dataset"):
+        PanameDataset(_TorchMembershipDataset(1, [True]))
+
+    assert "Dataset format: type=_TorchMembershipDataset" in caplog.text
+    assert "n_samples=1" in caplog.text
+    assert "feature_types=" not in caplog.text
+
+
 def test_init_warns_instead_of_raising_on_bad_format(caplog):
     with caplog.at_level(logging.WARNING, logger="paname.io.dataset"):
         dataset = PanameDataset(_TorchMembershipDataset(2, ["1", "0"]))

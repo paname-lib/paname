@@ -88,22 +88,33 @@ class PanameDataset:
             )
         self._ensure_balanced()
 
-    def _log_dataset_format(self) -> None:
-        """Log the structure (dataset type and per-column types) of the wrapped dataset."""
-        n_samples = len(cast(Sized, self.ds))
+    @property
+    def dataset_info(self) -> dict[str, object]:
+        """Describe the wrapped dataset for logging purposes.
+        """
+        info: dict[str, object] = {
+            "type": type(self.ds).__name__,
+            "n_samples": len(self),
+        }
         if isinstance(self.ds, datasets.Dataset):
-            feature_types = {name: str(feature) for name, feature in self.ds.features.items()}
+            info["feature_types"] = {name: str(feature) for name, feature in self.ds.features.items()}
+        return info
+
+    def _log_dataset_format(self) -> None:
+        """Log the dataset type and per-column types, not the first observation."""
+        info = self.dataset_info
+        if "feature_types" in info:
             logger.info(
                 "Dataset format: type=%s, n_samples=%s, feature_types=%s",
-                type(self.ds).__name__,
-                n_samples,
-                feature_types,
+                info["type"],
+                info["n_samples"],
+                info["feature_types"],
             )
         else:
             logger.info(
                 "Dataset format: type=%s, n_samples=%s",
-                type(self.ds).__name__,
-                n_samples,
+                info["type"],
+                info["n_samples"],
             )
 
     def _get_raw_membership(self) -> object:
