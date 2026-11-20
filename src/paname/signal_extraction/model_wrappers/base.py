@@ -432,7 +432,7 @@ class InformedAdversaryModelWrapper(
     Combines the white-box capabilities of :class:`WhiteBoxPredictionModelWrapper`
     (parameters, gradients, gradient reconstruction error) with access to the true
     labels and to the per-sample input dimensions, all required by
-    :class:`~paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction`.
+    :class:`~paname.extraction_techniques.reconstruction.informed_adversary_classifier.InformedAdversaryClassifierReconstruction`.
     """
 
 
@@ -489,7 +489,7 @@ class TextGenerationWrapper(Protocol):
         | scope                    |         |         |                      |
         +--------------------------+---------+---------+----------------------+
 
-        Note that :class:`~paname.extraction_techniques.reconstruction.carlini2020.LLMReconstruction`
+        Note that :class:`~paname.extraction_techniques.reconstruction.llm_reconstruction.LLMReconstruction`
         defaults to a decaying schedule, so it cannot run on the vLLM wrapper as configured.
 
         Parameters

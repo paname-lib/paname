@@ -15,8 +15,8 @@ from paname.extraction_techniques.configurable import Configurable, build_config
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
 
 
 def _config(cls: type) -> Any:
@@ -114,7 +114,7 @@ def test_dynamic_default_uses_none_sentinel():
     # A dynamic default (computed from a sibling arg) is expressed in the Config as
     # a None sentinel that the constructor resolves. DiffusionCliqueMIA.patch_size
     # is the canonical example.
-    from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import DiffusionCliqueMIA
+    from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionCliqueMIA
 
     fields = set(_config(DiffusionCliqueMIA).__dataclass_fields__)
     # ``device`` is not a derived field: it is typed ``str | torch.device``
@@ -131,15 +131,15 @@ def test_reconstruction_configs_bundle_technique_configs():
     from paname.scripts import reconstruction
 
     assert set(asdict(reconstruction.ReconstructionConfigs())) == {
-        "carlini2020",
-        "carlinidiffusion2023",
+        "llm_reconstruction",
+        "diffusion_reconstruction",
     }
-    carlini = asdict(reconstruction.ReconstructionConfigs())["carlini2020"]
+    llm = asdict(reconstruction.ReconstructionConfigs())["llm_reconstruction"]
     # LLMReconstruction's tunable constructor parameters, available over the CLI.
-    assert {"num_samples", "max_new_tokens", "initial_temp", "generation_batch_size"} <= set(carlini)
-    assert carlini["initial_temp"] == 2.0
-    carlini2023 = asdict(reconstruction.ReconstructionConfigs())["carlinidiffusion2023"]
-    assert {"num_samples", "guidance_scale", "num_inference_steps"} <= set(carlini2023)
+    assert {"num_samples", "max_new_tokens", "initial_temp", "generation_batch_size"} <= set(llm)
+    assert llm["initial_temp"] == 2.0
+    diffusion = asdict(reconstruction.ReconstructionConfigs())["diffusion_reconstruction"]
+    assert {"num_samples", "guidance_scale", "num_inference_steps"} <= set(diffusion)
 
 
 def test_build_config_container_slugs_names_and_filters_non_tunable():

@@ -239,7 +239,7 @@ class AdamOptimizer:
         return self.lr * first_moment / (np.sqrt(second_moment) + self.eps)
 
 
-class InformedAdversaryReconstruction(AbstractReconstruction):
+class InformedAdversaryClassifierReconstruction(AbstractReconstruction):
     r"""
     Targeted reconstruction for classifiers and regressors.
 

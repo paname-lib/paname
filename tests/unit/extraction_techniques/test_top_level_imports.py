@@ -48,7 +48,17 @@ def test_discoverable_extraction_top_level_imports() -> None:
         assert hasattr(discoverable_extraction, name), name
 
 
-def test_reconstruction_not_yet_exposed_at_top_level() -> None:
-    """Reconstruction stays behind deep imports until its public API is stabilized."""
-    for name in ("LLMReconstruction", "DiffusionReconstruction", "InformedAdversaryReconstruction"):
-        assert name not in reconstruction.__dict__, name
+def test_reconstruction_top_level_imports() -> None:
+    """Every final reconstruction attack class is importable from the package top level.
+
+    Base/abstract classes and internal plumbing intentionally stay behind deep imports.
+    """
+    expected = {
+        "DiffusionReconstruction",
+        "InformedAdversaryClassifierReconstruction",
+        "LLMReconstruction",
+    }
+    assert expected.issubset(set(reconstruction.__all__))
+    for name in expected:
+        assert hasattr(reconstruction, name), name
+    assert "AbstractReconstruction" not in reconstruction.__all__

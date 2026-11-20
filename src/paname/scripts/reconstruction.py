@@ -15,8 +15,8 @@ from tyro.extras import SubcommandApp
 from paname.extraction_techniques.configurable import build_config_container
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
-from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
@@ -29,14 +29,14 @@ logger = logging.getLogger(name="paname")
 # Registry of reconstruction techniques & use cases.
 
 ReconstructionName = Literal[
-    "carlini2020",
-    "carlinidiffusion2023",
+    "llm_reconstruction",
+    "diffusion_reconstruction",
 ]
 
 ReconstructionRegistry = dict[ReconstructionName, tuple[type[AbstractReconstruction], dict[str, Any]]]
 RECONSTRUCTION_REGISTRY: ReconstructionRegistry = {
-    "carlini2020": (LLMReconstruction, {}),
-    "carlinidiffusion2023": (DiffusionReconstruction, {}),
+    "llm_reconstruction": (LLMReconstruction, {}),
+    "diffusion_reconstruction": (DiffusionReconstruction, {}),
 }
 
 ReconstructionUseCaseName = Literal["GPT2_IMDB",]
@@ -58,7 +58,7 @@ DEFAULT_RECONSTRUCTION_CONFIGS = ReconstructionConfigs()
 
 
 # Lowered so we are guaranteed the original text has a tail to evaluate.
-# cf examples/others/reconstruction_carlini2020.py
+# cf examples/others/reconstruction_llm_carlini2020.py
 PREFIX_LEN = 100
 
 
@@ -105,7 +105,7 @@ def use_cases() -> None:
 
 def run(
     use_case_name: ReconstructionUseCaseName,
-    technique: ReconstructionName = "carlini2020",
+    technique: ReconstructionName = "llm_reconstruction",
     prefix_len: int = PREFIX_LEN,
     output_dir: Path = Path("output/reports/cli"),
     configs: ReconstructionConfigs = DEFAULT_RECONSTRUCTION_CONFIGS,  # type: ignore[reportInvalidTypeForm]
@@ -125,9 +125,10 @@ def run(
     configs:
         Per-technique tunable parameters, exposed as ``--configs.<group>.*`` flags.
     """
-    if technique == "carlinidiffusion2023":
+    if technique == "diffusion_reconstruction":
         raise ValueError(
-            "The 'carlinidiffusion2023' technique requires a registered diffusion use case, which is not available yet."
+            "The 'diffusion_reconstruction' technique requires a registered diffusion"
+            " use case, which is not available yet."
         )
 
     use_case = RECONSTRUCTION_USE_CASE_REGISTRY[use_case_name]
