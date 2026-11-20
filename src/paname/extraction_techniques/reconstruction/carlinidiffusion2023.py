@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Implement the diffusion model extraction attacks from https://arxiv.org/pdf/2301.13188"""
-
 import logging
 from itertools import combinations
 from typing import Any, cast
@@ -20,7 +18,7 @@ from paname.extraction_techniques.reconstruction.base import AbstractReconstruct
 from paname.extraction_techniques.reconstruction.utils import patched_l2_distance
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
-from paname.typing import BatchT, ReconstructionScore
+from paname.typing import BatchT, MIAScore, ReconstructionScore
 from paname.utils.device import resolve_device
 
 
@@ -73,6 +71,12 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         Whether to compute patch distances in parallel.
     device : str or torch.device, default="auto"
         Device computation backend.
+    filter_black_images : bool, default=False
+        Whether to exclude fully black images from the distance graph. Some pipelines replace
+        unsafe generations with a black image (safety-checker mechanism); being identical to
+        each other, such replacements would form spurious cliques. Enable this only when the
+        scored pool is known to contain such replacements, since legitimately dark images are
+        excluded as well.
     """
 
     requires_fitting: bool = False
@@ -86,6 +90,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         early_exiting_threshold: float | None = None,
         parallel: bool = False,
         device: str | torch.device = "auto",
+        filter_black_images: bool = False,
     ):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
         # structure, not on the target model, so the model wrapper is ``None``.
@@ -116,10 +121,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
         self.device = resolve_device(device)
-
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[dict[str, Any]]) -> None:
-        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
-        ...
+        self.filter_black_images = filter_black_images
 
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:
         """Compute the pairwise distance matrix over the full candidate set.
@@ -186,6 +188,40 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
                 img_np = np.transpose(np.array(pil_temp, dtype=np.float32) / 255.0, (2, 0, 1))
 
         return np.asarray(img_np)
+
+    def fit_mia(
+        self,
+        mia_dataset: PanameDataset,
+        dataloader_builder: DataloaderBuilder[dict[str, Any]],
+    ) -> None:
+        """No-op: the clique MIA derives its signal from the candidate set and needs no fitting."""
+        ...
+
+    def compute_batch_mia_score(self, batch: dict[str, Any]) -> MIAScore:
+        """Score a set of candidate images as a single candidate pool.
+
+        This is a **pool-level convenience** primitive, not a protocol hook: the
+        :class:`AbstractMIA` interface has no per-batch scoring method, and nothing in-tree
+        dispatches to this one. It scores the images it is given *together* (as if they were one
+        prompt's candidate set), building the distance graph and cliques over that set only.
+
+        For the real (whole-pool) signal, use :meth:`compute_mia_score`, which scores all of a
+        prompt's candidates at once. If you pass only a *fragment* of a larger pool here, cliques
+        that cross the fragment boundary are missed, so the scores understate the signal — pass a
+        complete candidate pool for a meaningful result.
+
+        Parameters
+        ----------
+        batch : dict[str, Any]
+            The candidate data to score as one pool, holding the generated images under the
+            ``"image"`` key.
+
+        Returns
+        -------
+        batch_scores : MIAScore
+            A 1D array of scores, one per image. Higher = more likely a member.
+        """
+        return self._score_pool(batch["image"])
 
     def compute_mia_score(
         self,
@@ -255,8 +291,19 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         # Stack into a batch of shape (num_samples, C, H, W) as expected by patched_l2_distance.
         generated_images = np.stack(processed_images).astype(np.float32, copy=False)
 
+        node_scores = np.full(n_samples, -np.inf, dtype=np.float32)
+
+        if self.filter_black_images:
+            # Exclude fully black images (safety-checker replacements): identical to each other, they
+            # would form spurious cliques. `valid` maps graph node i to its position valid[i] in the pool.
+            valid = np.flatnonzero(generated_images.reshape(n_samples, -1).max(axis=1) > 0)
+        else:
+            valid = np.arange(n_samples)
+        if len(valid) < 2:
+            return node_scores
+
         # Compute the (num_samples, num_samples) normalized patched distance matrix.
-        distance_matrix = self._compute_patched_distance_matrix(generated_images)
+        distance_matrix = self._compute_patched_distance_matrix(generated_images[valid])
 
         # Build the adjacency matrix from the distance threshold. The diagonal (self-loops) is
         # removed explicitly below, so zero-distance pairs between distinct candidates are kept
@@ -268,16 +315,17 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         # Find all cliques to evaluate cluster densities
         cliques = list(nx.find_cliques(G))
 
-        # Filter node-level membership likelihood based on maximum clique participation size.
-        node_scores = np.full(n_samples, -np.inf, dtype=np.float32)
-        best_key: list[int | None] = [None] * n_samples
+        # Filter node-level membership likelihood based on maximum clique participation size and mean
+        # distance when belonging to several cliques of same size.
+        best_key: list[tuple[int, float] | None] = [None] * len(valid)
+
         for clique in cliques:
             mean_distance = self._filter_and_compute_clique_mean_distance(clique, distance_matrix)
-            key = len(clique)
+            key = (len(clique), -mean_distance)  # bigger clique first, then tighter
             for node in clique:
                 if best_key[node] is None or key > best_key[node]:
                     best_key[node] = key
-                    node_scores[node] = -mean_distance
+                    node_scores[valid[node]] = -mean_distance
         return node_scores
 
 
@@ -351,13 +399,23 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
     width : int | None, default=None
         The width of the generated images in pixels.
     seed : int | None, default=None
-        A base random seed for initialization reproducibility.
+        A base random seed for initialization reproducibility. Each wrapper call is
+        seeded with ``seed + offset``, where ``offset`` is the number of images drawn
+        so far and all prompts in a call share one generator. A run is therefore reproducible
+        if the same seed is used along with the same``generation_batch_size``, dataloader
+        batch size and prompt order; changing any if those changes the generated image
+        candidates.
     generation_batch_size : int, default=32
-        Batch size chunking configuration to prevent GPU VRAM exhaustion.
-        Only consulted for unconditional generation; when a prefix dataset is provided, one
-        generation call is issued per dataloader batch and this parameter is not used.
+        Maximum number of images to generate in a single call by the model wrapper summed
+        over all prompts of a dataloader batch (conditional) or for unconditional generation,
+        to prevent GPU VRAM exhaustion. Each prompt's ``num_samples`` images are produced over
+        several calls if needed. Lower this value to reduce GPU memory usage at the cost of more
+        calls to the wrapper. A conditional dataloader batch must not contain more prompts than
+        this value, otherwise a ``ValueError`` is raised (a wrapper call must generate at least
+        one image per prompt).
     mia_kwargs : dict | None, default=None
         Keyword arguments to pass if instantiating `mia_evaluator` from a class type.
+
     """
 
     _model_wrapper: ImageGenerationWrapper
@@ -381,7 +439,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             mia_kwargs = mia_kwargs or {}
             missing = [
                 key
-                for key in ("image_size", "distance_threshold", "clique_filter_threshold", "patch_size")
+                for key in (
+                    "image_size",
+                    "distance_threshold",
+                    "clique_filter_threshold",
+                )
                 if mia_kwargs.get(key) is None
             ]
             if missing:
@@ -392,6 +454,11 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             self.mia_evaluator = mia_evaluator(**mia_kwargs)
         else:
             self.mia_evaluator = mia_evaluator
+
+        if num_samples <= 0:
+            raise ValueError("num_samples must be a positive integer.")
+        if generation_batch_size <= 0:
+            raise ValueError("generation_batch_size must be a positive integer.")
 
         self.num_samples = num_samples
         self.num_inference_steps = num_inference_steps
@@ -422,10 +489,19 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
         Returns
         -------
         candidates : PanameDataset
-            The generated candidate samples structured inside a Hugging Face dataset container. For conditional
-            generation, a ``k`` column holds the auxiliary knowledge of the prompt each candidate was generated
-            from, so that the evaluation is targeted. Unconditional candidates have no ``k`` column (untargeted
-            evaluation).
+            The generated candidate samples structured inside a Hugging Face dataset container,
+            with one row per image and the columns:
+            - ``image``: the generated image.
+            - ``group_id``: the pool the image belongs to. In the conditional case, the index of
+            its prompt in dataloader order (0, 1, 2, ...); all ``num_samples`` images of a prompt
+            share it. In the unconditional case, all images form a single pool with
+            ``group_id = -1``. Candidates are only ever scored against images of the same
+            ``group_id``.
+            - ``k``: for conditional generation, the auxiliary knowledge of the prompt each
+            candidate was generated from, so that the evaluation is targeted. Unconditional
+            candidates have no ``k`` column (untargeted evaluation).
+            - ``membership``: placeholder, always 0.
+
         """
         final_images = []
         # Group id per image: candidates generated from the same prompt (or, in the
@@ -446,62 +522,22 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
             prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
             candidate_k = []
+            prompts_per_batch = getattr(dataloader, "batch_size", None)
             next_group_id = 0
 
-            for batch in dataloader:
-                current_seed = None if self.seed is None else self.seed + seed_offset
-                generated_images = self._model_wrapper.generate_images(
-                    batch=batch,
-                    num_samples=self.num_samples,
-                    num_inference_steps=self.num_inference_steps,
-                    guidance_scale=self.guidance_scale,
-                    height=self.height,
-                    width=self.width,
-                    seed=current_seed,
-                )
-
-                images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                # The model wrapper generates `self.num_samples` images per prompt, images
-                # ordered prompt-major, so each contiguous block of `self.num_samples`
-                # belongs to a single prompt.
-                num_prompts_in_batch = len(images) // self.num_samples
-                for _ in range(num_prompts_in_batch):
-                    group_ids.extend([next_group_id] * self.num_samples)
-                    candidate_k.extend([prefix_k[next_group_id]] * self.num_samples)
+            for prompt_batch in dataloader:
+                pools, seed_offset = self._generate_pool(prompt_batch, seed_offset, prompts_per_batch)
+                for pool in pools:
+                    final_images.extend(pool)
+                    group_ids.extend([next_group_id] * len(pool))
+                    candidate_k.extend([prefix_k[next_group_id]] * len(pool))
                     next_group_id += 1
-
-                final_images.extend(images)
-                seed_offset += len(images)
         else:
-            num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
-
-            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
-                for i in range(num_batches):
-                    current_batch_size = min(
-                        self.generation_batch_size,
-                        self.num_samples - i * self.generation_batch_size,
-                    )
-                    current_seed = None if self.seed is None else self.seed + seed_offset
-
-                    generated_images = self._model_wrapper.generate_images(
-                        batch=None,
-                        num_samples=current_batch_size,
-                        num_inference_steps=self.num_inference_steps,
-                        guidance_scale=self.guidance_scale,
-                        height=self.height,
-                        width=self.width,
-                        seed=current_seed,
-                    )
-
-                    images = generated_images if isinstance(generated_images, list) else list(generated_images)
-                    final_images.extend(images)
-                    seed_offset += len(images)
-
-                    progress.update(current_batch_size)
-
-            # All unconditional samples are drawn from the same distribution (no prompt to
-            # group by), so they form a single candidate pool.
-            group_ids = [0] * len(final_images)
+            # Unconditional generation: treat the whole pool as a single prompt's candidates.
+            pools, seed_offset = self._generate_pool(None, seed_offset)
+            for pool in pools:
+                final_images.extend(pool)
+                group_ids.extend([-1] * len(pool))  # -1 indicates unconditional generation
 
         dataset_dict = {
             "image": final_images,
@@ -555,3 +591,107 @@ class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, Bat
             scores[indices] = self.mia_evaluator.compute_mia_score(group_dataset)
 
         return scores
+
+    def _check_generation_batch_size(self, n_prompts: int) -> None:
+        """Ensure the per-call image cap can be met for a batch of ``n_prompts`` prompts.
+
+        Every wrapper call must generate at least one image per prompt, so a batch holding more
+        prompts than ``generation_batch_size`` can never honour the per-call cap.
+        """
+        if n_prompts > self.generation_batch_size:
+            raise ValueError(
+                f"generation_batch_size={self.generation_batch_size} is smaller than the number of "
+                f"prompts in the dataloader batch ({n_prompts}). Every wrapper call must generate at "
+                "least one image per prompt, so the per-call image cap cannot be met: increase "
+                f"generation_batch_size to at least {n_prompts}, or reduce the dataloader batch size."
+            )
+
+    def _generate_pool(
+        self, batch: Any, seed_offset: int, prompts_per_batch: int | None = None
+    ) -> tuple[list[list], int]:
+        """Generate ``self.num_samples`` images for every prompt of ``batch``, in chunks.
+
+        Each call to the wrapper produces at most ``self.generation_batch_size`` images in total,
+        so GPU memory does not grow with ``num_samples``. Finished images come back as PIL images
+        (CPU RAM); only the chunk being generated is on the GPU.
+
+        Parameters
+        ----------
+        batch : Any
+            One dataloader batch of prompts, passed as-is to the wrapper.
+            If None, unconditional generation is performed.
+        seed_offset : int
+            Running offset added to ``self.seed``; advanced by every image drawn so that no two
+            calls reuse the same noise (identical noise -> identical images -> false cliques).
+        prompts_per_batch : int | None
+            Number of prompts in ``batch`` if known (e.g. the dataloader's batch size), used to
+            size each chunk. If None (conditional generation only), the first call is a
+            one-image-per-prompt probe: it stays within the per-call cap, and its output reveals
+            the real prompt count, used to size the following chunks. The probe's images are kept
+            in the pools.
+
+        Returns
+        -------
+        pools : list[list]
+            One list of ``num_samples`` images per prompt, in batch order.
+        seed_offset : int
+            The updated offset.
+        """
+        pools: list[list] | None = None
+        if batch is None:
+            n_prompts = 1  # unconditional generation: a single pool
+        elif prompts_per_batch is not None:
+            n_prompts = prompts_per_batch
+            self._check_generation_batch_size(n_prompts)
+        else:
+            n_prompts = 0  # unknown: discovered from the first (probe) call's output
+        done = 0
+        while done < self.num_samples:
+            if n_prompts == 0:
+                # Conditional, unknown batch size: one image per prompt is the smallest call that
+                # reveals the prompt count while staying within the per-call cap.
+                n = 1
+            else:
+                per_prompt = self.generation_batch_size // n_prompts  # >= 1, enforced by the checks above
+                n = min(per_prompt, self.num_samples - done)
+            seed = None if self.seed is None else self.seed + seed_offset
+
+            generated = self._model_wrapper.generate_images(
+                batch=batch,
+                num_samples=n,
+                num_inference_steps=self.num_inference_steps,
+                guidance_scale=self.guidance_scale,
+                height=self.height,
+                width=self.width,
+                seed=seed,
+            )
+
+            images = generated if isinstance(generated, list) else list(generated)
+            if len(images) % n != 0:
+                raise RuntimeError(
+                    f"wrapper returned {len(images)} images for num_samples={n}; expected a multiple of {n}"
+                )
+
+            if pools is None:
+                n_prompts = len(images) // n
+                if n_prompts < 1:
+                    raise RuntimeError("wrapper returned no images; expected at least one per prompt")
+                self._check_generation_batch_size(n_prompts)
+                pools = [[] for _ in range(n_prompts)]
+            elif len(images) != n * n_prompts:
+                raise RuntimeError("number of prompts changed between chunks of the same batch")
+
+            if len(images) > self.generation_batch_size:
+                raise RuntimeError(
+                    f"wrapper call generated {len(images)} images, more than "
+                    f"generation_batch_size={self.generation_batch_size}: the dataloader batch holds "
+                    "more prompts than its batch_size attribute reports"
+                )
+
+            for p, pool in enumerate(pools):  # wrapper output is prompt-major
+                pool.extend(images[p * n : (p + 1) * n])
+
+            seed_offset += len(images)
+            done += n
+
+        return pools or [], seed_offset
