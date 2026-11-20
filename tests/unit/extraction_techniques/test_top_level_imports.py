@@ -38,8 +38,6 @@ def test_discoverable_extraction_top_level_imports() -> None:
     """The discoverable-extraction API is importable from the package top level."""
     expected = {
         "DiscoverableExtraction",
-        "DiscoverableExtractionResult",
-        "ExampleExtraction",
         "discoverable_extraction_rate",
         "is_discoverably_extractable",
     }

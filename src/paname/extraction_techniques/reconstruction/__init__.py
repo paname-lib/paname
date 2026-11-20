@@ -2,8 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Reconstruction attacks.
-"""
+"""Reconstruction attacks."""
 
 from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionReconstruction
 from paname.extraction_techniques.reconstruction.informed_adversary_classifier import (

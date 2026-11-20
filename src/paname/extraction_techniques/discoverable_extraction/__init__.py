@@ -2,8 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Probabilistic discoverable extraction of causal language model training data.
-"""
+"""Probabilistic discoverable extraction of causal language model training data."""
 
 from paname.extraction_techniques.discoverable_extraction.evaluation import (
     DiscoverableExtraction,
