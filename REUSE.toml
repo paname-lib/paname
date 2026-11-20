@@ -20,15 +20,6 @@ path = ["examples/*.py"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
-[[annotations]]
-path = ["examples/notebooks/*.ipynb"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "LicenseRef-PanameLicense"
-
-[[annotations]]
-path = ["examples/*.py"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = [".gitlab/issue_templates/*.md"]
@@ -37,15 +28,5 @@ SPDX-License-Identifier = "LicenseRef-PanameLicense"
 
 [[annotations]]
 path = [".gitlab/merge_request_templates/*.md"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "LicenseRef-PanameLicense"
-
-[[annotations]]
-path = ["docs/videos/*.webm"]
-SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
-SPDX-License-Identifier = "LicenseRef-PanameLicense"
-
-[[annotations]]
-path = ["docs/videos/*.mp4"]
 SPDX-FileCopyrightText = "2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>"
 SPDX-License-Identifier = "LicenseRef-PanameLicense"
