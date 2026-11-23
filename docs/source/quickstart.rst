@@ -23,6 +23,8 @@ The following notebooks explain the process of building PANAME use cases and ada
 
 - ``2.mia_torchclassifier_w_shadow_models.ipynb``: performs a shadow model attack on a Torch-based image classifier.
 
+- ``6.reconstruction_diffusion_carlini2023.ipynb``: extracts training images from a text-to-image diffusion model (Carlini et al., 2023) by generating many candidates per prompt and keeping those that form clusters of near-duplicates; the reconstructions are evaluated against the memorized images (requires ``--extra diffusion``).
+
 
 Registered use-cases
 --------------------
