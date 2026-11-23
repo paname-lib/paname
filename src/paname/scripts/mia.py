@@ -27,7 +27,7 @@ from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import generate_mia_report
-from paname.signal_extraction.extractors import LogitsExtractor
+from paname.signal_extraction.extractors import LogitsExtractor, MaskedLMEnergyExtractor
 from paname_use_cases.apertus70b_canaries import APERTUS70B_CANARIES
 from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
 from paname_use_cases.gpt2_imdb import GPT2_IMDB
@@ -77,6 +77,8 @@ MIAName = Literal[
     "Neighborhood",
     # Reference-based
     "Reference-based",
+    # Reference-based (MLM only)
+    "MLM-likelihood-ratio",
 ]
 
 MiaRegistry = dict[MIAName, tuple[type[AbstractMIA] | type[SignalBasedAbstractMIA], dict[str, Any]]]
@@ -93,6 +95,7 @@ MIA_REGISTRY: MiaRegistry = {
     "RMIA": (RMIA, {}),
     "Neighborhood": (NeighborhoodMIA, {}),
     "Reference-based": (ReferenceBasedMIA, {}),
+    "MLM-likelihood-ratio": (ReferenceBasedMIA, {"signal_extractor": MaskedLMEnergyExtractor()}),
 }
 
 STOCHASTIC_MIAS = {
@@ -209,7 +212,8 @@ def run(
     if "Reference-based" in mias:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
-                f"Use case {use_case_name} does not define a reference model, so it cannot run the Reference-based MIA."
+                f"Use case {use_case_name} does not define a reference model, "
+                f"so it cannot run the Reference-based MIAs."
             )
         logger.info("Loading reference model for use case %s", use_case_name)
         reference_model_wrapper = use_case.reference_model_wrapper_factory()
@@ -236,7 +240,7 @@ def run(
         # Append ShadowModelPool if mia needs it
         if issubclass(mia_class, AbstractShadowMIA):
             run_mia_kwargs["shadow_model_pool"] = shadow_model_pool
-        if mia_class is ReferenceBasedMIA:
+        if issubclass(mia_class, ReferenceBasedMIA):
             run_mia_kwargs["reference_model_wrapper"] = reference_model_wrapper
 
         mia = mia_class(model_wrapper, **run_mia_kwargs)  # type: ignore
