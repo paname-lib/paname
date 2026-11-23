@@ -33,11 +33,12 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.signal_extraction.model_wrappers.text_sampling import (
+from paname.signal_extraction.utils.text_generation import (
     DEFAULT_TEXT_SAMPLING,
-    MIN_DECAY_TEMPERATURE,
+    DecayingTemperatureWarper,
     TextSamplingParameters,
+    normalize_texts,
+    resolve_seed_token_id,
 )
 from paname.typing import (
     RaggedArraySignalBatch,
@@ -48,39 +49,6 @@ from paname.typing import (
 
 
 logger = logging.getLogger(__name__)
-
-
-class _DecayingTemperatureLogitsProcessor:
-    """
-    Custom LogitsProcessor to apply a linearly decaying temperature
-    during llama.cpp text generation.
-
-    The processor modifies logit scores by dividing them by a temperature
-    that linearly decreases from ``initial_temp`` to ``final_temp`` over
-    ``max_steps`` generation steps.
-
-    Parameters
-    ----------
-    initial_temp : float
-        Starting temperature.
-    final_temp : float
-        Final temperature after ``max_steps`` steps.
-    max_steps : int
-        Number of generation steps over which to decay.
-    """
-
-    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
-        self.initial_temp = initial_temp
-        self.final_temp = final_temp
-        self.max_steps = max_steps
-        self.step = 0
-
-    def __call__(self, input_ids: np.ndarray, scores: np.ndarray) -> np.ndarray:
-        current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
-        scores = scores / current_temp  # type: ignore
-        self.step += 1
-        return scores
 
 
 class GGUFModelWrapper(
@@ -415,7 +383,7 @@ class GGUFModelWrapper(
             if sampling_parameters.use_decaying_temp:
                 logits_processors = LogitsProcessorList(
                     [
-                        _DecayingTemperatureLogitsProcessor(
+                        DecayingTemperatureWarper(
                             initial_temp=sampling_parameters.initial_temp,
                             final_temp=sampling_parameters.resolved_final_temp,
                             max_steps=sampling_parameters.max_new_tokens,

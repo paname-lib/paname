@@ -10,12 +10,12 @@ All inputs are synthetic hand-computed arrays: no model fixture is needed.
 import numpy as np
 import pytest
 
-from paname.signal_extraction.model_wrappers.base import MIN_DECAY_TEMPERATURE, TextSamplingParameters
 from paname.signal_extraction.utils.process_logprobs import (
     log_probs_of_tokens,
     scale_logprobs_temperature,
     truncate_logprobs_top_p,
 )
+from paname.signal_extraction.utils.text_generation import MIN_DECAY_TEMPERATURE, TextSamplingParameters
 from paname.typing import TopKLogProbsSignalBatch
 
 

@@ -6,8 +6,8 @@
 
 import numpy as np
 
-from paname.signal_extraction.model_wrappers.online_api_lm import OpenAICompatibleLLMWrapper
-from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row
+from paname.signal_extraction.model_wrappers.openai_api_lm import OpenAICompatibleLLMWrapper
+from paname.signal_extraction.utils.text_generation import is_token_id_row
 
 
 class TestIsTokenIdRow:

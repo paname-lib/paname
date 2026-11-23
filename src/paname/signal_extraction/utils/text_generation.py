@@ -2,13 +2,165 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Backend-agnostic text sampling configuration and temperature limits."""
+"""Text generation helpers and sampling configuration across model backends.
 
+Backend-agnostic utilities used by the text model wrappers (Hugging Face,
+GGUF, vLLM, OpenAI-compatible API): prompt normalisation / seeding
+(``normalize_texts``, ``resolve_seed_token_id``), token-ID sniffing
+(``is_token_id_row``) and the shared sampling policy (``TextSamplingParameters``
+with its constants).
+"""
+
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from paname.typing import TextBatch
 
 
-#: Lowest temperature for decaying schedule
-MIN_DECAY_TEMPERATURE = 1e-2
+def is_token_id_row(value: object) -> bool:
+    """Whether a ``custom_preprocess_batch`` row is a token-ID sequence, rather than a text string.
+
+    Wrappers whose ``custom_preprocess_batch`` hook may return either text rows or
+    token-ID sequences (vLLM, OpenAI-compatible API) use this to pick the matching
+    prompt path. Strings, bytes and other non-sequence values are text.
+    """
+    if isinstance(value, (str, bytes, bytearray, memoryview)) or not isinstance(value, Sequence):
+        return False
+    return all(isinstance(token, (int, np.integer)) and not isinstance(token, bool) for token in value)
+
+
+def normalize_texts(batch: TextBatch | None) -> tuple[list[str], bool]:
+    """Turn an optional batch, input of text generation into a concrete list of prompts to continue from.
+
+    Returns
+    -------
+    (texts, unconditional)
+        ``unconditional`` is True when ``batch is None``, in which case ``texts`` is
+        empty and the backend seeds generation itself, cf ``resolve_seed_token_id``.
+
+    Raises
+    ------
+    ValueError
+        If ``batch["text"]`` is a bare string rather than a list of strings, or if a
+        conditioned batch is empty or holds an empty string. Pass ``batch=None`` for
+        unconditional generation instead.
+    """
+    if batch is None:
+        return [], True
+    if isinstance(batch["text"], str):
+        raise ValueError("batch['text'] must be a list of strings; a bare string would be split into characters.")
+
+    texts = list(batch["text"])
+    if not texts:
+        raise ValueError("batch['text'] is empty; pass batch=None for unconditional generation.")
+    if any(len(text) == 0 for text in texts):
+        raise ValueError(
+            "All texts must be non-empty when conditioning on a batch; pass batch=None for unconditional generation."
+        )
+    return texts, False
+
+
+def resolve_seed_token_id(bos_token_id: int | None, eos_token_id: int | None, token_source: str) -> int:
+    """Token to seed unconditional generation with.
+    - First try BOS
+    - then EOS
+    - if neither, raise.
+
+    Raises
+    ------
+    ValueError
+        If the vocabulary has neither token.
+    """
+    for token_id in (bos_token_id, eos_token_id):
+        if token_id is not None and token_id >= 0:
+            return token_id
+    raise ValueError(
+        f"Tokenizer {token_source} has neither a BOS nor an EOS token; "
+        "unconditional generation is not possible with this model."
+    )
+
+
+MIN_DECAY_TEMPERATURE = 1e-2  # Lowest temperature for decaying schedule
+
+
+def resolved_temperature_for_step(
+    step: int, initial_temp: float, final_temp: float, max_steps: int, min_decay_temp: float = MIN_DECAY_TEMPERATURE
+) -> float:
+    """Temperature in effect at step ``step`` of a linearly decaying schedule.
+
+    Decays from ``initial_temp`` at step 0 to ``final_temp`` at step
+    ``max_steps``, clamped to never drop below ``MIN_DECAY_TEMPERATURE`` so a
+    downstream ``logits / current_temp`` cannot divide by zero (a ``final_temp``
+    of 0 reads as "decay to near-greedy", floored at ``MIN_DECAY_TEMPERATURE``).
+
+    This is the single source of truth for the decay schedule applied by
+    :class:`DecayingTemperatureWarper`.
+
+    Parameters
+    ----------
+    step : int
+        Step index in ``[0, max_steps]``; 0 is the first generated token.
+    initial_temp : float
+        Temperature at step 0.
+    final_temp : float
+        Temperature at step ``max_steps``.
+    max_steps : int
+        Number of steps over which the decay runs. Must be ``>= 1``.
+    min_decay_temp : float
+        Lowest temperature for decaying schedule, default to 1e-2
+
+    Returns
+    -------
+    float
+        The clamped temperature to divide the logits by at ``step``.
+
+    Raises
+    ------
+    ValueError
+        If ``max_steps`` is ``< 1``.
+    """
+    if max_steps < 1:
+        raise ValueError(f"max_steps must be >= 1, got {max_steps}.")
+    progress = step / max_steps
+    temperature = initial_temp - (initial_temp - final_temp) * progress
+    return max(temperature, min_decay_temp)
+
+
+class DecayingTemperatureWarper:
+    """Apply a linearly decaying temperature to a batch of logits.
+
+    Shared by the Hugging Face and llama.cpp (GGUF) backends: the schedule is a
+    state machine driven by :func:`resolved_temperature_for_step`. It is
+    duck-typed over the ``scores`` array type (``torch.Tensor`` or
+    ``numpy.ndarray``); ``input_ids``, accepted for the common logits-processor
+    calling convention, is unused.
+
+    Parameters
+    ----------
+    initial_temp : float
+        Starting temperature, in effect at step 0.
+    final_temp : float
+        Final temperature after ``max_steps`` steps (clamped to
+        ``MIN_DECAY_TEMPERATURE``).
+    max_steps : int
+        Number of generation steps over which to decay.
+    """
+
+    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
+        self.initial_temp = initial_temp
+        self.final_temp = final_temp
+        self.max_steps = max_steps
+        self.step = 0
+
+    def __call__(self, input_ids: object, scores: Any) -> Any:
+        current_temp = resolved_temperature_for_step(self.step, self.initial_temp, self.final_temp, self.max_steps)
+
+        out = scores / current_temp
+        self.step += 1
+        return out
 
 
 @dataclass(frozen=True)

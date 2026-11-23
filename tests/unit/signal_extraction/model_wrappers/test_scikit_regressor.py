@@ -9,7 +9,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.sklearn import make_sklearn_mia_inputs
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.scikit_learn import ScikitRegressorWrapper
 
 
 def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:

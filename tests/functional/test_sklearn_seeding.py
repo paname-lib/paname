@@ -22,7 +22,7 @@ from torchvision.transforms import Compose
 from paname.io.dataset import DataLoader
 from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LogitsExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.scikit_learn import ScikitClassifierWrapper
 from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 

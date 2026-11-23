@@ -13,7 +13,7 @@ from datasets import Dataset
 from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.signal_extraction.model_wrappers.base import FinishReasons
-from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import TextBatch
 
 

@@ -11,7 +11,7 @@ from contextlib import contextmanager
 import numpy as np
 import torch
 from transformers import BatchEncoding, DataCollatorForLanguageModeling, PreTrainedModel, PreTrainedTokenizer
-from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
+from transformers.generation.logits_process import LogitsProcessorList
 
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
@@ -21,11 +21,12 @@ from paname.signal_extraction.model_wrappers.base import (
     TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.huggingface_base import AbstractHuggingfaceWrapper
-from paname.signal_extraction.model_wrappers.text_generation_utils import normalize_texts, resolve_seed_token_id
-from paname.signal_extraction.model_wrappers.text_sampling import (
+from paname.signal_extraction.utils.text_generation import (
     DEFAULT_TEXT_SAMPLING,
-    MIN_DECAY_TEMPERATURE,
+    DecayingTemperatureWarper,
     TextSamplingParameters,
+    normalize_texts,
+    resolve_seed_token_id,
 )
 from paname.typing import ArraySignalBatch, RaggedArraySignalBatch, TextBatch, TopKLogProbsSignalBatch
 from paname.utils.seeding import make_torch_generator
@@ -35,27 +36,6 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_CONTEXT_LENGTH = 1024
 _MAX_CONTEXT_LENGTH = 1_000_000
-
-
-class DecayingTemperatureWarper(LogitsProcessor):
-    """
-    Custom LogitsProcessor to apply a linearly decaying temperature
-    during Hugging Face text generation.
-    """
-
-    def __init__(self, initial_temp: float, final_temp: float, max_steps: int):
-        self.initial_temp = initial_temp
-        self.final_temp = final_temp
-        self.max_steps = max_steps
-        self.step = 0
-
-    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
-        current_temp = self.initial_temp - (self.initial_temp - self.final_temp) * (self.step / self.max_steps)
-        current_temp = max(current_temp, MIN_DECAY_TEMPERATURE)  # Prevent division by zero
-
-        scores = scores / current_temp  # type: ignore
-        self.step += 1
-        return scores
 
 
 @contextmanager

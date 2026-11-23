@@ -59,7 +59,7 @@ A protocol only declares the methods a model wrapper must provide. Any wrapper i
 
 1.3 Implementing the protocol in model wrappers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-The model wrappers of the models you want to audit must then implement the method declared by the protocol. Wrappers are grouped by backend in ``src/paname/signal_extraction/model_wrappers/`` (``sklearn.py``, ``huggingface_lm.py``...). Only the wrappers for which the capability makes sense need to implement it; if your model type has no wrapper yet, create one.
+The model wrappers of the models you want to audit must then implement the method declared by the protocol. Wrappers are grouped by backend in ``src/paname/signal_extraction/model_wrappers/`` (``scikit_learn.py``, ``huggingface_lm.py``...). Only the wrappers for which the capability makes sense need to implement it; if your model type has no wrapper yet, create one.
 
 By convention, a wrapper explicitly inherits from the protocols it implements, parametrized by the batch type it accepts. The type checker then verifies the implementation as soon as the class is defined.
 

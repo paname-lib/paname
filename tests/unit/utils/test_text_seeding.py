@@ -22,7 +22,7 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceCausalLMWrapper,
     HuggingfaceMaskedLMWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import TextSamplingParameters
 
 
 @pytest.fixture(name="tiny_mlm")

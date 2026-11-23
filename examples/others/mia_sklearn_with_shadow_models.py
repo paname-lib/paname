@@ -35,7 +35,7 @@ from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.scikit_learn import ScikitClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 

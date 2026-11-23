@@ -31,7 +31,7 @@ from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDe
 from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.scikit_learn import ScikitRegressorWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 

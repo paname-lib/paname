@@ -28,12 +28,13 @@ from paname.signal_extraction.model_wrappers.base import (
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
-from paname.signal_extraction.model_wrappers.text_generation_utils import (
+from paname.signal_extraction.utils.text_generation import (
+    DEFAULT_TEXT_SAMPLING,
+    TextSamplingParameters,
     is_token_id_row,
     normalize_texts,
     resolve_seed_token_id,
 )
-from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import (
     RaggedArraySignalBatch,
     ScalarSignalBatch,

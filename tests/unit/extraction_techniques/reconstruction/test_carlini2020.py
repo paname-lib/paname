@@ -14,7 +14,7 @@ from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstru
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
-from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import TextSamplingParameters
 
 
 class FakeTextGenerationWrapper:

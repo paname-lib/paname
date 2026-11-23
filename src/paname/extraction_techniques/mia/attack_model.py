@@ -25,7 +25,7 @@ from paname.signal_extraction.model_wrappers.base import (
     LossGradientModelWrapper,
     LossModelWrapper,
 )
-from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifier
+from paname.signal_extraction.model_wrappers.scikit_learn import SklearnClassifier
 from paname.typing import ArraySignal, DataT, MIAScore, ModelWrapperT, ScalarSignal
 from paname.utils.seeding import seed_sklearn_estimator
 

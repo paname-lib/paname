@@ -19,7 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from paname.signal_extraction.model_wrappers.text_sampling import MIN_DECAY_TEMPERATURE, TextSamplingParameters
+from paname.signal_extraction.utils.text_generation import TextSamplingParameters, resolved_temperature_for_step
 from paname.typing import TopKLogProbsSignalBatch
 
 
@@ -35,7 +35,7 @@ def scale_logprobs_temperature(
     position by ``initial_temp``; a decaying schedule follows the linear
     ``initial_temp`` -> ``resolved_final_temp`` progression across the positions,
     clamped to ``MIN_DECAY_TEMPERATURE`` as in
-    :class:`~paname.signal_extraction.model_wrappers.huggingface_lm.DecayingTemperatureWarper`.
+    :class:`~paname.signal_extraction.utils.text_generation.DecayingTemperatureWarper`.
 
     Parameters
     ----------
@@ -169,10 +169,16 @@ def _position_temperatures(sampling_parameters: TextSamplingParameters, n_positi
     """
     if not sampling_parameters.use_decaying_temp or n_positions <= 1:
         return np.full(n_positions, sampling_parameters.initial_temp)
-    final_temp = sampling_parameters.resolved_final_temp
-    progress = np.arange(n_positions, dtype=np.float64) / (n_positions - 1)
-    temperatures = sampling_parameters.initial_temp - (sampling_parameters.initial_temp - final_temp) * progress
-    return np.maximum(temperatures, MIN_DECAY_TEMPERATURE)
+    return np.fromiter(
+        (
+            resolved_temperature_for_step(
+                pos, sampling_parameters.initial_temp, sampling_parameters.resolved_final_temp, n_positions - 1
+            )
+            for pos in range(n_positions)
+        ),
+        dtype=np.float64,
+        count=n_positions,
+    )
 
 
 def _resolve_start_positions(start_positions: int | np.integer | Sequence[int], n_sequences: int) -> NDArray[np.int64]:
@@ -310,9 +316,14 @@ def _suffix_window_temperatures(parameters: TextSamplingParameters, length: int)
     """
     if length <= 1:
         return np.full(length, parameters.initial_temp, dtype=np.float64)
-    progress = np.arange(length, dtype=np.float64) / (length - 1)
-    temperatures = parameters.initial_temp - (parameters.initial_temp - parameters.resolved_final_temp) * progress
-    return np.maximum(temperatures, MIN_DECAY_TEMPERATURE)
+    return np.fromiter(
+        (
+            resolved_temperature_for_step(idx, parameters.initial_temp, parameters.resolved_final_temp, length - 1)
+            for idx in range(length)
+        ),
+        dtype=np.float64,
+        count=length,
+    )
 
 
 def _temper_decaying(
