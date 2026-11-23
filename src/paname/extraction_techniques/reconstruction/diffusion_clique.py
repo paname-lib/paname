@@ -329,7 +329,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         return node_scores
 
 
-class DiffusionReconstruction(AbstractReconstruction[ImageGenerationWrapper, BatchT]):
+class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrapper, BatchT]):
     r"""
     Diffusion Model Training Data Extraction.
 

@@ -100,5 +100,5 @@ def test_use_case_registries_are_split_per_technique():
 
 
 def test_reconstruction_run_rejects_unavailable_diffusion_technique():
-    with pytest.raises(ValueError, match="diffusion_reconstruction"):
-        reconstruction.run(use_case_name="GPT2_IMDB", technique="diffusion_reconstruction")
+    with pytest.raises(ValueError, match="diffusion_clique_reconstruction"):
+        reconstruction.run(use_case_name="GPT2_IMDB", technique="diffusion_clique_reconstruction")

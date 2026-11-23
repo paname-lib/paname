@@ -15,7 +15,7 @@ from tyro.extras import SubcommandApp
 from paname.extraction_techniques.configurable import build_config_container
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueReconstruction
 from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
@@ -30,13 +30,13 @@ logger = logging.getLogger(name="paname")
 
 ReconstructionName = Literal[
     "llm_reconstruction",
-    "diffusion_reconstruction",
+    "diffusion_clique_reconstruction",
 ]
 
 ReconstructionRegistry = dict[ReconstructionName, tuple[type[AbstractReconstruction], dict[str, Any]]]
 RECONSTRUCTION_REGISTRY: ReconstructionRegistry = {
     "llm_reconstruction": (LLMReconstruction, {}),
-    "diffusion_reconstruction": (DiffusionReconstruction, {}),
+    "diffusion_clique_reconstruction": (DiffusionCliqueReconstruction, {}),
 }
 
 ReconstructionUseCaseName = Literal["GPT2_IMDB",]
@@ -125,9 +125,9 @@ def run(
     configs:
         Per-technique tunable parameters, exposed as ``--configs.<group>.*`` flags.
     """
-    if technique == "diffusion_reconstruction":
+    if technique == "diffusion_clique_reconstruction":
         raise ValueError(
-            "The 'diffusion_reconstruction' technique requires a registered diffusion"
+            "The 'diffusion_clique_reconstruction' technique requires a registered diffusion"
             " use case, which is not available yet."
         )
 

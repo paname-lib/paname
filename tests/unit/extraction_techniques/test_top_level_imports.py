@@ -52,7 +52,7 @@ def test_reconstruction_top_level_imports() -> None:
     Base/abstract classes and internal plumbing intentionally stay behind deep imports.
     """
     expected = {
-        "DiffusionReconstruction",
+        "DiffusionCliqueReconstruction",
         "InformedAdversaryReconstruction",
         "LLMReconstruction",
     }

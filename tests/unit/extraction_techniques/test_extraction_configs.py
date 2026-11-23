@@ -15,7 +15,7 @@ from paname.extraction_techniques.configurable import Configurable, build_config
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueReconstruction
 from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 
 
@@ -49,8 +49,8 @@ def test_llm_reconstruction_config_is_derived_from_constructor():
     assert _config(LLMReconstruction)().final_temp == 1.0
 
 
-def test_diffusion_reconstruction_config_is_derived_from_constructor():
-    fields = {name for name in _config(DiffusionReconstruction).__dataclass_fields__}
+def test_diffusion_clique_reconstruction_config_is_derived_from_constructor():
+    fields = {name for name in _config(DiffusionCliqueReconstruction).__dataclass_fields__}
     assert {
         "num_samples",
         "num_inference_steps",
@@ -59,7 +59,7 @@ def test_diffusion_reconstruction_config_is_derived_from_constructor():
     } <= fields
     # Object-typed dependencies (MIA evaluator class/instance, kwargs dict) are excluded.
     assert not {"mia_evaluator", "mia_kwargs", "model_wrapper"} & fields
-    assert _config(DiffusionReconstruction)(guidance_scale=3.5).guidance_scale == 3.5
+    assert _config(DiffusionCliqueReconstruction)(guidance_scale=3.5).guidance_scale == 3.5
 
 
 @pytest.mark.parametrize(
@@ -67,7 +67,7 @@ def test_diffusion_reconstruction_config_is_derived_from_constructor():
     [
         NoiseLabelOnlyMIA,
         LLMReconstruction,
-        DiffusionReconstruction,
+        DiffusionCliqueReconstruction,
     ],
 )
 def test_object_dependencies_are_never_tunable(cls):
@@ -114,7 +114,7 @@ def test_dynamic_default_uses_none_sentinel():
     # A dynamic default (computed from a sibling arg) is expressed in the Config as
     # a None sentinel that the constructor resolves. DiffusionCliqueMIA.patch_size
     # is the canonical example.
-    from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionCliqueMIA
+    from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueMIA
 
     fields = set(_config(DiffusionCliqueMIA).__dataclass_fields__)
     # ``device`` is not a derived field: it is typed ``str | torch.device``
@@ -132,13 +132,13 @@ def test_reconstruction_configs_bundle_technique_configs():
 
     assert set(asdict(reconstruction.ReconstructionConfigs())) == {
         "llm_reconstruction",
-        "diffusion_reconstruction",
+        "diffusion_clique_reconstruction",
     }
     llm = asdict(reconstruction.ReconstructionConfigs())["llm_reconstruction"]
     # LLMReconstruction's tunable constructor parameters, available over the CLI.
     assert {"num_samples", "max_new_tokens", "initial_temp", "generation_batch_size"} <= set(llm)
     assert llm["initial_temp"] == 2.0
-    diffusion = asdict(reconstruction.ReconstructionConfigs())["diffusion_reconstruction"]
+    diffusion = asdict(reconstruction.ReconstructionConfigs())["diffusion_clique_reconstruction"]
     assert {"num_samples", "guidance_scale", "num_inference_steps"} <= set(diffusion)
 
 

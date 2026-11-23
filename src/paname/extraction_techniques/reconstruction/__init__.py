@@ -4,7 +4,7 @@
 
 """Reconstruction attacks."""
 
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueReconstruction
 from paname.extraction_techniques.reconstruction.informed_adversary import (
     InformedAdversaryReconstruction,
 )
@@ -12,7 +12,7 @@ from paname.extraction_techniques.reconstruction.llm_reconstruction_from_samplin
 
 
 __all__ = [
-    "DiffusionReconstruction",
+    "DiffusionCliqueReconstruction",
     "InformedAdversaryReconstruction",
     "LLMReconstruction",
 ]
