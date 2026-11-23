@@ -55,7 +55,7 @@ seed for that attack only.
 Generation and preprocessing
 ----------------------------
 
-``LLMReconstruction(seed=...)`` forwards seeds to the backend sampler and offsets
+``LLMFromSamplingReconstruction(seed=...)`` forwards seeds to the backend sampler and offsets
 them between generation batches to avoid replaying the same samples.
 ``DiffusionCliqueReconstruction`` already provides the equivalent seed and batch-offset
 mechanism for images. For direct text generation, pass

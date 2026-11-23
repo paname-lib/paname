@@ -16,7 +16,7 @@ from paname.extraction_techniques.configurable import build_config_container
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueReconstruction
-from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
@@ -29,13 +29,13 @@ logger = logging.getLogger(name="paname")
 # Registry of reconstruction techniques & use cases.
 
 ReconstructionName = Literal[
-    "llm_reconstruction",
+    "llm_from_sampling_reconstruction",
     "diffusion_clique_reconstruction",
 ]
 
 ReconstructionRegistry = dict[ReconstructionName, tuple[type[AbstractReconstruction], dict[str, Any]]]
 RECONSTRUCTION_REGISTRY: ReconstructionRegistry = {
-    "llm_reconstruction": (LLMReconstruction, {}),
+    "llm_from_sampling_reconstruction": (LLMFromSamplingReconstruction, {}),
     "diffusion_clique_reconstruction": (DiffusionCliqueReconstruction, {}),
 }
 
@@ -105,7 +105,7 @@ def use_cases() -> None:
 
 def run(
     use_case_name: ReconstructionUseCaseName,
-    technique: ReconstructionName = "llm_reconstruction",
+    technique: ReconstructionName = "llm_from_sampling_reconstruction",
     prefix_len: int = PREFIX_LEN,
     output_dir: Path = Path("output/reports/cli"),
     configs: ReconstructionConfigs = DEFAULT_RECONSTRUCTION_CONFIGS,  # type: ignore[reportInvalidTypeForm]
@@ -152,7 +152,7 @@ def run(
     ground_truth_dataset = PanameDataset(ds=hf_members)
 
     mia_evaluator = PerplexityMIA(model_wrapper=model_wrapper)  # type: ignore
-    attack = LLMReconstruction(
+    attack = LLMFromSamplingReconstruction(
         model_wrapper=model_wrapper,  # type: ignore
         mia_evaluator=mia_evaluator,  # type: ignore
         **asdict(configs)[technique],

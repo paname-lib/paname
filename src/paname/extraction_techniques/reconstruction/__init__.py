@@ -8,11 +8,11 @@ from paname.extraction_techniques.reconstruction.diffusion_clique import Diffusi
 from paname.extraction_techniques.reconstruction.informed_adversary import (
     InformedAdversaryReconstruction,
 )
-from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 
 
 __all__ = [
     "DiffusionCliqueReconstruction",
     "InformedAdversaryReconstruction",
-    "LLMReconstruction",
+    "LLMFromSamplingReconstruction",
 ]

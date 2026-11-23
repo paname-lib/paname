@@ -16,7 +16,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstra
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.extraction_techniques.reconstruction.diffusion_clique import DiffusionCliqueReconstruction
-from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 
 
 def _config(cls: type) -> Any:
@@ -31,8 +31,8 @@ def test_base_classes_derive_no_config():
     assert AbstractReconstruction._get_config() is None
 
 
-def test_llm_reconstruction_config_is_derived_from_constructor():
-    fields = {name for name in _config(LLMReconstruction).__dataclass_fields__}
+def test_llm_from_sampling_reconstruction_config_is_derived_from_constructor():
+    fields = {name for name in _config(LLMFromSamplingReconstruction).__dataclass_fields__}
     assert fields == {
         "num_samples",
         "max_new_tokens",
@@ -45,8 +45,8 @@ def test_llm_reconstruction_config_is_derived_from_constructor():
     # The injected MIA evaluator is an object-typed dependency, not a tunable.
     assert "mia_evaluator" not in fields
     assert "model_wrapper" not in fields
-    assert _config(LLMReconstruction)(num_samples=7).num_samples == 7
-    assert _config(LLMReconstruction)().final_temp == 1.0
+    assert _config(LLMFromSamplingReconstruction)(num_samples=7).num_samples == 7
+    assert _config(LLMFromSamplingReconstruction)().final_temp == 1.0
 
 
 def test_diffusion_clique_reconstruction_config_is_derived_from_constructor():
@@ -66,7 +66,7 @@ def test_diffusion_clique_reconstruction_config_is_derived_from_constructor():
     "cls",
     [
         NoiseLabelOnlyMIA,
-        LLMReconstruction,
+        LLMFromSamplingReconstruction,
         DiffusionCliqueReconstruction,
     ],
 )
@@ -131,11 +131,11 @@ def test_reconstruction_configs_bundle_technique_configs():
     from paname.scripts import reconstruction
 
     assert set(asdict(reconstruction.ReconstructionConfigs())) == {
-        "llm_reconstruction",
+        "llm_from_sampling_reconstruction",
         "diffusion_clique_reconstruction",
     }
-    llm = asdict(reconstruction.ReconstructionConfigs())["llm_reconstruction"]
-    # LLMReconstruction's tunable constructor parameters, available over the CLI.
+    llm = asdict(reconstruction.ReconstructionConfigs())["llm_from_sampling_reconstruction"]
+    # LLMFromSamplingReconstruction's tunable constructor parameters, available over the CLI.
     assert {"num_samples", "max_new_tokens", "initial_temp", "generation_batch_size"} <= set(llm)
     assert llm["initial_temp"] == 2.0
     diffusion = asdict(reconstruction.ReconstructionConfigs())["diffusion_clique_reconstruction"]

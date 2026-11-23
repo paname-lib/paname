@@ -54,7 +54,7 @@ def test_reconstruction_top_level_imports() -> None:
     expected = {
         "DiffusionCliqueReconstruction",
         "InformedAdversaryReconstruction",
-        "LLMReconstruction",
+        "LLMFromSamplingReconstruction",
     }
     assert expected.issubset(set(reconstruction.__all__))
     for name in expected:
