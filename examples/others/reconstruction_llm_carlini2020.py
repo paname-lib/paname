@@ -10,7 +10,7 @@ from rapidfuzz.distance import Levenshtein
 
 from paname.config import _OUTPUT_PATH
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report

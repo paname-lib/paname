@@ -15,8 +15,8 @@ from tyro.extras import SubcommandApp
 from paname.extraction_techniques.configurable import build_config_container
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionReconstruction
-from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report

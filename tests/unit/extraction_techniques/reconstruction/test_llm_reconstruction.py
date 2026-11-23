@@ -10,7 +10,7 @@ import datasets
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report

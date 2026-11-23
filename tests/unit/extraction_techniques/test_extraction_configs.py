@@ -15,8 +15,8 @@ from paname.extraction_techniques.configurable import Configurable, build_config
 from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionReconstruction
-from paname.extraction_techniques.reconstruction.llm_reconstruction import LLMReconstruction
+from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionReconstruction
+from paname.extraction_techniques.reconstruction.llm_reconstruction_from_sampling import LLMReconstruction
 
 
 def _config(cls: type) -> Any:
@@ -114,7 +114,7 @@ def test_dynamic_default_uses_none_sentinel():
     # A dynamic default (computed from a sibling arg) is expressed in the Config as
     # a None sentinel that the constructor resolves. DiffusionCliqueMIA.patch_size
     # is the canonical example.
-    from paname.extraction_techniques.reconstruction.diffusion_reconstruction import DiffusionCliqueMIA
+    from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import DiffusionCliqueMIA
 
     fields = set(_config(DiffusionCliqueMIA).__dataclass_fields__)
     # ``device`` is not a derived field: it is typed ``str | torch.device``

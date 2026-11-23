@@ -14,7 +14,7 @@ import pytest
 from PIL import Image
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.extraction_techniques.reconstruction.diffusion_reconstruction import (
+from paname.extraction_techniques.reconstruction.diffusion_reconstruction_clique import (
     DiffusionCliqueMIA,
     DiffusionReconstruction,
 )
