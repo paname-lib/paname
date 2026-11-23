@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Generic, NamedTuple, TypeVar, cast
 
 import numpy as np
-from sklearn.base import BaseEstimator as ScikitBaseEstimator
+from sklearn.base import BaseEstimator as SklearnBaseEstimator
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import NotFittedError
@@ -79,7 +79,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
     signal_extractor : SignalExtractor
         The strategy used to extract features from the models (e.g.,
         :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
-    attack_model_blueprint : ScikitBaseEstimator, optional
+    attack_model_blueprint : SklearnBaseEstimator, optional
         An unfitted sklearn-compatible classifier (e.g., RandomForest, MLP).
         If ``None``, a default RandomForestClassifier is used.
     seed : int or None, default=None
@@ -104,7 +104,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         self,
         model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         signal_extractor: SignalExtractor,
-        attack_model_blueprint: ScikitBaseEstimator | None = None,
+        attack_model_blueprint: SklearnBaseEstimator | None = None,
         seed: int | None = None,
     ):
         SignalBasedAbstractMIA.__init__(self, model_wrapper)
@@ -145,7 +145,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         else:
             attack_model: SklearnClassifier = clone(DEFAULT_BINARY_CLASSIFIER)  # type: ignore[no-untyped-call]
 
-        seed_sklearn_estimator(cast(ScikitBaseEstimator, attack_model), self.seed)
+        seed_sklearn_estimator(cast(SklearnBaseEstimator, attack_model), self.seed)
 
         if not hasattr(attack_model, "fit"):
             raise ValueError("Cloned binary classifier must have a 'fit' method")
@@ -318,7 +318,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     signal_extractor : SignalExtractor
         The strategy used to extract features (e.g.,
         :class:`~paname.signal_extraction.extractors.LogitsExtractor`).
-    attack_model_blueprint : ScikitBaseEstimator, optional
+    attack_model_blueprint : SklearnBaseEstimator, optional
         An unfitted sklearn-compatible classifier. If ``None``, a default
         RandomForestClassifier is used.
     seed : int or None, default=None
@@ -466,7 +466,7 @@ class AttackModelWithShadowModelsMIA(
     signal_extractor : SignalExtractor
         The type of signal to extract (e.g., 'LossExtractor', 'LogitsExtractor').
 
-    attack_model_blueprint : ScikitBaseEstimator or None, optional
+    attack_model_blueprint : SklearnBaseEstimator or None, optional
         The sklearn classifier used as the attack model. If None, a default
         RandomForestClassifier is used.
     seed : int or None, default=None
@@ -478,7 +478,7 @@ class AttackModelWithShadowModelsMIA(
         model_wrapper: LossModelWrapper | LogitsModelWrapper | EmbeddingsModelWrapper | LossGradientModelWrapper,
         shadow_model_pool: LocalModelShadowModelPool,  # NOTE: for now
         signal_extractor: SignalExtractor,
-        attack_model_blueprint: ScikitBaseEstimator | None = None,
+        attack_model_blueprint: SklearnBaseEstimator | None = None,
         seed: int | None = None,
     ):
         AbstractAttackModelMIA.__init__(self, model_wrapper, signal_extractor, attack_model_blueprint, seed=seed)

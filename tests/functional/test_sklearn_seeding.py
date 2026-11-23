@@ -22,7 +22,7 @@ from torchvision.transforms import Compose
 from paname.io.dataset import DataLoader
 from paname.io.sklearn import make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LogitsExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifierWrapper
 from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
@@ -39,7 +39,7 @@ def test_use_case_seed_controls_target_and_shadow_training(tmp_path, nested):
             "tiny",
             "forest",
             blueprint,
-            ScikitClassifierWrapper,
+            SklearnClassifierWrapper,
             lambda: make_mia_dataset_sklearn(X[:80], y[:80], X[80:], y[80:]),
             seed=seed,
             n_shadow_models=4,
@@ -81,7 +81,7 @@ def test_shadow_training_accepts_estimator_without_random_state(tmp_path):
         "tiny",
         "neighbors",
         KNeighborsClassifier(n_neighbors=1),
-        ScikitClassifierWrapper,
+        SklearnClassifierWrapper,
         lambda: make_mia_dataset_sklearn(X[:16], y[:16], X[16:], y[16:]),
         seed=0,
         n_shadow_models=2,
@@ -116,7 +116,7 @@ def test_sklearn_use_case_preserves_legacy_random_state_keyword():
         dataset_name="tiny",
         model_name="neighbors",
         model_blueprint=KNeighborsClassifier(),
-        wrapper_class=ScikitClassifierWrapper,
+        wrapper_class=SklearnClassifierWrapper,
         dataset_factory=Mock(),
     )
     with pytest.warns(DeprecationWarning, match="random_state"):

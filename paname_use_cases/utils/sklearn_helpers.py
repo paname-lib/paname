@@ -28,7 +28,7 @@ ModelWrapperT = TypeVar("ModelWrapperT")
 logger = logging.getLogger(f"paname.{__name__}")
 
 
-class ScikitLearnModel(Protocol):
+class SklearnModel(Protocol):
     def fit(self, X: Any, y: Any) -> Any: ...
     def score(self, X: Any, y: Any) -> float: ...
 
@@ -51,7 +51,7 @@ def _build_target_model(
 ) -> Any:
     target_model = cast(BaseEstimator, clone(model_blueprint))
     seed_sklearn_estimator(target_model, seed)
-    target_model = cast(ScikitLearnModel, target_model)
+    target_model = cast(SklearnModel, target_model)
     target_model.fit(X_train, y_train)
 
     if X_test is not None and y_test is not None:
@@ -81,7 +81,7 @@ def _train_shadow_models(
     for i, member_indices in enumerate(indices_list):
         shadow = cast(BaseEstimator, clone(model_blueprint))
         seed_sklearn_estimator(shadow, seed + i + 1)
-        shadow = cast(ScikitLearnModel, shadow)
+        shadow = cast(SklearnModel, shadow)
         shadow.fit(X[member_indices], y[member_indices])
         shadow_model_path = root_dir_shadow / f"{model_name}_shadow_{i}_n={len(indices_list)}.pkl"
         with open(shadow_model_path, "wb") as f:
@@ -114,7 +114,7 @@ def build_sklearn_use_case(
     model_blueprint : estimator
         An unfitted sklearn estimator instance used as blueprint.
     wrapper_class : type[ModelWrapperT]
-        The model wrapper class (ScikitClassifierWrapper or ScikitRegressorWrapper).
+        The model wrapper class (SklearnClassifierWrapper or SklearnRegressorWrapper).
     dataset_factory : Callable[[], PanameDataset]
         A callable returning a PanameDataset (members first, then non-members).
     metric_name : str or None, default=None

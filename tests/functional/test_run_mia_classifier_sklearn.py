@@ -13,7 +13,7 @@ from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihood
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
+from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
@@ -64,7 +64,7 @@ def test_run_mia_classifier_nontransductive(mia_name, expected_auc, classifier_u
     # Gaussian Data Perturbator initialization if relevant (calibration and/or audit data dependant)
     # NOTE: could be in fit_mia method also with a relevant heuristic
     perturbation_std = np.mean(np.array(audit_dataset["x"]).std(axis=0)) * _DEFAULT_STD_RATIO
-    perturbator = ScikitGaussianNoisePerturbator(std=perturbation_std)
+    perturbator = SklearnGaussianNoisePerturbator(std=perturbation_std)
 
     # MIA
     mia_class, mia_kwargs = build_mia_registry(mia_name)

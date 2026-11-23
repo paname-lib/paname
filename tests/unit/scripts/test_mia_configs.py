@@ -131,7 +131,7 @@ def test_noise_label_only_n_queries_and_default_perturbator(run_mia_audit_captur
     (constructed_mia,) = run_mia_audit_capture["mia_list"]
     assert constructed_mia.num_perturb == 40
     # A default perturbation estimator is provided so the CLI path does not crash.
-    assert isinstance(constructed_mia.perturbator, noise_label_only.ScikitGaussianNoisePerturbator)
+    assert isinstance(constructed_mia.perturbator, noise_label_only.SklearnGaussianNoisePerturbator)
 
 
 def test_configs_only_affect_selected_mias(run_mia_audit_capture):
@@ -228,7 +228,7 @@ class _StaticLabelWrapper:
     """Fake :class:`TrueAndPredictedLabelModelWrapper` returning fixed labels.
 
     Predictions always match the ground truth, giving a robustness score of 1.0,
-    while the perturbator still genuinely processes the ``ScikitBatch`` input.
+    while the perturbator still genuinely processes the ``SklearnBatch`` input.
     """
 
     def get_true_labels(self, batch):
@@ -240,12 +240,12 @@ class _StaticLabelWrapper:
 
 def test_noise_label_only_default_perturbator_is_usable():
     # The default perturbation estimator must not merely exist; it must genuinely
-    # process a ``ScikitBatch`` (building the predicted-label signal arrays) and
+    # process a ``SklearnBatch`` (building the predicted-label signal arrays) and
     # feed the public ``*_from_signals`` scoring without crashing.
     batch = (np.arange(8, dtype=np.float32).reshape(4, 2), np.array([0, 1, 0, 1]))
 
     attack = NoiseLabelOnlyMIA(_StaticLabelWrapper(), num_perturb=3)  # no perturbator -> default branch
-    assert isinstance(attack.perturbator, noise_label_only.ScikitGaussianNoisePerturbator)
+    assert isinstance(attack.perturbator, noise_label_only.SklearnGaussianNoisePerturbator)
 
     wrapper = _StaticLabelWrapper()
     true_labels = wrapper.get_true_labels(batch)

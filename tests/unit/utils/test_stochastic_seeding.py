@@ -25,7 +25,7 @@ from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.io.huggingface import make_mia_inputs_huggingface
 from paname.io.sklearn import make_sklearn_mia_inputs
 from paname.io.torch import make_torch_mia_inputs
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
+from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
 
 
@@ -80,7 +80,7 @@ def test_noise_mia_overrides_an_already_used_perturbator(global_rng_unchanged):
     batch = (np.zeros((64, 4)), np.zeros(64, dtype=int))
 
     def scores(seed):
-        perturbator = ScikitGaussianNoisePerturbator(seed=999)
+        perturbator = SklearnGaussianNoisePerturbator(seed=999)
         perturbator.perturbate(batch)
         mia = NoiseLabelOnlyMIA(_ThresholdWrapper(), perturbator, num_perturb=32, seed=seed)  # type: ignore[reportArgumentType]
         dataset, builder = make_sklearn_mia_inputs(*batch)

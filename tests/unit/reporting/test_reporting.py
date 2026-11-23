@@ -60,7 +60,7 @@ def test_generate_mia_report_contains_header_and_disclaimer(tmp_path, mia_result
         title="MIA Report — Synthetic Classification",
         language="en",
         generated_by="Some entity name",
-        model_wrapper="ScikitClassifierWrapper",
+        model_wrapper="SklearnClassifierWrapper",
         target_model_name="RandomForestClassifier",
         random_state=42,
     )
@@ -88,7 +88,7 @@ def test_generate_mia_report_language(tmp_path, mia_results):
             filename="mia_report",
             language=lang,
             generated_by="Some entity name",
-            model_wrapper="ScikitClassifierWrapper",
+            model_wrapper="SklearnClassifierWrapper",
             target_model_name="RandomForestClassifier",
             random_state=42,
         )
