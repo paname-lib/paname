@@ -10,22 +10,22 @@ import pytest
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 
 
-def test_score_is_loss_difference():
-    target_loss = np.array([1.0, 2.0, 3.0])
-    reference_loss = np.array([2.0, 1.0, 4.0])
+def test_score_is_signal_difference():
+    target_signal = np.array([1.0, 2.0, 3.0])
+    reference_signal = np.array([2.0, 1.0, 4.0])
 
     scores = ReferenceBasedMIA.compute_mia_score_from_signals(
-        target_model_loss=target_loss, reference_model_loss=reference_loss
+        target_model_signal=target_signal, reference_model_signal=reference_signal
     )
 
     assert isinstance(scores, np.ndarray)
     assert scores.shape == (3,)
-    np.testing.assert_allclose(scores, reference_loss - target_loss)
+    np.testing.assert_allclose(scores, reference_signal - target_signal)
 
 
-def test_equal_losses_give_zero():
+def test_equal_signales_give_zero():
     scores = ReferenceBasedMIA.compute_mia_score_from_signals(
-        target_model_loss=np.array([1.5]), reference_model_loss=np.array([1.5])
+        target_model_signal=np.array([1.5]), reference_model_signal=np.array([1.5])
     )
 
     assert scores[0] == pytest.approx(0.0)
@@ -34,11 +34,11 @@ def test_equal_losses_give_zero():
 def test_memorized_point_scores_positive():
     # A point the target model "memorized" has target loss << reference loss,
     # yielding a positive membership score. The reverse yields a negative score.
-    target_loss = np.array([0.2, 2.0])
-    reference_loss = np.array([2.5, 1.0])
+    target_signal = np.array([0.2, 2.0])
+    reference_signal = np.array([2.5, 1.0])
 
     scores = ReferenceBasedMIA.compute_mia_score_from_signals(
-        target_model_loss=target_loss, reference_model_loss=reference_loss
+        target_model_signal=target_signal, reference_model_signal=reference_signal
     )
 
     assert scores[0] > 0.0
@@ -48,5 +48,5 @@ def test_memorized_point_scores_positive():
 def test_length_mismatch_raises():
     with pytest.raises(AssertionError):
         ReferenceBasedMIA.compute_mia_score_from_signals(
-            target_model_loss=np.array([1.0, 2.0]), reference_model_loss=np.array([1.0])
+            target_model_signal=np.array([1.0, 2.0]), reference_model_signal=np.array([1.0])
         )

@@ -350,6 +350,44 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
+class MaskedLMEnergyModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for masked language model energy wrappers."""
+
+    def get_masked_lm_energy(
+        self, batch: BatchT_contra, n_masks: int = 10, mask_ratio: float = 0.15, seed: int = 0
+    ) -> ScalarSignalBatch:
+        r"""Compute the energy of each sequence in the batch under a masked language model.
+
+        .. math::
+           E(s; \theta) = -\frac{1}{K} \sum_{k=1}^{K} \sum_{i \in I_k} \log p(s_i \mid s_{\setminus I_k}; \theta)
+
+        Each pattern masks :math:`\lceil r \times n \rceil` tokens, where :math:`r` is
+        ``mask_ratio`` and :math:`n` is the number of tokens of the sequence that are neither padding nor
+        special tokens; padding and special tokens are never masked. The patterns of a
+        sequence only depend on its tokens and on ``seed``, not on the rest of the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        n_masks : int, default=10
+            Number :math:`K` of random masking patterns the energy is averaged over.
+        mask_ratio : float, default=0.15
+            Fraction of the tokens of a sequence masked in each pattern, in :math:`]0, 1]`.
+        seed : int, default=0
+            Seed of the masking patterns. Same seed and same inputs give the same energy.
+
+        Returns
+        -------
+
+        ScalarSignalBatch
+            Energy of each input sample, shape ``(batch_size,)``. Lower is more likely
+            under the model.
+        """
+        ...
+
+
 ## ---------------------------------------------------------
 ## Combined method ModelWrapper Protocols (used for multi-requirements)
 ## ---------------------------------------------------------
