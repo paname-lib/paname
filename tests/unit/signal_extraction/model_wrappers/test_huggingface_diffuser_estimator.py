@@ -12,7 +12,7 @@ from PIL import Image
 
 pytest.importorskip("diffusers", reason="requires the `diffusion` extra")
 
-from paname.signal_extraction.model_wrappers.huggingface_diffuser import (  # noqa: E402
+from paname.signal_extraction.model_wrappers.huggingface_diffusers import (  # noqa: E402
     DiffusersTextToImageWrapper,
 )
 from paname.utils.device import resolve_device  # noqa: E402
