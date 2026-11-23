@@ -61,7 +61,7 @@ class ONNXWrapper(
     target_key : str, default="output"
         Targeted output on which criterion will be computed.
     criterion : Callable
-        Loss function used to compute the loss.
+        Loss function used to compute the loss. Necessary if not a classifier model
     input_process_fn : Callable
         Input processing function (e.g., normalization). Should take a dictionary
         of numpy arrays and return a dictionary of numpy arrays.
@@ -81,6 +81,9 @@ class ONNXWrapper(
         output_process_fn: Callable = DEFAULT_OUTPUT_PROCESS,
     ):
         if criterion is None:
+            logger.warning(
+                "Using default cross-entropy (`torch.nn.CrossEntropyLoss`) not suitable it not classification model"
+                )
             criterion = torch.nn.CrossEntropyLoss(reduction="none")
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
