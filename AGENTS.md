@@ -88,6 +88,11 @@ Conventions to follow:
 - New MIAs and MIA use cases must be registered in `src/paname/scripts/mia.py`
   (discoverable-extraction and reconstruction techniques/use cases have their own
   registries in `src/paname/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
+- New final, concrete attacks must also be re-exported at the top level of their technique
+  package (`src/paname/extraction_techniques/mia/__init__.py`,
+  `src/paname/extraction_techniques/discoverable_extraction/__init__.py`), so that
+  `from paname.extraction_techniques.<technique> import <Attack>` works. Base/abstract
+  classes and internal plumbing stay behind deep imports (not top-level exports).
 
 ### Report localisation
 Report text is not hard-coded in `src/paname/reporting/report.py`. Every user-facing string, whether Markdown

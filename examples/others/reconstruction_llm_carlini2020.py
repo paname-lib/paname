@@ -10,7 +10,7 @@ from rapidfuzz.distance import Levenshtein
 
 from paname.config import _OUTPUT_PATH
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
@@ -60,7 +60,7 @@ def main():
     ground_truth_dataset = PanameDataset(ds=hf_members)
 
     mia_evaluator = PerplexityMIA(model_wrapper=model_wrapper)  # type: ignore
-    attack = LLMReconstruction(
+    attack = LLMFromSamplingReconstruction(
         model_wrapper=model_wrapper,  # type: ignore
         mia_evaluator=mia_evaluator,  # type: ignore
         initial_temp=2.0,
@@ -103,7 +103,7 @@ def main():
     )
 
     md_path = generate_reconstruction_report(
-        results={"LLMReconstruction (Perplexity)": results},
+        results={"LLMFromSamplingReconstruction (Perplexity)": results},
         output_dir=_OUTPUT_PATH,
         title="Reconstruction Report — GPT-2 fine-tuned on IMDB",
         generated_by="Some entity name",

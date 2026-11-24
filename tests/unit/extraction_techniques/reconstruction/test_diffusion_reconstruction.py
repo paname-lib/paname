@@ -14,9 +14,9 @@ import pytest
 from PIL import Image
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.extraction_techniques.reconstruction.carlinidiffusion2023 import (
+from paname.extraction_techniques.reconstruction.diffusion_clique import (
     DiffusionCliqueMIA,
-    DiffusionReconstruction,
+    DiffusionCliqueReconstruction,
 )
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
@@ -105,7 +105,9 @@ def test_generate_candidate_unconditional():
     """Unconditional generation chunks the requested samples over batches."""
     rng = np.random.default_rng(0)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
 
     candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
 
@@ -123,7 +125,7 @@ def test_generate_candidate_uses_distinct_seeds():
     """Each generation batch is seeded distinctly so a fixed base seed does not collapse candidates."""
     rng = np.random.default_rng(5)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(
+    attack = DiffusionCliqueReconstruction(
         wrapper, num_samples=4, generation_batch_size=2, seed=42, mia_kwargs=DEFAULT_MIA_KWARGS
     )
 
@@ -140,7 +142,7 @@ def test_generate_candidate_conditional(dummy_dataloader_builder):
     """Conditional generation produces num_samples images per prompt."""
     rng = np.random.default_rng(1)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "membership": [0, 0]}))
 
     candidates = attack._generate_candidate(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
@@ -157,7 +159,7 @@ def test_generate_candidate_conditional_k_defaults_to_prompt(dummy_dataloader_bu
     """Without a k column in the prompts, each candidate's k is the prompt it was generated from."""
     rng = np.random.default_rng(1)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
     prompts = ["a cat", "a dog", "a bird"]  # 3 prompts over batches of 2: k must follow across batches
     prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": prompts, "membership": [0, 0, 0]}))
 
@@ -171,7 +173,7 @@ def test_generate_candidate_conditional_k_from_prompt_dataset(dummy_dataloader_b
     """A k column in the prompts is propagated to the candidates generated from each prompt."""
     rng = np.random.default_rng(1)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(
         datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "k": ["id_7", "id_3"], "membership": [0, 0]})
     )
@@ -185,7 +187,7 @@ def test_generate_candidate_unconditional_has_no_k():
     """Unconditional candidates carry no k column, so that their evaluation is untargeted."""
     rng = np.random.default_rng(1)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
 
     candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
 
@@ -196,7 +198,9 @@ def test_reconstruct_end_to_end():
     """reconstruct() runs the full generate + score pipeline and returns (dataset, scores)."""
     rng = np.random.default_rng(3)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng), _make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
 
     candidates, scores = attack.reconstruct(dataloader_builder=_unused_dataloader_builder)
 
@@ -369,7 +373,7 @@ def test_generate_candidate_conditional_group_ids_continue_across_batches(dummy_
     """Group ids keep incrementing across dataloader batches in conditional generation."""
     rng = np.random.default_rng(2)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(
         datasets.Dataset.from_dict({"text": ["p0", "p1", "p2", "p3", "p4"], "membership": [0] * 5})
     )
@@ -385,7 +389,7 @@ def test_generate_candidate_conditional_uses_distinct_seeds(dummy_dataloader_bui
     """Conditional generation advances the seed offset by the number of images drawn."""
     rng = np.random.default_rng(6)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=3, seed=42, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=3, seed=42, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(
         datasets.Dataset.from_dict({"text": ["p0", "p1", "p2", "p3"], "membership": [0] * 4})
     )
@@ -401,7 +405,9 @@ def test_generate_candidate_unconditional_trailing_partial_batch():
     """The last unconditional chunk is smaller than generation_batch_size when it does not divide."""
     rng = np.random.default_rng(8)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionReconstruction(wrapper, num_samples=5, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=5, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
 
     candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
 
@@ -415,7 +421,7 @@ def test_reconstruction_rejects_nonpositive_generation_batch_size():
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
 
     with pytest.raises(ValueError, match="generation_batch_size"):
-        DiffusionReconstruction(wrapper, generation_batch_size=0, mia_kwargs=DEFAULT_MIA_KWARGS)
+        DiffusionCliqueReconstruction(wrapper, generation_batch_size=0, mia_kwargs=DEFAULT_MIA_KWARGS)
 
 
 def test_generate_candidate_rejects_batch_wider_than_generation_batch_size():
@@ -429,7 +435,9 @@ def test_generate_candidate_rejects_batch_wider_than_generation_batch_size():
 
         return DataLoader(dataset.ds, batch_size=4, shuffle=False, drop_last=False, collate_fn=collate)  # type: ignore
 
-    attack = DiffusionReconstruction(wrapper, num_samples=2, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=2, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
     prefix_dataset = PanameDataset(
         datasets.Dataset.from_dict({"text": ["a", "b", "c", "d"], "membership": [0, 0, 0, 0]})
     )
@@ -442,7 +450,9 @@ def test_generate_candidate_rejects_batch_wider_than_generation_batch_size():
 def test_generate_candidate_unknown_batch_size_stays_within_cap():
     """Without a dataloader batch_size, a one-image-per-prompt probe keeps every call within the cap."""
     wrapper = FakePromptedDiffusionWrapper({"p0": [gray_image(10)], "p1": [gray_image(128)], "p2": [gray_image(240)]})
-    attack = DiffusionReconstruction(wrapper, num_samples=3, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=3, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
 
     def _builder(dataset: PanameDataset) -> list[dict[str, np.ndarray]]:
         # A plain list of batches: no batch_size attribute, so the prompt count is unknown.
@@ -467,7 +477,9 @@ def test_generate_candidate_unknown_batch_size_stays_within_cap():
 def test_generate_candidate_unknown_batch_size_above_cap_raises():
     """When the discovered prompt count exceeds generation_batch_size, a ValueError stops generation."""
     wrapper = FakePromptedDiffusionWrapper({f"p{i}": [gray_image(10 * (i + 1))] for i in range(5)})
-    attack = DiffusionReconstruction(wrapper, num_samples=2, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(
+        wrapper, num_samples=2, generation_batch_size=4, mia_kwargs=DEFAULT_MIA_KWARGS
+    )
 
     def _builder(dataset: PanameDataset) -> list[dict[str, np.ndarray]]:
         return [{"text": np.array(list(dataset.ds["text"]))}]
@@ -488,7 +500,7 @@ def test_score_candidates_without_group_id_warns_and_scores_pool(caplog):
     gallery = [_make_image(rng) for _ in range(3)]
     wrapper = FakeDiffusionWrapper(gallery=gallery)
     mia = DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS)
-    attack = DiffusionReconstruction(wrapper, mia)
+    attack = DiffusionCliqueReconstruction(wrapper, mia)
 
     ds = PanameDataset(datasets.Dataset.from_dict({"image": gallery, "membership": [0, 0, 0]}))
 
@@ -559,7 +571,7 @@ def test_reconstruction_default_mia_kwargs_rejected_with_valueerror():
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
 
     with pytest.raises(ValueError, match="mia_kwargs must include"):
-        DiffusionReconstruction(wrapper)
+        DiffusionCliqueReconstruction(wrapper)
 
 
 def test_reconstruction_mia_kwargs_missing_key_names_it():
@@ -569,7 +581,7 @@ def test_reconstruction_mia_kwargs_missing_key_names_it():
     kwargs = {k: v for k, v in DEFAULT_MIA_KWARGS.items() if k != "distance_threshold"}
 
     with pytest.raises(ValueError, match="distance_threshold"):
-        DiffusionReconstruction(wrapper, mia_kwargs=kwargs)
+        DiffusionCliqueReconstruction(wrapper, mia_kwargs=kwargs)
 
 
 def test_reconstruction_mia_kwargs_missing_patch_size_rejected():
@@ -579,7 +591,7 @@ def test_reconstruction_mia_kwargs_missing_patch_size_rejected():
     kwargs = {k: v for k, v in DEFAULT_MIA_KWARGS.items() if k != "patch_size"}
 
     with pytest.raises(ValueError, match="patch_size"):
-        DiffusionReconstruction(wrapper, mia_kwargs=kwargs)
+        DiffusionCliqueReconstruction(wrapper, mia_kwargs=kwargs)
 
 
 def test_clique_mia_accepts_already_normalized_numpy_images():
@@ -664,7 +676,7 @@ def test_reconstruct_conditional_scores_per_prompt(dummy_dataloader_builder):
     cat_gallery = [mem_a, mem_b, _make_image(rng), _make_image(rng)]
     dog_gallery = [_make_image(rng) for _ in range(4)]
     wrapper = FakePromptedDiffusionWrapper({"a cat": cat_gallery, "a dog": dog_gallery})
-    attack = DiffusionReconstruction(wrapper, num_samples=4, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=4, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "membership": [0, 0]}))
 
     candidates, scores = attack.reconstruct(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
@@ -685,7 +697,7 @@ def test_conditional_attack_report_is_targeted(dummy_dataloader_builder, tmp_pat
     wrapper = FakePromptedDiffusionWrapper(
         {"a cat": [gray_image(0), gray_image(2)], "a dog": [gray_image(200), gray_image(202)]}
     )
-    attack = DiffusionReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
+    attack = DiffusionCliqueReconstruction(wrapper, num_samples=2, mia_kwargs=DEFAULT_MIA_KWARGS)
     prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "membership": [0, 0]}))
     candidates, scores = attack.reconstruct(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
     # The level 200 image is a training sample of "a cat", not of "a dog": the candidates generated from

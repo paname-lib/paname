@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Training data reconstruction for classifiers trained with gradient descent."""
+"""Training data reconstruction for classifiers and regressors trained with gradient descent."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable

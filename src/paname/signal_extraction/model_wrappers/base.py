@@ -489,7 +489,7 @@ class TextGenerationWrapper(Protocol):
         | scope                    |         |         |                      |
         +--------------------------+---------+---------+----------------------+
 
-        Note that :class:`~paname.extraction_techniques.reconstruction.carlini2020.LLMReconstruction`
+        Note that :class:`~paname.extraction_techniques.reconstruction.LLMFromSamplingReconstruction`
         defaults to a decaying schedule, so it cannot run on the vLLM wrapper as configured.
 
         Parameters
