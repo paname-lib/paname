@@ -76,7 +76,7 @@ class PanameDataset:
     def __post_init__(self):
         self._log_dataset_format()
         try:
-            self._validate_membership()
+            member = self._validate_membership()
         except InvalidMembershipError as error:
             logger.warning(
                 "Could not validate the '%s' feature during construction; the dataset "
@@ -84,7 +84,8 @@ class PanameDataset:
                 self.REQUIRED_COLUMN,
                 error,
             )
-        self._ensure_balanced()
+        else:
+            self._ensure_balanced(member)
 
     @property
     def dataset_info(self) -> dict[str, object]:
@@ -185,17 +186,15 @@ class PanameDataset:
 
         return membership.astype(bool, copy=False)
 
-    def _ensure_balanced(self) -> None:
+    def _ensure_balanced(self, member: np.ndarray) -> None:
         """Check if the dataset is balanced, log a warning otherwise.
 
-        Silent (no-op) when the membership labels cannot be resolved, so a
-        wrongly-formatted dataset does not crash construction.
-        """
-        try:
-            member = self.membership
-        except InvalidMembershipError:
-            return
+        Parameters
+        ----------
 
+        member : np.ndarray
+            Pre-validated 1D boolean membership array.
+        """
         total = len(member)
         if total == 0:
             logger.warning("No members in the dataset (maybe a placeholder)")
