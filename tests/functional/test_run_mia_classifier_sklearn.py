@@ -7,15 +7,16 @@ import pytest
 import torch
 from sklearn.exceptions import NotFittedError
 
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.base import AbstractShadowMIA
+from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihoodRatioMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.attack_model import AttackModelWithShadowModelsMIA
-from paname.extraction_techniques.mia.shadow_models.attacks.base import AbstractLikelihoodRatioMIA, AbstractShadowMIA
 from paname.metrics.mia import MIAResult
 from paname.mia_runner import run_mia_audit
 from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LossExtractor
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 from tests.functional.conftest import _RANDOM_STATE, build_mia_registry
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
 
 _DEFAULT_STD_RATIO = 0.1

@@ -10,7 +10,7 @@ import numpy as np
 import torch
 
 from paname.extraction_techniques.mia.base import SignalBasedAbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 from paname.signal_extraction.extractors import LossExtractor
 from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsAndLossModelWrapper
@@ -90,6 +90,9 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
     neighbors_batch_size : int, default=25
         The number of neighbors evaluated in a single forward pass to optimize
         GPU memory usage.
+    seed : int or None, default=None
+        Seed used by the neighbor generator. When provided, it takes
+        precedence over a custom generator's existing seed.
 
     See Also
     --------
@@ -105,25 +108,30 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         num_neighbor: int = 100,
         custom_neighbor_perturbator: TextNeighborPerturbator | None = None,
         neighbors_batch_size: int = 25,
+        seed: int | None = None,
     ):
         super().__init__(model_wrapper)
-        self._neighbor_perturbator = custom_neighbor_perturbator or TextNeighborPerturbator()
+        self._neighbor_perturbator = custom_neighbor_perturbator or TextNeighborPerturbator(seed=seed)
 
+        if seed is not None:
+            self._neighbor_perturbator.reset_seed(seed)
         self.num_neighbor = num_neighbor
+
+        self.seed = self._neighbor_perturbator.seed
 
         self._neighbors_batch_size = neighbors_batch_size
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
 
     def _acquire_signals(
-        self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]
     ) -> NeighborhoodSignals:
         """Acquire the losses of the original texts and of their MLM-generated neighbors.
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             The dataset to compute the membership scores on.
         dataloader_builder : DataloaderBuilder[TextData]
             A callable that returns an iterable dataloader over the dataset.
@@ -228,7 +236,9 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
 
         return mean_neighbor_losses - original_losses
 
-    def compute_mia_score(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TextBatch]) -> MIAScore:
+    def compute_mia_score(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextBatch]
+    ) -> MIAScore:
         # Clean cache
         gc.collect()
         if torch.cuda.is_available():

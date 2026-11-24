@@ -22,10 +22,9 @@ import pandas as pd
 import seaborn as sns
 from sklearn.metrics import roc_curve
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import PanameDataset
 from paname.metrics.mia import MIAResult
-from paname.metrics.reconstruction import DESCRIBE_METRICS as DESCRIBE_RECONSTRUCTION_METRICS
-from paname.metrics.reconstruction import REPRESENTATIVE_PAIRS, ReconstructionResult
+from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.lang import LEXICON, Lexicon
 
 
@@ -37,6 +36,9 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 sns.set_theme(style="whitegrid")
+
+# Pattern of a TPR metric name, capturing the false positive rate as written in the name (e.g. "TPR@0.01%")
+_TPR_METRIC_NAME = re.compile(r"^TPR@(\d+(?:\.\d+)?)%$")
 
 
 def _get_paname_version() -> str:
@@ -71,10 +73,11 @@ def _get_disclaimer(lexicon: Lexicon) -> str:
     return lexicon.disclaimer.format(version=_get_paname_version(), commit=_get_commit(lexicon))
 
 
-def _make_metrics_string(value: float, std_error: float, p_value: float) -> str:
+def _make_metrics_string(value: float, std_error: float, p_value: float, unavailable: str) -> str:
     """Generate a Markdown string from a metric's value, standard error, and p-value.
     The generated string has the following format: {value}[*[*]] ({std_error}), where one asterisk means that
     the p-value is below 5% and two asterisks mean that it is below 1%.
+    If the value is ``nan``, the metric could not be computed and ``unavailable`` is returned instead.
 
     Parameters
     ----------
@@ -84,12 +87,16 @@ def _make_metrics_string(value: float, std_error: float, p_value: float) -> str:
         Standard error of the metric.
     p_value : float
         P-value of a significance test applied to the metric.
+    unavailable : str
+        String shown when the metric could not be computed (its value is ``nan``).
 
     Returns
     -------
     string : str
         Formatted string generated from the inputs.
     """
+    if isinstance(value, float) and math.isnan(value):
+        return unavailable
     string = f"{value:.4f}"
     if p_value < 0.05:
         string += r"\*"
@@ -193,6 +200,40 @@ class _MIAReport:
         self.model_wrapper = self.model_wrapper or self.lexicon.default_model_wrapper
         self.target_model_name = self.target_model_name or self.lexicon.default_target_model_name
 
+    def _format_localized(self, number: str) -> str:
+        """Formats a decimal number for the report language (comma decimal separator in French)."""
+        return number.replace(".", ",") if self.language == "fr" else number
+
+    def _format_count(self, value: int) -> str:
+        """Formats an integer with thousands separators for the report language."""
+        formatted = f"{value:,}"
+        return formatted.replace(",", " ") if self.language == "fr" else formatted
+
+    def _metric_description(self, metric_name: str) -> str:
+        """Returns the localized description of a metric; the description of a TPR metric is built
+        from the ``tpr_metric_description`` template."""
+        lex = self.lexicon
+        if match := _TPR_METRIC_NAME.match(metric_name):
+            # The name holds the FPR in percent (e.g. "TPR@0.2%" means fpr = 0.002)
+            fpr = float(match.group(1)) / 100.0
+            return lex.tpr_metric_description.format(
+                fpr=self._format_localized(match.group(1)),
+                n_measurable=self._format_count(math.ceil(1.0 / fpr)),
+                n_recommended=self._format_count(math.ceil(10.0 / fpr)),
+            )
+        return lex.metric_descriptions[metric_name]
+
+    def _reported_tpr_fprs(self) -> list[tuple[float, str]]:
+        """Returns the (false positive rate, FPR as written in the metric name) of the reported
+        TPR metrics, in decreasing order of FPR."""
+        fprs: dict[float, str] = {}
+        for result in self.results.values():
+            for metric_name in result.metrics:
+                if match := _TPR_METRIC_NAME.match(metric_name):
+                    # The name holds the FPR in percent (e.g. "TPR@0.2%" means fpr = 0.002)
+                    fprs[float(match.group(1)) / 100.0] = match.group(1)
+        return sorted(fprs.items(), reverse=True)
+
     def generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
 
         logger.info("Generating report")
@@ -216,7 +257,7 @@ class _MIAReport:
         execution_metadata = {
             lex.used_commit: _get_commit(lex),
             lex.generation_date: str(date.today()),
-            lex.random_state: self.random_state or lex.random_state_unspecified,
+            lex.random_state: self.random_state if self.random_state is not None else lex.random_state_unspecified,
         }
 
         def _get_audit_set_infos(results) -> str:
@@ -273,8 +314,14 @@ class _MIAReport:
         ax_log.set_ylim(5e-5, 1)
         fpr_chance = np.logspace(-4, 0, 200)
         ax_log.plot(fpr_chance, fpr_chance, "k--", linewidth=0.8, label=lex.chance_level)
-        ax_log.axvline(1e-2, color="gray", linestyle="--", linewidth=0.8, label=lex.fpr_1_percent)
-        ax_log.axvline(1e-4, color="gray", linestyle=":", linewidth=0.8, label=lex.fpr_0_01_percent)
+        for i, (fpr, fpr_str) in enumerate(self._reported_tpr_fprs()):
+            ax_log.axvline(
+                fpr,
+                color="gray",
+                linestyle="--" if i % 2 == 0 else ":",
+                linewidth=0.8,
+                label=lex.fpr_vline_label.format(fpr=self._format_localized(fpr_str)),
+            )
         ax_log.set_xlabel(lex.fpr_label_log)
         ax_log.set_ylabel(lex.tpr_label_log)
         ax_log.set_title(lex.roc_zoom_title)
@@ -330,14 +377,29 @@ class _MIAReport:
         lines += [header, separator]
         for name, result in self.results.items():
             values = " | ".join(
-                _make_metrics_string(result.metrics[m], result.standard_errors[m], result.p_values[m])
+                _make_metrics_string(
+                    result.metrics[m], result.standard_errors[m], result.p_values[m], lex.metric_unavailable
+                )
                 for m in metric_names
             )
             lines.append(f"| {name} | {values} |")
         lines.append("")
         for metric_name in metric_names:
-            lines.append(f"- **{metric_name}**: {lex.metric_descriptions[metric_name]}")
+            lines.append(f"- **{metric_name}**: {self._metric_description(metric_name)}")
         lines.append("")
+        if self.results and any(
+            isinstance(result.metrics[m], float) and math.isnan(result.metrics[m])
+            for result in self.results.values()
+            for m in metric_names
+        ):
+            membership = next(iter(self.results.values())).results["membership"]
+            n_non_members = len(membership) - sum(membership)
+            lines.append(
+                lex.tpr_measurability_note.format(
+                    n_non_members=n_non_members, min_measurable_fpr=f"{100.0 / n_non_members:.6g}"
+                )
+            )
+            lines.append("")
 
         # ROC curves
         lines += [
@@ -367,10 +429,11 @@ def generate_reconstruction_report(
     results: dict[str, ReconstructionResult],
     output_dir: str | Path = ".",
     filename: str = "reconstruction_report",
-    title: str = "Reconstruction Report",
-    generated_by: str | None = "Entity name not specified",
-    model_wrapper: str | None = "Model Wrapper not specified",
-    target_model_name: str | None = "Target model not specified",
+    title: str | None = None,
+    language: str = "en",
+    generated_by: str | None = None,
+    model_wrapper: str | None = None,
+    target_model_name: str | None = None,
     random_state: int | None = None,
     text_column: str = "text",
     image_column: str = "image",
@@ -398,14 +461,16 @@ def generate_reconstruction_report(
         Directory where the report files are written (created if needed).
     filename : str, default ``"reconstruction_report"``
         Base name for generated files.
-    title : str, default ``"Reconstruction Report"``
-        Heading used in the Markdown file.
-    generated_by : str, default ``"Entity name not specified"``
-        Name of the entity generating the report
-    model_wrapper : str, default ``"Model Wrapper not specified"``
-        Model wrapper class used
-    target_model_name : str, default ``"Target model not specified"``
-        Name of the target model class
+    title : str or None, default None
+        Heading used in the Markdown file (language-specific default if None).
+    language : str, default ``"en"``
+        Language of the report, must be either "fr" or "en"
+    generated_by : str or None, default None
+        Name of the entity generating the report (language-specific default if None)
+    model_wrapper : str or None, default None
+        Model wrapper class used (language-specific default if None)
+    target_model_name : str or None, default None
+        Name of the target model class (language-specific default if None)
     random_state : int or None, default None
         Random seed used across the experiment, for reproducibility
     text_column : str, default ``"text"``
@@ -437,8 +502,8 @@ def generate_reconstruction_report(
     Raises
     ------
     ValueError
-        If ``max_tau_curve_points`` is lower than 2, or if ``delta_values`` is empty or contains a negative or
-        non-finite value.
+        If ``language`` is not one of the supported languages, if ``max_tau_curve_points`` is lower than 2, or
+        if ``delta_values`` is empty or contains a negative or non-finite value.
 
     Notes
     -----
@@ -456,6 +521,7 @@ def generate_reconstruction_report(
             raise ValueError(f"delta_values should be finite non-negative values, got {invalid}.")
     report = _ReconstructionReport(
         title=title,
+        language=language,
         generated_by=generated_by,
         model_wrapper=model_wrapper,
         target_model_name=target_model_name,
@@ -472,10 +538,11 @@ def generate_reconstruction_report(
 
 @dataclass
 class _ReconstructionReport:
-    title: str = "Reconstruction Report"
-    generated_by: str | None = "Entity name not specified"
-    model_wrapper: str | None = "Model Wrapper not specified"
-    target_model_name: str | None = "Target model not specified"
+    title: str | None = None
+    language: str = "en"
+    generated_by: str | None = None
+    model_wrapper: str | None = None
+    target_model_name: str | None = None
     random_state: int | None = None
     results: dict[str, ReconstructionResult] = field(default_factory=dict)
     max_text_length: int = 80
@@ -485,6 +552,15 @@ class _ReconstructionReport:
     n_top_k: int = 3
     include_per_k: bool = True
     delta_values: Sequence[float] | None = None
+
+    def __post_init__(self) -> None:
+        if self.language not in LEXICON:
+            raise ValueError(f"Unsupported report language {self.language!r}, available: {sorted(LEXICON)}")
+        self.lexicon = LEXICON[self.language]
+        self.title = self.title or self.lexicon.recon_default_title
+        self.generated_by = self.generated_by or self.lexicon.default_generated_by
+        self.model_wrapper = self.model_wrapper or self.lexicon.default_model_wrapper
+        self.target_model_name = self.target_model_name or self.lexicon.default_target_model_name
 
     def generate(self, output_dir: str | Path = ".", filename: str = "reconstruction_report") -> Path:
         """Writes the Markdown report and all its figures.
@@ -537,23 +613,24 @@ class _ReconstructionReport:
             Operator, execution and use-case metadata, as name -> value maps.
         """
 
+        lex = self.lexicon
         execution_metadata = {
-            "Used Paname commit": _get_commit(LEXICON["en"]),
-            "Report generation date": str(date.today()),
-            "Random state": self.random_state or "Random state not specified",
+            lex.used_commit: _get_commit(lex),
+            lex.generation_date: str(date.today()),
+            lex.random_state: self.random_state or lex.random_state_unspecified,
         }
 
         use_case_metadata = {
-            "Target model": self.target_model_name,
-            "Model wrapper": self.model_wrapper,
+            lex.target_model: self.target_model_name,
+            lex.model_wrapper: self.model_wrapper,
         }
 
-        operator_metadata = {"Generated_by": self.generated_by}
+        operator_metadata = {lex.recon_generated_by: self.generated_by}
 
         return {
-            "Operator Metadata": operator_metadata,
-            "Execution Metadata": execution_metadata,
-            "Use-case Metadata": use_case_metadata,
+            lex.operator_metadata: operator_metadata,
+            lex.execution_metadata: execution_metadata,
+            lex.use_case_metadata: use_case_metadata,
         }
 
     def _write_pr_tau_figure(self, path: Path) -> None:
@@ -568,8 +645,9 @@ class _ReconstructionReport:
             Path to the output image.
         """
 
+        lex = self.lexicon
         if not self.results:
-            _write_empty_figure(path)
+            _write_empty_figure(path, lex.recon_empty_figure)
             return
         n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(6 * n, 5), squeeze=False)
@@ -592,11 +670,11 @@ class _ReconstructionReport:
                 # Legend below the plot, so that it never covers the curves
                 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=4, fontsize=8, frameon=False)
             ax.set_title(name)
-            ax.set_xlabel("Count (matched targets)")
-            ax.set_ylabel("Precision")
+            ax.set_xlabel(lex.recon_count_matched_xlabel)
+            ax.set_ylabel(lex.recon_precision_ylabel)
             ax.set_ylim(-0.05, 1.05)
 
-        fig.suptitle("Precision / Count, varying the score threshold τ (at distance threshold δ)")
+        fig.suptitle(lex.recon_pr_tau_suptitle)
         fig.tight_layout()
         # The legends are outside the axes: bbox_inches="tight" extends the canvas to include them
         fig.savefig(path, dpi=150, bbox_inches="tight")
@@ -619,8 +697,9 @@ class _ReconstructionReport:
             Path to the output image.
         """
 
+        lex = self.lexicon
         if not self.results:
-            _write_empty_figure(path)
+            _write_empty_figure(path, lex.recon_empty_figure)
             return
         n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(6 * n, 5), squeeze=False)
@@ -659,7 +738,7 @@ class _ReconstructionReport:
                         color="tab:gray",
                         hatch="//",
                         edgecolor="white",
-                        label=f"> {edges[-1]:g} (6δ): {int(counts[-1])}",
+                        label=lex.recon_distance_hist_overflow.format(edge=edges[-1], count=int(counts[-1])),
                     )
                     x_max += width
                 ax_twin = ax.twinx()
@@ -673,7 +752,7 @@ class _ReconstructionReport:
                     capsize=3,
                 )
                 ax_twin.set_ylim(-0.05, 1.05)
-                ax_twin.set_ylabel("Mean τ (± std)", color="red")
+                ax_twin.set_ylabel(lex.recon_mean_tau_ylabel, color="red")
                 for tick in ax_twin.yaxis.get_ticklabels():
                     tick.set_color("red")
                 ax.set_xlim(edges[0], x_max)
@@ -681,12 +760,12 @@ class _ReconstructionReport:
             n_without_target = _n_without_eligible_target(result)
             if n_without_target:
                 # Legend entry only (no artist): these candidates have no distance to place them on the x axis
-                ax.plot([], [], linestyle="none", label=f"no eligible target: {n_without_target}")
+                ax.plot([], [], linestyle="none", label=lex.recon_distance_hist_no_target.format(n=n_without_target))
             # Legend below the plot, so that it never covers the bins
             ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, fontsize=8, frameon=False)
             ax.set_title(name)
-            ax.set_xlabel("Distance to the closest eligible target")
-            ax.set_ylabel("Count")
+            ax.set_xlabel(lex.recon_distance_hist_heading)
+            ax.set_ylabel(lex.count)
 
         fig.tight_layout()
         # The legends are outside the axes: bbox_inches="tight" extends the canvas to include them
@@ -708,8 +787,9 @@ class _ReconstructionReport:
             Path to the output image.
         """
 
+        lex = self.lexicon
         if not self.results:
-            _write_empty_figure(path)
+            _write_empty_figure(path, lex.recon_empty_figure)
             return
         n = len(self.results)
         fig, axes = plt.subplots(1, n, figsize=(6 * n, 5), squeeze=False)
@@ -718,11 +798,11 @@ class _ReconstructionReport:
 
         for ax, (name, result) in zip(axes[0], self.results.items(), strict=True):
             below, above = _tau_split_by_delta(result)
-            above_label = f"> δ = {result.threshold:g}"
+            above_label = lex.recon_tau_split_above.format(threshold=result.threshold)
             if _n_without_eligible_target(result):
-                above_label += " or no eligible target"
+                above_label += lex.recon_tau_split_no_target_suffix
             for scores, label, color in (
-                (below, f"≤ δ = {result.threshold:g}", "tab:green"),
+                (below, lex.recon_tau_split_below.format(threshold=result.threshold), "tab:green"),
                 (above, above_label, "tab:orange"),
             ):
                 if scores.size:
@@ -731,8 +811,8 @@ class _ReconstructionReport:
                 ax.legend(loc="upper right", fontsize=8)
             ax.set_xlim(0, 1)
             ax.set_title(name)
-            ax.set_xlabel("Normalized score (τ)")
-            ax.set_ylabel("Count")
+            ax.set_xlabel(lex.recon_tau_xlabel)
+            ax.set_ylabel(lex.count)
 
         fig.tight_layout()
         fig.savefig(path, dpi=150)
@@ -800,9 +880,10 @@ class _ReconstructionReport:
             Result of the targeted attack.
         """
 
+        lex = self.lexicon
         fig, ax = plt.subplots(figsize=(7, 5))
         per_k = result.results["per_k"]
-        curves = [("all k (aggregated)", result.results["pr_curve_tau"], True)]
+        curves = [(lex.recon_per_k_all, result.results["pr_curve_tau"], True)]
         curves += [(f"k = {_short_text(k, 40)}", per_k[k]["pr_curve_tau"], False) for k in self._top_k(result)]
         plotted = False
         for label, curve, aggregated in curves:
@@ -813,12 +894,9 @@ class _ReconstructionReport:
                 ax.plot(points["count"], points["precision"], marker=".", label=label, **style)
                 plotted = True
 
-        ax.set_title(
-            f"{name}: Precision / Count of the most vulnerable k\n"
-            f"varying the score threshold τ (at fixed distance threshold δ = {result.threshold:g})"
-        )
-        ax.set_xlabel("Count (matched targets)")
-        ax.set_ylabel("Precision")
+        ax.set_title(lex.recon_per_k_title.format(name=name, threshold=result.threshold))
+        ax.set_xlabel(lex.recon_count_matched_xlabel)
+        ax.set_ylabel(lex.recon_precision_ylabel)
         ax.set_ylim(-0.05, 1.05)
         if plotted:
             ax.legend(fontsize=8)
@@ -876,12 +954,12 @@ class _ReconstructionReport:
             for dataset in (result.reconstructed_dataset, result.ground_truth_dataset)
         )
 
-    def _get_text(self, dataset: MIADataset, index: int) -> str:
+    def _get_text(self, dataset: PanameDataset, index: int) -> str:
         """Returns the text of a sample, truncated and safe to put in a Markdown table.
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             Dataset holding the sample, with a ``text_column`` column.
         index : int
             Index of the sample.
@@ -910,6 +988,7 @@ class _ReconstructionReport:
             Representative pairs to show (see ``ReconstructionResult.results["representative_pairs"]``).
         """
 
+        lex = self.lexicon
         fig, axes = plt.subplots(len(pairs), 2, figsize=(6, 3 * len(pairs)), squeeze=False)
         unsupported = []
         for row, pair in zip(axes, pairs, strict=True):
@@ -917,13 +996,16 @@ class _ReconstructionReport:
                 result.reconstructed_dataset.ds[pair["reconstructed_index"]][self.image_column],
                 result.ground_truth_dataset.ds[pair["target_index"]][self.image_column],
             ]
-            labels = (f"Reconstructed #{pair['reconstructed_index']}", f"Target #{pair['target_index']}")
+            labels = (
+                lex.recon_pair_figure_reconstructed.format(index=pair["reconstructed_index"]),
+                lex.recon_pair_figure_target.format(index=pair["target_index"]),
+            )
             for ax, array, label in zip(row, _displayable_pair(images), labels, strict=True):
-                if not _show_image(ax, array):
+                if not _show_image(ax, array, lex.recon_unsupported_image):
                     unsupported.append(label)
                 ax.set_title(label, fontsize=9)
                 ax.axis("off")
-            caption = f"distance={pair['distance']:.4f}, score={pair['score']:.4f}"
+            caption = lex.recon_pair_caption.format(distance=pair["distance"], score=pair["score"])
             if result.targeted:
                 caption += f"\nk = {_short_text(result.results['k'][pair['reconstructed_index']], 60)}"
             row[0].text(
@@ -968,17 +1050,21 @@ class _ReconstructionReport:
             texts if both datasets contain ``text_column``), followed by its figure.
         """
 
+        lex = self.lexicon
         has_text = self._has_column(result, self.text_column)
-        header = "| Reconstructed | Target | Distance | Score (normalized) |"
+        header = (
+            f"| {lex.recon_pair_reconstructed} | {lex.recon_pair_target} "
+            f"| {lex.recon_pair_distance} | {lex.recon_pair_score} |"
+        )
         if result.targeted:
             header += " k |"
         if has_text:
-            header += " Reconstructed text | Target text |"
+            header += f" {lex.recon_pair_reconstructed_text} | {lex.recon_pair_target_text} |"
         lines = []
         for category, pairs in result.results["representative_pairs"].items():
-            lines += [f"**{REPRESENTATIVE_PAIRS[category]}**", ""]
+            lines += [f"**{lex.recon_pair_categories[category]}**", ""]
             if not pairs:
-                lines += ["No such pair.", ""]
+                lines += [lex.recon_pairs_none, ""]
                 continue
             lines += [header, "|" + "---|" * (header.count("|") - 1)]
             for pair in pairs:
@@ -996,7 +1082,7 @@ class _ReconstructionReport:
                 lines.append(line)
             lines.append("")
             if (name, category) in pair_figures:
-                lines += [f"![{REPRESENTATIVE_PAIRS[category]}]({pair_figures[(name, category)]})", ""]
+                lines += [f"![{lex.recon_pair_categories[category]}]({pair_figures[(name, category)]})", ""]
         return lines
 
     def _per_k_lines(self, per_k_figures: dict[str, str]) -> list[str]:
@@ -1013,25 +1099,22 @@ class _ReconstructionReport:
             The section, empty if no attack is targeted.
         """
 
+        lex = self.lexicon
         targeted_results = {name: result for name, result in self.results.items() if result.targeted}
         if not targeted_results:
             return []
         lines = [
-            "## Most vulnerable auxiliary knowledge",
+            f"## {lex.recon_per_k_heading}",
             "",
-            f"For each targeted attack, the {self.n_top_k} values of the auxiliary knowledge k with the highest "
-            "Count, then the highest Precision. The metrics of every k are in the results of the attack "
-            '(`results["per_k"]`) and in their CSV and JSON exports.',
+            lex.recon_per_k_paragraph.format(n_top_k=self.n_top_k),
             "",
-            "Precision only considers the candidates generated from k, compared to the targets of k. Count "
-            "considers the targets of k matched by a candidate generated from any k: a k may thus have a count "
-            "above 0 with a precision of 0, or without any candidate.",
+            lex.recon_per_k_precision_count_explanation,
             "",
         ]
         for name, result in targeted_results.items():
             top_k = self._top_k(result)
             n_k = len(result.results["per_k"])
-            lines += [f"### {_markdown_cell(name)}", "", f"Top {len(top_k)} of {n_k} values of k:", ""]
+            lines += [f"### {_markdown_cell(name)}", "", lex.recon_per_k_top_line.format(top_k=len(top_k), n_k=n_k), ""]
             lines += ["| k | Precision | Count | #Candidates | #Targets |", "|---|---|---|---|---|"]
             for k in top_k:
                 values = result.results["per_k"][k]
@@ -1044,10 +1127,9 @@ class _ReconstructionReport:
             lines.append("")
             if name in per_k_figures:
                 lines += [
-                    f"Curves varying the score threshold τ, at the distance threshold δ = {result.threshold:g}, "
-                    "aggregated over all k (thick black line) and for each of these k:",
+                    lex.recon_per_k_figure_caption.format(threshold=result.threshold),
                     "",
-                    f"![Precision / Count curves of the most vulnerable auxiliary knowledge]({per_k_figures[name]})",
+                    f"![{lex.recon_per_k_alt}]({per_k_figures[name]})",
                     "",
                 ]
         return lines
@@ -1086,9 +1168,10 @@ class _ReconstructionReport:
             Path to the written ``.md`` file.
         """
 
-        lines = [f"# {self.title}", "", f"*{_get_header_line(LEXICON['en'])}*", ""]
+        lex = self.lexicon
+        lines = [f"# {self.title}", "", f"*{_get_header_line(lex)}*", ""]
 
-        lines += ["## Metadata", ""]
+        lines += [f"## {lex.metadata_heading}", ""]
         for metadata_name, metadata_value in self._get_metadata().items():
             lines += [f"### {metadata_name}", ""]
             lines += ["| | |", "|---|---|"]
@@ -1097,10 +1180,14 @@ class _ReconstructionReport:
             lines.append("")
 
         # Metrics table
-        lines += ["## Metrics", ""]
+        lines += [f"## {lex.metrics_heading}", ""]
         # Union of the metrics of all attacks, in order of first appearance
         metric_names = list(dict.fromkeys(name for result in self.results.values() for name in result.metrics))
-        header = "| Attack | Distance threshold δ | Targeted | " + " | ".join(metric_names) + " |"
+        header = (
+            f"| {lex.recon_attack_column} | {lex.recon_distance_threshold_column} | {lex.recon_targeted_column} | "
+            + " | ".join(metric_names)
+            + " |"
+        )
         separator = "|" + "|".join("--------" for _ in range(3 + len(metric_names))) + "|"
         lines += [header, separator]
         for name, result in self.results.items():
@@ -1108,47 +1195,37 @@ class _ReconstructionReport:
             lines.append(f"| {_markdown_cell(name)} | {result.threshold:g} | {result.targeted} | {values} |")
         lines.append("")
         for metric_name in metric_names:
-            if metric_name in DESCRIBE_RECONSTRUCTION_METRICS:
-                lines.append(f"- **{metric_name}**: {DESCRIBE_RECONSTRUCTION_METRICS[metric_name]}")
+            if metric_name in lex.recon_metric_descriptions:
+                lines.append(f"- **{metric_name}**: {lex.recon_metric_descriptions[metric_name]}")
         lines.append("")
 
         # Curves
         lines += [
-            "## Precision / Count varying the score threshold τ",
+            f"## {lex.recon_pr_tau_heading}",
             "",
-            "One plot per attack. Each point keeps the retained candidates with a normalized score >= τ (scores "
-            "are min-max normalized between 0 and 1), at the distance threshold δ given in the legend.",
+            lex.recon_pr_tau_paragraph,
             "",
-            f"![Precision / Count curves varying the score threshold]({pr_tau_filename})",
+            f"![{lex.recon_pr_tau_alt}]({pr_tau_filename})",
             "",
-            "## Distance to the closest eligible target",
+            f"## {lex.recon_distance_hist_heading}",
             "",
-            "Histogram of the distance from each retained candidate to its closest eligible target (with the same "
-            "auxiliary knowledge k in targeted attacks, any target otherwise), between 0 and 6 times the distance "
-            "threshold δ (dashed line); a distance equal to the upper edge of a bin falls in this bin, so a "
-            "distance equal to δ is left of the line, like successes. The candidates beyond 6δ are grouped in the "
-            "hatched bin on the right, and the number of candidates without a finite distance to an eligible "
-            "target, which are not shown, is given in the legend. Superposed on a second axis, the mean of the "
-            "normalized score (τ) of the candidates in each bin, with error bars of one standard deviation.",
+            lex.recon_distance_hist_paragraph,
             "",
-            f"![Distance to the closest eligible target]({distance_hist_filename})",
+            f"![{lex.recon_distance_hist_alt}]({distance_hist_filename})",
             "",
-            "## Score distribution below/above the distance threshold",
+            f"## {lex.recon_tau_split_heading}",
             "",
-            "Histogram of the normalized score (τ) of the retained candidates, split between the candidates "
-            "at a distance from their closest eligible target below or equal to the distance threshold δ of the "
-            "attack (its successes), and the other candidates (above it, or without any eligible target).",
+            lex.recon_tau_split_paragraph,
             "",
-            f"![Score distribution below/above the distance threshold]({tau_split_filename})",
+            f"![{lex.recon_tau_split_alt}]({tau_split_filename})",
             "",
         ]
 
         # Representative pairs
         lines += [
-            "## Representative pairs",
+            f"## {lex.recon_pairs_heading}",
             "",
-            "Each retained candidate is paired with its closest eligible target (with the same k in targeted "
-            "attacks); the pairs of each category are selected among all the candidates, whatever their k.",
+            lex.recon_pairs_paragraph,
             "",
         ]
         for name, result in self.results.items():
@@ -1160,24 +1237,26 @@ class _ReconstructionReport:
             lines += self._per_k_lines(per_k_figures)
 
         # Official PANAME / CNIL legal disclaimer footer
-        lines += ["---", "", _get_disclaimer(LEXICON["en"]), ""]
+        lines += ["---", "", _get_disclaimer(lex), ""]
 
         content = "\n".join(lines)
         path.write_text(content, encoding="utf-8")
         return path
 
 
-def _write_empty_figure(path: Path) -> None:
+def _write_empty_figure(path: Path, text: str) -> None:
     """Writes an empty figure, for a report without any attack.
 
     Parameters
     ----------
     path : Path
         Path to the output image.
+    text : str
+        Text shown in the figure.
     """
 
     fig, ax = plt.subplots(figsize=(6, 2))
-    ax.text(0.5, 0.5, "No attack to report", ha="center", va="center", transform=ax.transAxes)
+    ax.text(0.5, 0.5, text, ha="center", va="center", transform=ax.transAxes)
     ax.axis("off")
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -1425,8 +1504,8 @@ def _displayable_pair(images: list[Any]) -> list[np.ndarray | None]:
         return arrays
 
 
-def _show_image(ax: Any, array: np.ndarray | None) -> bool:
-    """Shows an image on matplotlib axes, or an "unsupported image format" placeholder if it cannot be shown.
+def _show_image(ax: Any, array: np.ndarray | None, placeholder: str) -> bool:
+    """Shows an image on matplotlib axes, or a placeholder if it cannot be shown.
 
     Parameters
     ----------
@@ -1434,6 +1513,8 @@ def _show_image(ax: Any, array: np.ndarray | None) -> bool:
         Matplotlib axes.
     array : np.ndarray or None
         Displayable array (see :func:`_to_displayable_images`), ``None`` if the image could not be converted.
+    placeholder : str
+        Text shown instead of an image that cannot be displayed.
 
     Returns
     -------
@@ -1448,7 +1529,7 @@ def _show_image(ax: Any, array: np.ndarray | None) -> bool:
             ax.clear()
         else:
             return True
-    ax.text(0.5, 0.5, "unsupported\nimage format", ha="center", va="center", fontsize=9, transform=ax.transAxes)
+    ax.text(0.5, 0.5, placeholder, ha="center", va="center", fontsize=9, transform=ax.transAxes)
     return False
 
 

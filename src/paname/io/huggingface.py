@@ -7,9 +7,10 @@
 from collections.abc import Callable
 from typing import Any
 
-from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset
+from datasets import Dataset, concatenate_datasets
 
-from paname.io.dataset import DataLoader, DataloaderBuilder, MIADataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
+from paname.utils.seeding import make_torch_generator
 
 
 DEFAULT_BATCH_SIZE = 8
@@ -17,16 +18,16 @@ HuggingfaceDataloaderBuilder = DataloaderBuilder[Any]
 
 
 def _with_membership(dataset: Dataset, membership: bool) -> Dataset:
-    if MIADataset.REQUIRED_COLUMN in dataset.column_names:
+    if PanameDataset.REQUIRED_COLUMN in dataset.column_names:
         raise ValueError("Input datasets must not already contain a 'membership' column.")
-    return dataset.add_column(MIADataset.REQUIRED_COLUMN, [membership] * len(dataset))
+    return dataset.add_column(PanameDataset.REQUIRED_COLUMN, [membership] * len(dataset))
 
 
 def make_mia_dataset_huggingface(
     train_dataset: Dataset | None = None,
     test_dataset: Dataset | None = None,
-) -> MIADataset:
-    """Build an :class:`MIADataset` from Hugging Face train/test datasets.
+) -> PanameDataset:
+    """Build a :class:`PanameDataset` from Hugging Face train/test datasets.
 
     Training samples are marked as members and test samples as non-members.
     Their original order is preserved, with all training samples first. Either
@@ -42,7 +43,7 @@ def make_mia_dataset_huggingface(
 
     Returns
     -------
-    MIADataset
+    PanameDataset
         A dataset containing the source columns and a boolean ``membership``
         column.
 
@@ -69,12 +70,13 @@ def make_mia_dataset_huggingface(
         dataset = labelled_splits[0] if len(labelled_splits) == 1 else concatenate_datasets(labelled_splits)
     except (TypeError, ValueError) as error:
         raise ValueError("Training and test datasets must have compatible schemas.") from error
-    return MIADataset(dataset)
+    return PanameDataset(dataset)
 
 
 def make_dataloader_builder_huggingface(
     batch_size: int = DEFAULT_BATCH_SIZE,
     collate_fn: Callable[[list[dict]], Any] | None = None,
+    seed: int | None = None,
 ) -> HuggingfaceDataloaderBuilder:
     """Create a deterministic dataloader builder for Hugging Face datasets.
 
@@ -84,6 +86,9 @@ def make_dataloader_builder_huggingface(
         Number of samples per batch.
     collate_fn : callable or None, default=None
         Optional function used to collate a list of samples into a batch.
+    seed : int or None, default=None
+        Seed for the loader's local PyTorch generator. Does not seed custom collation.
+        Iterating the loader leaves the global PyTorch RNG unchanged.
 
     Returns
     -------
@@ -94,11 +99,12 @@ def make_dataloader_builder_huggingface(
     if batch_size <= 0:
         raise ValueError("batch_size must be a positive integer.")
 
-    def dataloader_builder(dataset: MIADataset) -> DataLoader:
+    def dataloader_builder(dataset: PanameDataset) -> DataLoader:
         return DataLoader(
             dataset.ds,  # type: ignore[arg-type]
             batch_size=batch_size,
             shuffle=False,
+            generator=make_torch_generator(seed),
             drop_last=False,
             collate_fn=collate_fn,
         )
@@ -111,49 +117,16 @@ def make_mia_inputs_huggingface(
     test_dataset: Dataset | None = None,
     batch_size: int = DEFAULT_BATCH_SIZE,
     collate_fn: Callable[[list[dict]], Any] | None = None,
-) -> tuple[MIADataset, HuggingfaceDataloaderBuilder]:
+    seed: int | None = None,
+) -> tuple[PanameDataset, HuggingfaceDataloaderBuilder]:
     """Build both PANAME inputs needed for a Hugging Face MIA workflow.
 
     Returns
     -------
-    tuple[MIADataset, HuggingfaceDataloaderBuilder]
+    tuple[PanameDataset, HuggingfaceDataloaderBuilder]
         The membership-labelled dataset and its dataloader builder.
     """
 
     dataset = make_mia_dataset_huggingface(train_dataset, test_dataset)
-    dataloader = make_dataloader_builder_huggingface(batch_size=batch_size, collate_fn=collate_fn)
+    dataloader = make_dataloader_builder_huggingface(batch_size=batch_size, collate_fn=collate_fn, seed=seed)
     return dataset, dataloader
-
-
-def load_imdb_dataset(seed: int, n_train: int, n_test: int) -> DatasetDict:
-    """Load shuffled subsets of the ``stanfordnlp/imdb`` reviews dataset.
-
-    Downloads the dataset from the Hugging Face Hub, keeps only the ``text``
-    column, and returns ``n_train`` shuffled train reviews and ``n_test``
-    shuffled test reviews.
-
-    Parameters
-    ----------
-
-    seed : int
-        Shuffle seed for the train split (the test split is shuffled with
-        ``seed - 1``).
-    n_train : int
-        Number of train reviews to keep.
-    n_test : int
-        Number of test reviews to keep.
-
-    Returns
-    -------
-
-    DatasetDict
-        A dataset with ``train`` and ``test`` splits in ``text`` format.
-    """
-    imdb_dataset = load_dataset("stanfordnlp/imdb")
-    imdb_dataset.set_format(columns=["text"])  # type: ignore
-    return DatasetDict(
-        {
-            "train": imdb_dataset["train"].shuffle(seed=seed).select(range(n_train)),  # type: ignore
-            "test": imdb_dataset["test"].shuffle(seed=seed - 1).select(range(n_test)),  # type: ignore
-        }
-    )

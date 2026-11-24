@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-import warnings
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TypeAlias, overload
@@ -25,6 +25,9 @@ from paname.signal_extraction.model_wrappers.base import (
     LossModelWrapper,
 )
 from paname.typing import ArraySignalBatch, ONNXBatch, ScalarSignalBatch
+
+
+logger = logging.getLogger(__name__)
 
 
 ONNXModelLike: TypeAlias = str | Path | onnx.ModelProto | ort.InferenceSession
@@ -88,11 +91,7 @@ class ONNXWrapper(
         self._input_names = [i.name for i in self.model_session.get_inputs()]
 
         if input_process_fn == DEFAULT_INPUT_PROCESS or output_process_fn == DEFAULT_OUTPUT_PROCESS:
-            warnings.warn(
-                "Using default processing functions. Please specify custom functions if needed.",
-                UserWarning,
-                stacklevel=2,
-            )
+            logger.warning("Using default processing functions. Please specify custom functions if needed.")
 
         # NOTE: no self.model
 

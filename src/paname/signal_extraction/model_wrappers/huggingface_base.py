@@ -55,7 +55,8 @@ class AbstractHuggingfaceWrapper(
     ):
         self.model = model
         self.device = resolve_device(device)
-        self.model.to(self.device)  # type: ignore
+        if device != "auto":  # .to function creates an OOM error on multi gpu setup
+            self.model.to(self.device)  # type: ignore
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
         self.tokenizer = tokenizer

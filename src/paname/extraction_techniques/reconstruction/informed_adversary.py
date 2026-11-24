@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-"""Training data reconstruction for classifiers trained with gradient descent."""
+"""Training data reconstruction for classifiers and regressors trained with gradient descent."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
@@ -12,7 +12,7 @@ import numpy as np
 from sklearn.utils import check_random_state
 
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.extractors import (
     AllParametersGradientExtractor,
     AllParametersGradientReconstructionErrorExtractor,
@@ -316,8 +316,8 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
     loss : callable
         Reconstruction loss used for gradient inversion.
     dataset_slicer : callable
-        Function that takes as input an MIADataset and an iterable containing
-        sample indices, and returns a new MIADataset containing only the samples
+        Function that takes as input a PanameDataset and an iterable containing
+        sample indices, and returns a new PanameDataset containing only the samples
         with the required indices.
     array_constructor : callable
         Function that takes as input a NumPy array and returns the same array cast
@@ -380,7 +380,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         self._parameter_extractor = ParameterExtractor()
 
     def _estimate_gradients(
-        self, training_dataset: MIADataset, dataloader_builder: DataloaderBuilder, target_samples: np.ndarray
+        self, training_dataset: PanameDataset, dataloader_builder: DataloaderBuilder, target_samples: np.ndarray
     ) -> ArraySignalBatch:
         """
         Estimates the gradient of the loss w.r.t. all parameters for each target sample.
@@ -389,7 +389,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
 
         Parameters
         ----------
-        training_dataset : MIADataset
+        training_dataset : PanameDataset
             Full training dataset.
         dataloader_builder : DataloaderBuilder
             Dataloader builder for the training dataset.
@@ -423,17 +423,17 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
 
     def _generate_candidate(  # type: ignore
         self,
-        training_dataset: MIADataset,
+        training_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder,
         target_samples: Iterable[int] | None = None,
-    ) -> MIADataset:
+    ) -> PanameDataset:
         """
         Generates one candidate reconstruction for each target sample (if no target sample is provided, all training
         samples are targeted).
 
         Parameters
         ----------
-        training_dataset : MIADataset
+        training_dataset : PanameDataset
             Full training dataset.
         dataloader_builder : DataloaderBuilder
             Dataloader builder for the training dataset.
@@ -443,7 +443,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
 
         Returns
         -------
-        candidates : MIADataset
+        candidates : PanameDataset
             Candidate samples.
         """
         if target_samples is None:
@@ -475,9 +475,9 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
                 # Update candidates
                 candidates[start:end] -= optimizer.step(grad, index=range(start, end))
                 offset += len(labels)
-        # Make MIADataset before returning
+        # Make PanameDataset before returning
         dataset = datasets.Dataset.from_dict({"data": candidates, "membership": [0] * len(target_samples)})
-        return MIADataset(dataset)
+        return PanameDataset(dataset)
 
     def _initialize_candidates(self, n_samples: int, sample_shape: tuple[int, ...]) -> np.ndarray:
         """
@@ -500,7 +500,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         return candidates
 
     def _make_candidates_and_targets(
-        self, training_dataset: MIADataset, dataloader_builder: DataloaderBuilder, target_samples: np.ndarray
+        self, training_dataset: PanameDataset, dataloader_builder: DataloaderBuilder, target_samples: np.ndarray
     ) -> tuple[np.ndarray, ArraySignalBatch]:
         """
         Returns the initialized candidate reconstructed samples and gradients of the loss
@@ -508,7 +508,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
 
         Parameters
         ----------
-        training_dataset : MIADataset
+        training_dataset : PanameDataset
             Full training dataset.
         dataloader_builder : DataloaderBuilder
             Dataloader builder for the training dataset.
@@ -552,13 +552,13 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
             return 0
         return self.regularizer.gradient(candidates)
 
-    def _score_candidates(self, dataset: MIADataset) -> ReconstructionScore:
+    def _score_candidates(self, dataset: PanameDataset) -> ReconstructionScore:
         """
         Returns uniform confidence scores for the reconstructed samples (implemented for API consistency only).
 
         Parameters
         ----------
-        dataset : MIADataset
+        dataset : PanameDataset
             Candidate samples.
 
         Returns

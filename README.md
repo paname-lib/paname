@@ -146,16 +146,30 @@ Les notebooks suivants expliquent le processus de construction de cas d’usage 
 
 ## Cas d'usage enregistrés
 
-Le dossier [`use_cases`](use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
+Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
 
 Pour exécuter l'ataque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC` éxecutez :
 
 ```bash
-uv run paname run-mia --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+```
+
+Vous pouvez personnaliser les paramètres constructeurs des techniques extraites au travers
+d’une clause `--configs.<groupe>.*` (voir `uv run paname <technique> run --help`) :
+
+```bash
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
+    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
 ```
 
 > [!note]
 > Une MIA peut nécessiter plus que le dataset d'audit et le modèle cible. Par exemple un dataset de calibration, ou des modèles proxy supplémentaires. La compatibilité MIA-PanameUseCase est pour l'instant laissée à la charge de l'utilisateur.
+
+> [!note]
+> La CLI est organisée par technique d'extraction — `mia`, `discoverable-extraction` et
+> `reconstruction` — chacune disposant de sous-commandes `list`, `run` et `use-cases`.
+> Utilisez `uv run paname --help` pour les découvrir (les anciennes commandes
+> `run-mia` / `list-mias` / `list-use-cases` restent disponibles).
 
 # Consortium
 

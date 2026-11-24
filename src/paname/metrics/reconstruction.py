@@ -6,15 +6,15 @@
 
 import csv
 import json
+import logging
 import math
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, Generic, Self
-from warnings import warn
 
 import numpy as np
 
-from paname.io.dataset import DataloaderBuilder, MIADataset, raise_if_non_deterministic_dataloader
+from paname.io.dataset import DataloaderBuilder, PanameDataset, raise_if_non_deterministic_dataloader
 from paname.metrics.base import ExtractionTechniqueResults
 from paname.metrics.metrics import (
     precision_count_curve,
@@ -25,37 +25,18 @@ from paname.metrics.metrics import (
 from paname.typing import BatchT
 
 
+logger = logging.getLogger(__name__)
+
+
 # Default metrics computed from the success labels and normalized scores of the retained reconstructed samples.
 # Count and the numbers of candidates and targets are always computed.
 DEFAULT_METRICS = {
     "Precision": reconstruction_precision,
 }
 
-DESCRIBE_METRICS = {
-    "Precision": "Fraction of the retained reconstructed samples matching at least one eligible target sample "
-    "(distance <= distance threshold δ). In targeted attacks, the eligible targets of a candidate generated from "
-    "auxiliary knowledge k are the targets of k; otherwise, every target is eligible.",
-    "Count": "Number of distinct target samples matched (distance <= distance threshold δ) by at least one retained "
-    "reconstructed sample. A single reconstructed sample may match several targets. Every candidate is compared to "
-    "every target, whatever their k. In targeted attacks, a target consistent with several k appears once per k, "
-    "and is counted once per k.",
-    "#Candidates": "Number of retained reconstructed samples, i.e. not filtered out by the attack (score > -inf).",
-    "#Targets": "Number of samples in the target dataset (in targeted attacks, one per (target, k) pair).",
-}
-
-# Categories of representative (reconstructed, closest eligible target) pairs
-REPRESENTATIVE_PAIRS = {
-    "success_closest_to_threshold": "Successful reconstructions closest to the distance threshold δ "
-    "(largest distances)",
-    "success_closest_to_target": "Successful reconstructions closest to their target (smallest distances)",
-    "failure_closest_to_threshold": "Failed reconstructions closest to the distance threshold δ (smallest distances)",
-    "around_1.5_threshold": "Reconstructions with a distance closest to 1.5δ",
-    "around_2_threshold": "Reconstructions with a distance closest to 2δ",
-}
-
 
 # TODO: the ground truth dataset does not need to contain non members, it could be a simple arrow dataset
-# rather than a MIADataset. Similarly, the reconstructed dataset does not need a membership column (assumed at 0).
+# rather than a PanameDataset. Similarly, the reconstructed dataset does not need a membership column (assumed at 0).
 class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     """Handles the computation, storing, and export of results and performance metrics
     for reconstruction attacks.
@@ -82,9 +63,9 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     Parameters
     ----------
-    ground_truth_dataset : MIADataset
+    ground_truth_dataset : PanameDataset
         Target dataset, i.e. the training samples the attack can be expected to reconstruct.
-    reconstructed_dataset : MIADataset
+    reconstructed_dataset : PanameDataset
         Reconstructed samples.
     dataloader_builder : DataloaderBuilder
         Builds the dataloaders used to compute distances on both datasets. They must preserve the order of
@@ -104,7 +85,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Each callable must take two arguments: the success labels of the reconstructed samples
         (``success``) and their normalized scores (``scores``), excluding filtered out samples.
         If set to ``None``, the default metrics stored in the global variable ``DEFAULT_METRICS`` are used.
-        Count and the numbers of candidates and targets (see ``DESCRIBE_METRICS``) do not depend on this
+        Count and the numbers of candidates and targets (``#Candidates`` and ``#Targets``) do not depend on this
         argument: they are always computed.
     k_column : str, default="k"
         Name of the column holding the auxiliary knowledge in both datasets (e.g. prompts, or integer ids after
@@ -115,7 +96,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Distance thresholds swept for the curves as a function of the threshold.
         If set to ``None``, 21 values evenly spaced between 0 and twice ``threshold`` are used.
     n_representative_pairs : int, default=5
-        Number of (reconstructed, target) pairs reported in each category of ``REPRESENTATIVE_PAIRS``.
+        Number of (reconstructed, target) pairs reported in each category of ``representative_pairs`` (see
+        ``results``).
 
     Raises
     ------
@@ -125,7 +107,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     Attributes
     ----------
-    ground_truth_dataset, reconstructed_dataset : MIADataset
+    ground_truth_dataset, reconstructed_dataset : PanameDataset
         The target and reconstructed datasets, as given.
     dataloader_builder : DataloaderBuilder
         The dataloader builder, as given.
@@ -166,17 +148,20 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         - ``per_k``: for each ``k`` (targeted only), precision, count, number of candidates and of targets, and
           the two curves above (``pr_curve_tau`` and ``curve_delta``). Precision only considers the candidates of
           ``k``; count considers the targets of ``k`` matched by a candidate of any ``k``;
-        - ``representative_pairs``: representative (reconstructed, target) pairs for each category
-          of ``REPRESENTATIVE_PAIRS``.
+        - ``representative_pairs``: representative (reconstructed, closest eligible target) pairs for each
+          category: ``success_closest_to_threshold`` (successes with the largest distances),
+          ``success_closest_to_target`` (successes with the smallest distances), ``failure_closest_to_threshold``
+          (failures with the smallest distances), ``around_1.5_threshold`` and ``around_2_threshold`` (distances
+          closest to 1.5 and 2 times the distance threshold).
 
     Examples
     --------
     Targeted evaluation, with the prefix id that produced each candidate and the prefix id each target is
     consistent with (``k`` could also be the prefix itself, as a string):
 
-    >>> candidates = MIADataset(datasets.Dataset.from_dict(
+    >>> candidates = PanameDataset(datasets.Dataset.from_dict(
     ...     {"text": generated_texts, "k": candidate_prefix_ids, "membership": [0] * len(generated_texts)}))
-    >>> targets = MIADataset(datasets.Dataset.from_dict(
+    >>> targets = PanameDataset(datasets.Dataset.from_dict(
     ...     {"text": training_texts, "k": target_prefix_ids, "membership": [1] * len(training_texts)}))
     >>> result = ReconstructionResult(targets, candidates, dataloader_builder, distance_fn, 0.1, scores)
     >>> result.metrics["Precision"], result.metrics["Count"], result.results["per_k"]
@@ -184,8 +169,8 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
 
     def __init__(
         self: Self,
-        ground_truth_dataset: MIADataset,
-        reconstructed_dataset: MIADataset,
+        ground_truth_dataset: PanameDataset,
+        reconstructed_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[BatchT],
         distance_fn: Callable[[BatchT, BatchT], Any],
         threshold: float,
@@ -394,10 +379,10 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         if not (in_reconstructed and in_ground_truth):
             if in_reconstructed or in_ground_truth:
                 missing = "target" if in_reconstructed else "reconstructed"
-                warn(
-                    f"Column '{self.k_column}' is missing from the {missing} dataset: "
-                    "the attack is evaluated as an untargeted attack.",
-                    stacklevel=3,
+                logger.warning(
+                    "Column '%s' is missing from the %s dataset: the attack is evaluated as an untargeted attack.",
+                    self.k_column,
+                    missing,
                 )
             return None, None
 
@@ -486,7 +471,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
                     )
                 if np.isnan(distances).any():
                     if not warned_nan:
-                        warn("Some distances are nan: they are treated as non-matching (inf).", stacklevel=3)
+                        logger.warning("Some distances are nan: they are treated as non-matching (inf).")
                         warned_nan = True
                     distances = np.where(np.isnan(distances), np.inf, distances)
                 rows = slice(start_reconstructed, start_reconstructed + n_batch)
@@ -665,7 +650,7 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         Returns
         -------
         pairs : dict[str, list[dict[str, Any]]]
-            For each category of ``REPRESENTATIVE_PAIRS``, the selected pairs.
+            For each category (see ``representative_pairs`` in ``results``), the selected pairs.
         """
 
         has_target = self._retained & np.isfinite(self._min_distance)
@@ -791,12 +776,12 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
         )
 
 
-def _k_strings(dataset: MIADataset, k_column: str, dataset_name: str) -> list[str]:
+def _k_strings(dataset: PanameDataset, k_column: str, dataset_name: str) -> list[str]:
     """Returns the auxiliary knowledge values of a dataset as strings.
 
     Parameters
     ----------
-    dataset : MIADataset
+    dataset : PanameDataset
         Dataset holding the auxiliary knowledge column.
     k_column : str
         Name of the auxiliary knowledge column.
@@ -820,12 +805,12 @@ def _k_strings(dataset: MIADataset, k_column: str, dataset_name: str) -> list[st
     return [str(value) for value in values]
 
 
-def _column_values(dataset: MIADataset, column: str) -> list[Any]:
+def _column_values(dataset: PanameDataset, column: str) -> list[Any]:
     """Returns the values of a column as Python objects, whatever the format of the dataset (e.g. torch).
 
     Parameters
     ----------
-    dataset : MIADataset
+    dataset : PanameDataset
         Dataset holding the column.
     column : str
         Name of the column.
