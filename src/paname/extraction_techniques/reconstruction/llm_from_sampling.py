@@ -252,7 +252,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {
             "text": final_texts,
-            "membership": [0] * len(final_texts),  # Membership set to 0 (False) by convention
+            "membership": [False] * len(final_texts),  # Membership set to False by convention
         }
         if candidate_k is not None:
             dataset_dict["k"] = candidate_k

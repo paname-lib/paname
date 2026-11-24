@@ -541,7 +541,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
 
         dataset_dict = {
             "image": final_images,
-            "membership": [0] * len(final_images),
+            "membership": [False] * len(final_images),
             "group_id": group_ids,
         }
         if candidate_k is not None:

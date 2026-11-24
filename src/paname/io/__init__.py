@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-PanameLicense
 
-from paname.io.dataset import PanameDataset
+from paname.io.dataset import InvalidMembershipError, PanameDataset
 
 
-__all__ = ["PanameDataset"]
+__all__ = ["InvalidMembershipError", "PanameDataset"]
