@@ -7,7 +7,7 @@ from sklearn.ensemble import RandomForestClassifier
 
 from paname.io.dataset import PanameDataset
 from paname.io.sklearn import make_mia_dataset_sklearn
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifierWrapper
 from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
@@ -28,7 +28,7 @@ RANDOM_FOREST_1M = build_sklearn_use_case(
     dataset_name="random_forest_1m",
     model_name="RandomForestClassifier",
     model_blueprint=RandomForestClassifier(n_estimators=100, verbose=50),
-    wrapper_class=ScikitClassifierWrapper,
+    wrapper_class=SklearnClassifierWrapper,
     dataset_factory=_build_dataset,
     n_shadow_models=10,
 )

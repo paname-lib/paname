@@ -20,7 +20,7 @@ ImageBatchT = TypeVar("ImageBatchT", covariant=True)
 DatasetLike: TypeAlias = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
-ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
+SklearnBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchBatchLabels: TypeAlias = np.ndarray
 TextBatch: TypeAlias = Dataset | dict[str, Any]
 ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
@@ -28,7 +28,7 @@ BatchMask: TypeAlias = np.ndarray | torch.Tensor
 
 DataT = TypeVar("DataT")
 TorchData: TypeAlias = tuple[torch.Tensor, torch.Tensor]
-ScikitData: TypeAlias = tuple[np.ndarray, np.ndarray]
+SklearnData: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchLabelData: TypeAlias = np.ndarray
 TextData: TypeAlias = Dataset | dict[str, Any]
 ONNXData: TypeAlias = dict[str, np.ndarray | torch.Tensor]
