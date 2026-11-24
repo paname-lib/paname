@@ -139,6 +139,17 @@ build-backend = "hatchling.build"
 only-include = ["src/", "paname_use_cases/"]
 sources = { "src/" = "" }
 
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/",
+    "paname_use_cases/",
+    "pyproject.toml",
+    "README.md",
+    "README_EN.md",
+    "CHANGELOG.md",
+    "LICENSES/",
+]
+
 [tool.poe.tasks]
 # Single source of truth for dev commands: `uv run poe <task>` (`uv run poe` lists them).
 # Extra arguments are forwarded, e.g. `uv run poe test -k lira`.
