@@ -10,7 +10,7 @@ import datasets
 import numpy as np
 import pytest
 
-from paname.extraction_techniques.reconstruction.carlini2020 import LLMReconstruction
+from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
@@ -82,10 +82,10 @@ def exact_match_distance(reconstructed_batch: dict, ground_truth_batch: dict) ->
     )
 
 
-def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[LLMReconstruction, FakeMIA]:
+def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[LLMFromSamplingReconstruction, FakeMIA]:
     """Build an attack on a fake wrapper, with a fake MIA."""
     mia = FakeMIA()
-    attack = LLMReconstruction(
+    attack = LLMFromSamplingReconstruction(
         model_wrapper=FakeTextGenerationWrapper(),  # type: ignore[arg-type]
         mia_evaluator=mia,  # type: ignore[arg-type]
         num_samples=num_samples,
