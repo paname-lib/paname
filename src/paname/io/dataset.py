@@ -45,12 +45,6 @@ class PanameDataset:
         Must expose one binary membership label per sample (``bool``)
         via a ``membership`` attribute or column.
 
-    Attributes
-    ----------
-
-    REQUIRED_COLUMN : str
-        The name of the column that must exist in the dataset (default is "membership").
-
     Warnings
     --------
 

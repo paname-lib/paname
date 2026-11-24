@@ -122,8 +122,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     success : list[bool]
         Success labels of the reconstructed samples (``True`` means that the sample is not filtered out and
         matches at least one eligible target sample).
-    membership : list[bool]
-        Alias of ``success``, kept for backward compatibility.
     scores : np.ndarray
         Scores of the reconstructed samples, min-max normalized between 0 and 1 (``nan`` if filtered out).
     raw_scores : np.ndarray
