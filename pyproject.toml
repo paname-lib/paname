@@ -199,15 +199,21 @@ help= "Run tests sequencially on py311, py312, py313, py314 (as tox)"
 [tool.licensecheck]
 format = "ansi"
 zero = true
+extras = ["onnx-cpu", "onnx-gpu", "gguf-llm", "vllm-llm", "diffusion"]
 ignore_packages = [
-    "pylint", "reuse", "sentencepiece", "matplotlib-inline",
-    "nvidia-cublas-cu12", "nvidia-cuda-cupti-cu12", "nvidia-cuda-nvrtc-cu12",
-    "nvidia-cuda-runtime-cu12", "nvidia-cudnn-cu12", "nvidia-cufft-cu12",
-    "nvidia-cufile-cu12", "nvidia-curand-cu12", "nvidia-cusolver-cu12",
-    "nvidia-cusparse-cu12", "nvidia-cusparselt-cu12", "nvidia-nccl-cu12",
-    "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
+    # External dev/CI CLI tools (copyleft, never imported or distributed with paname)
+    "pylint", # GPL-2.0-or-later
+    "reuse",  # GPL-3.0-or-later / multi-licensed
+    # Transitive CUDA runtime dependencies of torch (Linux/GPU only, not redistributed by paname)
+    # License: NVIDIA License for Customers (https://www.nvidia.com/en-us/drivers/nvidia-license/)
+    "nvidia-*",
+    "cuda-*"
 ]
-ignore_licenses = ["MPL"]
+ignore_licenses = [
+    # MPL-2.0 (weak file-level copyleft) is compatible with MIT as an unmodified dependency, but
+    # licensecheck flags it by default: https://github.com/FHPythonUtils/LicenseCheck/issues/86
+    "MPL",
+]
 
 [tool.ruff]
 line-length = 120
