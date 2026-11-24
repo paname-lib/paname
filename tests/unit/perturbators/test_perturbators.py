@@ -12,7 +12,7 @@ import pytest
 import torch
 
 from paname.perturbators.base import AbstractPerturbator, PerturbationResult
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator, TorchGaussianNoisePerturbator
+from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator, TorchGaussianNoisePerturbator
 from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
 
@@ -66,10 +66,10 @@ class TestBasePerturbator:
         assert not torch.equal(random_numbers1, random_numbers3)
 
 
-class TestScikitGaussianNoisePerturbator:
+class TestSklearnGaussianNoisePerturbator:
     @pytest.fixture
     def perturbator(self):
-        return ScikitGaussianNoisePerturbator(std=0.1, seed=42)
+        return SklearnGaussianNoisePerturbator(std=0.1, seed=42)
 
     def test_perturb_shape_preservation(self, perturbator):
         x = np.random.rand(10, 5)
@@ -96,7 +96,7 @@ class TestScikitGaussianNoisePerturbator:
         assert perturbed_x.dtype == x.dtype
 
     def test_zero_std_returns_identical_features(self):
-        perturbator = ScikitGaussianNoisePerturbator(std=0.0, seed=42)
+        perturbator = SklearnGaussianNoisePerturbator(std=0.0, seed=42)
 
         x = np.random.rand(20, 5)
         y = np.arange(20)
@@ -108,8 +108,8 @@ class TestScikitGaussianNoisePerturbator:
         assert np.array_equal(perturbed_x, x)
 
     def test_perturb_reproducibility(self):
-        perturbator1 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
-        perturbator2 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
+        perturbator1 = SklearnGaussianNoisePerturbator(std=0.1, seed=42)
+        perturbator2 = SklearnGaussianNoisePerturbator(std=0.1, seed=42)
 
         x = np.random.rand(10, 5)
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
@@ -121,8 +121,8 @@ class TestScikitGaussianNoisePerturbator:
         assert np.allclose(result1.perturbations[0][0], result2.perturbations[0][0])
 
     def test_perturb_different_seeds(self):
-        perturbator1 = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
-        perturbator2 = ScikitGaussianNoisePerturbator(std=0.1, seed=123)
+        perturbator1 = SklearnGaussianNoisePerturbator(std=0.1, seed=42)
+        perturbator2 = SklearnGaussianNoisePerturbator(std=0.1, seed=123)
 
         x = np.zeros((10, 5))
         y = np.arange(10)
@@ -169,7 +169,7 @@ class TestScikitGaussianNoisePerturbator:
         assert np.array_equal(perturbed_y, y)
 
     def test_perturb_multiples_perturbs(self):
-        perturbator = ScikitGaussianNoisePerturbator(std=0.1, seed=42)
+        perturbator = SklearnGaussianNoisePerturbator(std=0.1, seed=42)
 
         x = np.random.rand(10, 5)
         y = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])

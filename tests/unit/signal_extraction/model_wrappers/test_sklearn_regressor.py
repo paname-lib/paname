@@ -9,7 +9,7 @@ from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
 from paname.io.sklearn import make_sklearn_mia_inputs
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressorWrapper
 
 
 def train_target_model(X: np.ndarray, y: np.ndarray) -> BaseEstimator:
@@ -44,13 +44,13 @@ def fixture_rf_model(synthetic_data_member):
 @pytest.fixture(name="regressor")
 def fixture_regressor(rf_model):
     """Returns the Paname wrapper instance."""
-    return ScikitRegressorWrapper(rf_model)
+    return SklearnRegressorWrapper(rf_model)
 
 
 # --- TESTS ---
 
 
-def test_get_loss(regressor: ScikitRegressorWrapper, synthetic_data_member: tuple[np.ndarray, np.ndarray]):
+def test_get_loss(regressor: SklearnRegressorWrapper, synthetic_data_member: tuple[np.ndarray, np.ndarray]):
     """Test get_loss with a full batch of real data."""
 
     X, y = synthetic_data_member

@@ -16,7 +16,7 @@ from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import MIAScore, ScikitBatch, ScikitData, TorchBatch, TorchData
+from paname.typing import MIAScore, SklearnBatch, SklearnData, TorchBatch, TorchData
 from paname.utils.device import resolve_device
 from paname.utils.lp import lp_distance
 
@@ -24,7 +24,7 @@ from paname.utils.lp import lp_distance
 logger = logging.getLogger(__name__)
 
 
-class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | ScikitData]):
+class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | SklearnData]):
     r"""
     Label-Only Membership Inference Attack based on decision-boundary distance (Multi-Target HopSkipJump).
 
@@ -169,7 +169,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         self.verbose = hsja_kwargs.get("verbose", False)
 
     def fit_mia(
-        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
     ) -> None:
         """Build the per-class seed examples used by the boundary-distance attacks.
 
@@ -183,7 +183,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         ----------
         mia_dataset : PanameDataset
             The dataset used to pick the per-class seed examples.
-        dataloader_builder : DataloaderBuilder[TorchData | ScikitData]
+        dataloader_builder : DataloaderBuilder[TorchData | SklearnData]
             A callable that returns an iterable dataloader over the dataset.
 
         Raises
@@ -204,7 +204,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
 
     def _create_one_target_per_class_dict(
-        self, dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+        self, dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
     ) -> list:
         """Build a list of seed tensors (one per class) by iterating the dataset via the dataloader
         and picking the first sample predicted as each class by the model wrapper."""
@@ -253,7 +253,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         return candidates
 
     def compute_mia_score(
-        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | ScikitData]
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
     ) -> MIAScore:
         """Compute MIA scores over the dataset using the multi-target HSJA boundary distance.
 
@@ -267,7 +267,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
         ----------
         mia_dataset : PanameDataset
             The dataset to score.
-        dataloader_builder : DataloaderBuilder[TorchData | ScikitData]
+        dataloader_builder : DataloaderBuilder[TorchData | SklearnData]
             A callable that returns an iterable dataloader over the dataset.
 
         Returns
@@ -297,7 +297,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
 
         return np.array(mia_scores)
 
-    def compute_sample_mia_score(self, batch: TorchBatch | ScikitBatch) -> float:
+    def compute_sample_mia_score(self, batch: TorchBatch | SklearnBatch) -> float:
         """Compute the multi-target HopSkipJump boundary-distance MIA score for one sample.
 
         For each class other than the sample's predicted label, a targeted HopSkipJump
@@ -313,7 +313,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Scikit
 
         Parameters
         ----------
-        batch : TorchBatch | ScikitBatch
+        batch : TorchBatch | SklearnBatch
             A single-sample batch ``(x, y)``. Only batch size 1 is supported.
 
         Returns

@@ -28,7 +28,7 @@ from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.mia_runner import run_mia_audit
-from paname.perturbators.gaussian import ScikitGaussianNoisePerturbator
+from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
 
@@ -101,7 +101,7 @@ def test_stochastic_mia_same_seed_same_scores(mia_name, tmp_path):
     for run_id in range(2):
         # Create a fresh unseeded perturbator to check that NoiseLabelOnlyMIA
         # seeds it with the MIA's explicit seed.
-        perturbator = ScikitGaussianNoisePerturbator(std=perturbation_std)
+        perturbator = SklearnGaussianNoisePerturbator(std=perturbation_std)
         mia = _build_mia(mia_name, model_wrapper, shadow_model_pool, perturbator)
 
         results = run_mia_audit(use_case, [mia], tmp_path / mia_name / f"run_{run_id}")
