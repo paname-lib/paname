@@ -26,7 +26,7 @@ repos:
       - id: pyright
         name: pyright
         language: system
-        entry: "uv run pyright src tests use_cases"
+        entry: "uv run pyright src tests paname_use_cases"
         types_or: [python, pyi]
         pass_filenames: false
         require_serial: true
