@@ -83,7 +83,7 @@ class ONNXWrapper(
         if criterion is None:
             logger.warning(
                 "Using default cross-entropy (`torch.nn.CrossEntropyLoss`) not suitable it not classification model"
-                )
+            )
             criterion = torch.nn.CrossEntropyLoss(reduction="none")
         self.model_session = self._load_model(model, providers, load_session=True)  # type: ignore
         self.target_key = target_key
