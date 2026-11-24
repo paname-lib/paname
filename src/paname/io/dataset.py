@@ -27,6 +27,10 @@ from paname.typing import BatchT_co
 logger = logging.getLogger(__name__)
 
 
+class InvalidMembershipError(ValueError):
+    """Raised when the membership feature is missing or malformed."""
+
+
 @dataclass
 class PanameDataset:
     """Encapsulate a Hugging Face or PyTorch dataset object.
@@ -38,52 +42,171 @@ class PanameDataset:
 
     ds : datasets.Dataset or torch.utils.data.Dataset
         The underlying Hugging Face dataset (arrow table) or PyTorch dataset instance.
+        Must expose one binary membership label per sample (``bool``)
+        via a ``membership`` attribute or column.
 
     Attributes
     ----------
 
     REQUIRED_COLUMN : str
         The name of the column that must exist in the dataset (default is "membership").
+
+    Warnings
+    --------
+
+    Construction of the wrapper is tolerant: if the membership labels are missing
+    or have an unexpected format, a warning is logged and the dataset can still
+    be wrapped. The strict validation (``InvalidMembershipError`` below) is
+    raised only when the ``membership`` property is actually accessed, i.e. when
+    the labels are needed by an attack.
+
+    Raises
+    ------
+
+    InvalidMembershipError
+        On ``membership`` access, if the wrapped dataset exposes neither a
+        ``membership`` attribute nor a ``membership`` column, or if the labels
+        are not a 1D boolean/numeric vector of length ``len(dataset)``
+        containing only finite binary values (``False``/``True`` or ``0``/``1``).
     """
 
     REQUIRED_COLUMN = "membership"
     ds: datasets.Dataset | TorchDataset
 
     def __post_init__(self):
-        self._ensure_column()
-        self._ensure_balanced()
+        self._log_dataset_format()
+        try:
+            member = self._validate_membership()
+        except InvalidMembershipError as error:
+            logger.warning(
+                "Could not validate the '%s' feature during construction; the dataset "
+                "will fail when membership labels are accessed: %s",
+                self.REQUIRED_COLUMN,
+                error,
+            )
+        else:
+            self._ensure_balanced(member)
 
-    def _ensure_column(self) -> None:
-        """Validate that the wrapped dataset exposes the membership labels.
+    @property
+    def dataset_info(self) -> dict[str, object]:
+        """Describe the wrapped dataset for logging purposes."""
+        info: dict[str, object] = {
+            "type": type(self.ds).__name__,
+            "n_samples": len(self),
+        }
+        if isinstance(self.ds, datasets.Dataset):
+            info["feature_types"] = {name: str(feature) for name, feature in self.ds.features.items()}
+        return info
 
-        Membership may be exposed either as a ``membership`` attribute (property)
-        on the wrapped dataset, or as a ``membership`` column (columnar backends
-        such as HuggingFace / sklearn Arrow datasets).
+    def _log_dataset_format(self) -> None:
+        """Log the dataset type and per-column types, not the first observation."""
+        info = self.dataset_info
+        if "feature_types" in info:
+            logger.info(
+                "Dataset format: type=%s, n_samples=%s, feature_types=%s",
+                info["type"],
+                info["n_samples"],
+                info["feature_types"],
+            )
+        else:
+            logger.info(
+                "Dataset format: type=%s, n_samples=%s",
+                info["type"],
+                info["n_samples"],
+            )
+
+    def _get_raw_membership(self) -> object:
+        """Return the raw membership labels from the wrapped dataset.
+
+        Falls back from a ``membership`` attribute/property to the ``membership``
+        column (columnar backends).
 
         Raises
         ------
 
-        KeyError
-            If the membership labels are missing from the wrapped dataset.
+        InvalidMembershipError
+            If neither a ``membership`` attribute nor a ``membership`` column is
+            available.
         """
+        if hasattr(self.ds, self.REQUIRED_COLUMN):
+            return getattr(self.ds, self.REQUIRED_COLUMN)
+        if self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ()):
+            return self.ds[self.REQUIRED_COLUMN]
+        raise InvalidMembershipError(f"Dataset has no '{self.REQUIRED_COLUMN}' feature.")
 
-        has_membership_attr = hasattr(self.ds, "membership")
-        has_membership_column = self.REQUIRED_COLUMN in getattr(self.ds, "column_names", ())
-        if not (has_membership_attr or has_membership_column):
-            raise KeyError("Dataset has no 'membership' feature.")
+    def _validate_membership(self) -> np.ndarray:
+        """Validate the membership labels and normalize them to a 1D boolean array.
 
-    def _ensure_balanced(self) -> None:
-        """Check if the dataset is balanced, log a warning otherwise."""
-        member = self.membership
+        Membership may be exposed either as a ``membership`` attribute
+        (property) on the wrapped dataset, or as a ``membership`` column
+        (columnar backends such as HuggingFace / sklearn Arrow datasets).
+        Detection and inspection are delegated to ``_get_raw_membership``, the
+        single place that knows how to read the labels from the wrapped backend,
+        so it is not re-implemented here.
 
-        total = len(member)
+        Raises
+        ------
+        InvalidMembershipError
+            If the wrapped dataset exposes neither a ``membership`` attribute
+            nor a ``membership`` column, if the backend cannot be inspected, or
+            if the labels are not a 1D boolean/numeric vector of length
+            ``len(self)`` containing only finite binary values
+            (``False``/``True`` or ``0``/``1``).
+        """
         try:
+            raw_membership = self._get_raw_membership()
+        except InvalidMembershipError:
+            # Already carries a precise message (missing feature).
+            raise
+        except Exception as error:  # noqa: BLE001 - any backend quirk surfaces as an invalid label set
+            raise InvalidMembershipError(
+                f"Could not inspect the dataset for a '{self.REQUIRED_COLUMN}' feature: {error}"
+            ) from error
+
+        try:
+            membership = np.asarray(raw_membership)
+        except ValueError as error:
+            raise InvalidMembershipError("Membership labels must form a homogeneous 1D array.") from error
+
+        if membership.dtype.kind not in ("b", "i", "u", "f"):
+            raise InvalidMembershipError(
+                f"Membership labels must be booleans or 0/1 numbers, got dtype {membership.dtype}."
+            )
+        if membership.ndim != 1:
+            raise InvalidMembershipError(
+                f"Membership labels must be a 1D array, got {membership.ndim}D array with shape {membership.shape}."
+            )
+        n_samples = len(self)
+        if len(membership) != n_samples:
+            raise InvalidMembershipError(
+                f"Membership labels length ({len(membership)}) does not match dataset length ({n_samples})."
+            )
+        if membership.dtype.kind != "b" and not np.all((membership == 0) | (membership == 1)):
+            raise InvalidMembershipError("Membership labels must contain only binary values (False/True or 0/1).")
+
+        return membership.astype(bool, copy=False)
+
+    def _ensure_balanced(self, member: np.ndarray) -> None:
+        """Check if the dataset is balanced, log a warning otherwise.
+
+        Parameters
+        ----------
+
+        member : np.ndarray
+            Pre-validated 1D boolean membership array.
+        """
+        total = len(member)
+        if total == 0:
+            logger.warning("No members in the dataset (maybe a placeholder)")
+        else:
             r = len(member[member == 1]) / total
 
             if r <= 0.4 or r >= 0.6:
-                logger.warning("MIA dataset is imbalanced (members/non members distribution is %.2f / %.2f)", r, 1 - r)
-        except ZeroDivisionError:
-            pass
+                logger.warning(
+                    "Dataset is imbalanced (members/non members distribution is %.2f / %.2f), it is an issue for MIAs",
+                    r,
+                    1 - r,
+                )
 
     @property
     def membership(self) -> np.ndarray:
@@ -92,7 +215,15 @@ class PanameDataset:
         This is the canonical way to access membership across all backends.
         Backends exposing a ``membership`` property (e.g. the PyTorch datasets)
         return it lazily; columnar backends (HuggingFace / sklearn Arrow) fall
-        back to the ``membership`` column.
+        back to the ``membership`` column. Labels are validated on every access
+        (so mutations to the underlying dataset are caught) and normalized to
+        ``bool``.
+
+        Raises
+        ------
+
+        InvalidMembershipError
+            If the membership feature is missing or malformed.
 
         Returns
         -------
@@ -100,10 +231,7 @@ class PanameDataset:
         res : np.ndarray
             Boolean array of shape ``(n_samples,)``.
         """
-        member = getattr(self.ds, "membership", None)
-        if member is None:
-            return np.asarray(self.ds["membership"])
-        return np.asarray(member)
+        return self._validate_membership()
 
     # methods to behave like wrapped dataset
     def __len__(self):

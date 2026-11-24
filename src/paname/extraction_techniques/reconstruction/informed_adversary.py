@@ -476,7 +476,7 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
                 candidates[start:end] -= optimizer.step(grad, index=range(start, end))
                 offset += len(labels)
         # Make PanameDataset before returning
-        dataset = datasets.Dataset.from_dict({"data": candidates, "membership": [0] * len(target_samples)})
+        dataset = datasets.Dataset.from_dict({"data": candidates, "membership": [False] * len(target_samples)})
         return PanameDataset(dataset)
 
     def _initialize_candidates(self, n_samples: int, sample_shape: tuple[int, ...]) -> np.ndarray:

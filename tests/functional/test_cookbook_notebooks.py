@@ -14,7 +14,7 @@ from paname.config import PANAME_PATH
 COMPATIBLE_NOTEBOOKS = [
     # NOTE: Not yet for LLMs (may be too long)
     pytest.param(
-        PANAME_PATH / "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb",
+        PANAME_PATH / "examples/cookbook/quickstart/3.mia_torchclassifier_w_shadow_models.ipynb",
         marks=pytest.mark.huggingface,
     )
 ]
