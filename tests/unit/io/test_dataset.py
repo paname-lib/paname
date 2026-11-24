@@ -77,7 +77,7 @@ def test_init_imbalanced_dataset(data_dict_imbalanced_members, caplog):
     with caplog.at_level(logging.WARNING):
         PanameDataset(Dataset.from_dict(data_dict_imbalanced_members))
 
-    assert "MIA dataset is imbalanced" in caplog.text
+    assert "Dataset is imbalanced" in caplog.text
 
 
 def test_split_calibration_and_audit_splits_members_and_nonmembers_evenly():

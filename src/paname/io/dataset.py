@@ -202,7 +202,11 @@ class PanameDataset:
             r = len(member[member == 1]) / total
 
             if r <= 0.4 or r >= 0.6:
-                logger.warning("MIA dataset is imbalanced (members/non members distribution is %.2f / %.2f)", r, 1 - r)
+                logger.warning(
+                    "Dataset is imbalanced (members/non members distribution is %.2f / %.2f), it is an issue for MIAs",
+                    r,
+                    1 - r,
+                )
 
     @property
     def membership(self) -> np.ndarray:
