@@ -143,6 +143,7 @@ Les notebooks suivants expliquent le processus de construction de cas d’usage 
   - [`1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb) : le même notebook, en accédant au modèle de langage via une API ;
   - [`1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb) : le même notebook, avec un modèle au format GGUF via llama.cpp (nécessite `--extra gguf-llm`).
 - [`2.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb) : exécute une attaque par modèles fantômes sur un classifieur d’images basé sur torch.
+- [`6.reconstruction_diffusion_carlini2023.ipynb`](examples/cookbook/quickstart/6.reconstruction_diffusion_carlini2023.ipynb) : extrait des images d'entraînement d'un modèle de diffusion texte-vers-image (technique de Carlini et al., 2023) en générant de nombreux candidats par prompt puis en filtrant ceux qui forment des groupes de quasi-doublons ; les reconstructions sont évaluées contre les images mémorisées (nécessite `--extra diffusion`).
 
 
 ## Cas d'usage enregistrés
