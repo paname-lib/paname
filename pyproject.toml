@@ -34,6 +34,8 @@ dependencies = [
     "datasets>=4.4.1",
     "scikit-learn>=1.7.2",
     "pandas>=2.3.3",
+    "rapidfuzz>=3.0.0", # needed for LLM reconstruction
+
 
     # Network
     "requests>=2.33.1",
