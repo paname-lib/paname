@@ -9,7 +9,7 @@ from abc import ABC
 import torch
 
 from paname.perturbators.base import AbstractPerturbator, PerturbationResult
-from paname.typing import DataT, ScikitData, TorchData
+from paname.typing import DataT, SklearnData, TorchData
 
 
 class GaussianNoisePerturbator(AbstractPerturbator[DataT], ABC):
@@ -20,8 +20,8 @@ class GaussianNoisePerturbator(AbstractPerturbator[DataT], ABC):
         self.std = std
 
 
-class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
-    """Additive Gaussian noise perturbator for Scikit Datasets.
+class SklearnGaussianNoisePerturbator(GaussianNoisePerturbator[SklearnData]):
+    """Additive Gaussian noise perturbator for Sklearn Datasets.
 
     Parameters
     ----------
@@ -34,12 +34,12 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
     def __init__(self, std: float = 0.25, seed: int | None = None):
         super().__init__(seed=seed, std=std)
 
-    def perturbate(self, data: ScikitData, num_perturb: int = 1) -> PerturbationResult[ScikitData]:  # pylint: disable=arguments-differ
+    def perturbate(self, data: SklearnData, num_perturb: int = 1) -> PerturbationResult[SklearnData]:  # pylint: disable=arguments-differ
         """Computes perturbation for each sample in the batch.
 
         Parameters
         ----------
-        data : ScikitData, i.e. tuple[np.ndarray, np.ndarray]
+        data : SklearnData, i.e. tuple[np.ndarray, np.ndarray]
             Input samples.
             The first array contains the features; the second array contains the labels.
             Note that the labels are not used here.
@@ -48,7 +48,7 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitData]):
 
         Returns
         -------
-        PerturbationResult[ScikitData]
+        PerturbationResult[SklearnData]
             ``perturbations`` is a list of perturbed datasets of length ``num_perturb``.
         """
         x, y = data

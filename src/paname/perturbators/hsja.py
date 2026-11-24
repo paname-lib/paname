@@ -16,13 +16,13 @@ from tqdm import tqdm
 
 from paname.perturbators.base import AbstractPerturbator, PerturbationResult
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import ScikitData, TorchData
+from paname.typing import SklearnData, TorchData
 from paname.utils.device import resolve_device
 from paname.utils.gradient_estimation import get_gradient_estimate_wrt_input
 from paname.utils.lp import lp_distance
 
 
-class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
+class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | SklearnData]):
     """Core HopSkipJump adversarial attack perturbator.
 
     Parameters
@@ -288,14 +288,14 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
 
     def perturbate(  # pylint: disable=arguments-differ
         self,
-        data: TorchData | ScikitData,
+        data: TorchData | SklearnData,
         num_perturb: int = 1,
         x_seed: np.ndarray | torch.Tensor | None = None,
         target_label: int | torch.Tensor | np.ndarray | None = None,
         t_start: int = 1,
         skip_final_search=False,
         **kwargs,
-    ) -> PerturbationResult[TorchData | ScikitData]:
+    ) -> PerturbationResult[TorchData | SklearnData]:
         """Computes HopSkipJump adversarial version for each sample in the batch.
 
         Parameters
@@ -317,7 +317,7 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | ScikitData]):
             OOM issues.
         Returns
         -------
-        PerturbationResult[TorchBatch | ScikitBatch]
+        PerturbationResult[TorchBatch | SklearnBatch]
             ``perturbations`` is a list with a single adversarial dataset (one per
             sample of the input batch). ``masks`` holds a single boolean array
             with one entry per sample, ``True`` when that sample was successfully

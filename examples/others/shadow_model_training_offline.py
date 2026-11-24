@@ -31,7 +31,7 @@ from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDe
 from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitRegressorWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressorWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -41,8 +41,8 @@ Model = Any
 RANDOM_SEED = 42
 
 
-class ScikitLocalModelSerializer:
-    """Serialize local scikit models for offline shadow-model reuse."""
+class SklearnLocalModelSerializer:
+    """Serialize local sklearn models for offline shadow-model reuse."""
 
     def __init__(self, compression: int = 3):
         self.extension = ".joblib"
@@ -56,11 +56,11 @@ class ScikitLocalModelSerializer:
         return joblib.load(path)
 
 
-def scikit_model_factory(random_state: int = 0) -> Any:
+def sklearn_model_factory(random_state: int = 0) -> Any:
     return RandomForestRegressor(max_depth=2, random_state=random_state, n_estimators=10)
 
 
-def scikit_train_fn(model, dataset) -> None:
+def sklearn_train_fn(model, dataset) -> None:
     X, y = dataset
     model.fit(X, y)
 
@@ -71,8 +71,8 @@ def main() -> None:
 
     # Step 1: the user trains a target model outside PANAME's registry.
     train_dataset = make_regression(random_state=RANDOM_SEED)
-    target_model = scikit_model_factory(random_state=RANDOM_SEED)
-    scikit_train_fn(target_model, train_dataset)
+    target_model = sklearn_model_factory(random_state=RANDOM_SEED)
+    sklearn_train_fn(target_model, train_dataset)
 
     # Step 2: the user also trains and persists shadow models offline.
     population_dataset = make_regression(random_state=RANDOM_SEED + 1)
@@ -80,24 +80,24 @@ def main() -> None:
 
     ########################### USER DEFINED : Train Shadow Models for MIAs #############################
 
-    scikit_serializer = ScikitLocalModelSerializer()
+    sklearn_serializer = SklearnLocalModelSerializer()
 
-    shadow_model_path_prefix = _CACHE_PATH / "scikit_script"
+    shadow_model_path_prefix = _CACHE_PATH / "sklearn_script"
     shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
 
     n_models = 12
     n_pop = len(X_pop)
     shadow_indices_list = resampling_indices_strict_half(n_models, n_pop, seed=RANDOM_SEED)
 
-    shadow_scikit_infos = {}
+    shadow_sklearn_infos = {}
     for i, shadow_indices in enumerate(shadow_indices_list):
         shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]  # type: ignore
-        shadow_model = scikit_model_factory(random_state=RANDOM_SEED + i + 1)
-        scikit_train_fn(shadow_model, shadow_dataset)
+        shadow_model = sklearn_model_factory(random_state=RANDOM_SEED + i + 1)
+        sklearn_train_fn(shadow_model, shadow_dataset)
 
         shadow_model_path = shadow_model_path_prefix / f"shadow_model_{i}.pkl"
-        scikit_serializer.save(shadow_model, shadow_model_path)
-        shadow_scikit_infos[i] = {"path": shadow_model_path, "indices": shadow_indices}
+        sklearn_serializer.save(shadow_model, shadow_model_path)
+        shadow_sklearn_infos[i] = {"path": shadow_model_path, "indices": shadow_indices}
     print("Training shadow models done")
 
     ########################### USER DEFINED : Paname Adapters #############################
@@ -111,22 +111,22 @@ def main() -> None:
 
     # Step 4: PANAME needs to know where shadow models live and which samples
     # were used to train each one.
-    model_paths = [x["path"] for x in shadow_scikit_infos.values()]
-    membership_masks = [indices_to_mask(list(x["indices"]), n_pop) for x in shadow_scikit_infos.values()]
+    model_paths = [x["path"] for x in shadow_sklearn_infos.values()]
+    membership_masks = [indices_to_mask(list(x["indices"]), n_pop) for x in shadow_sklearn_infos.values()]
     resampling_details = ResamplingDetails(membership_masks=membership_masks)
 
     shadow_model_pool = LocalModelShadowModelPool(
         resampling_details=resampling_details,
         model_paths=model_paths,
-        model_wrapper=ScikitRegressorWrapper,
-        model_loader=scikit_serializer.load,
+        model_wrapper=SklearnRegressorWrapper,
+        model_loader=sklearn_serializer.load,
     )
 
     ########################### RUN Shadow Model MIA #############################
 
     # Step 5: once interfaces are in place, the MIA can be instantiated normally.
     mia = AttackModelWithShadowModelsMIA(
-        model_wrapper=ScikitRegressorWrapper(target_model),  # type: ignore
+        model_wrapper=SklearnRegressorWrapper(target_model),  # type: ignore
         shadow_model_pool=shadow_model_pool,
         signal_extractor=LossExtractor(),
         seed=RANDOM_SEED,

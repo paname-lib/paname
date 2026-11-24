@@ -9,12 +9,12 @@ import numpy.typing as npt
 from datasets import Dataset as ArrowDataset
 
 from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
-from paname.typing import ScikitBatch
+from paname.typing import SklearnBatch
 from paname.utils.seeding import make_torch_generator
 
 
 FULL_DATASET_BATCH_SIZE = -1
-ScikitDataloaderBuilder = DataloaderBuilder[ScikitBatch]
+SklearnDataloaderBuilder = DataloaderBuilder[SklearnBatch]
 
 
 def _validate_split(X: npt.ArrayLike, y: npt.ArrayLike, split_name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -117,7 +117,7 @@ def make_mia_dataset_sklearn(
 def make_dataloader_builder_sklearn(
     batch_size: int = FULL_DATASET_BATCH_SIZE,
     seed: int | None = None,
-) -> ScikitDataloaderBuilder:
+) -> SklearnDataloaderBuilder:
     """Create a scikit-learn-compatible dataloader builder.
 
     Parameters
@@ -131,7 +131,7 @@ def make_dataloader_builder_sklearn(
 
     Returns
     -------
-    DataloaderBuilder[ScikitBatch]
+    DataloaderBuilder[SklearnBatch]
         A builder yielding ``(X, y)`` NumPy array tuples.
 
     Raises
@@ -143,12 +143,12 @@ def make_dataloader_builder_sklearn(
     if batch_size != FULL_DATASET_BATCH_SIZE and batch_size <= 0:
         raise ValueError("batch_size must be -1 or a positive integer.")
 
-    def dataloader_builder(dataset: PanameDataset) -> DataLoader[ScikitBatch]:
+    def dataloader_builder(dataset: PanameDataset) -> DataLoader[SklearnBatch]:
         effective_batch_size = len(dataset) if batch_size == FULL_DATASET_BATCH_SIZE else batch_size
         if effective_batch_size == 0:
             raise ValueError("Cannot build a dataloader for an empty dataset.")
 
-        def collate(batch: list[dict]) -> ScikitBatch:
+        def collate(batch: list[dict]) -> SklearnBatch:
             X_batch = np.asarray([item["x"] for item in batch])
             y_batch = np.asarray([item["y"] for item in batch])
             return X_batch, y_batch
@@ -172,13 +172,13 @@ def make_sklearn_mia_inputs(
     y_test: npt.ArrayLike | None = None,
     batch_size: int = FULL_DATASET_BATCH_SIZE,
     seed: int | None = None,
-) -> tuple[PanameDataset, ScikitDataloaderBuilder]:
+) -> tuple[PanameDataset, SklearnDataloaderBuilder]:
     """Build both PANAME inputs needed for a scikit-learn MIA workflow:
         - the PanameDataset containing the train and test data
         - the function that will load the dataloader during the MIA
     Returns
     -------
-    tuple[PanameDataset, DataloaderBuilder[ScikitBatch]]
+    tuple[PanameDataset, DataloaderBuilder[SklearnBatch]]
         The membership-labelled dataset and its deterministic dataloader
         builder.
     """

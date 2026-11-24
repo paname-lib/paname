@@ -1,6 +1,6 @@
 """
 Dataset : Sklearn-make-classification synthetic dataset with 5 features, 150 members and 450 non-members.
-Target Model : Scikit-learn GradientBoostingClassifier with 30 estimators and max depth of 3.
+Target Model : Sklearn-learn GradientBoostingClassifier with 30 estimators and max depth of 3.
 Fine-tuning : NO
 """
 
@@ -13,7 +13,7 @@ from sklearn.ensemble import GradientBoostingClassifier
 
 from paname.io.dataset import PanameDataset
 from paname.io.sklearn import make_mia_dataset_sklearn
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifierWrapper
 from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
 
 
@@ -38,6 +38,6 @@ SKLEARN_CLASSIFIER_SYNTHETIC = build_sklearn_use_case(
     dataset_name="synthetic-classification",
     model_name="GradientBoostingClassifier",
     model_blueprint=GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0),
-    wrapper_class=ScikitClassifierWrapper,
+    wrapper_class=SklearnClassifierWrapper,
     dataset_factory=_build_dataset,
 )

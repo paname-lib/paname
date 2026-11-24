@@ -35,7 +35,7 @@ from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_
 from paname.metrics.mia import MIAResult
 from paname.reporting import generate_mia_report
 from paname.signal_extraction.extractors import LossExtractor
-from paname.signal_extraction.model_wrappers.sklearn import ScikitClassifierWrapper
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifierWrapper
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -46,7 +46,7 @@ Model = Any
 _N_SHADOW_MODELS = 12
 
 
-class ScikitLocalModelSerializer:
+class SklearnLocalModelSerializer:
     """Serialize local sklearn models for offline shadow-model reuse."""
 
     def save(self, model: Any, path: Path) -> None:
@@ -94,7 +94,7 @@ def main() -> None:
     # Use non-member (here test split) as a "population dataset", IID but unused for training.
     X_pop, y_pop = X_test, y_test  # type: ignore
 
-    sklearn_serializer = ScikitLocalModelSerializer()
+    sklearn_serializer = SklearnLocalModelSerializer()
 
     shadow_model_path_prefix = _CACHE_PATH / "sklearn_script"
     shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
@@ -129,12 +129,12 @@ def main() -> None:
     shadow_model_pool = LocalModelShadowModelPool(
         resampling_details=resampling_details,
         model_paths=model_paths,
-        model_wrapper=ScikitClassifierWrapper,
+        model_wrapper=SklearnClassifierWrapper,
         model_loader=sklearn_serializer.load,
     )
 
     # Instantiate model_wrapper to access signals (on model+data batch)
-    model_wrapper = ScikitClassifierWrapper(target_model)
+    model_wrapper = SklearnClassifierWrapper(target_model)
 
     ########################### RUN Shadow Model MIA #############################
 

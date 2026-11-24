@@ -13,13 +13,13 @@ from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LogitsExtractor
 from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper
-from paname.typing import ArraySignalBatch, ScikitBatch
+from paname.typing import ArraySignalBatch, SklearnBatch
 
 
-class _DummyLogitsWrapper(LogitsModelWrapper[ScikitBatch]):
+class _DummyLogitsWrapper(LogitsModelWrapper[SklearnBatch]):
     """Minimal LogitsModelWrapper returning the batch feature matrix as logits."""
 
-    def get_logits(self, batch: ScikitBatch) -> ArraySignalBatch:
+    def get_logits(self, batch: SklearnBatch) -> ArraySignalBatch:
         x, _ = batch
         return np.asarray(x, dtype=np.float64)
 

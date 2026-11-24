@@ -66,17 +66,17 @@ By convention, a wrapper explicitly inherits from the protocols it implements, p
 .. code-block:: python
    :caption: Example: scikit-learn regressor wrapper implementing the loss capability
 
-   class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch]):
+   class SklearnRegressorWrapper(LossModelWrapper[SklearnBatch]):
        def __init__(self, model: SklearnRegressor):
            self.model = model
 
-       def get_loss(self, batch: ScikitBatch) -> ScalarSignalBatch:
+       def get_loss(self, batch: SklearnBatch) -> ScalarSignalBatch:
            """Compute the squared error for each sample in the batch, as a 1D array."""
            x, y = batch
            y_hat = self.model.predict(x)
            return (y - y_hat) ** 2
 
-A wrapper can provide several capabilities by inheriting from several protocols, e.g. ``ScikitClassifierWrapper`` implements both ``LogitsModelWrapper`` and ``LossModelWrapper``.
+A wrapper can provide several capabilities by inheriting from several protocols, e.g. ``SklearnClassifierWrapper`` implements both ``LogitsModelWrapper`` and ``LossModelWrapper``.
 
 .. _define-attack-class:
 
