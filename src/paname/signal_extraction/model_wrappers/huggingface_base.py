@@ -9,6 +9,7 @@ Subclasses must implement ``_preprocess_batch`` and may override
 ``_prepare_logits_and_labels`` / ``_prepare_gradient_labels`` for task-specific behavior.
 """
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
@@ -23,6 +24,9 @@ from transformers import (
 from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
 from paname.typing import ArraySignalBatch, ScalarSignalBatch, TextBatch
 from paname.utils.device import resolve_device
+
+
+logger = logging.getLogger(__name__)
 
 
 class AbstractHuggingfaceWrapper(
@@ -44,6 +48,7 @@ class AbstractHuggingfaceWrapper(
         Optional custom preprocessing function.
     device : str or torch.device, default="auto"
         Device to map the model to (e.g., "auto", "cpu", "cuda", "mps").
+        Models already dispatched via ``hf_device_map`` are left in place.
     """
 
     def __init__(
@@ -54,9 +59,23 @@ class AbstractHuggingfaceWrapper(
         device: str | torch.device = "auto",
     ):
         self.model = model
-        self.device = resolve_device(device)
-        if device != "auto":  # .to function creates an OOM error on multi gpu setup
+        if not getattr(self.model, "hf_device_map", None):
+            self.device = resolve_device(device)
             self.model.to(self.device)  # type: ignore
+        else:
+            if device != "auto":
+                logger.warning(
+                    "Model already has `hf_device_map`; ignoring explicit device=%r to preserve Accelerate placement.",
+                    device,
+                )
+            hook = getattr(self.model, "_hf_hook", None)
+            exec_device = getattr(hook, "execution_device", None)
+            if isinstance(exec_device, int):
+                self.device = torch.device(f"cuda:{exec_device}")
+            elif exec_device is not None:
+                self.device = torch.device(exec_device)
+            else:
+                self.device = self.model.device
         self.model.eval()
         self.criterion = nn.CrossEntropyLoss(reduction="mean", ignore_index=-100)
         self.tokenizer = tokenizer
