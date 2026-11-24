@@ -7,13 +7,20 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import tomllib
+from pathlib import Path
+
+
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = "Paname"
-project_copyright = "2026, ANSSI, CNIL, Inria, PEReN"
-author = "ANSSI, CNIL, Inria, PEReN"
-release = "0.1"
+with (Path(__file__).resolve().parents[2] / "pyproject.toml").open("rb") as _f:
+    _project = tomllib.load(_f)["project"]
+
+project = _project["name"].capitalize()
+author = ", ".join(a["name"] for a in _project["authors"])
+project_copyright = f"2025-2026, {author}"
+release = _project["version"]
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

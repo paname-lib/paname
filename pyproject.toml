@@ -7,9 +7,13 @@ name = "paname"
 version = "0.1"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
-  { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
+  { name = "ANSSI" },
+  { name = "CNIL" },
+  { name = "Inria" },
+  { name = "Pôle d'Expertise de la Régulation Numérique (PEReN)", email = "contact@peren.gouv.fr" },
 ]
 license = "MIT"
+license-files = ["LICENSES/*"]
 readme = "README_EN.md"
 requires-python = ">=3.11"
 
@@ -149,6 +153,7 @@ only-include = [
     "README.md",
     "README_EN.md",
     "CHANGELOG.md",
+    "LICENSE",
     "LICENSES/",
 ]
 
