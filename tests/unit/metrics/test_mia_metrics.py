@@ -7,6 +7,7 @@ import json
 import logging
 import math
 
+import numpy as np
 import pytest
 
 from paname.metrics.metrics import average_precision, roc_auc, tpr_at_fpr
@@ -263,3 +264,29 @@ def test_to_json_metrics_only(tmp_path, mia_labels_predictions):
         assert pytest.approx(_value, abs=1e-4) == float(value)
         assert pytest.approx(_std_error, abs=1e-4) == float(std_errors[metric])
         assert pytest.approx(_p_value, abs=1e-4) == float(p_values[metric])
+
+
+@pytest.mark.parametrize(
+    "score_dtype",
+    [np.float64, np.float32],
+    ids=["float64", "float32"],
+)
+def test_to_json_handles_numpy_scalars(tmp_path, score_dtype):
+    """to_json(write_results=True) accepts numpy labels and float32/float64 scores"""
+    labels = np.array([False, True, False])
+    scores = np.array([0.0, 0.5, 1.0], dtype=score_dtype)
+    result = MIAResult(labels, scores, tpr_fprs=[])
+
+    file_path = tmp_path / "results.json"
+    result.to_json(str(file_path), write_results=True)
+
+    content_dict = json.loads(file_path.read_text())
+    results = content_dict["results"]
+
+    # Scores are exported without altering their numerical value
+    assert results["mia_scores"] == scores.astype(float).tolist()
+    assert all(isinstance(v, float) for v in results["mia_scores"])
+
+    # Labels are exports as booleans
+    assert results["membership"] == labels.tolist()
+    assert all(isinstance(v, bool) for v in results["membership"])
