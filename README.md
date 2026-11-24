@@ -179,8 +179,8 @@ PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
 
 # Licence
 
-Ce projet est sous licence LicenseRef-PanameLicense. Une copie intégrale du texte
-de la licence se trouve dans le fichier [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+Ce projet est sous licence MIT. Une copie intégrale du texte
+de la licence se trouve dans le fichier [MIT.txt](LICENSES/MIT.txt).
 
 ## Logging
 

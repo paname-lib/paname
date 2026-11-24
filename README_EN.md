@@ -156,8 +156,8 @@ An introductory note on the theory of extraction testing is available at [this l
 
 ## License
 
-This project is licensed under LicenseRef-PanameLicense. A full copy of the license
-text can be found in the file [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+This project is licensed under MIT. A full copy of the license
+text can be found in the file [MIT.txt](LICENSES/MIT.txt).
 
 ## PANAME Consortium
 

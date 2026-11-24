@@ -9,7 +9,7 @@ description = "Assess self-conformity of ML models by running extraction techniq
 authors = [
   { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
 ]
-license = "LicenseRef-PanameLicense"
+license = "MIT"
 readme = "README_EN.md"
 requires-python = ">=3.11"
 
