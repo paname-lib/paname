@@ -159,7 +159,7 @@ format = { cmd = "ruff format .", help = "Format code" }
 _ruff = "ruff check . --fix"
 _pylint = "pylint ."
 lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
-typecheck = { cmd = "pyright src tests use_cases", help = "Type check with pyright" }
+typecheck = { cmd = "pyright src tests paname_use_cases", help = "Type check with pyright" }
 test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging Face downloads" }
 test-all = { cmd = "pytest --run-all", help = "All tests" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }

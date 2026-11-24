@@ -217,6 +217,9 @@ uv run poe test-fast  # fast subset, without Hugging Face downloads
 uv run poe test-all   # all tests
 ```
 
+> Some tests use `pytest.importorskip` and will be automatically skipped if the corresponding optional dependencies (extras) are not installed. To enable these tests, install the appropriate extra (e.g., `--extra diffusion`, `--extra gguf-llm`, etc.) as described in the installation section of the README.
+
+
 Other configurations are also possible running directly with the `pytest` native options:
 
 ```bash

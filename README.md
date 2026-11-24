@@ -122,6 +122,8 @@ uv run poe test-all   # exécute tous les tests, ce qui n'est possible qu'avec C
 uv run poe test-fast  # exécute uniquement les tests qui ne font pas appel à Hugging Face
 ```
 
+> Certains tests utilisent `pytest.importorskip` et seront automatiquement ignorés si les dépendances optionnelles correspondantes (extras) ne sont pas installées. Pour activer ces tests, installez l'extra approprié comme décrit dans la section [Installation](#installation) (ex: `--extra diffusion`, `--extra gguf-llm`, etc.).
+
 Ces commandes sont des tâches [poethepoet](https://poethepoet.natn.io/) définies dans `pyproject.toml` ; `uv run poe` les liste toutes (voir aussi [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 > [!important]
