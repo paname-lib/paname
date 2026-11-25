@@ -139,7 +139,8 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         Returns
         -------
         signals : NeighborhoodSignals
-            A NamedTuple holding :
+            A NamedTuple holding:
+
             - ``original_losses``: loss of each original sequence. Shape ``(n_samples,)``.
             - ``perturbated_text_losses``: one loss array per neighbor slot, each aligned
               with ``original_losses`` (same sample ordering). A slot is filled with the

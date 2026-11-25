@@ -70,7 +70,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     smallest perturbation found over all target classes:
 
     .. math::
-    d(x) = \min_{c \neq \hat{f}(x)} \, \| x_{adv}^{(c)} - x \|
+       d(x) = \min_{c \neq \hat{f}(x)} \, \| x_{adv}^{(c)} - x \|
 
     A larger :math:`d(x)` suggests the sample lies far from every decision boundary, i.e. is
     robust and therefore more likely a member.
@@ -80,7 +80,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     the **relative boundary distance** is used instead:
 
     .. math::
-    s(x) = d(x) - \frac{1}{N} \sum_{i=1}^{N} d(x + \delta_i)
+       s(x) = d(x) - \frac{1}{N} \sum_{i=1}^{N} d(x + \delta_i)
 
     so that :math:`s(x)` is the difference between the sample's own boundary distance and the
     average boundary distance of its translated neighbours. A high :math:`s(x)` indicates the
@@ -97,9 +97,11 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     +------------------------+-------------------------------------------------------------+
     | **Signal**             | Decision-boundary distance (absolute or relative)           |
     +------------------------+-------------------------------------------------------------+
-    | **Computation**        | High (many label queries: HSJA iterations × target classes × neighbours) |
+    | **Computation**        | High (many label queries: HSJA iterations ×                 |
+    |                        | target classes × neighbours)                                |
     +------------------------+-------------------------------------------------------------+
-    | **Data Requirements**  | Auxiliary seed pool covering every class (`fit_mia` must be called) |
+    | **Data Requirements**  | Auxiliary seed pool covering every class (`fit_mia` must be |
+    |                        | called)                                                     |
     +------------------------+-------------------------------------------------------------+
 
     Parameters

@@ -145,7 +145,8 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
         Returns
         -------
         signals : ReferenceBasedSignals
-            A NamedTuple holding :
+            A NamedTuple holding:
+
             - `target_model_signal`: signal of the audited target model on the audited samples, as
               extracted by the ``signal_extractor`` (the loss by default).
               Shape: `(n_samples,)`.

@@ -24,10 +24,9 @@ logger = logging.getLogger(__name__)
 class LiRAState:
     """State container for LiRA after fitting.
 
-    Attributes
-    ----------
-    shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used for the MIA.
+    The container holds:
+
+    - ``shadow_model_pool``: the pool of shadow models used for the MIA.
     """
 
     shadow_model_pool: LocalModelShadowModelPool
@@ -100,11 +99,6 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
         Pool of shadow models for the MIA.
     online : bool, default=False
         If True, enables online mode (only supported for fit_compute_mia_score).
-
-    Attributes
-    ----------
-    state : LiRAState or None
-        The fitted state of LiRA. None if not fitted.
 
     See Also
     --------

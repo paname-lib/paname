@@ -18,14 +18,11 @@ from paname.utils.seeding import make_torch_generator
 class PerturbationResult(NamedTuple, Generic[DataT]):
     """Container for the output of a perturbation.
 
-    Attributes
-    ----------
-    perturbations : tuple[DataT, ...]
-        The perturbed datasets, one element per generated perturbation.
-    masks : tuple[DataMask, ...]
-        For each variation, a boolean mask indicating which samples were
-        actually perturbed. Empty for perturbators that do not produce
-        per-sample masks (datasetwise perturbation).
+    The container holds:
+
+    - ``perturbations``: the perturbed datasets, one element per generated perturbation.
+    - ``masks``: for each variation, a boolean mask indicating which samples were actually perturbed. Empty for
+      perturbators that do not produce per-sample masks (datasetwise perturbation).
     """
 
     perturbations: tuple[DataT, ...]
