@@ -23,8 +23,8 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
         if not values or set(values) - known.keys():
             raise ValueError(f"{context}: expected nonempty references to {', '.join(known)}")
 
-    if set(catalogue["taskLabels"]) != set(tasks) | {"other"}:
-        raise ValueError("taskLabels must describe every task and the 'other' option")
+    if set(catalogue["taskLabels"]) != set(tasks):
+        raise ValueError("taskLabels must describe every task")
     for key, fact in facts.items():
         if fact["group"] not in {"resources", "signals"} or not fact["label"] or not fact["help"]:
             raise ValueError(f"Invalid questionnaire fact: {key}")
