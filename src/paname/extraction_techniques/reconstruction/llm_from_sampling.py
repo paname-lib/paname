@@ -66,7 +66,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Verbatim memorized text                               |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | High (Large-scale sampling and scoring)          |
+    | **Computation**       | High (Large-scale sampling and scoring)               |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (Unconditional) or Public Prefixes (Conditional) |
     +-----------------------+-------------------------------------------------------+

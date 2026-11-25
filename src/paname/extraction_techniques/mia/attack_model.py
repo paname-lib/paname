@@ -42,11 +42,10 @@ DEFAULT_BINARY_CLASSIFIER = RandomForestClassifier(
 class AttackModelSignals(NamedTuple):
     """Signals extracted by the attack model-based MIAs (`AbstractAttackModelMIA`).
 
-    Attributes
-    ----------
-    target_signals : ArraySignal | ScalarSignal
-        Signals extracted from the target model over the whole dataset.
-        Shape: ``(n_samples, *signal_shape)``.
+    The container holds:
+
+    - ``target_signals``: signals extracted from the target model over the whole dataset.
+      Shape: ``(n_samples, *signal_shape)``.
     """
 
     target_signals: ArraySignal | ScalarSignal
@@ -86,12 +85,6 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         Seed propagated to every ``random_state`` parameter exposed by the
         cloned attack model.
 
-    Attributes
-    ----------
-    state : LearnedMIAState
-        Contains the fitted attack model and extraction metadata.
-        Raises :class:`sklearn.exceptions.NotFittedError` if accessed before fitting.
-
     See Also
     --------
     :class:`paname.extraction_techniques.mia.lira.LiRA`
@@ -121,6 +114,13 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
 
     @property
     def state(self) -> StateT:
+        """The fitted state, containing the attack model and extraction metadata.
+
+        Raises
+        ------
+        sklearn.exceptions.NotFittedError
+            If accessed before fitting.
+        """
         if self._state is None:
             raise NotFittedError(
                 f"Fitted state of class {type(self).__name__} is None. MIA probably has not been fitted."
@@ -410,7 +410,8 @@ class AttackModelWithShadowModelsMIA(
     **Overview**
 
     The attack follows a three-stage pipeline:
-    1.  **Shadow Training**: Multiple models ($f'_1, f'_2, \\dots$) are trained on
+
+    1.  **Shadow Training**: Multiple models (:math:`f'_1, f'_2, \dots`) are trained on
         subsets of a population dataset.
     2.  **Signal Extraction**: For each shadow model, we extract signals
         (e.g., logits or loss) for points used in its training (**IN**) and
@@ -428,14 +429,14 @@ class AttackModelWithShadowModelsMIA(
 
     **Mathematical Principle**
 
-    Let $\phi(f, x)$ be the signal (e.g., logits) produced by model $f$ on input $x$.
-    The attack model $A$ is trained to minimize:
+    Let :math:`\phi(f, x)` be the signal (e.g., logits) produced by model :math:`f` on input :math:`x`.
+    The attack model :math:`A` is trained to minimize:
 
     .. math::
        \mathcal{L}_A = \sum_{i, j} \text{BCE}(A(\phi(f'_i, x_j)), m_{i, j})
 
-    where $m_{i, j} = 1$ if $x_j$ was in the training set of $f'_i$, and $0$ otherwise.
-    The final membership score for a target point $x$ and target model $f$ is:
+    where :math:`m_{i, j} = 1` if :math:`x_j` was in the training set of :math:`f'_i`, and :math:`0` otherwise.
+    The final membership score for a target point :math:`x` and target model :math:`f` is:
 
     .. math::
        S(x) = P(A(\phi(f, x)) = 1)
@@ -449,7 +450,7 @@ class AttackModelWithShadowModelsMIA(
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Multi-dimensional (Full Logits, Top-K, or Loss)       |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Very High (Requires training $N$ shadow models)       |
+    | **Computation**       | Very High (Requires training :math:`N` shadow models) |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | High (Requires population data for shadow training)   |
     +-----------------------+-------------------------------------------------------+

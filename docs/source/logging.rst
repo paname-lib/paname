@@ -55,7 +55,7 @@ without calling the helper. For example::
     logging.getLogger("paname.signal_extraction").setLevel(logging.DEBUG)
 
 Migration from import-time configuration
----------------------------------------
+----------------------------------------
 
 Importing ``paname.config`` no longer applies ``env_config.logging_conf_str``.
 The default ``logs/paname.log`` and ``logs/scripts.log`` files are no longer

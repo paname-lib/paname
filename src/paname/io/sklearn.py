@@ -174,8 +174,10 @@ def make_sklearn_mia_inputs(
     seed: int | None = None,
 ) -> tuple[PanameDataset, SklearnDataloaderBuilder]:
     """Build both PANAME inputs needed for a scikit-learn MIA workflow:
-        - the PanameDataset containing the train and test data
-        - the function that will load the dataloader during the MIA
+
+    - the PanameDataset containing the train and test data
+    - the function that will load the dataloader during the MIA
+
     Returns
     -------
     tuple[PanameDataset, DataloaderBuilder[SklearnBatch]]

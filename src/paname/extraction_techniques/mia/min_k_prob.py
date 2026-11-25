@@ -124,7 +124,8 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData])
         Returns
         -------
         signals : MinKProbSignals
-            A NamedTuple holding :
+            A NamedTuple holding:
+
             - `target_model_causal_logprobs`: per-token causal log-probabilities of the audited
               sequences, as extracted by
               :class:`~paname.signal_extraction.extractors.ActualCausalLogProbsExtractor`.

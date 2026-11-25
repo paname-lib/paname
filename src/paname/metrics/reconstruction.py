@@ -122,8 +122,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
     success : list[bool]
         Success labels of the reconstructed samples (``True`` means that the sample is not filtered out and
         matches at least one eligible target sample).
-    membership : list[bool]
-        Alias of ``success``, kept for backward compatibility.
     scores : np.ndarray
         Scores of the reconstructed samples, min-max normalized between 0 and 1 (``nan`` if filtered out).
     raw_scores : np.ndarray
@@ -247,18 +245,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
             "#Candidates": int(self._retained.sum()),
             "#Targets": len(self._target_best_score),
         }
-
-    @property
-    def membership(self: Self) -> list[bool]:
-        """Alias of ``success``, kept for backward compatibility.
-
-        Returns
-        -------
-        membership : list[bool]
-            Success labels of the reconstructed samples.
-        """
-
-        return self.success
 
     def pr_curve_tau_at_delta(
         self: Self,
