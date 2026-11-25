@@ -68,7 +68,7 @@ def render_tex(catalogue: dict[str, Any]) -> str:
             lines.append(r"{\footnotesize " + tex_escape(help_text) + r"\par}")
         if yes_no:
             lines.append(r"{\footnotesize \tickbox\ Yes \quad \tickbox\ No \quad \tickbox\ I don't know\par}")
-        lines.append(r"\end{minipage}\par\vspace{2mm}")
+        lines.append(r"\end{minipage}\par\vspace{1mm}")
 
     task_ids = {task: f"1.{index}" for index, task in enumerate(catalogue["taskLabels"], 1)}
     phase("1. What does your model do?")
@@ -85,16 +85,26 @@ def render_tex(catalogue: dict[str, Any]) -> str:
         else:
             lines.append(r"\end{multicols}\clearpage\begin{multicols}{2}\raggedcolumns")
         phase(f"{section}. {title}")
-        lines.append(
-            "Tick one answer per question. The web guide shows only questions relevant to your task." + r"\par"
-        )
+        lines.append(r"\small")
+        if group == "resources":
+            lines.append(
+                r"{\footnotesize Tick one answer per question about the prerequisites for running an attack. "
+                r"Requirements for evaluating its performance are outside this section.\par}"
+            )
+        else:
+            lines.append(
+                "Tick one answer per question. The web guide shows only questions relevant to your task." + r"\par"
+            )
         entries = [(key, fact) for key, fact in catalogue["facts"].items() if fact["group"] == group]
         for index, (key, fact) in enumerate(entries, 1):
             fact_ids[key] = f"{section}.{index}"
             choice(fact_ids[key], fact["label"], fact["help"], yes_no=True)
     lines.append(r"\columnbreak")
     phase("4. How do you use the model?")
-    lines.append("Tick ONE choice. This selects a wrapper and examples; it does not filter attacks." + r"\par")
+    lines.append(
+        "Tick ONE choice. The wrapper's supported signals filter the suggested attacks. "
+        "If no wrapper matches your task and tool, compatibility remains to be checked." + r"\par"
+    )
     backends = [("other", "I don't know / another tool")] + [
         (key, label) for key, label in catalogue["backends"].items() if key != "other"
     ]
@@ -110,6 +120,9 @@ def render_tex(catalogue: dict[str, Any]) -> str:
             "then answer Yes to every listed question in phases 2 and 3. "
             "For each OR group, at least one answer must be Yes. A dash means no requirement. "
             "Questions not listed on the card do not affect that attack." + r"\par",
+            "Also check the wrapper capabilities listed after these cards: every required signal must be "
+            "implemented by the selected wrapper. For an OR group, choose a signal it provides. "
+            "A Yes answer cannot supply a missing wrapper method." + r"\par",
             "An unanswered requirement remains to be checked. A No on a mandatory question, "
             "all No in an OR group, or a different task excludes the attack." + r"\par",
         ]
@@ -121,7 +134,8 @@ def render_tex(catalogue: dict[str, Any]) -> str:
         content = [
             r"\fbox{\begin{minipage}[t][43mm][t]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}",
             r"\raggedright\fontsize{9}{10.5}\selectfont",
-            r"{\large\bfseries " + title + r"}\hfill {\scriptsize " + attack["family"].upper() + r"}\par",
+            r"{\scriptsize " + tex_escape(attack["family"].replace("_", " ").upper()) + r"}\par",
+            r"{\large\bfseries " + title + r"}\par",
             tex_escape(attack["brief"]) + r"\par\smallskip",
             r"\textbf{1. What does your model do?} "
             + " OR ".join(task_ids[task] for task in attack["tasks"])
@@ -150,7 +164,20 @@ def render_tex(catalogue: dict[str, Any]) -> str:
                 lines.append(r"\hfill")
             lines.extend([r"\begin{minipage}[t]{0.485\textwidth}", card(name, attack), r"\end{minipage}%"])
         lines.append(r"\par\vspace{3mm}")
-    lines.append(r"\end{document}")
+    lines.extend([r"\clearpage", r"{\LARGE\bfseries Wrapper capabilities}\par", r"\begin{multicols}{2}\small"])
+    for wrapper in catalogue["wrappers"]:
+        lines.extend(
+            [
+                r"\noindent\begin{minipage}{\linewidth}\raggedright",
+                r"{\bfseries\ttfamily " + tex_escape(wrapper["name"]) + r"}\par",
+                tex_escape(catalogue["backends"][wrapper["backend"]]) + r"\par",
+                r"\textbf{Tasks:} " + " OR ".join(task_ids[task] for task in wrapper["tasks"]) + r"\par",
+                r"\textbf{Signal questions:} " + ", ".join(fact_ids[key] for key in wrapper["signals"]) + r"\par",
+                tex_escape(wrapper["outputs"]) + r"\par",
+                r"\end{minipage}\par\vspace{3mm}",
+            ]
+        )
+    lines.extend([r"\end{multicols}", r"\end{document}"])
     return "\n".join(lines) + "\n"
 
 

@@ -6,19 +6,32 @@
 
   // Prerequisites and task restrictions come from the documentation's TOML catalogue.
   // Preserve its three states: unknown answers never establish compatibility.
+  function matchingWrapper(catalogue, profile) {
+    return catalogue.wrappers.find(item => item.backend === profile.backend && item.tasks.includes(profile.task));
+  }
+
   function evaluate(catalogue, profile) {
     const order = {compatible: 0, needs_information: 1, incompatible: 2};
+    const wrapper = matchingWrapper(catalogue, profile);
+    const answer = key => wrapper && catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key)
+      ? false : profile.facts[key];
     return Object.entries(catalogue.attacks)
       .filter(([, spec]) => profile.families.includes(spec.family))
       .map(([name, spec]) => {
-        const missing = [], unknown = [];
+        const missing = [], unknown = [], wrapperMissing = [];
         if (!spec.tasks.includes(profile.task)) missing.push("task");
         const groups = [...spec.requires.map(key => [key]), ...spec.any_of];
         for (const group of groups) {
-          if (group.some(key => profile.facts[key] === true)) continue;
-          (group.every(key => profile.facts[key] === false) ? missing : unknown).push(group);
+          if (wrapper && group.every(key => catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key))) {
+            wrapperMissing.push(group);
+          }
+          if (group.some(key => answer(key) === true)) continue;
+          (group.every(key => answer(key) === false) ? missing : unknown).push(group);
         }
-        return {name, ...spec, missing, unknown,
+        if (!wrapper && groups.some(group => group.every(key => catalogue.facts[key].wrapperMethods?.length))) {
+          unknown.push(["wrapper"]);
+        }
+        return {name, ...spec, missing, unknown, wrapperMissing,
           status: missing.length ? "incompatible" : unknown.length ? "needs_information" : "compatible"};
       })
       .sort((a, b) => order[a.status] - order[b.status] || a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
@@ -41,7 +54,7 @@
   }
 
   // Export the same decision rules used by the browser for offline verification.
-  if (typeof module !== "undefined" && module.exports) module.exports = {evaluate, questionKeys, taskKeys};
+  if (typeof module !== "undefined" && module.exports) module.exports = {evaluate, questionKeys, taskKeys, matchingWrapper};
   if (typeof document === "undefined") return;
   const root = document.getElementById("paname-guidance");
   const embedded = document.getElementById("paname-guidance-data");
@@ -51,6 +64,7 @@
   const taskLabels = catalogue.taskLabels;
   // User-facing explanations, deliberately separate from implementation names.
   const facts = Object.fromEntries(Object.entries(catalogue.facts).map(([key, fact]) => [key, [fact.label, fact.help]]));
+  facts.wrapper = ["A compatible wrapper for your task and tool"];
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -63,7 +77,7 @@
     node.href = href;
     return node;
   }
-  function families() { return ["mia", "reconstruction"]; }
+  function families() { return ["mia", "reconstruction", "discoverable_extraction"]; }
   function steps() {
     const stages = ["task"];
     if (state.task === "other") return stages;
@@ -133,10 +147,21 @@
   }
   function attackCard(result) {
     const card = element("article", undefined, "guide-card");
-    card.append(element("span", result.status === "compatible" ? "POSSIBLE WITH YOUR ANSWERS" : "CHECK BEFORE TRYING", "guide-tag"));
+    const tag = result.status === "compatible" ? "POSSIBLE WITH YOUR ANSWERS" :
+      result.status === "incompatible" ? "UNAVAILABLE WITH THIS WRAPPER" : "CHECK BEFORE TRYING";
+    card.append(element("span", tag, "guide-tag"));
     card.append(element("h3", result.name));
     card.append(element("p", result.brief || "An approach to explore with PANAME."));
+    if (result.configuration) card.append(element("p", result.configuration));
     card.append(repositoryLink(result.source, "View extraction technique on GitLab"));
+    if (result.wrapperMissing.length) {
+      card.append(element("p", "The selected wrapper cannot provide the signals required by these questions:"));
+      const list = element("ul");
+      for (const group of result.wrapperMissing) {
+        list.append(element("li", group.map(key => facts[key][0]).join(" OR ")));
+      }
+      card.append(list);
+    }
     if (result.unknown.length) {
       const list = element("ul");
       card.append(element("p", "You still need to check:"));
@@ -148,14 +173,12 @@
     return card;
   }
   // Match both task and backend: a framework alone does not establish compatibility.
-  const wrappers = catalogue.wrappers;
-
   function backendKeys() {
     return Object.keys(catalogue.backends);
   }
 
   function connection() {
-    const wrapper = wrappers.find(item => item.backend === state.backend && item.tasks.includes(state.task));
+    const wrapper = matchingWrapper(catalogue, state);
     root.append(element("p", "A wrapper connects your model to PANAME and exposes the signals used by extraction techniques."));
     if (wrapper) {
       const card = element("article", undefined, "guide-card");
@@ -191,7 +214,7 @@
   }
 
   function approaches() {
-    const recommendations = evaluate(catalogue, {task: state.task, families: families(), facts: state.facts});
+    const recommendations = evaluate(catalogue, {...state, families: families()});
     const available = recommendations.filter(result => result.status !== "incompatible");
     available.sort((a, b) => Number(a.status !== "compatible") - Number(b.status !== "compatible") ||
       a.unknown.length - b.unknown.length || a.requires.length - b.requires.length);
@@ -206,8 +229,19 @@
       for (const result of available.slice(3)) more.append(attackCard(result));
       root.append(more);
     }
+    const blocked = recommendations.filter(result => result.tasks.includes(state.task) && result.wrapperMissing.length);
+    if (blocked.length) {
+      const details = element("details");
+      details.append(element("summary", "Approaches unavailable with the selected wrapper"));
+      details.append(element("p", "These approaches require signals this wrapper does not implement. Choose another wrapper or adapt one with the custom model tutorial."));
+      for (const result of blocked) details.append(attackCard(result));
+      root.append(details);
+    }
     if (available.some(result => result.family === "reconstruction")) {
       root.append(element("p", "A generated candidate is not proof of a recovered training example. Check candidates against the actual training data when possible."));
+    }
+    if (available.some(result => result.family === "discoverable_extraction")) {
+      root.append(link("Discoverable extraction: data and configuration", "discoverable_extraction.html"));
     }
     if (state.facts.shadow_training === true && state.facts.shadow_pool !== true) {
       root.append(element("p", "You can prepare shadow models, but the extraction techniques need a trained pool before they can run."));
@@ -251,12 +285,15 @@
         .filter(([key]) => supported.includes(key)).map(([key, labels]) => [key, ...labels]), state.task, value => selection("task", value)));
     } else if (stage === "backend") {
       root.append(element("h2", "How do you use the model?"));
-      root.append(element("p", "This selects a wrapper and prioritises examples. Your backend does not change which extraction techniques match your answers."));
+      root.append(element("p", "Your task and tool select the PANAME wrapper. Its supported signals determine which extraction techniques can be suggested. If no wrapper is listed, compatibility remains to be checked."));
       const supported = backendKeys();
       const backends = Object.entries(catalogue.backends).filter(([key]) => key !== "other" && supported.includes(key));
       root.append(options("Choose your tool", "backend", [["other", "I don't know / another tool"], ...backends], state.backend, value => selection("backend", value)));
     } else {
       root.append(element("h2", stage === "resources" ? "What knowledge and resources do you have?" : "What can you obtain from your model?"));
+      if (stage === "resources") {
+        root.append(element("p", "These questions cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance."));
+      }
       root.append(element("p", "Answer yes, no, or I don't know. Unknown answers remain points to check."));
       root.append(factPanel(questionKeys(catalogue, state.task)[stage]));
     }

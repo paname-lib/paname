@@ -9,6 +9,8 @@ Find your starting point
 New to PANAME? Answer a few questions to find an example to follow and
 an initial approach to explore. You can always choose **I don't know**.
 No model is loaded, no audit is run, and your answers stay in this page.
+Your task and tool select a wrapper whose implemented signals constrain the
+suggested techniques.
 
 .. paname-guidance::
 
