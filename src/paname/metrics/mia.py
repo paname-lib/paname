@@ -128,14 +128,20 @@ class MIAResult(ExtractionTechniqueResults):
     def _json_preprocessed_results(self: Self) -> dict:
         """Returns the raw results as a JSON-serializable dictionary.
 
+        NumPy scalar values (e.g. ``numpy.float32``/``numpy.float64`` scores or ``numpy.bool_``
+        labels) are converted to native Python scalars so that the returned dictionary can be
+        serialized by ``json.dumps``.
+
         Returns
         -------
         json_preprocessed_results : dict
             Raw MIA results represented using JSON-serializable types.
         """
 
-        # Nothing to do since self.results is already JSON-serializable
-        return self.results
+        return {
+            "mia_scores": [float(score) for score in self.results["mia_scores"]],
+            "membership": [bool(label) for label in self.results["membership"]],
+        }
 
     def _write_results_to_csv(self: Self, file_path: str = "results.csv"):
         """Writes the raw results to a CSV-formatted file.
