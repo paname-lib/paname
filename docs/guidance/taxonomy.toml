@@ -159,7 +159,7 @@ group = "resources"
 related = []
 
 [facts."class_seeds"]
-label = "Do you have at least one input predicted as each class?"
+label = "Do you have at least one input predicted for each class?"
 help = "MultiTargetHSJA needs the number of classes and seed examples predicted as every class."
 group = "resources"
 related = []
@@ -185,7 +185,7 @@ related = []
 
 [attacks."Loss"]
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm"]
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
 requires = ["loss"]
 any_of = []
@@ -546,4 +546,4 @@ tasks = ["diffusion"]
 name = "DiffusersTextToImageWrapper"
 signals = ["image_generation"]
 file = "huggingface_diffuser.py"
-outputs = "Image generation with configurable sampling settings. Requires the diffusion extra."
+outputs = "Image generation with configurable sampling settings. Requires the diffusion extra. This wrapper does not expose per-image training loss. LossMIA can apply to image generators through a custom wrapper that computes that loss, for example a diffusion denoising error."
