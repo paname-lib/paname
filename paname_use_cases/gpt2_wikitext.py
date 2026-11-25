@@ -4,7 +4,7 @@ Target Model : GPT2
 Fine-tuning : NO
 """
 
-# SPDX-FileCopyrightText: 2026 PANAME contributors
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
 # SPDX-License-Identifier: MIT
 

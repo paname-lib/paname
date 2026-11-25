@@ -10,7 +10,7 @@ uv run paname mia run --use-case-name PLEIAS_WTOTEXT --mias Perplexity
 #NOTE : avoid downloading all dataset ? (then can be used as functional test)
 """
 
-# SPDX-FileCopyrightText: 2026 PANAME contributors
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
 # SPDX-License-Identifier: MIT
 

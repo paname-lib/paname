@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 PANAME contributors
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
 # SPDX-License-Identifier: MIT
 
@@ -7,20 +7,20 @@ version = 1
 
 [[annotations]]
 path = ["uv.lock", "package-lock.json", "renovate.json"]
-SPDX-FileCopyrightText = "2026 PANAME contributors"
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
 path = ["examples/**/*.ipynb"]
-SPDX-FileCopyrightText = "2026 PANAME contributors"
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = ["examples/*.py"]
-SPDX-FileCopyrightText = "2026 PANAME contributors"
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [".gitlab/**/*.md"]
-SPDX-FileCopyrightText = "2026 PANAME contributors"
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"

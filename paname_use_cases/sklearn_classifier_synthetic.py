@@ -4,7 +4,7 @@ Target Model : Sklearn-learn GradientBoostingClassifier with 30 estimators and m
 Fine-tuning : NO
 """
 
-# SPDX-FileCopyrightText: 2026 PANAME contributors
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
 # SPDX-License-Identifier: MIT
 
