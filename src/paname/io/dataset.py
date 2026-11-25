@@ -13,7 +13,7 @@ deterministic data loading.
 import logging
 from collections.abc import Iterable, Sized
 from dataclasses import dataclass
-from typing import Protocol, cast
+from typing import ClassVar, Protocol, cast
 
 import datasets
 import numpy as np
@@ -64,7 +64,9 @@ class PanameDataset:
         containing only finite binary values (``False``/``True`` or ``0``/``1``).
     """
 
-    REQUIRED_COLUMN = "membership"
+    REQUIRED_COLUMN: ClassVar[str] = (
+        "membership"  #: name of the mandatory column/attribute holding the membership labels
+    )
     ds: datasets.Dataset | TorchDataset
 
     def __post_init__(self):
