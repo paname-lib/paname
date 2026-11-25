@@ -54,7 +54,7 @@ def test_build_mia_metrics_custom_fprs():
         assert all(math.isfinite(value) for value in (tpr, std_error, p_value))
 
 
-@pytest.mark.parametrize("fprs", [[0], [1.2], [-0.1]])
+@pytest.mark.parametrize("fprs", [[0], [1], [1.2], [-0.1], [float("nan")]])
 def test_build_mia_metrics_invalid_fprs(fprs):
     """A FPR outside (0, 1) is rejected"""
 

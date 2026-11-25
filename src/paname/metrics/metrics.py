@@ -142,7 +142,7 @@ def tpr_at_fpr(
         Predicted score of each sample (a higher score means a higher likelihood
         of belonging to the positive class).
     fpr : float, default=1e-4
-        Target false positive rate.
+        Target false positive rate, strictly between 0 and 1.
     n_bootstrap : int, default=1000
         Number of bootstrap replications to compute when estimating the standard error.
     eps : float, default=1e-10
@@ -161,6 +161,11 @@ def tpr_at_fpr(
         P-value of the one-sided Z-test for the true positive rate; the desired FPR and the bootstrap standard error
         are used as estimates for the mean and standard deviation, respectively.
 
+    Raises
+    ------
+    ValueError
+        If ``fpr`` is not strictly between 0 and 1, or if ``labels`` and ``predictions`` are invalid.
+
     Notes
     -----
     With ``n`` non-members, the FPR can only take the values ``0, 1/n, 2/n, ...``:
@@ -173,8 +178,8 @@ def tpr_at_fpr(
     """
 
     labels, predictions = _check_binary_classification_inputs(labels, predictions)
-    if fpr < 0 or fpr > 1:
-        raise ValueError(f"FPR should be between 0 and 1; got {fpr}")
+    if math.isnan(fpr) or fpr <= 0 or fpr >= 1:
+        raise ValueError(f"FPR should be strictly between 0 and 1; got {fpr}")
 
     # With n non-members, the FPR can only take the values 0, 1/n, 2/n, ...
     n_non_members = int((labels == 0).sum())
