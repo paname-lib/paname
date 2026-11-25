@@ -1,7 +1,7 @@
 ..
-   SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+   SPDX-FileCopyrightText: 2026 PANAME contributors
 ..
-   SPDX-License-Identifier: LicenseRef-PanameLicense
+   SPDX-License-Identifier: MIT
 
 .. Paname documentation master file, created by
    sphinx-quickstart on Wed Feb 25 10:34:10 2026.
