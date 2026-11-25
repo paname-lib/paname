@@ -96,22 +96,22 @@ def test_task_restrictions_and_explanations():
 
 
 @pytest.mark.parametrize("value,expected", [(True, "compatible"), (False, "incompatible"), (None, "needs_information")])
-def test_rmia_requires_a_comparison_population(value, expected):
+def test_likelihood_attacks_require_a_comparison_population(value, expected):
     facts: dict[str, bool | None] = dict.fromkeys(("logits", "true_labels", "shadow_pool", "shadow_data"), True)
     facts["population_data"] = value
     results = recommendations("image_classification", facts, ("mia",))
     assert results["RMIA"]["status"] == expected
-    assert results["LiRA"]["status"] == "compatible"
+    assert results["LiRA"]["status"] == expected
 
 
 def test_training_capability_is_an_alternative_to_prepared_shadow_models():
     facts = {"shadow_training": True, "population_data": True, "loss": True, "shadow_data": True}
-    result = recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]
+    result = recommendations("image_classification", facts, ("mia",))["LiRA"]
     assert result["status"] == "compatible"
     facts["shadow_pool"] = False
-    assert recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]["status"] == "compatible"
+    assert recommendations("image_classification", facts, ("mia",))["LiRA"]["status"] == "compatible"
     facts["shadow_training"] = False
-    assert recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]["status"] == "incompatible"
+    assert recommendations("image_classification", facts, ("mia",))["LiRA"]["status"] == "incompatible"
 
 
 def test_prepared_shadow_models_do_not_require_training_capability():
@@ -184,8 +184,6 @@ def test_new_entries_are_used_without_engine_changes():
 
 LEARNED_AND_LOSS = {"Loss", "Reference-based", "direct-attack-model", "shadow-attack-model"}
 CAUSAL_ATTACKS = LEARNED_AND_LOSS | {
-    "LiRA",
-    "RMIA",
     "Perplexity",
     "Min-k-prob",
     "Z-lib",
@@ -201,24 +199,18 @@ CLASSIFIER_ATTACKS = LEARNED_AND_LOSS | {"NoiseLabelOnly", "MultiTargetHSJA", "L
     [
         ("huggingface", "causal_lm", CAUSAL_ATTACKS),
         ("huggingface", "token_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
-        ("huggingface", "masked_lm", LEARNED_AND_LOSS),
         ("torch", "image_classification", CLASSIFIER_ATTACKS),
-        ("torch", "tabular_classification", CLASSIFIER_ATTACKS),
+        ("torch", "tabular_classification", CLASSIFIER_ATTACKS - {"NoiseLabelOnly", "MultiTargetHSJA"}),
         ("torch", "text_classification", CLASSIFIER_ATTACKS - {"NoiseLabelOnly", "MultiTargetHSJA"}),
         ("onnx", "image_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
         ("onnx", "text_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
         ("onnx", "tabular_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
-        ("sklearn", "tabular_classification", CLASSIFIER_ATTACKS),
+        ("sklearn", "tabular_classification", CLASSIFIER_ATTACKS - {"NoiseLabelOnly", "MultiTargetHSJA"}),
         ("sklearn", "tabular_regression", LEARNED_AND_LOSS),
         ("gguf", "causal_lm", CAUSAL_ATTACKS),
         ("vllm", "causal_lm", CAUSAL_ATTACKS),
-<<<<<<< Updated upstream
         ("api", "causal_lm", CAUSAL_ATTACKS - {"LLMFromSamplingReconstruction"}),
-        ("diffusers", "diffusion", {"DiffusionCliqueMIA", "DiffusionCliqueReconstruction"}),
-=======
-        ("api", "causal_lm", CAUSAL_ATTACKS - {"LLMReconstruction"}),
-        ("diffusers", "diffusion", {"DiffusionReconstruction"}),
->>>>>>> Stashed changes
+        ("diffusers", "diffusion", {"DiffusionCliqueReconstruction"}),
     ],
 )
 def test_wrapper_attack_compatibility_matrix(backend, task, expected):

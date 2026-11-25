@@ -45,7 +45,7 @@
   }
 
   function taskKeys(catalogue) {
-    return [...Object.keys(catalogue.tasks), "other"];
+    return Object.keys(catalogue.tasks);
   }
 
   function questionKeys(catalogue, task) {
@@ -92,7 +92,6 @@
   function families() { return ["mia", "reconstruction", "discoverable_extraction"]; }
   function steps() {
     const stages = ["task"];
-    if (state.task === "other") return stages;
     const keys = questionKeys(catalogue, state.task);
     if (keys.resources.length) stages.push("resources");
     if (keys.signals.length) stages.push("signals");
@@ -259,7 +258,7 @@
     }
     if (state.facts.shadow_training === true && state.facts.shadow_pool !== true) {
       root.append(element("p", "You can prepare shadow models, but the extraction techniques need a trained pool before they can run."));
-      root.append(repositoryLink("examples/shadow_model_training_offline.py", "Tutorial: prepare shadow models"));
+      root.append(repositoryLink("examples/others/shadow_model_training_offline.py", "Tutorial: prepare shadow models"));
     }
     root.append(link("Learn how the approaches work", "theory.html"));
   }
@@ -267,14 +266,11 @@
   function results() {
     root.append(element("h2", "Your starting point"));
     root.append(element("p", catalogue.orientationNote));
-    const summary = state.task === "other" ? "Your model needs a closer look." :
-      taskLabels[state.task][0] + " · " + catalogue.backends[state.backend];
+    const summary = taskLabels[state.task][0] + " · " + catalogue.backends[state.backend];
     root.append(element("p", summary));
     let section = 1;
-    if (state.task !== "other") {
-      root.append(element("h3", section++ + ". Explore an initial approach"));
-      approaches();
-    }
+    root.append(element("h3", section++ + ". Explore an initial approach"));
+    approaches();
     root.append(element("h3", section++ + ". Connect your model"));
     connection();
     root.append(element("h3", section + ". Open an example"));
