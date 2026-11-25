@@ -246,18 +246,6 @@ class ReconstructionResult(ExtractionTechniqueResults, Generic[BatchT]):
             "#Targets": len(self._target_best_score),
         }
 
-    @property
-    def membership(self: Self) -> list[bool]:
-        """Alias of ``success``, kept for backward compatibility.
-
-        Returns
-        -------
-        membership : list[bool]
-            Success labels of the reconstructed samples.
-        """
-
-        return self.success
-
     def pr_curve_tau_at_delta(
         self: Self,
         delta: float,

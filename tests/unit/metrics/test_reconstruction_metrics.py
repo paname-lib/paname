@@ -105,7 +105,7 @@ def test_is_sufficiently_close_all_close(reconstruction_datasets, dummy_dataload
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 
-    assert result.membership == [True, True, True, True]
+    assert result.success == [True, True, True, True]
 
 
 def test_is_sufficiently_close_none_close(reconstruction_datasets, dummy_dataloader_builder):
@@ -117,7 +117,7 @@ def test_is_sufficiently_close_none_close(reconstruction_datasets, dummy_dataloa
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 
-    assert result.membership == [False, False, False, False]
+    assert result.success == [False, False, False, False]
 
 
 def test_is_sufficiently_close_at_threshold(reconstruction_datasets, dummy_dataloader_builder):
@@ -129,7 +129,7 @@ def test_is_sufficiently_close_at_threshold(reconstruction_datasets, dummy_datal
 
     result = make_reconstruction_result(reconstructed, ground_truth, dummy_dataloader_builder, dist_fn)
 
-    assert result.membership == [True, True, True, True]
+    assert result.success == [True, True, True, True]
 
 
 def test_is_sufficiently_close_mixed(reconstruction_datasets, dummy_dataloader_builder):
@@ -151,7 +151,7 @@ def test_is_sufficiently_close_mixed(reconstruction_datasets, dummy_dataloader_b
     # (candidates 2-3, targets 0-1) and (candidates 2-3, target 2). Even calls make the first candidate
     # of the batch close to targets 0-1, i.e. candidates 0 and 2.
     assert call_count == 4
-    assert result.membership == [True, False, True, False]
+    assert result.success == [True, False, True, False]
 
 
 # Metric functions
@@ -259,7 +259,7 @@ def test_text_targeted_metrics():
 
     result = make_text_result(delta_grid=[0.0, 1.0, 2.0, 4.0])
     assert result.targeted
-    assert result.membership == [True, True, False, False, False]
+    assert result.success == [True, True, False, False, False]
     assert result.metrics == {"Precision": 0.5, "Count": 3, "#Candidates": 4, "#Targets": 4}
     assert result.results["filtered"] == [False, False, False, False, True]
     # C2 is matched against the q targets only, C3 against the p targets only
@@ -272,7 +272,7 @@ def test_text_untargeted_metrics():
 
     result = make_text_result(targeted=False)
     assert not result.targeted
-    assert result.membership == [True, True, True, False, False]
+    assert result.success == [True, True, True, False, False]
     assert result.metrics["Precision"] == 0.75
     assert result.metrics["Count"] == 3
     assert result.results["per_k"] == {}
@@ -569,7 +569,7 @@ def test_image_untargeted_metrics():
     """Distances returned as torch tensors are supported; levels 10 and 105 match 0 and 100."""
 
     result = make_image_result()
-    assert result.membership == [True, False, False, True]
+    assert result.success == [True, False, False, True]
     assert result.results["matched_target"] == [0, 1, 2, 1]
     assert result.results["min_distance"] == pytest.approx([10 / 255, 50 / 255, 55 / 255, 5 / 255], abs=1e-6)
     assert result.metrics["Precision"] == 0.5
@@ -581,7 +581,7 @@ def test_image_targeted_metrics():
     """Level 105 (k=dark) can no longer match level 100 (k=light) for precision, but still counts."""
 
     result = make_image_result(targeted=True)
-    assert result.membership == [True, False, False, False]
+    assert result.success == [True, False, False, False]
     assert result.metrics["Precision"] == 0.25
     assert result.metrics["Count"] == 2
     scalars = ("precision", "count", "#candidates", "#targets")
@@ -687,7 +687,7 @@ def test_nan_distances_are_non_matching(batch_size, caplog):
         )
     assert "nan" in caplog.text
     # Without T0, C0 still matches T1 (distance 1) and C2 matches T1 (distance 1)
-    assert result.membership == [True, True, True, False, False]
+    assert result.success == [True, True, True, False, False]
     assert result.results["matched_target"][:3] == [1, 2, 1]
     assert result.metrics["Count"] == 2
 
@@ -879,7 +879,7 @@ def test_float32_distance_at_threshold():
     reference = build(torch.float64)
     for dtype in (torch.float32, torch.float16):
         result = build(dtype)
-        assert result.membership == reference.membership == [True, True, False, False, False]
+        assert result.success == reference.success == [True, True, False, False, False]
         assert result.metrics == reference.metrics
         assert result.results["curve_delta"] == reference.results["curve_delta"]
         assert [point["delta"] for point in result.results["curve_delta"]] == [0.0, 0.1, 0.2]
@@ -953,11 +953,11 @@ def test_default_and_custom_metrics():
     assert make_text_result(metrics={}).metrics == {"Count": 3, "#Candidates": 4, "#Targets": 4}
 
 
-def test_success_and_membership_alias():
-    """success holds the success labels; membership is an alias kept for backward compatibility."""
+def test_success_attribute_and_stored_in_results():
+    """success holds the success labels, exposed as an attribute and stored in results."""
 
     result = make_text_result()
-    assert result.success == result.membership == result.results["success"] == [True, True, False, False, False]
+    assert result.success == result.results["success"] == [True, True, False, False, False]
     assert "membership" not in result.results
 
 
