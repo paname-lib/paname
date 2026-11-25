@@ -313,8 +313,8 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | SklearnData]):
         t_start: int, optional
             Starting iteration for the attack, default is 1. Can be used to resume an attack
         **kwargs
-            Additional arguments that can be used by the perturbator, including `max_batch_size' to avoid
-            OOM issues.
+            Additional arguments that can be used by the perturbator, including ``max_batch_size`` to
+            avoid OOM issues.
         Returns
         -------
         PerturbationResult[TorchBatch | SklearnBatch]

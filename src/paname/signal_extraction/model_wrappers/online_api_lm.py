@@ -47,10 +47,13 @@ class OpenAICompatibleLLMWrapper(
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
     with the OpenAI specification.
 
-    Best if implement also a tokenize API like vllm's (if no fallback to heuristic based approach for token count):
-        <https://docs.vllm.ai/en/latest/serving/openai_compatible_server/#tokenizer-api<
-    **Not compatible with llama.cpp OpenAI API** due to uncompliance with OpenAI's specs for logprobs
-        see <https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-common.cpp>, line 1121
+    Best if the API also implements a tokenize API like vLLM's, to avoid falling back to a
+    heuristic-based token count (see `vLLM tokenizer API
+    <https://docs.vllm.ai/en/latest/serving/openai_compatible_server/#tokenizer-api>`_).
+
+    **Not compatible with the llama.cpp OpenAI API** due to its uncompliance with OpenAI's specs
+    for logprobs (`see <https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-common.cpp>`,
+    line 1121).
 
     Parameters
     ----------
@@ -63,6 +66,7 @@ class OpenAICompatibleLLMWrapper(
         Backend type for the API.
         - If "vllm", assumes full OpenAI compatibility.
         - If "other", the API must support:
+
             - Full logprobs output.
             - The `echo` parameter to process prompts.
             - `max_tokens=0` (only prompt processing).
@@ -75,13 +79,15 @@ class OpenAICompatibleLLMWrapper(
         Maximum number of tokens the model can process.
         If None, no length check is performed, which may cause errors for long inputs.
     handling_long_prompts: Literal["truncation_w_tokenizer", "truncation_w_heuristic", "no_handling"]
-        How to handle prompts that are longer than the context window either :
-            - trunction with the model tokenizer, default and fallback to heuristic if no tokenizer available
-            - trunction with heuristic, splits the prompts based on an approximate of char per token (pseudo_token_size)
-            - no_handling that may lead to error if model hasn't a long context window
+        How to handle prompts that are longer than the context window:
+
+            - truncation with the model tokenizer, default and fallback to heuristic if no tokenizer available
+            - truncation with heuristic, splits the prompts based on an approximation of chars per
+              token (pseudo_token_size)
+            - no_handling that may lead to an error if the model does not have a long context window
     pseudo_token_size: int
-        Heuristic for the number of char per token if necesary (useles if tokenize API),
-        3 by default if not tokenize API
+        Heuristic for the number of chars per token, used only if no tokenize API is
+        available. Defaults to 3.
     custom_preprocess_batch : callable, optional
         Function to override the default batch preprocessing (the ``text`` column
         normalization). It may return either text rows (handled as the default path

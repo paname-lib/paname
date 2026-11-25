@@ -26,12 +26,10 @@ logger = logging.getLogger(__name__)
 class RMIAState:
     """State container for RMIA after fitting.
 
-    Attributes
-    ----------
-    shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used for the MIA.
-    ratio_z : np.ndarray
-        Calibrated likelihood ratios on the population dataset.
+    The container holds:
+
+    - ``shadow_model_pool``: the pool of shadow models used for the MIA.
+    - ``ratio_z``: calibrated likelihood ratios on the population dataset.
     """
 
     shadow_model_pool: LocalModelShadowModelPool
