@@ -4,6 +4,7 @@
 
 """Model-free catalogue and recommendation behaviour."""
 
+import ast
 import copy
 import json
 import shutil
@@ -40,8 +41,19 @@ process.stdout.write(JSON.stringify(engine[method](catalogue, profile)));
     return json.loads(result.stdout)
 
 
-def recommendations(task, facts, families=("mia", "reconstruction")):
-    results = run_engine("evaluate", {"task": task, "families": families, "facts": facts})
+def recommendations(task, facts, families=("mia", "reconstruction", "discoverable_extraction"), backend=None):
+    if backend is None:
+        backend = {
+            "causal_lm": "huggingface",
+            "token_classification": "huggingface",
+            "masked_lm": "huggingface",
+            "image_classification": "torch",
+            "text_classification": "torch",
+            "tabular_classification": "sklearn",
+            "tabular_regression": "sklearn",
+            "diffusion": "diffusers",
+        }[task]
+    results = run_engine("evaluate", {"task": task, "backend": backend, "families": families, "facts": facts})
     return {result["name"]: result for result in results}
 
 
@@ -133,6 +145,9 @@ def test_catalogue_links_and_prerequisites():
         ('backend = "huggingface"', 'backend = "unknown_backend"'),
         ("any_of = []", "any_of = [[]]"),
         ('group = "signals"', 'group = "unknown_group"'),
+        ('signals = ["image_generation"]', 'signals = ["unknown_signal"]'),
+        ('signals = ["image_generation"]', 'signals = ["image_pool"]'),
+        ('wrapperMethods = ["get_loss"]', "wrapperMethods = []"),
     ],
 )
 def test_catalogue_rejects_invalid_references(tmp_path, old, new):
@@ -147,18 +162,143 @@ def test_catalogue_rejects_invalid_references(tmp_path, old, new):
 def test_new_entries_are_used_without_engine_changes():
     catalogue = copy.deepcopy(CATALOGUE)
     catalogue["facts"]["new_signal"] = {
+        "wrapperMethods": ["get_new_signal"],
         "label": "New signal?",
         "help": "A new wrapper output",
         "group": "signals",
         "related": [],
     }
+    catalogue["wrappers"][0]["signals"].append("new_signal")
     catalogue["attacks"]["NewAttack"] = {
         "family": "mia",
         "tasks": ["causal_lm"],
         "requires": ["new_signal"],
         "any_of": [],
     }
-    profile = {"task": "causal_lm", "families": ["mia"], "facts": {"new_signal": True}}
+    profile = {"task": "causal_lm", "backend": "huggingface", "families": ["mia"], "facts": {"new_signal": True}}
     results = run_engine("evaluate", profile, catalogue)
     assert next(result for result in results if result["name"] == "NewAttack")["status"] == "compatible"
     assert "new_signal" in run_engine("questionKeys", "causal_lm", catalogue)["signals"]
+
+
+LEARNED_AND_LOSS = {"Loss", "Reference-based", "direct-attack-model", "shadow-attack-model"}
+CAUSAL_ATTACKS = LEARNED_AND_LOSS | {
+    "Perplexity",
+    "Min-k-prob",
+    "Z-lib",
+    "Neighborhood",
+    "LLMReconstruction",
+    "DiscoverableExtraction",
+}
+CLASSIFIER_ATTACKS = LEARNED_AND_LOSS | {"NoiseLabelOnly", "MultiTargetHSJA", "LiRA", "RMIA"}
+
+
+@pytest.mark.parametrize(
+    "backend,task,expected",
+    [
+        ("huggingface", "causal_lm", CAUSAL_ATTACKS),
+        ("huggingface", "token_classification", LEARNED_AND_LOSS),
+        ("huggingface", "masked_lm", LEARNED_AND_LOSS),
+        ("torch", "image_classification", CLASSIFIER_ATTACKS),
+        ("torch", "tabular_classification", CLASSIFIER_ATTACKS),
+        ("torch", "text_classification", CLASSIFIER_ATTACKS - {"NoiseLabelOnly", "MultiTargetHSJA"}),
+        ("onnx", "image_classification", LEARNED_AND_LOSS),
+        ("onnx", "text_classification", LEARNED_AND_LOSS),
+        ("onnx", "tabular_classification", LEARNED_AND_LOSS),
+        ("sklearn", "tabular_classification", CLASSIFIER_ATTACKS),
+        ("sklearn", "tabular_regression", LEARNED_AND_LOSS),
+        ("gguf", "causal_lm", CAUSAL_ATTACKS),
+        ("vllm", "causal_lm", CAUSAL_ATTACKS),
+        ("api", "causal_lm", CAUSAL_ATTACKS - {"LLMReconstruction"}),
+        ("diffusers", "diffusion", {"DiffusionCliqueMIA", "DiffusionReconstruction"}),
+    ],
+)
+def test_wrapper_attack_compatibility_matrix(backend, task, expected):
+    # Even an optimistic answer cannot grant a method the wrapper does not implement.
+    facts = dict.fromkeys(CATALOGUE["facts"], True)
+    results = recommendations(task, facts, backend=backend)
+    assert {name for name, result in results.items() if result["status"] == "compatible"} == expected
+
+
+def test_onnx_explains_missing_label_methods():
+    facts = dict.fromkeys(CATALOGUE["facts"], True)
+    results = recommendations("image_classification", facts, backend="onnx")
+    assert results["Loss"]["status"] == "compatible"
+    assert results["LiRA"]["wrapperMissing"] == [["true_labels"]]
+    assert results["NoiseLabelOnly"]["wrapperMissing"] == [["predicted_labels"], ["true_labels"]]
+
+
+def test_learned_attack_intersects_feature_choices_with_wrapper_support():
+    facts = dict.fromkeys(CATALOGUE["facts"], True)
+    facts["loss"] = False
+    results = recommendations("causal_lm", facts, backend="api")
+    assert results["direct-attack-model"]["status"] == "incompatible"
+    # The same answers work with the HF wrapper's gradients or fixed-size features.
+    assert recommendations("causal_lm", facts)["direct-attack-model"]["status"] == "compatible"
+
+
+@pytest.mark.parametrize("value,expected", [(True, "compatible"), (False, "incompatible"), (None, "needs_information")])
+def test_wrapper_support_does_not_override_data_or_signal_answers(value, expected):
+    result = recommendations("causal_lm", {"loss": value}, backend="gguf")["Loss"]
+    assert result["status"] == expected
+
+
+@pytest.mark.parametrize("backend", ["other", "torch", None])
+def test_missing_wrapper_needs_verification_even_with_all_yes_answers(backend):
+    facts = dict.fromkeys(CATALOGUE["facts"], True)
+    profile = {"task": "causal_lm", "backend": backend, "families": ["mia"], "facts": facts}
+    result = next(result for result in run_engine("evaluate", profile) if result["name"] == "Loss")
+    assert result["status"] == "needs_information"
+    assert ["wrapper"] in result["unknown"]
+
+
+def test_precomputed_diffusion_pool_does_not_require_a_wrapper():
+    result = recommendations("diffusion", {"image_pool": True}, backend="other")["DiffusionCliqueMIA"]
+    assert result["status"] == "compatible"
+
+
+def test_discoverable_extraction_requires_topk_and_known_pairs_not_generation():
+    facts: dict[str, bool | None] = {
+        "logprobs": True,
+        "topk_logprobs": False,
+        "prefix_suffix": True,
+        "text_generation": False,
+    }
+    results = recommendations("causal_lm", facts, backend="api")
+    assert results["Perplexity"]["status"] == "compatible"
+    assert results["DiscoverableExtraction"]["status"] == "incompatible"
+    facts["topk_logprobs"] = True
+    assert recommendations("causal_lm", facts, backend="api")["DiscoverableExtraction"]["status"] == "compatible"
+    facts["prefix_suffix"] = None
+    assert recommendations("causal_lm", facts, backend="api")["DiscoverableExtraction"]["status"] == "needs_information"
+
+
+def test_catalogue_capabilities_match_concrete_public_wrapper_methods():
+    # Resolve concrete implementations without importing optional GPU runtimes.
+    # Protocol stubs in base.py must never count as implemented methods.
+    directory = ROOT / "src/paname/signal_extraction/model_wrappers"
+    classes = {
+        node.name: node
+        for path in directory.glob("*.py")
+        if path.name != "base.py"
+        for node in ast.parse(path.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.ClassDef)
+    }
+
+    def implemented_methods(name):
+        definition = classes[name]
+        methods = {node.name for node in definition.body if isinstance(node, ast.FunctionDef)}
+        for base in definition.bases:
+            parent = base.value if isinstance(base, ast.Subscript) else base
+            if isinstance(parent, ast.Name) and parent.id in classes:
+                methods.update(implemented_methods(parent.id))
+        return methods
+
+    for wrapper in CATALOGUE["wrappers"]:
+        methods = implemented_methods(wrapper["name"])
+        expected = {
+            key
+            for key, fact in CATALOGUE["facts"].items()
+            if fact.get("wrapperMethods") and set(fact["wrapperMethods"]) <= methods
+        }
+        assert set(wrapper["signals"]) == expected, wrapper["name"]

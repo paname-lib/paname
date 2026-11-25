@@ -10,6 +10,7 @@ from typing import Any
 
 
 CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "guidance/taxonomy.toml"
+FAMILIES = {"mia", "reconstruction", "discoverable_extraction"}
 
 
 def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
@@ -27,11 +28,13 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
     for key, fact in facts.items():
         if fact["group"] not in {"resources", "signals"} or not fact["label"] or not fact["help"]:
             raise ValueError(f"Invalid questionnaire fact: {key}")
+        if fact["group"] == "signals" and not fact.get("wrapperMethods"):
+            raise ValueError(f"Signal facts must identify their wrapper methods: {key}")
         if fact["related"]:
             references(fact["related"], facts, f"facts.{key}.related")
     for name, attack in catalogue["attacks"].items():
         references(attack["tasks"], tasks, f"attacks.{name}.tasks")
-        if attack["family"] not in {"mia", "reconstruction"} or not attack["brief"]:
+        if attack["family"] not in FAMILIES or not attack["brief"]:
             raise ValueError(f"Invalid attack: {name}")
         for group in [[key] for key in attack["requires"]] + attack["any_of"]:
             references(group, facts, f"attacks.{name} prerequisites")
@@ -40,5 +43,9 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
             references(entry["tasks"], tasks, f"{section} tasks")
             references([entry["backend"]], backends, f"{section} backend")
             if section == "examples":
-                references(entry["families"], {"mia": None, "reconstruction": None}, "example families")
+                references(entry["families"], dict.fromkeys(FAMILIES), "example families")
+            else:
+                references(entry["signals"], facts, f"wrappers.{entry['name']}.signals")
+                if any(not facts[key].get("wrapperMethods") for key in entry["signals"]):
+                    raise ValueError(f"Wrapper signals must identify their methods: {entry['name']}")
     return catalogue
