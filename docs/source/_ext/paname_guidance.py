@@ -10,7 +10,6 @@ from docutils import nodes
 from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxDirective
 
-from docs.questionnaire.generate import OUTPUT_DIRECTORY, generate
 from docs.source._ext.guidance_catalogue import CATALOGUE_PATH, load_catalogue
 
 
@@ -29,14 +28,7 @@ class GuidanceDirective(SphinxDirective):
         return [nodes.raw("", markup, format="html")]
 
 
-def build_questionnaire(app: Sphinx) -> None:
-    """Build the reference PDF alongside the HTML documentation."""
-    if app.builder.format == "html":
-        generate(CATALOGUE_PATH, OUTPUT_DIRECTORY)
-
-
 def setup(app: Sphinx) -> dict[str, bool | int]:
-    app.connect("builder-inited", build_questionnaire)
     app.add_directive("paname-guidance", GuidanceDirective)
     app.add_js_file("guidance.js", loading_method="defer")
     return {"parallel_read_safe": True, "parallel_write_safe": True, "env_version": 2}

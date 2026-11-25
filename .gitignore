@@ -180,7 +180,3 @@ data/
 output/
 .hf_cache/
 .onnx_cache/
-
-# Generated questionnaire reference and local decision diagrams
-/docs/questionnaire/*.pdf
-/docs/questionnaire/*.tex
