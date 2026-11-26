@@ -2,6 +2,29 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Example: reconstruct training text from a GPT-2 model by likelihood sampling.
+
+This is the minimal reference for LLM reconstruction: it demonstrates the
+``LLMFromSamplingReconstruction`` attack against an overfitted GPT-2 fine-tuned
+on IMDB (the ``GPT2_IMDB`` use case).
+
+The idea, in three phases:
+1. For each member, keep only the first ``PREFIX_LEN`` characters as a prompt
+   and keep the rest as ground-truth "tail".
+2. Ask the model to sample a short continuation (``MAX_NEW_TOKENS`` tokens) from
+   each prompt (see ``LLMFromSamplingReconstruction``).
+3. Score each candidate by how close its generated tail is to the true tail,
+   using a normalized Levenshtein distance, then export a reconstruction report.
+
+Run from the repository root with ``uv run python examples/others/reconstruction_llm_from_sampling_carlini2020.py``.
+
+Requirements: the ``datasets`` and ``rapidfuzz`` packages, plus a working
+``GPT2_IMDB`` use case (downloads an overfitted GPT-2 from Hugging Face).
+
+Note: ``PREFIX_LEN`` must stay below the shortest member text length so every
+member keeps a non-empty tail to evaluate (50 is a safe floor for IMDB).
+"""
+
 from functools import partial
 from typing import cast
 
