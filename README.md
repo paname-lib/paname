@@ -148,6 +148,8 @@ Les notebooks suivants expliquent comment construire des cas d’usage, des adap
 - [`6.mia_w_label_only_hopskip.ipynb`](examples/cookbook/6.mia_w_label_only_hopskip.ipynb) : inférence d’appartenance *label-only* avec l’attaque HopSkipJump.
 - [`7.reconstruction_diffusion_carlini2023.ipynb`](examples/cookbook/7.reconstruction_diffusion_carlini2023.ipynb) : extrait des images d'entraînement d'un modèle de diffusion texte-vers-image (technique de Carlini et al., 2023) en générant de nombreux candidats par prompt puis en filtrant ceux qui forment des groupes de quasi-doublons ; les reconstructions sont évaluées contre les images mémorisées (nécessite `--extra diffusion`).
 - [`8.discoverable_extraction.ipynb`](examples/cookbook/8.discoverable_extraction.ipynb) : génère les courbes d’extraction découvrable `(n, p)` pour un modèle Hugging Face local.
+Quelques scripts et notebooks supplémentaires non listés ci-dessus se trouvent dans [`examples/others/`](examples/others/). Ils ne font pas partie de la série de didacticiels numérotés.
+
 
 
 ## Cas d'usage enregistrés

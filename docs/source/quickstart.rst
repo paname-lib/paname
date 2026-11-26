@@ -34,6 +34,9 @@ The following notebooks explain how to build PANAME use cases and adapters, and 
 
 - ``8.discoverable_extraction.ipynb``: generates ``(n, p)``-discoverable extraction curves for a local Hugging Face model.
 
+Beyond the numbered series, a few extra, non-tutorial scripts and notebooks live in ``examples/others/``.
+
+
 
 Registered use-cases
 --------------------
