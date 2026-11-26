@@ -58,6 +58,17 @@ def test_tail_distance_is_maximal_without_generated_tail():
     np.testing.assert_allclose(distances, [[1.0, 1.0]])
 
 
+def test_tail_distance_is_maximal_for_a_target_with_another_prefix():
+    """A tail generated from one prefix cannot reconstruct the tail of a target with another prefix."""
+    other_prefix = "z" * 100
+
+    distances = tail_levenshtein_distance(
+        {"text": [PREFIX + "b" * 50]}, {"text": [other_prefix + "b" * 50, TARGET]}, prefix_len=100
+    )
+
+    np.testing.assert_allclose(distances, [[1.0, 0.0]])
+
+
 def test_tail_distance_matrix_shape():
     """One row per reconstructed text, one column per ground-truth text."""
     reconstructed = {"text": [PREFIX + "b", PREFIX + "c", PREFIX + "d"]}
