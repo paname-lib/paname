@@ -70,18 +70,23 @@ These commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `p
 
 ## Usage examples
 
-### Notebooks (`examples/cookbook/quickstart/`)
+### Notebooks (`examples/cookbook/`)
 
-Notebooks to get started with the library are available in the `examples/cookbook/quickstart/` folder.
+Notebooks to get started with the library are available in the `examples/cookbook/` folder.
 You need to install the library with the `--group reporting` option to run `jupyter`.
 
 These notebooks aim to give developers a first idea of what can be done with **PANAME**. They are progressive tutorials for mastering the library and its abstractions.
 
-The following notebooks explain how to build Paname use cases and adapters:
-- [`1.mias_clm.ipynb`](examples/cookbook/quickstart/1.mias_clm.ipynb): runs a simple MIA on an LLM. Here, the MIA is performed by checking for overfitting using perplexity (higher perplexity = less likely to belong to the training set). Two variants exist:
-  - [`1b.mias_clm_api.ipynb`](examples/cookbook/quickstart/1b.mias_clm_api.ipynb): the same notebook, accessing the language model through an API;
-  - [`1c.mias_clm_gguf.ipynb`](examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb): the same notebook, with a GGUF model via llama.cpp (requires `--extra gguf-llm`).
-- [`2.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb): runs a shadow-model attack on a torch-based image classifier.
+The following notebooks explain how to build Paname use cases and adapters, and run extractions:
+- [`1.mia_getting_started.ipynb`](examples/cookbook/1.mia_getting_started.ipynb): getting started with MIAs — loading data, training models and running a basic membership inference audit.
+- [`2.mia_CLM_w_precomputed_workflow.ipynb`](examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb): runs MIAs on an overfitted GPT-2 model using a precomputed reference signal.
+- [`2bis.mia_w_various_CLM_wrappers.ipynb`](examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb): applies the same MIA to an LLM served through different back-ends — a Hugging Face model and an OpenAI-compatible vLLM API — showing that only the model wrapper changes while the rest of the pipeline stays identical.
+- [`3.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb): runs a shadow-model attack on a torch-based image classifier.
+- [`4.mia_w_custom_wrapper.ipynb`](examples/cookbook/4.mia_w_custom_wrapper.ipynb): shows how to build a custom wrapper to connect a model's signals to compatible attacks.
+- [`5.mia_evaluation_dataset_best_practices.ipynb`](examples/cookbook/5.mia_evaluation_dataset_best_practices.ipynb): best practices for building an MIA evaluation dataset (evaluation regimes, biases, …).
+- [`6.mia_w_label_only_hopskip.ipynb`](examples/cookbook/6.mia_w_label_only_hopskip.ipynb): label-only membership inference with the HopSkipJump attack.
+- [`7.reconstruction_diffusion_carlini2023.ipynb`](examples/cookbook/7.reconstruction_diffusion_carlini2023.ipynb): extracts training images from a text-to-image diffusion model (Carlini et al., 2023) by generating many candidates per prompt and keeping those that form clusters of near-duplicates; the reconstructions are evaluated against the memorized images (requires `--extra diffusion`).
+- [`8.discoverable_extraction.ipynb`](examples/cookbook/8.discoverable_extraction.ipynb): generates `(n, p)`-discoverable extraction curves for a local Hugging Face model.
 
 ---
 
