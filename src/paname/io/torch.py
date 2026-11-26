@@ -73,11 +73,11 @@ class HuggingFaceTorchDataset(Dataset):
     """Map-style PyTorch view of a HuggingFace dataset, yielding ``(x, y)``.
 
     Adapts a HuggingFace dataset to the supervised ``(x, y)`` convention
-    expected by :func:`make_mia_dataset_torch` and :func:`make_dataloader_torch`,
+    expected by :func:`make_mia_dataset_torch` and :func:`make_dataloader_builder_torch`,
     without copying or converting the underlying storage: samples are read
     through the HuggingFace dataset on access.
 
-    :func:`make_mia_dataset_torch` and :func:`make_torch_mia_inputs` build this
+    :func:`make_mia_dataset_torch` and :func:`make_mia_inputs_torch` build this
     adapter transparently when given a HuggingFace dataset and the
     ``input_column`` / ``target_column`` arguments, so it is only needed
     directly when the ``(x, y)`` view is reused outside of a MIA dataset.
@@ -243,7 +243,7 @@ def make_mia_dataset_torch(
     return PanameDataset(dataset)
 
 
-def make_dataloader_torch(
+def make_dataloader_builder_torch(
     batch_size: int = 32,
     collate_fn: Callable[[list[Any]], Any] | None = None,
     transform: Callable[[Any], Any] | None = None,
@@ -271,7 +271,7 @@ def make_dataloader_torch(
 
     def dataloader_builder(dataset: PanameDataset) -> DataLoader:
         if not isinstance(dataset.ds, Dataset):
-            raise ValueError("make_dataloader_torch requires a PyTorch-backed PanameDataset.")
+            raise ValueError("make_dataloader_builder_torch requires a PyTorch-backed PanameDataset.")
         effective_batch_size = len(dataset) if batch_size == FULL_DATASET_BATCH_SIZE else batch_size
         return DataLoader(
             dataset.ds,
@@ -285,7 +285,7 @@ def make_dataloader_torch(
     return dataloader_builder
 
 
-def make_torch_mia_inputs(
+def make_mia_inputs_torch(
     train_dataset: Dataset | HuggingFaceDataset | None = None,
     test_dataset: Dataset | HuggingFaceDataset | None = None,
     batch_size: int = 32,
@@ -309,5 +309,7 @@ def make_torch_mia_inputs(
         input_column=input_column,
         target_column=target_column,
     )
-    dataloader = make_dataloader_torch(batch_size=batch_size, collate_fn=collate_fn, transform=transform, seed=seed)
+    dataloader = make_dataloader_builder_torch(
+        batch_size=batch_size, collate_fn=collate_fn, transform=transform, seed=seed
+    )
     return dataset, dataloader

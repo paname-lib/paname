@@ -165,7 +165,7 @@ def make_dataloader_builder_sklearn(
     return dataloader_builder
 
 
-def make_sklearn_mia_inputs(
+def make_mia_inputs_sklearn(
     X_train: npt.ArrayLike | None = None,
     y_train: npt.ArrayLike | None = None,
     X_test: npt.ArrayLike | None = None,

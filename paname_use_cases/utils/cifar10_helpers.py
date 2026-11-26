@@ -7,7 +7,7 @@
 This module factorizes the data loading, subsetting, dataloader building and
 fine-tuning logic shared by the CIFAR-10 torchvision use cases
 (``cifar10_mobilenet.py`` and ``resnet18_cifar10_shadow.py``). The transform is
-applied lazily via ``make_dataloader_torch`` (or the preprocessed training
+applied lazily via ``make_dataloader_builder_torch`` (or the preprocessed training
 dataset) rather than baked into a cached dataset, keeping a single source of
 truth for the image preprocessing.
 """

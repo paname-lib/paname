@@ -38,7 +38,7 @@ from torchvision.models import ResNet18_Weights, resnet18
 from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
 from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import PanameDataset
-from paname.io.torch import make_dataloader_torch
+from paname.io.torch import make_dataloader_builder_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
@@ -196,7 +196,7 @@ RESNET18_CIFAR10_SHADOW = PanameUseCase(
     model_wrapper_factory=_load_torch_model_wrapper,
     audit_dataset_factory=_build_torch_audit_dataset,
     calibration_dataset_factory=_build_torch_calibration_dataset,
-    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=CIFAR10_TRANSFORM),
+    dataloader_builder=make_dataloader_builder_torch(batch_size=_AUDIT_BATCH_SIZE, transform=CIFAR10_TRANSFORM),
     shadow_model_pool_factory=_build_shadow_pool,
     target_model_name=_MODEL_NAME,
 )

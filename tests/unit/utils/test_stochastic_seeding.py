@@ -23,8 +23,8 @@ from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.io.huggingface import make_mia_inputs_huggingface
-from paname.io.sklearn import make_sklearn_mia_inputs
-from paname.io.torch import make_torch_mia_inputs
+from paname.io.sklearn import make_mia_inputs_sklearn
+from paname.io.torch import make_mia_inputs_torch
 from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
 
@@ -50,9 +50,9 @@ def test_loader_preserves_order_and_global_rng(backend, seed, global_rng_unchang
     if backend == "huggingface":
         dataset, builder = make_mia_inputs_huggingface(Dataset.from_dict({"x": [1, 2, 3]}), batch_size=2, seed=seed)
     elif backend == "sklearn":
-        dataset, builder = make_sklearn_mia_inputs([[1], [2], [3]], [0, 0, 0], batch_size=2, seed=seed)
+        dataset, builder = make_mia_inputs_sklearn([[1], [2], [3]], [0, 0, 0], batch_size=2, seed=seed)
     else:
-        dataset, builder = make_torch_mia_inputs(
+        dataset, builder = make_mia_inputs_torch(
             TensorDataset(torch.tensor([[1], [2], [3]]), torch.zeros(3)), batch_size=2, seed=seed
         )
     for _ in range(2):
@@ -83,7 +83,7 @@ def test_noise_mia_overrides_an_already_used_perturbator(global_rng_unchanged):
         perturbator = SklearnGaussianNoisePerturbator(seed=999)
         perturbator.perturbate(batch)
         mia = NoiseLabelOnlyMIA(_ThresholdWrapper(), perturbator, num_perturb=32, seed=seed)  # type: ignore[reportArgumentType]
-        dataset, builder = make_sklearn_mia_inputs(*batch)
+        dataset, builder = make_mia_inputs_sklearn(*batch)
         return mia.compute_mia_score(dataset, builder)
 
     np.testing.assert_array_equal(scores(0), scores(0))
@@ -100,7 +100,7 @@ def test_direct_attack_seeds_nested_classifier_without_mutating_blueprint(global
 
     def scores(seed):
         mia = DirectAttackModelMIA(_ThresholdWrapper(), LogitsExtractor(), blueprint, seed=seed)
-        _, builder = make_sklearn_mia_inputs([[0.0]], [0])
+        _, builder = make_mia_inputs_sklearn([[0.0]], [0])
         mia.fit_mia(dataset, builder)
         return mia.compute_mia_score(dataset, builder)
 
