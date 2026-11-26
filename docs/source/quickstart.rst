@@ -20,7 +20,7 @@ The following notebooks explain how to build PANAME use cases and adapters, and 
 
 - ``2.mia_CLM_w_precomputed_workflow.ipynb``: runs MIAs on an overfitted GPT-2 model using a precomputed reference signal.
 
-- ``2bis.mia_w_various_CLM_wrappers.ipynb``: applies the same MIA to an LLM served through different back-ends — a Hugging Face model and an OpenAI-compatible vLLM API — showing that only the model wrapper changes while the rest of the pipeline stays identical.
+- ``2bis.mia_w_various_CLM_wrappers.ipynb``: applies the same MIA to an LLM served through different back-ends — a Hugging Face model, an OpenAI-compatible vLLM API, a GGUF model via llama.cpp, and in-process vLLM offline — showing that only the model wrapper changes while the rest of the pipeline stays identical.
 
 - ``3.mia_torchclassifier_w_shadow_models.ipynb``: performs a shadow-model attack on a Torch-based image classifier.
 
