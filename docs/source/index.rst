@@ -53,6 +53,24 @@ suitable techniques and connect your model.
    adding_attack
 
 .. toctree::
+   :maxdepth: 1
+   :caption: Paname objects
+
+   objects/data.rst
+   objects/model_wrapper.rst
+   objects/extraction_techniques
+   objects/signal_extractor.rst
+   objects/reporting.rst
+
+.. toctree::
+   :maxdepth: 3
+   :titlesonly:
+   :caption: Examples
+
+   examples/cookbook/index
+   examples/others/index
+
+.. toctree::
    :maxdepth: 3
    :caption: API reference
 
