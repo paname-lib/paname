@@ -8,11 +8,11 @@ Quickstart
 
 The following sections serve as guides to dive into the abstractions and objects of the library :
 
-- :doc:`Dataset and dataloader <objects/data>`
-- :doc:`Model wrapper <objects/model_wrapper>`
-- :doc:`Signal extractors <objects/signal_extractor>`
+- :doc:`Dataset & dataloader <objects/data>`
+- :doc:`Model wrappers <objects/model_wrapper>`
 - :doc:`Extraction techniques <objects/extraction_techniques>`
-- :doc:`Results and reporting <objects/reporting>`
+- :doc:`Signal extractors <objects/signal_extractor>`
+- :doc:`Reporting <objects/reporting>`
 
 Examples
 ---------
