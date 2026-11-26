@@ -6,15 +6,20 @@
 Quickstart
 ==========
 
-Notebooks
+The following sections serve as guides to dive into the abstractions and objects of the library :
+
+- :doc:`Dataset and dataloader <objects/data>`
+- :doc:`Model wrapper <objects/model_wrapper>`
+- :doc:`Signal extractors <objects/signal_extractor>`
+- :doc:`Extraction techniques <objects/extraction_techniques>`
+- :doc:`Results and reporting <objects/reporting>`
+
+Examples
 ---------
 
-Getting started notebooks for the library are available in the
-:doc:`examples/cookbook/quickstart/ <examples/cookbook/quickstart/index>` directory.
-The :doc:`getting started tutorial <examples/cookbook/quickstart/1.mias_getting_started>`
-and the other :doc:`examples <examples/index>` are also available in this
-documentation. Documentation builds show saved notebook outputs without
-executing notebook cells. You can find the ``.ipynb`` files in the ``/examples`` directory.
+Getting started examples for the library are available in the Examples
+section of this documentation. These examples are the built notebooks present
+in the ``examples/cookbook/`` directory. Feel free to open and run them instead of reading them.
 
 The purpose of these notebooks is to give developers an initial idea of what can be done with PANAME.
 They consist of step-by-step tutorials designed to help you master the library and its abstractions.
