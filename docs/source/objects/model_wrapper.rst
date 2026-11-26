@@ -77,8 +77,8 @@ Adding a custom model wrapper
    attack.
 
 See :doc:`../adding_attack` for an implementation example and the
-``examples/cookbook/quickstart/4.custom_wrapper_example.ipynb`` notebook for a
-custom wrapper walkthrough.
+:doc:`custom wrapper notebook <../examples/4.mia_w_custom_wrapper>` for a
+walkthrough.
 
 
 Available wrappers
