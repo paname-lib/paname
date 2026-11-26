@@ -178,7 +178,8 @@ Shadow model pools
 A shadow model pool manages the models needed for shadow model attacks. The current local
 pool loads models that have already been trained; it does not train them.
 The population dataset and its ordering must match the membership masks and
-the data used to train the shadow models. See ``/examples/cookbook/quickstart/3.mia_torchclassifier_w_shadow_models.ipynb``
+the data used to train the shadow models. See the
+:doc:`shadow model notebook <../examples/3.mia_torchclassifier_w_shadow_models>`
 for a simple example.
 
 .. autoclass:: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool
