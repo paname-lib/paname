@@ -176,6 +176,12 @@ Contributions produced with the help of AI coding assistants are welcome, under 
   ```
 - Coding agents are given project-specific instructions in [`AGENTS.md`](AGENTS.md) (commands, core interfaces, testing rules). Keep it up to date when you change tooling or core interfaces.
 
+### Notebook documentation
+
+When adding a notebook under `examples/`, add a matching `.nblink` file under `docs/source/examples/`, preserving the directory hierarchy. Its JSON `path` must point to the notebook relative to the `.nblink` file; see [`1.mias_getting_started.nblink`](docs/source/examples/cookbook/quickstart/1.mias_getting_started.nblink) for an example. Add the notebook to the corresponding `index.rst` toctree, and link any new directory index from its parent toctree.
+
+Run `uv run poe docs` to check the documentation. Notebooks are rendered with their saved outputs and are not executed during the build.
+
 ## Code quality
 
 ### Commit messages
