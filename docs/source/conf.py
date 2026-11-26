@@ -10,6 +10,7 @@
 import sys
 import tomllib
 from pathlib import Path
+from urllib.parse import quote
 
 
 sys.path.insert(0, str(Path(__file__).parent / "_ext"))
@@ -42,6 +43,8 @@ extensions = [
     "sphinx.ext.napoleon",  # Support for Google and NumPy style docstrings
     "sphinx.ext.viewcode",  # Add links to highlighted source code
     "sphinx.ext.intersphinx",  # Link to other project's documentation
+    "nbsphinx",  # Expose notebooks in sphinx directly
+    "nbsphinx_link",
 ]
 
 # -- Type Hint Configuration ---------------------------
@@ -60,10 +63,14 @@ autodoc_default_options = {
 }
 
 autosummary_generate = True
+nbsphinx_execute = "never"
+nbsphinx_link_target_root = "conf.py"
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", ".venv"]
 
 # -- Options for HTML output -------------------------------------------------
+
+notebook_source_url = "https://github.com/paname-lib/paname/blob/main"
 
 # Using Furo
 html_theme = "furo"
@@ -112,3 +119,17 @@ html_static_path = ["_static"]
 # Sphinx appends a content-based "?v=" checksum to static assets, so changed
 # stylesheets are re-fetched by browsers without a manual cache clear.
 html_css_files = ["paname.css"]
+
+
+def notebook_source_link(app, pagename, _templatename, context, _doctree):
+    """Point linked notebook pages to their original source."""
+    target = app.env.metadata.get(pagename, {}).get("nbsphinx-link-target")
+    if target is not None:
+        notebook = (Path(app.srcdir) / target).resolve()
+        repository_root = Path(__file__).resolve().parents[2]
+        relative_path = notebook.relative_to(repository_root).as_posix()
+        context["theme_source_view_link"] = f"{notebook_source_url}/{quote(relative_path)}"
+
+
+def setup(app):
+    app.connect("html-page-context", notebook_source_link)
