@@ -1,7 +1,7 @@
 <!--
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 -->
 
 # Getting started
@@ -89,6 +89,9 @@ The following notebooks explain how to build Paname use cases and adapters:
 
 The [`paname_use_cases/`](paname_use_cases/) folder (at the root of the repository) offers another approach: examples of what needs to be implemented to run membership inference attacks on a given target model + dataset pair.
 
+> [!warning]
+> ⚠️ The models and datasets referenced by the `paname_use_cases` use cases are not redistributed with PANAME; they are downloaded from their original sources at run time. They remain subject to their own licensing terms, held by their respective rights holders, which take precedence over the repository's MIT license. Check their original license before use.
+
 To run these pre-registered use cases, run the following command after installing Paname with the `--group reporting` option:
 
 ```
@@ -156,8 +159,8 @@ An introductory note on the theory of extraction testing is available at [this l
 
 ## License
 
-This project is licensed under LicenseRef-PanameLicense. A full copy of the license
-text can be found in the file [LicenseRef-PanameLicense.pdf](LICENSES/LicenseRef-PanameLicense.pdf).
+This project is licensed under MIT. A full copy of the license
+text can be found in the file [MIT.txt](LICENSES/MIT.txt).
 
 ## PANAME Consortium
 

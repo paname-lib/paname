@@ -4,9 +4,9 @@ Target Model : Sklearn-learn GradientBoostingRegressor with 30 estimators and ma
 Fine-tuning : NO
 """
 
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
