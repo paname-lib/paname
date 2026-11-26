@@ -1,15 +1,19 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 [project]
 name = "paname"
 version = "0.1"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
-  { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
+  { name = "ANSSI" },
+  { name = "CNIL" },
+  { name = "Inria" },
+  { name = "Pôle d'Expertise de la Régulation Numérique (PEReN)", email = "contact@peren.gouv.fr" },
 ]
-license = "LicenseRef-PanameLicense"
+license = "MIT"
+license-files = ["LICENSES/*"]
 readme = "README_EN.md"
 requires-python = ">=3.11"
 
@@ -149,6 +153,7 @@ only-include = [
     "README.md",
     "README_EN.md",
     "CHANGELOG.md",
+    "LICENSE",
     "LICENSES/",
 ]
 
@@ -194,15 +199,21 @@ help= "Run tests sequencially on py311, py312, py313, py314 (as tox)"
 [tool.licensecheck]
 format = "ansi"
 zero = true
+extras = ["onnx-cpu", "onnx-gpu", "gguf-llm", "vllm-llm", "diffusion"]
 ignore_packages = [
-    "pylint", "reuse", "sentencepiece", "matplotlib-inline",
-    "nvidia-cublas-cu12", "nvidia-cuda-cupti-cu12", "nvidia-cuda-nvrtc-cu12",
-    "nvidia-cuda-runtime-cu12", "nvidia-cudnn-cu12", "nvidia-cufft-cu12",
-    "nvidia-cufile-cu12", "nvidia-curand-cu12", "nvidia-cusolver-cu12",
-    "nvidia-cusparse-cu12", "nvidia-cusparselt-cu12", "nvidia-nccl-cu12",
-    "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
+    # External dev/CI CLI tools (copyleft, never imported or distributed with paname)
+    "pylint", # GPL-2.0-or-later
+    "reuse",  # GPL-3.0-or-later / multi-licensed
+    # Transitive CUDA runtime dependencies of torch (Linux/GPU only, not redistributed by paname)
+    # License: NVIDIA License for Customers (https://www.nvidia.com/en-us/drivers/nvidia-license/)
+    "nvidia-*",
+    "cuda-*"
 ]
-ignore_licenses = ["MPL"]
+ignore_licenses = [
+    # MPL-2.0 (weak file-level copyleft) is compatible with MIT as an unmodified dependency, but
+    # licensecheck flags it by default: https://github.com/FHPythonUtils/LicenseCheck/issues/86
+    "MPL",
+]
 
 [tool.ruff]
 line-length = 120
