@@ -12,11 +12,22 @@ from paname.config import PANAME_PATH
 
 
 COMPATIBLE_NOTEBOOKS = [
-    # NOTE: Not yet for LLMs (may be too long)
+    # NOTE: not run in CI:
+    #   - LLM notebooks (GPT-2 / Pythia-based): 2, 2bis, 5, 8 — too long on CI
+    #   - diffusion notebook (7): too long, needs the optional `diffusion` extra
+    #   - HopSkipJump notebook (6): repeated label queries make it too slow
     pytest.param(
-        PANAME_PATH / "examples/cookbook/quickstart/3.mia_torchclassifier_w_shadow_models.ipynb",
+        PANAME_PATH / "examples/cookbook/1.mia_getting_started.ipynb",
         marks=pytest.mark.huggingface,
-    )
+    ),
+    pytest.param(
+        PANAME_PATH / "examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb",
+        marks=pytest.mark.huggingface,
+    ),
+    pytest.param(
+        PANAME_PATH / "examples/cookbook/4.mia_w_custom_wrapper.ipynb",
+        marks=pytest.mark.huggingface,
+    ),
 ]
 
 

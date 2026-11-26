@@ -9,21 +9,33 @@ Quickstart
 Notebooks
 ---------
 
-Getting started notebooks for the library are available in the ``examples/cookbook/quickstart/`` directory.
+Getting started notebooks for the library are available in the ``examples/cookbook/`` directory.
 
 The purpose of these notebooks is to give developers an initial idea of what can be done with PANAME.
 They consist of step-by-step tutorials designed to help you master the library and its abstractions.
 
-The following notebooks explain the process of building PANAME use cases and adapters:
+The following notebooks explain how to build PANAME use cases and adapters, and run extractions:
 
-- ``1.mias_clm.ipynb``: runs a simple MIA on an LLM. In this case, the MIA is performed via an overfitting check using perplexity (higher perplexity = less likely to belong to the training set). There are two variants:
+- ``1.mia_getting_started.ipynb``: getting started with MIAs — loading data, training models and running a basic membership inference audit.
 
-  - ``1b.mias_clm_api.ipynb``: the same notebook, but accessing the language model via an API;
-  - ``1c.mias_clm_gguf.ipynb``: the same notebook, with a model in GGUF format via ``llama.cpp``.
+- ``2.mia_CLM_w_precomputed_workflow.ipynb``: runs MIAs on an overfitted GPT-2 model using a precomputed reference signal.
 
-- ``2.mia_torchclassifier_w_shadow_models.ipynb``: performs a shadow model attack on a Torch-based image classifier.
+- ``2bis.mia_w_various_CLM_wrappers.ipynb``: applies the same MIA to an LLM served through different back-ends — a Hugging Face model, an OpenAI-compatible vLLM API, a GGUF model via llama.cpp, and in-process vLLM offline — showing that only the model wrapper changes while the rest of the pipeline stays identical.
 
-- ``6.reconstruction_diffusion_carlini2023.ipynb``: extracts training images from a text-to-image diffusion model (Carlini et al., 2023) by generating many candidates per prompt and keeping those that form clusters of near-duplicates; the reconstructions are evaluated against the memorized images (requires ``--extra diffusion``).
+- ``3.mia_torchclassifier_w_shadow_models.ipynb``: performs a shadow-model attack on a Torch-based image classifier.
+
+- ``4.mia_w_custom_wrapper.ipynb``: shows how to build a custom wrapper to connect a model's signals to compatible attacks.
+
+- ``5.mia_evaluation_dataset_best_practices.ipynb``: best practices for building an MIA evaluation dataset (evaluation regimes, biases, …).
+
+- ``6.mia_w_label_only_hopskip.ipynb``: label-only membership inference with the HopSkipJump attack.
+
+- ``7.reconstruction_diffusion_carlini2023.ipynb``: extracts training images from a text-to-image diffusion model (Carlini et al., 2023) by generating many candidates per prompt and keeping those that form clusters of near-duplicates; the reconstructions are evaluated against the memorized images (requires ``--extra diffusion``).
+
+- ``8.discoverable_extraction.ipynb``: generates ``(n, p)``-discoverable extraction curves for a local Hugging Face model.
+
+Beyond the numbered series, a few extra, non-tutorial scripts and notebooks live in ``examples/others/``.
+
 
 
 Registered use-cases

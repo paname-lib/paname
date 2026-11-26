@@ -59,7 +59,7 @@ DEFAULT_RECONSTRUCTION_CONFIGS = ReconstructionConfigs()
 
 
 # Lowered so we are guaranteed the original text has a tail to evaluate.
-# cf examples/others/reconstruction_llm_carlini2020.py
+# cf examples/others/reconstruction_llm_from_sampling_carlini2020.py
 PREFIX_LEN = 100
 # Normalized Levenshtein distance between a generated tail and a ground-truth tail at or below which the tail
 # counts as reconstructed. It is fixed before the attack runs, so that the success criterion does not depend on
