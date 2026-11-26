@@ -2,9 +2,22 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Example: creates a PANAME report using a sythetic dataset containing 1 billion samples.
+"""Example: stress-test PANAME report generation on a synthetic 1-billion-sample audit.
 
-This script shows the scalability of the report generation.
+This script shows the scalability of the report generation pipeline: it simulates
+an attack scoring a billion samples, builds a single ``MIAResult`` from those
+scores, and renders a Markdown report.
+
+How to use it:
+1. Run from the repository root:
+   ``uv run python examples/others/mia_report_scalability_billion.py``
+2. The report (Markdown + ROC/score-distribution figures) is written to
+   ``_OUTPUT_PATH`` (defined in ``paname.config``).
+
+Memory warning: building two ``float64`` arrays of 1 billion samples plus the
+resulting ``MIAResult`` requires on the order of 16-24 GB of RAM, and computing
+``AUC`` on a billion points is slow. Lower ``N_SAMPLES`` (e.g. ``10**7``) to run
+on a laptop — the code path is identical and still exercises report generation.
 """
 
 # pylint: disable=all
@@ -19,6 +32,7 @@ from paname.reporting import generate_mia_report
 
 
 RANDOM_STATE = 42
+# Number of synthetic audit samples. Lower to e.g. 10**7 if you are short on RAM.
 N_SAMPLES = 1_000_000_000
 
 
@@ -26,10 +40,10 @@ def main() -> None:
 
     print(f"{datetime.now()}: Generating data...")
 
-    # Simulation of an attack scoring 1B samples
+    # Simulation of an attack scoring N_SAMPLES samples
     mia_scores = np.random.rand(N_SAMPLES)
 
-    # Half of the synthetic data are IN samples, the oter half are OUT
+    # Half of the synthetic data are IN samples, the other half are OUT
     membership_audit = np.ones(N_SAMPLES)
     membership_audit[: N_SAMPLES // 2] = 0
 
