@@ -66,12 +66,14 @@ html_theme = "furo"
 # Furo-specific customization
 # Documentation: https://pradyunsg.me/furo/customisation/
 html_theme_options = {
-    "sidebar_hide_name": False,
+    "sidebar_hide_name": True,
     "navigation_with_keys": True,
+    "light_logo": "paname-logo-light.svg",
+    "dark_logo": "paname-logo-dark.svg",
     "light_css_variables": {
         "color-brand-primary": "#0055ff",
         "color-brand-content": "#0055ff",
     },
 }
 
-html_static_path = []
+html_static_path = ["_static"]

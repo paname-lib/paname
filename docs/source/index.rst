@@ -11,6 +11,13 @@
 Paname documentation
 ====================
 
+.. raw:: html
+
+   <p align="center">
+     <img class="only-light" src="_static/paname-logo-light.svg" alt="PANAME logo" width="500"/>
+     <img class="only-dark" src="_static/paname-logo-dark.svg" alt="PANAME logo" width="500"/>
+   </p>
+
 Paname aims at facilitating conformity assessment of AI models to GDPR, by aggregating and standardizing data extraction techniques.
 To this end the library is meant to
 
