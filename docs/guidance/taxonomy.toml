@@ -6,7 +6,7 @@
 # See README.md for how to add an attack, wrapper or questionnaire capability.
 
 repositoryBlobUrl = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
-customNotebook = "examples/cookbook/quickstart/4.custom_wrapper_example.ipynb"
+customNotebook = "examples/cookbook/4.mia_w_custom_wrapper.ipynb"
 orientationNote = "These answers point to approaches to explore."
 
 [tasks]
@@ -345,21 +345,21 @@ brief = "Measure how likely a language model is to reproduce a known suffix afte
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/cookbook/quickstart/2.mias_clm.ipynb"
+path = "examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb"
 purpose = "First language model membership audit"
 families = ["mia"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "vllm"
-path = "examples/cookbook/quickstart/2d.mia_perplexity_vllm_offline.ipynb"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
 purpose = "Language model audit with vLLM (CUDA required)"
 families = ["mia"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/others/reconstruction_llm_carlini2020.py"
+path = "examples/others/reconstruction_llm_from_sampling_carlini2020.py"
 purpose = "Text reconstruction example (uses internal generation/scoring steps)"
 families = ["reconstruction"]
 
@@ -394,7 +394,7 @@ families = ["mia", "reconstruction"]
 [[examples]]
 tasks = ["causal_lm"]
 backend = "gguf"
-path = "examples/cookbook/quickstart/2c.mias_clm_gguf.ipynb"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
 purpose = "GGUF walkthrough"
 families = ["mia"]
 
@@ -408,7 +408,7 @@ families = ["mia", "reconstruction"]
 [[examples]]
 tasks = ["causal_lm"]
 backend = "api"
-path = "examples/cookbook/quickstart/2b.mias_clm_api.ipynb"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
 purpose = "Remote API walkthrough"
 families = ["mia"]
 
@@ -450,14 +450,14 @@ families = ["mia"]
 [[examples]]
 tasks = ["tabular_classification", "tabular_regression"]
 backend = "sklearn"
-path = "examples/others/mia_sklearn_with_shadow_models.py"
+path = "examples/others/sklearn_shadow_models_offline.py"
 purpose = "Shadow model audit"
 families = ["mia"]
 
 [[examples]]
 tasks = ["image_classification"]
 backend = "torch"
-path = "examples/cookbook/quickstart/3.mia_torchclassifier_w_shadow_models.ipynb"
+path = "examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb"
 purpose = "Image audit with shadows"
 families = ["mia"]
 
@@ -471,7 +471,7 @@ families = ["mia", "reconstruction"]
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/cookbook/quickstart/5.discoverable_extraction.ipynb"
+path = "examples/cookbook/8.discoverable_extraction.ipynb"
 purpose = "Discoverable extraction with token-ID prefix/suffix pairs"
 families = ["discoverable_extraction"]
 

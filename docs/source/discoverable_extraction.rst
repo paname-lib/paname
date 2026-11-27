@@ -16,7 +16,7 @@ Start with the tutorial
 -----------------------
 
 Open the `discoverable extraction notebook on GitLab
-<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/quickstart/4.discoverable_extraction.ipynb?ref_type=heads>`_.
+<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/8.discoverable_extraction.ipynb?ref_type=heads>`_.
 It walks through a local Hugging Face model, preparing prefix/suffix pairs,
 scoring continuations, and plotting extraction-rate curves for different
 query budgets and probability thresholds.
@@ -61,7 +61,7 @@ the prefix and suffix, with their token IDs.
   endpoint supports token-ID prompts and the required prompt log probabilities.
 
 For another model, follow the `custom model tutorial
-<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/quickstart/3.custom_model.ipynb?ref_type=heads>`_
+<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/4.mia_w_custom_wrapper.ipynb?ref_type=heads>`_
 and expose the top-k causal log-probability signal.
 
 3. Choose the measurement
