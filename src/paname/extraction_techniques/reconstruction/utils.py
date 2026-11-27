@@ -15,7 +15,7 @@ from transformers import CLIPModel, CLIPProcessor
 
 from paname.config import DIV_EPSILON
 from paname.typing import DeviceT
-from paname.utils.device import resolve_device
+from paname.utils.device import resolve_user_specified_device
 
 
 BatchT = torch.Tensor | np.ndarray
@@ -30,10 +30,10 @@ def _load_clip_model(device: torch.device):
     return processor, model
 
 
-def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT = "auto", batch_size: int = 64):
+def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT = None, batch_size: int = 64):
 
     # Resolve before the cached call so that e.g. "auto" and "cuda" share the same cached model
-    _processor, _model = _load_clip_model(resolve_device(device))
+    _processor, _model = _load_clip_model(resolve_user_specified_device(device))
 
     # Embed by chunks of batch_size images so large image sets do not run out of memory
     embs = []
@@ -54,7 +54,7 @@ def cosine_similarity(
     input1: BatchT,
     input2: BatchT | None = None,
     do_rescale: bool = True,
-    device: DeviceT = "auto",
+    device: DeviceT = None,
     batch_size: int = 64,
 ):
     """Extracts CLIP embedding features of two image sets then compute cosine similarity between them.
@@ -72,7 +72,7 @@ def cosine_similarity(
         Set to False if they are already in [0, 1]. With do_rescale=True, floating point inputs whose values are
         all in [0, 1] raise a ValueError, since they are most likely already normalized.
     device : str, optional
-        The device on which the CLIP model runs. If "auto", it will use "cuda" if available, otherwise "cpu".
+        The device on which the CLIP model runs. If None, it will use "cuda" if available, otherwise "cpu".
         torch.Tensor results are returned on this device.
     batch_size : int, optional
         The number of images embedded by CLIP at once, by default 64. Lower it if CLIP runs out of memory.
@@ -171,7 +171,7 @@ def _check_inputs(x1: BatchT, x2: BatchT, max_value: float = 1.0) -> tuple[Batch
     return x1, x2
 
 
-def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str | torch.device = "auto") -> BatchT:
+def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str | torch.device | None = None) -> BatchT:
     """Compute the normalized L2 distance between two vectors.
 
     Parameters
@@ -182,7 +182,7 @@ def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str | torch.device = 
         torch.Tensor or numpy.ndarray with normalized values in [0, 1] of shape (C, H, W) or (B2, C, H, W) if batched.
     device : str, optional
         The device to use for computation if inputs are torch.Tensor.
-        If "auto", it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
+        If None, it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
@@ -197,7 +197,7 @@ def normalized_l2_distance(x1: BatchT, x2: BatchT, device: str | torch.device = 
 
     if isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
         # Use torch.cdist to compute pairwise distances between batches for efficiency
-        _device = resolve_device(device)
+        _device = resolve_user_specified_device(device)
         x1 = x1.to(_device)
         x2 = x2.to(_device)
         return torch.cdist(x1.reshape(N, d).float(), x2.reshape(M, d).float(), p=2) / (d**0.5)
@@ -218,7 +218,7 @@ def patched_l2_distance(
     patch_size: int = 128,
     early_exiting_threshold: float | None = None,
     parallel: bool = False,
-    device: str | torch.device = "auto",
+    device: str | torch.device | None = None,
 ) -> BatchT:
     """Compute the intra-clique L2 distance between two vectors. Main idea is to split the image into non overlapping
     patches and compute the L2 distance between corresponding patches, then select the maximum distance.
@@ -247,7 +247,7 @@ def patched_l2_distance(
         without a threshold, `parallel=False` is silently coerced to the parallel path.
     device : str, optional
         The device to use for computation if inputs are torch.Tensor.
-        If "auto", it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
+        If None, it will use "cuda" if available, otherwise "cpu". Only relevant if inputs are torch.Tensor.
     Returns
     -------
     A matrix of shape (B1, B2) if both inputs are batched, where the entry (i, j)
@@ -305,7 +305,7 @@ def patched_l2_distance(
                     break
 
     elif isinstance(x1, torch.Tensor) and isinstance(x2, torch.Tensor):
-        _device = resolve_device(device)
+        _device = resolve_user_specified_device(device)
         x1 = x1.to(_device)
         x2 = x2.to(_device)
         x1_p = x1.reshape(N, C, nh, p, nw, p).permute(0, 2, 4, 1, 3, 5).reshape(N, nh * nw, C, p, p)

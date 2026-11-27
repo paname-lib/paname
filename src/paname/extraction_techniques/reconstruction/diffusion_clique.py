@@ -19,7 +19,7 @@ from paname.extraction_techniques.reconstruction.utils import patched_l2_distanc
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import BatchT, MIAScore, ReconstructionScore
-from paname.utils.device import resolve_device
+from paname.utils.device import resolve_user_specified_device
 
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         `distance_threshold`, since early-exited distances are lower bounds.
     parallel : bool, default=False
         Whether to compute patch distances in parallel.
-    device : str or torch.device, default="auto"
+    device : str or torch.device or None, default=None
         Device computation backend.
     filter_black_images : bool, default=False
         Whether to exclude fully black images from the distance graph. Some pipelines replace
@@ -89,7 +89,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         patch_size: int | None = None,
         early_exiting_threshold: float | None = None,
         parallel: bool = False,
-        device: str | torch.device = "auto",
+        device: str | torch.device | None = None,
         filter_black_images: bool = False,
     ):
         # Wrapper-less MIA: the clique signal depends only on the candidate set's internal
@@ -120,7 +120,7 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
         self.patch_size = patch_size
         self.early_exiting_threshold = early_exiting_threshold
         self.parallel = parallel
-        self.device = resolve_device(device)
+        self.device = resolve_user_specified_device(device)
         self.filter_black_images = filter_black_images
 
     def _compute_patched_distance_matrix(self, images: np.ndarray) -> np.ndarray:

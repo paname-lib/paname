@@ -7,7 +7,7 @@
 import pytest
 import torch
 
-from paname.utils.device import resolve_device
+from paname.utils.device import resolve_user_specified_device
 
 
 class TestResolveDevice:
@@ -26,7 +26,7 @@ class TestResolveDevice:
         ],
     )
     def test_cpu_device_resolution(self, device):
-        assert resolve_device(device) == torch.device("cpu")
+        assert resolve_user_specified_device(device) == torch.device("cpu")
 
     @pytest.mark.parametrize(
         "device",
@@ -38,23 +38,23 @@ class TestResolveDevice:
     def test_explicit_cuda_available_passes(self, monkeypatch, device):
         self._patch_cuda(monkeypatch, available=True)
 
-        assert resolve_device(device) == torch.device("cuda")
+        assert resolve_user_specified_device(device) == torch.device("cuda")
 
     def test_cuda_index_one_passes(self, monkeypatch):
         self._patch_cuda(monkeypatch, device_count=2)
 
-        assert resolve_device("cuda:1") == torch.device("cuda:1")
+        assert resolve_user_specified_device("cuda:1") == torch.device("cuda:1")
 
     def test_cuda_index_zero_passes(self, monkeypatch):
         self._patch_cuda(monkeypatch, device_count=1)
 
-        assert resolve_device("cuda:0") == torch.device("cuda:0")
+        assert resolve_user_specified_device("cuda:0") == torch.device("cuda:0")
 
     def test_explicit_mps_available_passes(self, monkeypatch):
         self._patch_cuda(monkeypatch, available=False)
         self._patch_mps(monkeypatch, available=True)
 
-        assert resolve_device("mps") == torch.device("mps")
+        assert resolve_user_specified_device("mps") == torch.device("mps")
 
     @pytest.mark.parametrize(
         "cuda_available, mps_available, expected",
@@ -75,7 +75,7 @@ class TestResolveDevice:
         self._patch_cuda(monkeypatch, available=cuda_available)
         self._patch_mps(monkeypatch, available=mps_available)
 
-        assert resolve_device("auto") == torch.device(expected)
+        assert resolve_user_specified_device(None) == torch.device(expected)
 
     @pytest.mark.parametrize(
         "device",
@@ -88,7 +88,7 @@ class TestResolveDevice:
         self._patch_cuda(monkeypatch, available=False)
 
         with pytest.raises(RuntimeError, match="CUDA is not available"):
-            resolve_device(device)
+            resolve_user_specified_device(device)
 
     @pytest.mark.parametrize(
         "device",
@@ -101,13 +101,13 @@ class TestResolveDevice:
         self._patch_cuda(monkeypatch, available=True, device_count=1)
 
         with pytest.raises(RuntimeError, match="outside the visible GPU range"):
-            resolve_device(device)
+            resolve_user_specified_device(device)
 
     def test_explicit_mps_unavailable_raises(self, monkeypatch):
         self._patch_mps(monkeypatch, available=False)
 
         with pytest.raises(RuntimeError, match="MPS is not available"):
-            resolve_device("mps")
+            resolve_user_specified_device("mps")
 
     @pytest.mark.parametrize(
         "device",
@@ -119,8 +119,8 @@ class TestResolveDevice:
         ],
     )
     def test_invalid_type_raises(self, device):
-        with pytest.raises(TypeError, match="device must be a str or a torch.device"):
-            resolve_device(device)
+        with pytest.raises(TypeError, match="device must be None, a str or a torch.device"):
+            resolve_user_specified_device(device)
 
     @pytest.mark.parametrize(
         "device",
@@ -132,15 +132,15 @@ class TestResolveDevice:
     )
     def test_invalid_device_string_raises_value_error(self, device):
         with pytest.raises(ValueError, match="Invalid device for torch"):
-            resolve_device(device)
+            resolve_user_specified_device(device)
 
     @pytest.mark.parametrize(
         "device",
         [
             "cpu",
-            "auto",
+            None,
             torch.device("cpu"),
         ],
     )
     def test_always_returns_torch_device(self, device):
-        assert isinstance(resolve_device(device), torch.device)
+        assert isinstance(resolve_user_specified_device(device), torch.device)

@@ -123,7 +123,7 @@ def load_causal_language_model_and_tokenizer(
 
     logger.info("Loading model %s", model_name)
 
-    model = AutoModelForCausalLM.from_pretrained(model_name, dtype="auto", device_map="cuda")
+    model = AutoModelForCausalLM.from_pretrained(model_name, dtype="auto", device_map="auto")
 
     tokenizer = AutoTokenizer.from_pretrained(model_name, model_max_length=model_max_length)
 
