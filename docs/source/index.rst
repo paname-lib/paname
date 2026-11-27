@@ -34,13 +34,19 @@ In practice, extraction techniques are segmented in 3 types :
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.
 Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
+New to PANAME? Start with :doc:`installation`, then follow the notebooks and
+examples in :doc:`quickstart`.
+If you already have a model and a use case in mind, use the
+:doc:`guide to using PANAME on your use case <find_your_start>` to explore
+suitable techniques and connect your model.
+
 .. toctree::
    :maxdepth: 1
    :caption: Getting started
 
-   find_your_start
    installation
    quickstart
+   find_your_start
    logging
    reproducibility
    theory

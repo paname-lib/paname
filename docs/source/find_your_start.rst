@@ -3,11 +3,17 @@
 ..
    SPDX-License-Identifier: LicenseRef-PanameLicense
 
-Find your starting point
-========================
+Guide to using PANAME on your use case
+=====================================
 
-New to PANAME? Answer a few questions to find an example to follow and
-an initial approach to explore. You can always choose **I don't know**.
+Already have a model and a use case in mind? Describe your task, model access
+and available resources to find suitable extraction techniques and examples
+to adapt to your own model and data. You can always choose **I don't know**.
+
+If you are new to PANAME, begin with :doc:`installation` and :doc:`quickstart`
+to learn the library through a worked example, then return to this guide
+when you are ready to apply it to your own use case.
+
 No model is loaded, no audit is run, and your answers stay in this page.
 Your task and tool select a wrapper whose implemented signals constrain the
 suggested techniques.

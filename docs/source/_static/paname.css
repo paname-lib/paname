@@ -10,6 +10,19 @@ body {
   --paname-primary: var(--color-brand-primary, #7f47dd);
   --paname-secondary: var(--color-brand-secondary, #88a80d);
   --paname-accent: #fbae17;
+  --paname-logo: url("Paname_rvb.svg");
+}
+
+/* Use the matching logo in Furo's light, dark and automatic themes. */
+body .sidebar-logo-container { width: 100%; }
+body .sidebar-logo { width: 100%; height: auto; }
+body .mobile-header .brand {
+  width: clamp(6rem, 30vw, 11rem); height: 2rem; font-size: 0;
+  background: var(--paname-logo) center / contain no-repeat;
+}
+body[data-theme="dark"] { --paname-logo: url("Paname_blanc.svg"); }
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) { --paname-logo: url("Paname_blanc.svg"); }
 }
 
 /* ---- Content headings: purple / green, orange on hover ---- */
@@ -115,10 +128,24 @@ body .admonition.error {
 .paname-guidance * { box-sizing: border-box; }
 .paname-guidance h2 { margin-top: .5rem; font-size: 1.55rem; }
 .paname-guidance h3 { margin: .4rem 0 .75rem; font-size: 1.15rem; }
+.paname-guidance .guide-result-step { margin-top: 2.5rem; }
+.paname-guidance .guide-step-title {
+  display: flex; align-items: center; gap: .75rem;
+  margin: 0 0 1.25rem; padding-bottom: .75rem;
+  border-bottom: 2px solid var(--guide-accent);
+  color: var(--color-brand-content, var(--guide-accent)); font-size: 1.4rem;
+}
+.paname-guidance .guide-step-number {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--guide-accent); color: white; font-size: 1rem; font-weight: 700;
+}
+.paname-guidance .guide-card h4 { margin: 0 0 .75rem; font-size: 1.1rem; }
 .paname-guidance .guide-progress { color: var(--color-foreground-secondary); font-size: .85rem; }
 .paname-guidance progress { width: 100%; height: .4rem; accent-color: var(--guide-accent); }
 .paname-guidance fieldset { padding: 0; border: 0; margin: 1.25rem 0; min-width: 0; }
 .paname-guidance legend { font-weight: 650; padding: 0 0 .5rem; }
+.paname-guidance legend small { font-weight: 400; }
 .paname-guidance .guide-options { display: grid; gap: .6rem; }
 .paname-guidance .guide-option {
   display: flex; align-items: flex-start; gap: .75rem; cursor: pointer;
@@ -127,6 +154,14 @@ body .admonition.error {
   padding: .85rem 1rem; line-height: 1.5;
 }
 .paname-guidance .guide-option:has(input:checked) { border-color: var(--guide-accent); outline: 1px solid var(--guide-accent); }
+.paname-guidance .guide-option:is(:hover, :has(input:focus-visible)) {
+  border-color: var(--paname-primary);
+  background: color-mix(in srgb, var(--paname-primary) 12%, var(--color-background-primary, white));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paname-primary) 20%, transparent);
+}
+.paname-guidance .guide-option:has(input:checked):is(:hover, :has(input:focus-visible)) {
+  background: color-mix(in srgb, var(--paname-secondary) 15%, var(--color-background-primary, white));
+}
 .paname-guidance input { margin: .3rem 0 0; accent-color: var(--guide-accent); flex-shrink: 0; }
 .paname-guidance small { display: block; color: var(--color-foreground-secondary); font-size: .85rem; }
 .paname-guidance button, .paname-guidance .guide-download {
@@ -136,6 +171,27 @@ body .admonition.error {
 }
 .paname-guidance button:focus-visible, .paname-guidance a:focus-visible { outline: 3px solid var(--guide-accent); outline-offset: 3px; }
 .paname-guidance .guide-primary { color: white; background: var(--guide-accent); border-color: var(--guide-accent); }
+.paname-guidance button:enabled:is(:hover, :focus-visible),
+.paname-guidance .guide-download:is(:hover, :focus-visible) {
+  background: var(--paname-primary); border-color: var(--paname-primary); color: white;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-primary) 30%, transparent);
+}
+.paname-guidance .guide-primary:enabled:is(:hover, :focus-visible) {
+  background: var(--paname-accent); border-color: var(--paname-accent); color: #1a1a1a;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-accent) 30%, transparent);
+}
+.paname-guidance .guide-restart:enabled:is(:hover, :focus-visible) {
+  background: var(--paname-secondary); border-color: var(--paname-secondary); color: #1a1a1a;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-secondary) 30%, transparent);
+}
+.paname-guidance button, .paname-guidance .guide-download, .paname-guidance .guide-option {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paname-guidance button, .paname-guidance .guide-download, .paname-guidance .guide-option {
+    transition: none;
+  }
+}
 .paname-guidance button:disabled { opacity: .5; cursor: default; }
 .paname-guidance .guide-nav { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
 .paname-guidance .guide-nav .guide-restart { margin-left: auto; }
@@ -144,6 +200,15 @@ body .admonition.error {
   padding: 1.15rem; margin: 1rem 0; border: 1px solid var(--color-background-border, #d9dfe8);
 }
 .paname-guidance .guide-card p:last-child { margin-bottom: 0; }
+.paname-guidance .guide-requirements { list-style: none; padding: 0; margin: 1rem 0; }
+.paname-guidance .guide-requirement { display: flex; align-items: baseline; gap: .6rem; margin: .5rem 0; }
+.paname-guidance .guide-requirement-icon {
+  flex: 0 0 1.25rem; text-align: center; font-weight: 700;
+  color: var(--guide-status-color);
+}
+.paname-guidance .guide-requirement-validated { --guide-status-color: var(--paname-secondary); }
+.paname-guidance .guide-requirement-to_check { --guide-status-color: var(--paname-accent); }
+.paname-guidance .guide-requirement-not_validated { --guide-status-color: var(--paname-primary); }
 .paname-guidance .guide-tag { font-size: .78rem; font-weight: 650; color: var(--color-brand-content); }
 .paname-guidance .guide-download { display: inline-block; font-size: .9rem; margin-top: .5rem; text-decoration: none; }
 .paname-guidance details { margin-top: 1.25rem; }

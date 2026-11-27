@@ -32,9 +32,13 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
             raise ValueError(f"Signal facts must identify their wrapper methods: {key}")
         if fact["related"]:
             references(fact["related"], facts, f"facts.{key}.related")
+        if parent := fact.get("showIf"):
+            references([parent], facts, f"facts.{key}.showIf")
+            if parent == key or facts[parent].get("showIf"):
+                raise ValueError(f"Question visibility must use an unconditional parent: {key}")
     for name, attack in catalogue["attacks"].items():
         references(attack["tasks"], tasks, f"attacks.{name}.tasks")
-        if attack["family"] not in FAMILIES or not attack["brief"]:
+        if attack["family"] not in FAMILIES or not attack["brief"] or not attack["apiReference"]:
             raise ValueError(f"Invalid attack: {name}")
         for group in [[key] for key in attack["requires"]] + attack["any_of"]:
             references(group, facts, f"attacks.{name} prerequisites")

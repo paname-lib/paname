@@ -34,150 +34,159 @@ orientationNote = "These answers point to approaches to explore."
 "text_classification" = ["Classify a text", "For example, decide whether a message is spam."]
 "token_classification" = ["Label words in a text", "For example, find names or places."]
 "image_classification" = ["Classify an image", "For example, recognise what is in a photograph."]
-"tabular_classification" = ["Classify rows of numerical values in a table", "For example, predict a category from columns."]
+"tabular_classification" = ["Classify rows of numerical values in a table", "For example, predict a label from columns."]
 "tabular_regression" = ["Predict a number from a table", "For example, estimate a price."]
 "diffusion" = ["Generate images", "An image generation model based on diffusion."]
 
 [facts."loss"]
 wrapperMethods = ["get_loss"]
-label = "Can you measure an error (a loss) for each example?"
-help = "One value per example, using its correct answer when needed. An average over a whole batch is not enough."
+label = "Measure an error (a loss) for each example"
+help = "You need a separate error value for each example, using its correct answer when needed. One average for a group of examples is not enough."
 group = "signals"
 related = []
 
 [facts."logprobs"]
 wrapperMethods = ["get_causal_logprobs"]
-label = "Can you get a probability for each word or token in a text you provide?"
-help = "The model must score your supplied text. Scores for generated words alone, or only the most likely words, are not enough."
+label = "Get a probability for each word or part of a word (token) in a text you provide"
+help = "You must be able to submit your own text and get the probability of each token in it. Probabilities only for generated text or the most likely next tokens are not enough."
 group = "signals"
 related = []
 
 [facts."predicted_labels"]
 wrapperMethods = ["get_predicted_labels"]
-label = "Can you obtain the category predicted by the model?"
-help = "For example, its answer is “cat” or “dog”. You do not need the probabilities for this question."
+label = "Obtain the label predicted by the model"
+help = "For example, the model answers “cat” or “dog”. You do not need to know how confident it is."
 group = "signals"
 related = []
 
 [facts."true_labels"]
 wrapperMethods = ["get_true_labels"]
-label = "Do you know the correct categories for your examples?"
+label = "Know the correct labels for your examples"
 help = "These are the correct task answers, such as “cat”. They do not say whether an example was used for training."
 group = "resources"
 related = []
 
 [facts."text_generation"]
 wrapperMethods = ["generate_text"]
-label = "Can you ask the model to generate text?"
+label = "Ask the model to generate text"
 help = "You can submit a prompt and receive generated text."
 group = "signals"
 related = []
 
 [facts."sampling"]
 wrapperMethods = ["check_sampling_parameters", "generate_text"]
-label = "Can you control how the model generates text?"
-help = "For example, change the temperature and the number of candidate words (top-k)."
+label = "Control how the model generates text"
+help = "For example, adjust how random the output is (temperature) and how many possible next tokens the model can choose from (top-k)."
 group = "signals"
 related = []
 
 [facts."image_generation"]
 wrapperMethods = ["generate_images"]
-label = "Can you generate images and choose the generation settings?"
+label = "Generate images and choose the generation settings"
 help = "For example, choose the number of images, generation steps, image size and random seed."
 group = "signals"
 related = []
 
 [facts."image_pool"]
-label = "Do you have several generated images to compare?"
+label = "Have several generated images to compare"
 help = "Use repeated generations made with comparable settings, grouped by prompt when appropriate."
 group = "resources"
 related = []
 
 [facts."logits"]
 wrapperMethods = ["get_logits"]
-label = "Can you obtain fixed-size scores (logits) for each example?"
-help = "For example, one score per class. Token logits can be used by learned attacks only with consistent dimensions across all batches; they are not class scores for LiRA/RMIA."
+label = "Obtain fixed-size scores (logits) for each example"
+help = "These are the model's raw scores before conversion to probabilities, for example one score per possible label. Each example must have the same number of scores. Language models may return scores for each token instead; these need extra preparation."
 group = "signals"
 related = []
 
 [facts."embeddings"]
 wrapperMethods = ["get_embeddings"]
-label = "Can you extract a fixed-size numerical representation for each example?"
-help = "The embeddings must have consistent dimensions across examples and be usable by the attack model."
+label = "Extract a fixed-size numerical representation for each example"
+help = "An embedding represents an example as a list of numbers. Each example must be represented by the same number of values."
 group = "signals"
 related = []
 
 [facts."gradients"]
 wrapperMethods = ["get_loss_gradient_wrt_last_layer"]
-label = "Can you extract the last layer's loss gradients for each example?"
-help = "This requires access to the model's gradients for individual inputs."
+label = "Extract the last layer's loss gradients for each example"
+help = "A gradient describes how changing the model's parameters would change its error. You need this information for the last layer, separately for each example; predictions alone are not enough."
 group = "signals"
 related = []
 
 [facts."calibration"]
-label = "Do you have examples with known training membership for the target model?"
-help = "Include both training members and non-members for fitting an attack model, separate from the final evaluation data."
+label = "Have examples known to have been used or not used to train your model"
+help = "You need both examples you know were used to train your model and examples you know were not. Keep these separate from the examples you will use to evaluate the audit's results."
 group = "resources"
 related = []
 
 [facts."population_data"]
-label = "Can you obtain labelled examples representative of the training distribution?"
-help = "These can help prepare shadow models and provide RMIA's comparison population. Suitable audit examples can also serve as that population."
+label = "Obtain labelled examples similar to those used to train your model"
+help = "The examples should reflect the same kind of data as the model's training data, with correct labels. Some techniques use them to train comparison models or compare the model's responses."
+group = "resources"
+related = []
+
+[facts."shadow_models"]
+label = "Have comparison models (shadow models), or be able to train them"
+help = "Some techniques compare your model with additional models trained on similar data. Choose yes if you already have these models or can train them."
 group = "resources"
 related = []
 
 [facts."shadow_training"]
-label = "Can you train additional models on representative data?"
-help = "This helps prepare shadow models. It does not mean that a trained pool is already available to PANAME."
+showIf = "shadow_models"
+label = "Train additional models on data similar to your model's training data"
+help = "Some techniques compare your model with additional models, called shadow models. Choose yes if you can train them, even if you have not done so yet."
 group = "resources"
 related = []
 
 [facts."shadow_pool"]
-label = "Do you already have a prepared pool of trained shadow models?"
-help = "The models must expose compatible signals, with known membership masks for their training subsets. PANAME currently expects you to prepare this pool."
+showIf = "shadow_models"
+label = "Already have trained comparison models (shadow models)"
+help = "For each model, you need to know which examples were used to train it. You must be able to obtain the same kind of outputs from these models and your model. Prepare these models before using them in PANAME."
 group = "resources"
 related = ["shadow_training", "population_data"]
 
 [facts."shadow_data"]
-label = "Do you have the data and membership information associated with those shadow models?"
-help = "Provide samples compatible with the shadow pool and its IN/OUT membership masks."
+showIf = "shadow_models"
+label = "Have the examples used to train and test those comparison models"
+help = "For each comparison model, you need examples that were used to train it and examples that were not, and you must know which is which."
 group = "resources"
 related = []
 
 [facts."reference"]
-label = "Do you have a reference model trained on data from the same distribution?"
-help = "Ideally its training data are disjoint from the target's. It must provide a loss for the same examples with compatible preprocessing."
+label = "Have another model trained on similar data to use as a reference"
+help = "Ideally, the two models were trained on separate examples. You must be able to measure each model's error on the same examples, preparing the inputs consistently."
 group = "resources"
 related = []
 
 [facts."numeric_perturbations"]
-label = "Can you repeatedly query the model on slightly modified numerical inputs?"
-help = "Check valid input bounds, preprocessing and your query budget."
+label = "Repeatedly query the model on slightly modified numerical inputs"
+help = "For example, slightly change some numbers and submit the modified examples again. Keep values within the model's accepted range and allow for many repeated calls."
 group = "resources"
 related = []
 
 [facts."class_seeds"]
-label = "Do you have at least one input predicted for each class?"
-help = "MultiTargetHSJA needs the number of classes and seed examples predicted as every class."
+label = "Have at least one example for every possible predicted label"
+help = "You need to know how many labels the model can predict. For each label, provide at least one example to which the model assigns that label."
 group = "resources"
 related = []
 
 [facts."neighbors"]
-label = "Can you generate close variants of the texts you want to test?"
-help = "Provide a text-neighbour generator, typically using an additional masked language model."
+label = "Generate close variants of the texts you want to test"
+help = "For example, use another model to replace a few words while keeping the text similar to the original."
 group = "resources"
 related = []
 
 [facts."topk_logprobs"]
 wrapperMethods = ["get_causal_logprobs_topk"]
-label = "Can you obtain the most likely next tokens and their probabilities at every position?"
-help = "Discoverable extraction needs token IDs and top-k probabilities on supplied sequences, not only probabilities for the observed tokens. For a remote API, check the /tokenize endpoint, recoverable token IDs and the limit of 20 candidates."
+label = "Obtain the most likely next tokens and their probabilities at every position"
+help = "For each position in text you supply, you need a list of likely next tokens with their probabilities and numerical identifiers (token IDs). A probability only for the token already in your text is not enough."
 group = "signals"
 related = []
 
 [facts."prefix_suffix"]
-label = "Do you have known text prefixes and suffixes to check?"
-help = "Provide nonempty prefix/suffix pairs as token IDs from the model's tokenizer. Configure the wrapper preprocessing to preserve those IDs and keep each complete pair within the context window."
+label = "Have text beginnings and continuations to check"
+help = "For example, a passage split into a beginning and the continuation you want the model to reproduce. Neither part can be empty, and together they must fit within the model's maximum input length."
 group = "resources"
 related = []
 
@@ -185,6 +194,7 @@ related = []
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
+apiReference = "generated/paname.extraction_techniques.mia.loss.html#paname.extraction_techniques.mia.loss.LossMIA"
 requires = ["loss"]
 any_of = []
 configuration = "For diffusion image generators, a custom wrapper must return one training-objective loss per candidate image: for epsilon prediction, mean squared noise-prediction error, averaged over chosen timesteps and noise draws. Match the model prediction target and any training weights. The generation-only Diffusers wrapper does not implement this loss."
@@ -194,6 +204,7 @@ brief = "Use the error on each example as an initial membership score."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/perplexity.py"
+apiReference = "generated/paname.extraction_techniques.mia.perplexity.html#paname.extraction_techniques.mia.perplexity.PerplexityMIA"
 requires = ["logprobs"]
 any_of = []
 configuration = ""
@@ -203,6 +214,7 @@ brief = "Use how predictable a supplied text is to the language model."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/min_k_prob.py"
+apiReference = "generated/paname.extraction_techniques.mia.min_k_prob.html#paname.extraction_techniques.mia.min_k_prob.MinKProbMIA"
 requires = ["logprobs"]
 any_of = []
 configuration = "Choose k."
@@ -212,6 +224,7 @@ brief = "Examine the least predictable parts of a supplied text."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/zlib.py"
+apiReference = "generated/paname.extraction_techniques.mia.zlib.html#paname.extraction_techniques.mia.zlib.ZlibMIA"
 requires = ["logprobs"]
 any_of = []
 configuration = ""
@@ -221,6 +234,7 @@ brief = "Compare text predictability with how easily the text compresses."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/reference_based.py"
+apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
 requires = ["loss", "reference"]
 any_of = []
 configuration = ""
@@ -230,6 +244,7 @@ brief = "Compare example losses with a suitable reference model."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/neighborhood.py"
+apiReference = "generated/paname.extraction_techniques.mia.neighborhood.html#paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA"
 requires = ["logprobs", "loss", "neighbors"]
 any_of = []
 configuration = "Configure the neighbour generator and number of neighbours."
@@ -239,6 +254,7 @@ brief = "Compare each text with variations of that text."
 family = "mia"
 tasks = ["image_classification"]
 source = "src/paname/extraction_techniques/mia/noise_label_only.py"
+apiReference = "generated/paname.extraction_techniques.mia.noise_label_only.html#paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA"
 requires = ["predicted_labels", "true_labels", "numeric_perturbations"]
 any_of = []
 configuration = "Supply a GaussianNoisePerturbator; choose noise scale and query count."
@@ -248,6 +264,7 @@ brief = "Observe how predictions change when inputs are slightly modified."
 family = "mia"
 tasks = ["image_classification"]
 source = "src/paname/extraction_techniques/mia/hop_skip_jump.py"
+apiReference = "generated/paname.extraction_techniques.mia.hop_skip_jump.html#paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA"
 requires = ["predicted_labels", "numeric_perturbations", "class_seeds"]
 any_of = []
 configuration = "Set n_classes, initialize seeds with fit_mia, and configure the query budget. Python API only."
@@ -257,44 +274,49 @@ brief = "Explore changes to predictions near a classifier's decision boundaries.
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
+apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA"
 requires = ["calibration"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
-configuration = "Supply a matching SignalExtractor and fixed-size features; the CLI defaults to LogitsExtractor."
+configuration = "Supply a matching SignalExtractor and fixed-size features; the CLI defaults to LogitsExtractor. Token logits need consistent dimensions across all batches."
 brief = "Learn a membership decision from examples with known membership."
 
 [attacks."shadow-attack-model"]
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
+apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA"
 requires = ["shadow_pool", "shadow_data"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
-configuration = "Supply a matching SignalExtractor supported by target and shadows; the CLI defaults to LogitsExtractor."
+configuration = "Supply a matching SignalExtractor supported by target and shadows; the CLI defaults to LogitsExtractor. Token logits need consistent dimensions across all batches."
 brief = "Learn a membership decision using additional trained models."
 
 [attacks."LiRA"]
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/lira.py"
+apiReference = "generated/paname.extraction_techniques.mia.lira.html#paname.extraction_techniques.mia.lira.LiRA"
 requires = ["shadow_data", "population_data"]
 any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
-configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels. Apply identical signal transformations to target, shadows and comparison data."
+configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels; per-token logits are not class scores for this technique. Apply identical signal transformations to target, shadows and comparison data."
 brief = "Compare response scores with additional models trained on known subsets."
 
 [attacks."RMIA"]
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/rmia.py"
+apiReference = "generated/paname.extraction_techniques.mia.rmia.html#paname.extraction_techniques.mia.rmia.RMIA"
 requires = ["shadow_data", "population_data"]
 any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
-configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels. Apply identical signal transformations to target, shadows and comparison data."
+configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels; per-token logits are not class scores for this technique. Apply identical signal transformations to target, shadows and comparison data."
 brief = "Compare response scores using additional models and comparison data."
 
 [attacks."LLMFromSamplingReconstruction"]
 family = "reconstruction"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/reconstruction/llm_from_sampling.py"
+apiReference = "generated/paname.extraction_techniques.reconstruction.llm_from_sampling.html#paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction"
 requires = ["text_generation", "sampling", "logprobs"]
 any_of = []
 configuration = "Generation + default PerplexityMIA scoring. Use PerplexityMIA as mia_evaluator with a compatible dataloader. Set generation count, length and sampling. For vLLM, set initial_temp=final_temp. Prefixes are optional. Min-k-prob/Z-lib are alternative scorers with the same signal."
@@ -304,6 +326,7 @@ brief = "Generate candidate texts and score them to look for possible training e
 family = "reconstruction"
 tasks = ["diffusion"]
 source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
+apiReference = "generated/paname.extraction_techniques.reconstruction.diffusion_clique.html#paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction"
 requires = ["image_generation"]
 any_of = []
 configuration = "Generation and clique-based similarity scoring. Set mia_kwargs: image_size, distance_threshold, clique_filter_threshold. Configure sample count and generation settings; prompts are optional. The DiffusersTextToImageWrapper backend requires the diffusion extra."
@@ -313,9 +336,10 @@ brief = "Generate candidate images and look for strongly repeated patterns."
 family = "discoverable_extraction"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/discoverable_extraction/evaluation.py"
+apiReference = "generated/paname.extraction_techniques.discoverable_extraction.evaluation.html#paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction"
 requires = ["topk_logprobs", "prefix_suffix"]
 any_of = []
-configuration = "Use token-ID preprocessing and a supported scoring policy. For remote APIs, use top_k <= 20 and verify that candidate token IDs can be recovered. No text generation call is required."
+configuration = "Use nonempty prefix/suffix pairs as token IDs from the model's tokenizer. Preserve those IDs during wrapper preprocessing and keep each complete pair within the context window. Select a supported scoring policy. For remote APIs, check the /tokenize endpoint, use top_k <= 20 and verify that candidate token IDs can be recovered. No text generation call is required."
 brief = "Measure how likely a language model is to reproduce a known suffix after its prefix."
 
 [[examples]]
