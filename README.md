@@ -4,7 +4,12 @@
 # SPDX-License-Identifier: MIT
 -->
 
-<h1>PANAME : Privacy Auditing of AI Models</h1>
+<p align="center">
+  <img src="assets/logo/Paname_baseline_rvb.svg" alt="PANAME Logo" width="600">
+</p>
+
+<h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
+
 
 <p align="right"><strong><a href="README_FR.md">Lire en français</a></strong></p>
 
