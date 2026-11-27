@@ -38,6 +38,9 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
             raise ValueError(f"Invalid attack: {name}")
         for group in [[key] for key in attack["requires"]] + attack["any_of"]:
             references(group, facts, f"attacks.{name} prerequisites")
+        for key, dependencies in attack.get("conditionalRequires", {}).items():
+            references([key], facts, f"attacks.{name} conditional prerequisite")
+            references(dependencies, facts, f"attacks.{name}.{key} dependencies")
     for section in ("examples", "wrappers"):
         for entry in catalogue[section]:
             references(entry["tasks"], tasks, f"{section} tasks")
