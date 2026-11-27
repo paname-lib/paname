@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+
+SPDX-License-Identifier: MIT
+-->
 <svg id="Calque_des_informations_sur_les_nuances" data-name="Calque des informations sur les nuances" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 545.06 185.27">
   <g>
     <rect class="cls-1" fill="#fbae17" x="52.75" y="52.75" width="17.58" height="17.58"/>
