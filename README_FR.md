@@ -5,7 +5,10 @@
 -->
 
 <p align="center">
-  <img src="assets/logo/Paname_baseline_rvb.svg" alt="PANAME Logo" width="600">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/Paname_baseline_rvb_dark.svg">
+    <img src="assets/logo/Paname_baseline_rvb.svg" alt="PANAME Logo" width="600">
+  </picture>
 </p>
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
