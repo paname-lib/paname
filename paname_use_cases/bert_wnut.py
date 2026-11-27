@@ -46,7 +46,7 @@ _N_EPOCH_FINETUNING = 5
 
 def _load_model_and_tokenizer(model_name: str) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
     tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForTokenClassification.from_pretrained(model_name, num_labels=_NUM_LABELS)
+    model = AutoModelForTokenClassification.from_pretrained(model_name, num_labels=_NUM_LABELS, device_map="auto")
     return model, tokenizer
 
 
