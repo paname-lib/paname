@@ -6,9 +6,9 @@
 
 <h1>PANAME : Privacy Auditing of AI Models</h1>
 
-<p align="right"><strong><a href="README.md">🇬🇧 Read in English</a></strong></p>
+<p align="right"><strong><a href="README.md">Read in English</a></strong></p>
 
-<h2>Table of contents</h2>
+<h2>Sommaire</h2>
 
 [[_TOC_]]
 

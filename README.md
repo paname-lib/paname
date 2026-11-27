@@ -6,7 +6,7 @@
 
 <h1>PANAME : Privacy Auditing of AI Models</h1>
 
-<p align="right"><strong><a href="README_FR.md">🇫🇷 Lire en français</a></strong></p>
+<p align="right"><strong><a href="README_FR.md">Lire en français</a></strong></p>
 
 <h2>Table of contents</h2>
 
