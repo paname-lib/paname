@@ -31,7 +31,7 @@ In practice, extraction techniques fall into 3 categories:
 These extraction techniques require varying degrees of prior knowledge (*priors*) and of access to the training data and the AI model, which is referred to as the **Threat Model**.
 The performance of extraction techniques can vary depending on the Threat Model, which can help guide mitigation mechanisms in AI systems.
 
-An introductory note on the theory of extraction testing is available at [this link](theory/Introduction.md) (in French).
+An introductory note on the theory of extraction testing is available in the [documentation](docs/source/theory.rst).
 
 ## Context
 
@@ -142,8 +142,8 @@ You can override the constructor parameters of the extracted techniques through 
 `--configs.<group>.*` clause (see `uv run paname <technique> run --help`):
 
 ```bash
-uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
-    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
+    --configs.min-k-prob.k 5
 ```
 
 > [!note]

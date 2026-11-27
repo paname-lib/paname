@@ -31,7 +31,7 @@ En pratique, les techniques d'extraction sont segmentées en 3 types :
 Ces techniques d'extraction nécessitent plus ou moins de connaissances préalables (*priors*) et d'accès aux données d'entraînement ainsi qu'au modèle d'IA, ce que l'on appelle le **Modèle de Menace** (*Threat Model*).
 La performance des techniques d'extraction peut varier en fonction du Modèle de Menace, ce qui peut aider à orienter les mécanismes d'atténuation (*mitigation*) dans les systèmes d'IA.
 
-Une note d'introduction à la théorie des tests d'extraction est disponible à [ce lien](theory/Introduction.md).
+Une note d'introduction à la théorie des tests d'extraction est disponible dans la [documentation](docs/source/theory.rst).
 
 ## Contexte
 
@@ -141,8 +141,8 @@ Vous pouvez personnaliser les paramètres constructeurs des techniques extraites
 d’une clause `--configs.<groupe>.*` (voir `uv run paname <technique> run --help`) :
 
 ```bash
-uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
-    --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
+uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
+    --configs.min-k-prob.k 5
 ```
 
 > [!note]
