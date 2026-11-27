@@ -1,5 +1,6 @@
-/* SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
- * SPDX-License-Identifier: LicenseRef-PanameLicense
+/* SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+ *
+ * SPDX-License-Identifier: MIT
  */
 (() => {
   "use strict";
