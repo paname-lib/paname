@@ -13,8 +13,14 @@
   function evaluate(catalogue, profile) {
     const order = {compatible: 0, needs_information: 1, incompatible: 2};
     const wrapper = matchingWrapper(catalogue, profile);
-    const rawAnswer = key => wrapper && catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key)
-      ? false : profile.facts[key];
+    const rawAnswer = key => {
+      const fact = catalogue.facts[key];
+      if (fact.showIf && profile.facts[fact.showIf] !== true) {
+        return profile.facts[fact.showIf] === false ? false : undefined;
+      }
+      return wrapper && fact.wrapperMethods?.length && !wrapper.signals.includes(key)
+        ? false : profile.facts[key];
+    };
     return Object.entries(catalogue.attacks)
       .filter(([, spec]) => profile.families.includes(spec.family))
       .map(([name, spec]) => {
@@ -25,30 +31,36 @@
         };
         const unsupported = key => dependencies(key).some(item =>
           catalogue.facts[item].wrapperMethods?.length && !wrapper.signals.includes(item));
-        const missing = [], unknown = [], wrapperMissing = [];
+        const missing = [], unknown = [], wrapperMissing = [], requirements = [];
         if (!spec.tasks.includes(profile.task)) missing.push("task");
         const groups = [...spec.requires.map(key => [key]), ...spec.any_of];
         for (const group of groups) {
           if (wrapper && group.every(unsupported)) {
             wrapperMissing.push(group);
           }
-          if (group.some(key => answer(key) === true)) continue;
-          (group.every(key => answer(key) === false) ? missing : unknown).push(group);
+          const status = group.some(key => answer(key) === true) ? "validated" :
+            group.every(key => answer(key) === false) ? "not_validated" : "to_check";
+          requirements.push({keys: group, status});
+          if (status === "validated") continue;
+          (status === "not_validated" ? missing : unknown).push(group);
         }
         if (!wrapper && groups.some(group => group.every(key => catalogue.facts[key].wrapperMethods?.length))) {
           unknown.push(["wrapper"]);
+          requirements.push({keys: ["wrapper"], status: "to_check"});
         }
-        return {name, ...spec, missing, unknown, wrapperMissing,
+        return {name, ...spec, missing, unknown, wrapperMissing, requirements,
           status: missing.length ? "incompatible" : unknown.length ? "needs_information" : "compatible"};
       })
-      .sort((a, b) => order[a.status] - order[b.status] || a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
+      .sort((a, b) => order[a.status] - order[b.status] ||
+        a.missing.length - b.missing.length || a.unknown.length - b.unknown.length ||
+        a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
   }
 
   function taskKeys(catalogue) {
     return Object.keys(catalogue.tasks);
   }
 
-  function questionKeys(catalogue, task) {
+  function questionKeys(catalogue, task, answers = {}) {
     const relevant = Object.values(catalogue.attacks).filter(spec => spec.tasks.includes(task));
     const required = new Set(relevant.flatMap(spec => [...spec.requires, ...spec.any_of.flat()]));
     for (const spec of relevant) {
@@ -59,9 +71,15 @@
     for (const key of [...required]) {
       for (const related of catalogue.facts[key].related) required.add(related);
     }
+    for (const key of [...required]) {
+      const parent = catalogue.facts[key].showIf;
+      if (parent) required.add(parent);
+    }
+    const visible = key => required.has(key) &&
+      (!catalogue.facts[key].showIf || answers[catalogue.facts[key].showIf] === true);
     return {
-      resources: Object.keys(catalogue.facts).filter(key => required.has(key) && catalogue.facts[key].group === "resources"),
-      signals: [...required].filter(key => catalogue.facts[key].group === "signals"),
+      resources: Object.keys(catalogue.facts).filter(key => visible(key) && catalogue.facts[key].group === "resources"),
+      signals: [...required].filter(key => visible(key) && catalogue.facts[key].group === "signals"),
     };
   }
 
@@ -92,7 +110,7 @@
   function families() { return ["mia", "reconstruction", "discoverable_extraction"]; }
   function steps() {
     const stages = ["task"];
-    const keys = questionKeys(catalogue, state.task);
+    const keys = questionKeys(catalogue, state.task, state.facts);
     if (keys.resources.length) stages.push("resources");
     if (keys.signals.length) stages.push("signals");
     stages.push("backend");
@@ -103,8 +121,14 @@
     for (const key of keys) {
       const [title, help] = facts[key];
       const field = options(title, "fact-" + key, [[true, "Yes"], [false, "No"], [null, "I don't know"]],
-        state.facts[key] ?? null, value => { state.facts[key] = value; });
-      field.append(element("small", help));
+        state.facts[key] ?? null, value => {
+          state.facts[key] = value;
+          if (Object.values(catalogue.facts).some(fact => fact.showIf === key)) {
+            render();
+            root.querySelector(`[name="fact-${key}"]:checked`).focus();
+          }
+        });
+      field.querySelector("legend").append(element("small", help));
       panel.append(field);
     }
     return panel;
@@ -148,7 +172,7 @@
     const adapter = example.path.startsWith("src/");
     card.append(element("span", notebook ? "NOTEBOOK · FOLLOW STEP BY STEP" : adapter ? "MODEL ADAPTER · REFERENCE" : "PYTHON EXAMPLE · ADAPT TO YOUR DATA", "guide-tag"));
     if (adapter) card.append(element("p", "There is no complete walkthrough for this task here yet. This adapter is a reference for connecting your model."));
-    card.append(element("h3", example.purpose));
+    card.append(element("h4", example.purpose));
     if (example.backend !== state.backend && state.backend !== "other") {
       card.append(element("p", "This example uses " + catalogue.backends[example.backend] + "; adapt its model-loading part to your setup."));
     }
@@ -160,29 +184,28 @@
     const requirement = key => [key, ...(result.conditionalRequires?.[key] || [])]
       .map(item => facts[item]?.[0] || item).join(" AND ");
     const card = element("article", undefined, "guide-card");
-    const tag = result.status === "compatible" ? "POSSIBLE WITH YOUR ANSWERS" :
-      result.status === "incompatible" ? "UNAVAILABLE WITH THIS WRAPPER" : "CHECK BEFORE TRYING";
-    card.append(element("span", tag, "guide-tag"));
-    card.append(element("h3", result.name));
+    card.append(element("h4", result.name));
     card.append(element("p", result.brief || "An approach to explore with PANAME."));
+    const statuses = {validated: ["✓", "Validated"], to_check: ["?", "To check"], not_validated: ["✗", "Not validated"]};
+    const list = element("ul", undefined, "guide-requirements");
+    for (const item of result.requirements) {
+      const [symbol, label] = statuses[item.status];
+      const row = element("li", undefined, "guide-requirement guide-requirement-" + item.status);
+      const icon = element("span", symbol, "guide-requirement-icon");
+      icon.setAttribute("aria-hidden", "true");
+      const text = item.keys.map(key => "(" + requirement(key) + ")").join(" OR ");
+      const copy = element("span", label + ": " + text);
+      if (result.wrapperMissing.some(group => group === item.keys)) {
+        copy.append(element("small", "The selected wrapper does not provide this signal."));
+      }
+      row.append(icon, copy);
+      list.append(row);
+    }
+    card.append(list);
     if (result.configuration) card.append(element("p", result.configuration));
-    card.append(repositoryLink(result.source, "View extraction technique on GitLab"));
-    if (result.wrapperMissing.length) {
-      card.append(element("p", "The selected wrapper cannot provide the signals required by these questions:"));
-      const list = element("ul");
-      for (const group of result.wrapperMissing) {
-        list.append(element("li", group.map(key => "(" + requirement(key) + ")").join(" OR ")));
-      }
-      card.append(list);
-    }
-    if (result.unknown.length) {
-      const list = element("ul");
-      card.append(element("p", "You still need to check:"));
-      for (const group of result.unknown) {
-        list.append(element("li", group.map(key => "(" + requirement(key) + ")").join(" OR ")));
-      }
-      card.append(list);
-    }
+    const reference = link("View API reference", result.apiReference);
+    reference.className = "guide-download";
+    card.append(reference);
     return card;
   }
   // Match both task and backend: a framework alone does not establish compatibility.
@@ -190,23 +213,23 @@
     return Object.keys(catalogue.backends);
   }
 
-  function connection() {
+  function connection(target) {
     const wrapper = matchingWrapper(catalogue, state);
-    root.append(element("p", "A wrapper connects your model to PANAME and exposes the signals used by extraction techniques."));
+    target.append(element("p", "A wrapper connects your model to PANAME and exposes the signals used by extraction techniques."));
     if (wrapper) {
       const card = element("article", undefined, "guide-card");
-      card.append(element("h3", wrapper.name));
+      card.append(element("h4", wrapper.name));
       card.append(element("p", wrapper.outputs));
       card.append(repositoryLink("src/paname/signal_extraction/model_wrappers/" + wrapper.file, "View wrapper on GitLab"));
-      root.append(card);
-      root.append(element("p", "Check that the wrapper exposes the signals required by your chosen extraction technique with your model and data."));
+      target.append(card);
+      target.append(element("p", "Check that the wrapper exposes the signals required by your chosen extraction technique with your model and data."));
     } else {
-      root.append(element("p", "No ready-to-use wrapper is listed here for this task and backend. Follow the custom model notebook to connect your model and expose the required signals."));
+      target.append(element("p", "No ready-to-use wrapper is listed here for this task and backend. Follow the custom model notebook to connect your model and expose the required signals."));
     }
-    root.append(repositoryLink(catalogue.customNotebook, "Tutorial: connect your own model"));
+    target.append(repositoryLink(catalogue.customNotebook, "Tutorial: connect your own model"));
   }
 
-  function examples() {
+  function examples(target) {
     const examples = catalogue.examples.filter(example => !example.path.startsWith("src/") && example.tasks.includes(state.task) &&
       example.families.some(family => families().includes(family)));
     examples.sort((a, b) => Number(b.backend === state.backend) - Number(a.backend === state.backend) ||
@@ -217,64 +240,70 @@
       selected.push(example);
       if (selected.length === 2) break;
     }
-    for (const example of selected) root.append(resourceCard(example));
+    for (const example of selected) target.append(resourceCard(example));
     if (!selected.length) {
-      root.append(element("p", "There is no matching walkthrough in this catalogue. The custom model notebook explains how to connect a new model to PANAME."));
-      root.append(repositoryLink(catalogue.customNotebook, "View the custom model notebook on GitLab"));
+      target.append(element("p", "There is no matching walkthrough in this catalogue. The custom model notebook explains how to connect a new model to PANAME."));
+      target.append(repositoryLink(catalogue.customNotebook, "View the custom model notebook on GitLab"));
     }
-    root.append(element("p", "Start with the example's model and small dataset, then adapt it to your model and data. Read its first cells for any additional packages or model downloads."));
-    root.append(link("Installation instructions", "installation.html"));
+    target.append(element("p", "Start with the example's model and small dataset, then adapt it to your model and data. Read its first cells for any additional packages or model downloads."));
+    target.append(link("Installation instructions", "installation.html"));
   }
 
-  function approaches() {
+  function approaches(target) {
     const recommendations = evaluate(catalogue, {...state, families: families()});
     const available = recommendations.filter(result => result.status !== "incompatible");
-    available.sort((a, b) => Number(a.status !== "compatible") - Number(b.status !== "compatible") ||
-      a.unknown.length - b.unknown.length || a.requires.length - b.requires.length);
-    for (const result of available.slice(0, 3)) root.append(attackCard(result));
+    for (const result of available.slice(0, 3)) target.append(attackCard(result));
     if (!available.length) {
-      root.append(element("p", "The catalogue does not identify a method for this task with your answers. This is not a conclusion about privacy: check the model outputs with the custom model notebook or explore the catalogue."));
+      target.append(element("p", "The catalogue does not identify a method for this task with your answers. This is not a conclusion about privacy: check the model outputs with the custom model notebook or explore the catalogue."));
     }
     if (available.length > 3) {
       const more = element("details");
       more.append(element("summary", "Other approaches to explore"));
       more.append(element("p", "These can need extra data, additional trained models or more queries."));
       for (const result of available.slice(3)) more.append(attackCard(result));
-      root.append(more);
+      target.append(more);
     }
-    const blocked = recommendations.filter(result => result.tasks.includes(state.task) && result.wrapperMissing.length);
+    const blocked = recommendations.filter(result => result.tasks.includes(state.task) && result.status === "incompatible");
     if (blocked.length) {
       const details = element("details");
-      details.append(element("summary", "Approaches unavailable with the selected wrapper"));
-      details.append(element("p", "These approaches require signals this wrapper does not implement. Choose another wrapper or adapt one with the custom model tutorial."));
+      details.append(element("summary", "Approaches with unmet requirements"));
+      details.append(element("p", "These approaches have prerequisites that are not met by your answers or the selected wrapper. Review the requirements marked 'Not validated' before trying them."));
       for (const result of blocked) details.append(attackCard(result));
-      root.append(details);
+      target.append(details);
     }
     if (available.some(result => result.family === "reconstruction")) {
-      root.append(element("p", "A generated candidate is not proof of a recovered training example. Check candidates against the actual training data when possible."));
+      target.append(element("p", "A generated candidate is not proof of a recovered training example. Check candidates against the actual training data when possible."));
     }
     if (available.some(result => result.family === "discoverable_extraction")) {
-      root.append(link("Discoverable extraction: data and configuration", "discoverable_extraction.html"));
+      target.append(link("Discoverable extraction: data and configuration", "discoverable_extraction.html"));
     }
     if (state.facts.shadow_training === true && state.facts.shadow_pool !== true) {
-      root.append(element("p", "You can prepare shadow models, but the extraction techniques need a trained pool before they can run."));
-      root.append(repositoryLink("examples/others/shadow_model_training_offline.py", "Tutorial: prepare shadow models"));
+      target.append(element("p", "You can prepare shadow models, but the extraction techniques need a trained pool before they can run."));
+      target.append(repositoryLink("examples/others/shadow_model_training_offline.py", "Tutorial: prepare shadow models"));
     }
-    root.append(link("Learn how the approaches work", "theory.html"));
+    target.append(link("Learn how the approaches work", "theory.html"));
   }
 
   function results() {
-    root.append(element("h2", "Your starting point"));
+    root.append(element("h2", "Suggested approaches for your use case"));
     root.append(element("p", catalogue.orientationNote));
     const summary = taskLabels[state.task][0] + " · " + catalogue.backends[state.backend];
     root.append(element("p", summary));
-    let section = 1;
-    root.append(element("h3", section++ + ". Explore an initial approach"));
-    approaches();
-    root.append(element("h3", section++ + ". Connect your model"));
-    connection();
-    root.append(element("h3", section + ". Open an example"));
-    examples();
+    const steps = [
+      ["Explore an initial approach", approaches],
+      ["Connect your model", connection],
+      ["Open an example", examples],
+    ];
+    steps.forEach(([title, content], index) => {
+      const section = element("section", undefined, "guide-result-step");
+      const heading = element("h3", undefined, "guide-step-title");
+      heading.id = "guide-result-step-" + (index + 1);
+      section.setAttribute("aria-labelledby", heading.id);
+      heading.append(element("span", String(index + 1), "guide-step-number"), element("span", title));
+      section.append(heading);
+      content(section);
+      root.append(section);
+    });
   }
 
   function render(focus = true) {
@@ -290,30 +319,30 @@
     progress.setAttribute("aria-label", "Questionnaire progress"); root.append(progress);
     if (complete) results();
     else if (stage === "task") {
-      root.append(element("h2", "What does your model do?"));
+      root.append(element("h2", "Your model's task"));
       root.append(element("p", catalogue.orientationNote));
       const supported = taskKeys(catalogue);
       root.append(options("Choose the closest task", "task", Object.entries(taskLabels)
         .filter(([key]) => supported.includes(key)).map(([key, labels]) => [key, ...labels]), state.task, value => selection("task", value)));
     } else if (stage === "backend") {
-      root.append(element("h2", "How do you use the model?"));
+      root.append(element("h2", "Your tool for using the model"));
       root.append(element("p", "Your task and tool select the PANAME wrapper. Its supported signals determine which extraction techniques can be suggested. If no wrapper is listed, compatibility remains to be checked."));
       const supported = backendKeys();
       const backends = Object.entries(catalogue.backends).filter(([key]) => key !== "other" && supported.includes(key));
       root.append(options("Choose your tool", "backend", [["other", "I don't know / another tool"], ...backends], state.backend, value => selection("backend", value)));
     } else {
-      root.append(element("h2", stage === "resources" ? "What knowledge and resources do you have?" : "What can you obtain from your model?"));
+      root.append(element("h2", stage === "resources" ? "Your knowledge and resources" : "Your model's capabilities"));
       if (stage === "resources") {
-        root.append(element("p", "These questions cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance."));
+        root.append(element("p", "These statements cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance."));
       }
-      root.append(element("p", "Answer yes, no, or I don't know. Unknown answers remain points to check."));
-      root.append(factPanel(questionKeys(catalogue, state.task)[stage]));
+      root.append(element("p", "Answer yes, no, or I don't know."));
+      root.append(factPanel(questionKeys(catalogue, state.task, state.facts)[stage]));
     }
 
     const nav = element("div", undefined, "guide-nav");
     if (state.step > 0) nav.append(button("Back", () => { state.step = complete ? total - 1 : state.step - 1; render(); }));
     if (!complete) {
-      const next = button(state.step + 1 >= total ? "See my starting point" : "Continue", () => {
+      const next = button(state.step + 1 >= total ? "See suggested approaches" : "Continue", () => {
         state.step += 1;
         render();
       }, "guide-primary");
