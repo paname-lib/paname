@@ -14,7 +14,7 @@ authors = [
 ]
 license = "MIT"
 license-files = ["LICENSES/*"]
-readme = "README_EN.md"
+readme = "README.md"
 requires-python = ">=3.11"
 
 dependencies = [
@@ -151,7 +151,7 @@ only-include = [
     "paname_use_cases/",
     "pyproject.toml",
     "README.md",
-    "README_EN.md",
+    "README_FR.md",
     "CHANGELOG.md",
     "LICENSE",
     "LICENSES/",
@@ -159,7 +159,7 @@ only-include = [
 
 [tool.poe.tasks]
 # Single source of truth for dev commands: `uv run poe <task>` (`uv run poe` lists them).
-# Extra arguments are forwarded, e.g. `uv run poe test -k lira`.
+# Extra arguments are forwarded, e.g. `uv run poe test-fast -k lira`.
 format = { cmd = "ruff format .", help = "Format code" }
 _ruff = "ruff check . --fix"
 _pylint = "pylint ."

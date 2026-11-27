@@ -25,6 +25,20 @@ Details for each step are below.
 
 [[_TOC_]]
 
+## Documentation
+
+To build the repository's Sphinx documentation (requires `--group docs`), run:
+
+```bash
+uv run poe docs
+```
+
+To clean previously generated documentation:
+
+```bash
+cd docs/ && uv run make clean
+```
+
 ## Undergoing development
 
 ### Internal Communications
@@ -197,7 +211,7 @@ The code is tested with linters (as well as `pytest`, see below) in the continuo
 - `pyright` for type checking.
 
 
-Development commands are defined once, as [poethepoet](https://poethepoet.natn.io/) tasks in the `[tool.poe.tasks]` section of `pyproject.toml`. Run `uv run poe` to list them; extra arguments are forwarded to the underlying tool (e.g. `uv run poe test -k lira`). If a command changes, update it there rather than in the docs.
+Development commands are defined once, as [poethepoet](https://poethepoet.natn.io/) tasks in the `[tool.poe.tasks]` section of `pyproject.toml`. Run `uv run poe` to list them; extra arguments are forwarded to the underlying tool (e.g. `uv run poe test-fast -k lira`). If a command changes, update it there rather than in the docs.
 
 To run the static analysis tools (checkers and fix), use:
 
