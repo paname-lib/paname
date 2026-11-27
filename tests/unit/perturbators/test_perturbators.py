@@ -318,10 +318,16 @@ class TestTextNeighborPerturbator:
         model = wrapper.model
         model.device = torch.device("cpu")
         model.dtype = torch.float32
+        # The perturbator reads the search model's .device for its torch RNG generators,
+        # so the fake search model must expose a real torch.device.
+        search_model = mock.MagicMock()
+        search_model.device = torch.device("cpu")
 
         with (
             mock.patch("paname.perturbators.text_neighbors.AutoTokenizer.from_pretrained"),
-            mock.patch("paname.perturbators.text_neighbors.AutoModelForMaskedLM.from_pretrained"),
+            mock.patch(
+                "paname.perturbators.text_neighbors.AutoModelForMaskedLM.from_pretrained", return_value=search_model
+            ),
             mock.patch("paname.perturbators.text_neighbors.HuggingfaceMaskedLMWrapper", return_value=wrapper),
         ):
             perturbator = TextNeighborPerturbator(

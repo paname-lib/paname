@@ -610,7 +610,9 @@ def load_model_wrapper(model: str) -> HuggingfaceCausalLMWrapper:
     model_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     if model == "pythia":
         tokenizer = AutoTokenizer.from_pretrained(model_name)
-        language_model = AutoModelForCausalLM.from_pretrained(model_name, dtype=model_dtype, low_cpu_mem_usage=True)
+        language_model = AutoModelForCausalLM.from_pretrained(
+            model_name, device_map="auto", dtype=model_dtype, low_cpu_mem_usage=True
+        )
     else:
         # MistralCommonBackend is a transformers export, not a mistral_common attribute;
         # the installed transformers stubs do not declare it.

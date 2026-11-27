@@ -17,7 +17,7 @@ from tqdm import tqdm
 from paname.perturbators.base import AbstractPerturbator, PerturbationResult
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
 from paname.typing import SklearnData, TorchData
-from paname.utils.device import resolve_device
+from paname.utils.device import resolve_user_specified_device
 from paname.utils.gradient_estimation import get_gradient_estimate_wrt_input
 from paname.utils.lp import lp_distance
 
@@ -65,13 +65,13 @@ class HopSkipJumpPerturbator(AbstractPerturbator[TorchData | SklearnData]):
         n_binary_search_steps: int = 20,
         clip_min: float | None = None,
         clip_max: float | None = None,
-        device: str | torch.device = "auto",
+        device: str | torch.device | None = None,
         verbose: bool = False,
     ):
         super().__init__(seed=seed)
         self.model = model
 
-        self.device = resolve_device(device)
+        self.device = resolve_user_specified_device(device)
 
         if norm == "l2":
             self._norm_str = "l2"
