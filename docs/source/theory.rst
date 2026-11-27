@@ -7,12 +7,12 @@ Theory
 ============
 
 ==========================================================================
-Technical Introduction to Privacy Attacks on AI Models
+Technical Introduction to Data Extraction Techniques on AI Models
 ==========================================================================
 
 This document serves as a technical reference for understanding the fundamental concepts behind the PANAME library. The objective of our tool is to standardize the assessment of privacy leakage in Machine Learning models.
 
-During their training phase, AI models can incorporate specific traces of their training data; this is referred to as **memorization**. This memorizaion is what is exploited by the attacks described below.
+During their training phase, AI models can incorporate specific traces of their training data; this is referred to as **memorization**. This memorization is what is exploited by the extraction techniques described below.
 
 ----
 
@@ -132,6 +132,9 @@ B. Case of Generative Models (Training Data Extraction)
 
 These models are designed to generate data that are statistically similar to their training data. The goal is to push them to **regurgitate** (verbatim) exact sequences from their training that they have memorized by mistake (PII, API keys, proprietary code).
 *Example: The attacker provides a prefix and the model completes it with private data.*
+
+For a practical way to measure whether a language model reproduces a known
+continuation from its prefix, see :doc:`discoverable_extraction`.
 
 **The Mechanism**
 

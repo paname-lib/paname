@@ -19,6 +19,9 @@ Install project dependencies using the project and dependency management tool ``
 
    uv sync
 
+Building the documentation also requires `Pandoc <https://pandoc.org/installing.html>`_
+to render notebooks.
+
 To install development dependencies (linting, tests, docs), add:
 
 .. code-block:: bash
