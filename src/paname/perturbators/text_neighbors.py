@@ -58,11 +58,8 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
     ):
         super().__init__(seed=seed)
 
-        #We can let transformers handle the device mapping as we instantiate the search model in the perturbator.
-        if device is None:
-            search_model_device_map = "auto"
-        else:
-            search_model_device_map = device
+        # We can let transformers handle the device mapping as we instantiate the search model in the perturbator.
+        search_model_device_map = "auto" if device is None else device
 
         search_tokenizer = AutoTokenizer.from_pretrained(model_name)
         search_model = AutoModelForMaskedLM.from_pretrained(model_name, device_map=search_model_device_map)

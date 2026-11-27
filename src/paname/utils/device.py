@@ -82,14 +82,16 @@ def get_default_device() -> torch.device:
         return torch.device("mps")
     return torch.device("cpu")
 
-def map_model_to_user_specified_device(model: PreTrainedModel, device: str | torch.device | None = None) -> torch.device:
-    
+
+def map_model_to_user_specified_device(
+    model: PreTrainedModel, device: str | torch.device | None = None
+) -> torch.device:
     """Resolve a ``device`` argument into a concrete :class:`torch.device`, then map ``model`` to the
-    rsolved device if ``device`` argument is not None.
+    resolved device if ``device`` argument is not None.
     Parameters
     ----------
-    model : PlaceableModule
-        Model to place (typically a ``torch.nn.Module``).
+    model : PreTrainedModel
+        Model to map to the resolved device.
     device : str or torch.device or None, default=None
         Target device, with the same semantics as :func:`resolve_user_specified_device`.
 
@@ -103,5 +105,6 @@ def map_model_to_user_specified_device(model: PreTrainedModel, device: str | tor
         return model.device
     else:
         device = resolve_user_specified_device(device)
-        model.to(device)
+        # pyright does not resolve the @wraps(nn.Module.to) override on PreTrainedModel
+        model.to(device)  # pyright: ignore[reportArgumentType]
         return device

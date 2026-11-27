@@ -30,7 +30,7 @@ def _load_clip_model(device: torch.device):
     return processor, model
 
 
-def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT = None, batch_size: int = 64):
+def _extract_embedding(batch: BatchT, do_rescale: bool = True, device: DeviceT | None = None, batch_size: int = 64):
 
     # Resolve before the cached call so that e.g. "auto" and "cuda" share the same cached model
     _processor, _model = _load_clip_model(resolve_user_specified_device(device))
@@ -54,7 +54,7 @@ def cosine_similarity(
     input1: BatchT,
     input2: BatchT | None = None,
     do_rescale: bool = True,
-    device: DeviceT = None,
+    device: DeviceT | None = None,
     batch_size: int = 64,
 ):
     """Extracts CLIP embedding features of two image sets then compute cosine similarity between them.

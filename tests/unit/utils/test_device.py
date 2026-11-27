@@ -113,7 +113,6 @@ class TestResolveDevice:
         "device",
         [
             1999,
-            None,
             [],
             {},
         ],
