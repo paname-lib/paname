@@ -159,6 +159,10 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 
 PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
 
+# Acknowledgment
+
+This work was (partially) funded by the National Research Agency under the France 2030 program, with the reference ANR-25-APEV-0001.
+
 # License
 
 This project is licensed under MIT. A full copy of the license
