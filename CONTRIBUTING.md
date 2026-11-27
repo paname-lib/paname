@@ -25,6 +25,20 @@ Details for each step are below.
 
 [[_TOC_]]
 
+## Documentation
+
+To build the repository's Sphinx documentation (requires `--group docs`), run:
+
+```bash
+uv run poe docs
+```
+
+To clean previously generated documentation:
+
+```bash
+cd docs/ && uv run make clean
+```
+
 ## Undergoing development
 
 ### Internal Communications

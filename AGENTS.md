@@ -6,44 +6,27 @@
 
 # AGENTS.md — PANAME
 
-PANAME audits ML models for training-data leakage:
-- membership inference attacks (MIAs),
-- reconstruction attacks,
-- attribute inference attacks (AIA) — *planned, no implementation yet*,
-
-against wrapped target models on user-defined use cases.
-
 Read this before changing code. Keep changes small, typed, and consistent with the interfaces below.
-Human-facing process (issues, branches, reviews) lives in `CONTRIBUTING.md`; install details in `README.md`.
+
+PANAME audits ML models for training-data leakage (membership inference, reconstruction and attribute
+inference); see `README.md` for a user-facing overview. Human-facing process (issues, branches,
+reviews), contributor setup and the dev commands live in `CONTRIBUTING.md`; install & usage in `README.md`.
 
 ## Commands
 
 Tooling is `uv` (0.13.4, Python 3.11 as in CI).
 Core dependencies (`torch`, `torchvision`) are in base project dependencies.
 
-- Install (contributor): `uv sync --dev --group docs`
-- Optional extras, only when the task needs them (add to the `uv sync` line):
-  - `--extra onnx-cpu` — ONNX model wrapper and use case (CPU)
-  - `--extra onnx-gpu` — ONNX model wrapper and use case with GPU runtime (**not available on macOS**)
-  - `--extra diffusion` — diffusion-model use cases and their tests
-  - `--extra gguf-llm` — llama.cpp backend (GPU build needs `CMAKE_ARGS="-DGGML_CUDA=ON"`)
-  - `--extra vllm-llm` — vLLM offline inference (**not directly available on macOS or CPU**)
+Install, optional extras and the `uv run poe` dev tasks (poethepoet, defined in
+`[tool.poe.tasks]` of `pyproject.toml` — the single source of truth) are documented in
+`README.md` and `CONTRIBUTING.md`; `uv run poe` lists them, and extra arguments are forwarded
+(e.g. `uv run poe test-fast -k lira`).
 
-Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[tool.poe.tasks]` of
-`pyproject.toml` (the single source of truth — if a command changes, change it there).
-`uv run poe` lists them; extra arguments are forwarded (e.g. `uv run poe test-fast -k lira`).
-
-- `uv run poe check` — **required before proposing any commit**: format, lint, type check, fast tests
-- `uv run poe format` / `lint` / `typecheck` — individual steps of `check`
-- `uv run poe test-fast` — tests without Hugging Face downloads
-- `uv run poe test-all` — all tests; if you couldn't run it, say so in the MR rather than
-  skipping silently
-- `uv run poe hooks` — all pre-commit hooks, check-only (same as CI)
-- `uv run poe docs` — Sphinx docs (needs `--group docs`)
+- `uv run poe check` — **required before proposing any commit** (format → lint → typecheck → test-fast)
 - Run an audit:
   `uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Z-lib Perplexity`
 - Override a MIA's default constructor parameters via `--configs.*` flags, e.g.
-  `--configs.min-k-prob.k 5` or `--configs.rmia.z-sample-fraction 0.5` (see `mia run --help`).
+  `--configs.min-k-prob.k 5` (see `uv run paname mia run --help`).
 
 ## Architecture: core interfaces
 

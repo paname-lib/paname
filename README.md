@@ -87,48 +87,22 @@ There are 4 implementations for LLM inference in PANAME:
 
 ## Development environment with a container
 
-To reproduce the development environment (CI & PEReN) we provide a Dockerfile with Python 3.11 and uv 0.13.4. Instead of Docker you can use [Podman](https://docs.podman.io/en/latest/#what-is-podman) by adding `alias docker=podman` beforehand:
+A Dockerfile is provided to reproduce the development environment (Python 3.11, uv 0.13.4) :
 
 ```bash
-docker build -t paname .
-docker container run -it --rm paname:latest  # use the image you just built
-```
-
-Then, inside the container, install the dependencies:
-
-```bash
-uv sync --dev --group docs
-```
-
-## Documentation
-
-To build the repository's Sphinx documentation (requires `--group docs`), run:
-
-```bash
-uv run poe docs
-```
-
-To clean previously generated documentation:
-
-```bash
-cd docs/ && uv run make clean
+docker build -t paname . # or podman
+docker container run -it --rm paname:latest
 ```
 
 # Tests
 
-To verify the installation, run:
+The test suite is documented in [`CONTRIBUTING.md`](CONTRIBUTING.md). For a quick
+verification of an end-user install:
 
 ```bash
 uv run poe test-fast  # tests that do not call Hugging Face; suitable for CPU configurations
-uv run poe test-all    # all tests, which is only possible with CUDA because of the dependencies
+uv run poe test-all   # all tests, which is only possible with CUDA because of the dependencies
 ```
-
-> Some tests use `pytest.importorskip` and will be automatically skipped if the corresponding optional dependencies (extras) are not installed. To enable these tests, install the appropriate extra as described in the [Installation](#installation) section (e.g. `--extra diffusion`, `--extra gguf-llm`, etc.).
-
-These commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `pyproject.toml`; `uv run poe` lists them all (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-
-> [!important]
-> The instructions for the tests on the Jean Zay supercomputer are [here](examples/jean-zay/README.md).
 
 # Usage examples
 

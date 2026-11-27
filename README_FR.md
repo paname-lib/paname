@@ -87,49 +87,22 @@ Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
 ## Environnement de développement avec un conteneur
 
-Pour reproduire l'environnement de développement (CI & PEReN) nous fournissons un Dockerfile avec Python 3.11, uv 0.13.4. Au lieu de Docker vous pouvez utiliser [Podman](https://docs.podman.io/en/latest/#what-is-podman) en ajoutant au préalable `alias docker=podman` :
+Un Dockerfile est fourni pour reproduire l'environnement de développement (Python 3.11, uv 0.13.4) :
 
 ```bash
-docker build -t paname .
-docker container run -it --rm paname:latest  # utilisez l'image que vous venez de construire
-```
-
-Puis, à l'intérieur du conteneur, installez les dépendances :
-
-```bash
-uv sync --dev --group docs
-```
-
-## Documentation
-
-Afin de générer la documentation Sphinx du dépôt (nécessite `--group docs`), lancez :
-
-```bash
-uv run poe docs
-```
-
-Pour nettoyer la documentation générée précédemment : 
-
-```bash
-cd docs/ && uv run make clean
+docker build -t paname . # or podman
+docker container run -it --rm paname:latest
 ```
 
 # Tests
 
-Pour vérifier l'installation, exécutez :
+La suite de tests est documentée dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Pour une
+vérification rapide d'une installation :
 
 ```bash
 uv run poe test-fast  # exécute les tests qui ne font pas appel à Hugging Face ; adapté aux configurations CPU
-uv run poe test-all    # exécute tous les tests, ce qui n'est possible qu'avec CUDA en raison des dépendances
+uv run poe test-all   # exécute tous les tests, ce qui n'est possible qu'avec CUDA en raison des dépendances
 ```
-
-> Certains tests utilisent `pytest.importorskip` et seront automatiquement ignorés si les dépendances optionnelles correspondantes (extras) ne sont pas installées. Pour activer ces tests, installez l'extra approprié comme décrit dans la section [Installation](#installation) (ex: `--extra diffusion`, `--extra gguf-llm`, etc.).
-
-Ces commandes sont des tâches [poethepoet](https://poethepoet.natn.io/) définies dans `pyproject.toml` ; `uv run poe` les liste toutes (voir aussi [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-
-> [!important]
-> Les instructions pour les test sur le supercalculateur Jean Zay sont [ici](examples/jean-zay/README.md) 
-
 
 # Exemples d'utilisation
 
