@@ -6,6 +6,8 @@
 
 <h1>PANAME : Privacy Auditing of AI Models</h1>
 
+<p align="right"><strong><a href="README.md">🇬🇧 Read in English</a></strong></p>
+
 <h2>Table of contents</h2>
 
 [[_TOC_]]
@@ -114,7 +116,7 @@ cd docs/ && uv run make clean
 
 # Tests
 
-Pour vérifier l'installation executez :
+Pour vérifier l'installation, exécutez :
 
 ```bash
 uv run poe test-fast  # exécute les tests qui ne font pas appel à Hugging Face ; adapté aux configurations CPU
@@ -149,8 +151,6 @@ Les notebooks suivants expliquent comment construire des cas d’usage, des adap
 - [`8.discoverable_extraction.ipynb`](examples/cookbook/8.discoverable_extraction.ipynb) : génère les courbes d’extraction découvrable `(n, p)` pour un modèle Hugging Face local.
 Quelques scripts et notebooks supplémentaires non listés ci-dessus se trouvent dans [`examples/others/`](examples/others/). Ils ne font pas partie de la série de didacticiels numérotés.
 
-
-
 ## Cas d'usage enregistrés
 
 Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu’il faut implémenter pour exécuter des attaques par inférence d’appartenance sur un couple modèle cible et jeu de données, au format `PanameUseCase` défini dans le script `src/paname/use_case.py`.
@@ -158,7 +158,7 @@ Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu
 > [!warning]
 > ⚠️ Les modèles et jeux de données référencés par les cas d'usage de `paname_use_cases` ne sont pas redistribués avec PANAME ; ils sont téléchargés depuis leurs sources d'origine à l'exécution. Ils restent soumis à leurs propres conditions de licence, détenues par leurs ayants droit respectifs, qui priment sur la licence MIT du dépôt. Vérifiez leur licence d'origine avant toute utilisation.
 
-Pour exécuter l'ataque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC` éxecutez :
+Pour exécuter l'attaque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC`, exécutez :
 
 ```bash
 uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
@@ -192,8 +192,8 @@ de la licence se trouve dans le fichier [MIT.txt](LICENSES/MIT.txt).
 
 ## Logging
 
-The CLI writes diagnostics to stderr at `INFO` level. Use `--log-level DEBUG` for
-more detail and `--log-file output/audit.log` to also save records. Library users
-control their own logging; imports no longer create log files. See
-[logging configuration and migration](docs/source/logging.rst) for scripts, notebooks
-and the existing `LOGGING_CONF_STR` setting.
+La CLI écrit les diagnostics sur `stderr` au niveau `INFO`. Utilisez `--log-level DEBUG` pour
+plus de détails et `--log-file output/audit.log` pour également enregistrer les traces. Les
+utilisateurs de la bibliothèque contrôlent leur propre _logging_ ; les imports ne créent
+plus de fichiers de log. Voir [la configuration et la migration de la journalisation](docs/source/logging.rst)
+pour les scripts, les notebooks et le paramètre existant `LOGGING_CONF_STR`.
