@@ -12,7 +12,6 @@ from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceMaskedLMWrapper,
 )
 from paname.typing import DataMask, TextData
-from paname.utils.device import resolve_device
 
 
 class TextNeighborPerturbator(AbstractPerturbator[TextData]):
@@ -37,8 +36,8 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
     max_tokens_to_mask: int or None
         Maximum number of token positions to perturb per sample. Positions are chosen uniformly at random
         across the sequence (excluding special tokens at position 0). If None, all positions are used.
-    device : str or torch.device, default="auto"
-        Device to run the search MLM on (e.g., "auto", "cpu", "cuda", "mps").
+    device : str or torch.device or None, default=None
+        Device to run the search MLM on (e.g. "cpu", "cuda", "mps").
 
     Notes
     -----
@@ -55,12 +54,15 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
         neighbors_batch_size: int = 25,
         top_k: int = 10,
         max_tokens_to_mask: int | None = None,
-        device: str | torch.device = "auto",
+        device: str | torch.device | None = None,
     ):
         super().__init__(seed=seed)
 
+        # We can let transformers handle the device mapping as we instantiate the search model in the perturbator.
+        search_model_device_map = "auto" if device is None else device
+
         search_tokenizer = AutoTokenizer.from_pretrained(model_name)
-        search_model = AutoModelForMaskedLM.from_pretrained(model_name)
+        search_model = AutoModelForMaskedLM.from_pretrained(model_name, device_map=search_model_device_map)
         search_tokenizer.model_max_length = search_model.config.max_position_embeddings
 
         def preprocess_neighbors(batch: TextData):
@@ -74,9 +76,9 @@ class TextNeighborPerturbator(AbstractPerturbator[TextData]):
                 return_tensors="pt",
             )
 
-        self._device = resolve_device(device)
+        self._device = search_model.device
         self._model_wrapper = HuggingfaceMaskedLMWrapper(
-            search_model, search_tokenizer, custom_preprocess_batch=preprocess_neighbors, device=self._device
+            search_model, search_tokenizer, custom_preprocess_batch=preprocess_neighbors
         )
 
         self._neighbors_batch_size = neighbors_batch_size

@@ -20,7 +20,7 @@ except ImportError as e:
 
 from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
 from paname.typing import TextBatch
-from paname.utils.device import resolve_device
+from paname.utils.device import map_model_to_user_specified_device
 
 
 HuggingfaceDiffusionGenerations = list[Image.Image]
@@ -37,18 +37,18 @@ class DiffusersTextToImageWrapper(
         The HuggingFace pretrained diffusion pipeline (e.g., StableDiffusionPipeline, FluxPipeline).
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str or torch.device, default="auto"
-        Device to map the pipeline to (e.g., "auto", "cpu", "cuda", "mps").
+    device : str or torch.device or None, default=None
+        Device to map the pipeline to (e.g "cpu", "cuda", "mps").
     """
 
     def __init__(
         self,
         pipeline: DiffusionPipeline,
         custom_preprocess_batch: Callable | None = None,
-        device: str | torch.device = "auto",
+        device: str | torch.device | None = None,
     ):
         self.pipeline = pipeline
-        self.device = resolve_device(device)
+        self.device = map_model_to_user_specified_device(pipeline.model, device)
         self.custom_preprocess_batch = custom_preprocess_batch
 
         # Move the entire pipeline to the target device
