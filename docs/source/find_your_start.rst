@@ -27,9 +27,9 @@ suggested techniques.
 Prefer to browse?
 -----------------
 
-* **Try a text model:** `language model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/quickstart/1.mias_clm.ipynb?ref_type=heads>`_.
-* **Try an image classifier:** `classifier notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb?ref_type=heads>`_.
-* **Connect your own model:** `custom model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/quickstart/3.custom_model.ipynb?ref_type=heads>`_.
+* **Try a text model:** `language model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb?ref_type=heads>`_.
+* **Try an image classifier:** `classifier notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb?ref_type=heads>`_.
+* **Connect your own model:** `custom model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/4.mia_w_custom_wrapper.ipynb?ref_type=heads>`_.
 * **Understand the ideas first:** :doc:`theory`.
 
 The links open the notebooks on GitLab. To run them, clone the repository
