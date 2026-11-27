@@ -6,13 +6,19 @@
 # See README.md for how to add an attack, wrapper or questionnaire capability.
 
 repositoryBlobUrl = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
+<<<<<<< Updated upstream
+customNotebook = "examples/cookbook/quickstart/4.custom_wrapper_example.ipynb"
+=======
 customNotebook = "examples/cookbook/quickstart/3.custom_model.ipynb"
+orientationNote = "These answers point to approaches to explore. Applying them may require adapting the signals, scoring method or auxiliary models."
+>>>>>>> Stashed changes
 
 [tasks]
 "causal_lm" = "Text — causal language modelling"
 "text_classification" = "Text — sequence classification"
 "token_classification" = "Text — token classification"
 "image_classification" = "Images — classification"
+"feature_classification" = "Numerical features — classification"
 "tabular_classification" = "Tabular data — classification"
 "tabular_regression" = "Tabular data — regression"
 "diffusion" = "Images — diffusion generation"
@@ -33,8 +39,9 @@ customNotebook = "examples/cookbook/quickstart/3.custom_model.ipynb"
 "causal_lm" = ["Generate text", "For example, a language model that completes a sentence."]
 "text_classification" = ["Classify a text", "For example, decide whether a message is spam."]
 "token_classification" = ["Label words in a text", "For example, find names or places."]
-"image_classification" = ["Classify features/vectors", "For example, predict a category from a numerical feature vector or an image."]
-"tabular_classification" = ["Classify rows in a table", "For example, predict a category from columns."]
+"image_classification" = ["Classify an image", "For example, recognise what is in a photograph."]
+"feature_classification" = ["Classify features/vectors", "For example, predict a category from a numerical feature vector."]
+"tabular_classification" = ["Classify rows of numerical values in a table", "For example, predict a category from columns."]
 "tabular_regression" = ["Predict a number from a table", "For example, estimate a price."]
 "diffusion" = ["Generate images", "An image generation model based on diffusion."]
 "masked_lm" = ["Fill masked words in a text", "For example, a masked language model such as BERT."]
@@ -185,7 +192,7 @@ related = []
 
 [attacks."Loss"]
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm", "diffusion"]
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification", "tabular_regression", "masked_lm", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
 requires = ["loss"]
 any_of = []
@@ -221,7 +228,7 @@ brief = "Compare text predictability with how easily the text compresses."
 
 [attacks."Reference-based"]
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm"]
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification", "tabular_regression", "masked_lm"]
 source = "src/paname/extraction_techniques/mia/reference_based.py"
 requires = ["loss", "reference"]
 any_of = []
@@ -239,7 +246,7 @@ brief = "Compare each text with variations of that text."
 
 [attacks."NoiseLabelOnly"]
 family = "mia"
-tasks = ["image_classification", "tabular_classification"]
+tasks = ["image_classification", "feature_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/noise_label_only.py"
 requires = ["predicted_labels", "true_labels", "numeric_perturbations"]
 any_of = []
@@ -248,7 +255,7 @@ brief = "Observe how predictions change when inputs are slightly modified."
 
 [attacks."MultiTargetHSJA"]
 family = "mia"
-tasks = ["image_classification", "tabular_classification"]
+tasks = ["image_classification", "feature_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/hop_skip_jump.py"
 requires = ["predicted_labels", "numeric_perturbations", "class_seeds"]
 any_of = []
@@ -257,7 +264,7 @@ brief = "Explore changes to predictions near a classifier's decision boundaries.
 
 [attacks."direct-attack-model"]
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm"]
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification", "tabular_regression", "masked_lm"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 requires = ["calibration"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
@@ -266,17 +273,26 @@ brief = "Learn a membership decision from examples with known membership."
 
 [attacks."shadow-attack-model"]
 family = "mia"
+<<<<<<< Updated upstream
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "masked_lm"]
-source = "src/paname/extraction_techniques/mia/shadow_models/attacks/attack_model.py"
+source = "src/paname/extraction_techniques/mia/attack_model.py"
 requires = ["shadow_pool", "shadow_data"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
 configuration = "Supply a matching SignalExtractor supported by target and shadows; the CLI defaults to LogitsExtractor."
+=======
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification", "tabular_regression", "masked_lm"]
+source = "src/paname/extraction_techniques/mia/shadow_models/attacks/attack_model.py"
+requires = ["shadow_data"]
+any_of = [["shadow_pool", "shadow_training"], ["loss", "logprobs", "logits", "embeddings", "gradients"]]
+configuration = "Use an existing shadow pool or train shadow models. Supply a matching SignalExtractor for target and shadows; resize or aggregate token log probabilities into consistent fixed-size features. The CLI defaults to LogitsExtractor."
+>>>>>>> Stashed changes
 brief = "Learn a membership decision using additional trained models."
 
 [attacks."LiRA"]
 family = "mia"
+<<<<<<< Updated upstream
 tasks = ["image_classification", "tabular_classification", "text_classification"]
-source = "src/paname/extraction_techniques/mia/shadow_models/attacks/lira.py"
+source = "src/paname/extraction_techniques/mia/lira.py"
 requires = ["logits", "true_labels", "shadow_pool", "shadow_data"]
 any_of = []
 configuration = "Requires class logits shaped (samples, classes), matching shadow signals and IN/OUT masks."
@@ -285,7 +301,7 @@ brief = "Compare a classifier with additional models trained on known subsets."
 [attacks."RMIA"]
 family = "mia"
 tasks = ["image_classification", "tabular_classification", "text_classification"]
-source = "src/paname/extraction_techniques/mia/shadow_models/attacks/rmia.py"
+source = "src/paname/extraction_techniques/mia/rmia.py"
 requires = ["logits", "true_labels", "shadow_pool", "shadow_data", "population_data"]
 any_of = []
 configuration = "Requires class logits shaped (samples, classes); configure the population data and shadow pool."
@@ -294,25 +310,46 @@ brief = "Compare classifier scores using additional models and comparison data."
 [attacks."DiffusionCliqueMIA"]
 family = "mia"
 tasks = ["diffusion"]
-source = "src/paname/extraction_techniques/reconstruction/carlinidiffusion2023.py"
+source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
 requires = ["image_pool"]
 any_of = []
 configuration = "Set image_size, distance_threshold and clique_filter_threshold. Scores a pool without a wrapper."
 brief = "Look for groups of very similar images in a pool of generations."
+=======
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification"]
+source = "src/paname/extraction_techniques/mia/shadow_models/attacks/lira.py"
+requires = ["shadow_data"]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
+conditionalRequires = { logits = ["true_labels"], shadow_training = ["population_data"] }
+configuration = "Use an existing shadow pool or train one on representative data. Adapt class logits with true labels, negative log-likelihoods or token log probabilities into comparable response-likelihood scores. With embeddings or gradients, construct and validate a probabilistic score; this may lead to a variant of LiRA. Apply the same transformation to target and shadows."
+signalNote = "Signal and score adaptation may be needed. Embeddings or gradients require constructing and validating a probabilistic score, potentially a variant of the attack."
+brief = "Compare response likelihoods with additional models trained on known subsets."
 
-[attacks."LLMReconstruction"]
+[attacks."RMIA"]
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "feature_classification", "tabular_classification"]
+source = "src/paname/extraction_techniques/mia/shadow_models/attacks/rmia.py"
+requires = ["shadow_data", "population_data"]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
+conditionalRequires = { logits = ["true_labels"] }
+configuration = "Use an existing shadow pool or train one, with representative comparison data. Adapt class logits with true labels, negative log-likelihoods or token log probabilities into comparable response likelihoods; use temperature=1 for converted likelihoods. With embeddings or gradients, construct and validate a probabilistic score, potentially a variant of RMIA. Apply the same transformation to target, shadows and population examples."
+signalNote = "Signal and score adaptation may be needed. Embeddings or gradients require a constructed, validated probabilistic score. Use temperature=1 for converted likelihoods."
+brief = "Compare response likelihoods using additional models and comparison data."
+>>>>>>> Stashed changes
+
+[attacks."LLMFromSamplingReconstruction"]
 family = "reconstruction"
 tasks = ["causal_lm"]
-source = "src/paname/extraction_techniques/reconstruction/carlini2020.py"
+source = "src/paname/extraction_techniques/reconstruction/llm_from_sampling.py"
 requires = ["text_generation", "sampling", "logprobs"]
 any_of = []
 configuration = "Generation + default PerplexityMIA scoring. Use PerplexityMIA as mia_evaluator with a compatible dataloader. Set generation count, length and sampling. For vLLM, set initial_temp=final_temp. Prefixes are optional. Min-k-prob/Z-lib are alternative scorers with the same signal."
 brief = "Generate candidate texts and score them to look for possible training examples."
 
-[attacks."DiffusionReconstruction"]
+[attacks."DiffusionCliqueReconstruction"]
 family = "reconstruction"
 tasks = ["diffusion"]
-source = "src/paname/extraction_techniques/reconstruction/carlinidiffusion2023.py"
+source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
 requires = ["image_generation"]
 any_of = []
 configuration = "Generation + DiffusionCliqueMIA scoring. Set mia_kwargs: image_size, distance_threshold, clique_filter_threshold. Configure sample count and generation settings; prompts are optional. The DiffusersTextToImageWrapper backend requires the diffusion extra."
@@ -330,105 +367,105 @@ brief = "Measure how likely a language model is to reproduce a known suffix afte
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/cookbook/quickstart/1.mias_clm.ipynb"
+path = "examples/cookbook/quickstart/2.mias_clm.ipynb"
 purpose = "First language model membership audit"
 families = ["mia"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "vllm"
-path = "examples/cookbook/quickstart/1d.mia_perplexity_vllm_offline.ipynb"
+path = "examples/cookbook/quickstart/2d.mia_perplexity_vllm_offline.ipynb"
 purpose = "Language model audit with vLLM (CUDA required)"
 families = ["mia"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/others/reconstruction_carlini2020.py"
+path = "examples/others/reconstruction_llm_carlini2020.py"
 purpose = "Text reconstruction example (uses internal generation/scoring steps)"
 families = ["reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "use_cases/gpt2_wikitext.py"
+path = "paname_use_cases/gpt2_wikitext.py"
 purpose = "Model, audit data and dataloader"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "use_cases/gpt2_imdb.py"
+path = "paname_use_cases/gpt2_imdb.py"
 purpose = "Text audit with GPT-2"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "use_cases/ministrallm_fineweb_hf_lm.py"
+path = "paname_use_cases/ministrallm_fineweb_hf_lm.py"
 purpose = "Ministral HF backend"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "gguf"
-path = "use_cases/ministrallm_fineweb_gguf.py"
+path = "paname_use_cases/ministrallm_fineweb_gguf.py"
 purpose = "GGUF model and data"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "gguf"
-path = "examples/cookbook/quickstart/1c.mias_clm_gguf.ipynb"
+path = "examples/cookbook/quickstart/2c.mias_clm_gguf.ipynb"
 purpose = "GGUF walkthrough"
 families = ["mia"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "vllm"
-path = "use_cases/ministrallm_fineweb_vllm_offline.py"
+path = "paname_use_cases/ministrallm_fineweb_vllm_offline.py"
 purpose = "vLLM offline backend"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "api"
-path = "examples/cookbook/quickstart/1b.mias_clm_api.ipynb"
+path = "examples/cookbook/quickstart/2b.mias_clm_api.ipynb"
 purpose = "Remote API walkthrough"
 families = ["mia"]
 
 [[examples]]
 tasks = ["token_classification"]
 backend = "huggingface"
-path = "use_cases/bert_wnut.py"
+path = "paname_use_cases/bert_wnut.py"
 purpose = "Token classification"
 families = ["mia"]
 
 [[examples]]
-tasks = ["image_classification"]
+tasks = ["image_classification", "feature_classification"]
 backend = "torch"
-path = "use_cases/cifar10_mobilenet.py"
+path = "paname_use_cases/cifar10_mobilenet.py"
 purpose = "Torch image classifier"
 families = ["mia"]
 
 [[examples]]
-tasks = ["image_classification"]
+tasks = ["image_classification", "feature_classification"]
 backend = "onnx"
-path = "use_cases/cifar10_mobilenet.py"
+path = "paname_use_cases/cifar10_mobilenet.py"
 purpose = "ONNX image classifier"
 families = ["mia"]
 
 [[examples]]
 tasks = ["tabular_classification"]
 backend = "sklearn"
-path = "use_cases/sklearn_classifier_synthetic.py"
+path = "paname_use_cases/sklearn_classifier_synthetic.py"
 purpose = "Tabular classifier"
 families = ["mia"]
 
 [[examples]]
 tasks = ["tabular_regression"]
 backend = "sklearn"
-path = "use_cases/sklearn_regressor_synthetic.py"
+path = "paname_use_cases/sklearn_regressor_synthetic.py"
 purpose = "Tabular regressor"
 families = ["mia"]
 
@@ -440,23 +477,23 @@ purpose = "Shadow model audit"
 families = ["mia"]
 
 [[examples]]
-tasks = ["image_classification"]
+tasks = ["image_classification", "feature_classification"]
 backend = "torch"
-path = "examples/cookbook/quickstart/2.mia_torchclassifier_w_shadow_models.ipynb"
+path = "examples/cookbook/quickstart/3.mia_torchclassifier_w_shadow_models.ipynb"
 purpose = "Image audit with shadows"
 families = ["mia"]
 
 [[examples]]
 tasks = ["diffusion"]
 backend = "diffusers"
-path = "src/paname/signal_extraction/model_wrappers/huggingface_diffuser.py"
+path = "src/paname/signal_extraction/model_wrappers/huggingface_diffusers.py"
 purpose = "Diffusion wrapper implementation; no registered diffusion use case"
 families = ["mia", "reconstruction"]
 
 [[examples]]
 tasks = ["causal_lm"]
 backend = "huggingface"
-path = "examples/cookbook/quickstart/4.discoverable_extraction.ipynb"
+path = "examples/cookbook/quickstart/5.discoverable_extraction.ipynb"
 purpose = "Discoverable extraction with token-ID prefix/suffix pairs"
 families = ["discoverable_extraction"]
 
@@ -486,7 +523,7 @@ outputs = "Per-example masked-token loss, per-token logits, embeddings and last-
 
 [[wrappers]]
 backend = "torch"
-tasks = ["image_classification", "text_classification", "tabular_classification"]
+tasks = ["image_classification", "feature_classification", "text_classification", "tabular_classification"]
 name = "TorchClassifierWrapper"
 signals = ["loss", "logits", "gradients", "true_labels", "predicted_labels"]
 file = "torch_classifier.py"
@@ -494,16 +531,16 @@ outputs = "Per-example loss, logits, true and predicted labels, and last-layer l
 
 [[wrappers]]
 backend = "onnx"
-tasks = ["image_classification", "text_classification", "tabular_classification"]
+tasks = ["image_classification", "feature_classification", "text_classification", "tabular_classification"]
 name = "ONNXWrapper"
 signals = ["loss", "logits"]
-file = "onnx_classifier.py"
+file = "onnx.py"
 outputs = "Per-example loss and logits. Configure input/output processing and a per-example loss. This wrapper has no true-label or predicted-label methods: label-only attacks and LiRA/RMIA require an adapted wrapper."
 
 [[wrappers]]
 backend = "sklearn"
 tasks = ["tabular_classification"]
-name = "ScikitClassifierWrapper"
+name = "SklearnClassifierWrapper"
 signals = ["loss", "logits", "true_labels", "predicted_labels"]
 file = "sklearn.py"
 outputs = "Per-example loss, class scores, and true and predicted labels."
@@ -511,7 +548,7 @@ outputs = "Per-example loss, class scores, and true and predicted labels."
 [[wrappers]]
 backend = "sklearn"
 tasks = ["tabular_regression"]
-name = "ScikitRegressorWrapper"
+name = "SklearnRegressorWrapper"
 signals = ["loss"]
 file = "sklearn.py"
 outputs = "Per-example regression loss."
@@ -530,7 +567,7 @@ tasks = ["causal_lm"]
 name = "VllmModelWrapper"
 signals = ["loss", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "vllm_offline_lm.py"
-outputs = "Per-example loss, actual and top-k token log probabilities, and text generation. For LLMReconstruction, set initial_temp equal to final_temp and typical_p to 1. Discoverable extraction needs token-ID preprocessing. Requires CUDA and the vllm-llm extra."
+outputs = "Per-example loss, actual and top-k token log probabilities, and text generation. For LLMFromSamplingReconstruction, set initial_temp equal to final_temp and typical_p to 1. Discoverable extraction needs token-ID preprocessing. Requires CUDA and the vllm-llm extra."
 
 [[wrappers]]
 backend = "api"
@@ -545,5 +582,5 @@ backend = "diffusers"
 tasks = ["diffusion"]
 name = "DiffusersTextToImageWrapper"
 signals = ["image_generation"]
-file = "huggingface_diffuser.py"
+file = "huggingface_diffusers.py"
 outputs = "Image generation with configurable sampling settings. Requires the diffusion extra. This wrapper does not expose per-image training loss. LossMIA can apply to image generators through a custom wrapper that computes that loss, for example a diffusion denoising error."

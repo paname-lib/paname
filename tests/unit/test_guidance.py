@@ -61,19 +61,19 @@ def recommendations(task, facts, families=("mia", "reconstruction", "discoverabl
 def test_token_scores_remain_distinct_from_generation(value, expected):
     results = recommendations("causal_lm", {"logprobs": value, "text_generation": True, "sampling": True})
     assert results["Perplexity"]["status"] == expected
-    assert results["LLMReconstruction"]["status"] == expected
+    assert results["LLMFromSamplingReconstruction"]["status"] == expected
 
 
 def test_reconstruction_generation_and_scoring_requirements():
     results = recommendations("causal_lm", {"logprobs": True})
     assert results["Perplexity"]["status"] == "compatible"
-    assert results["LLMReconstruction"]["status"] == "needs_information"
-    assert set(key for group in results["LLMReconstruction"]["unknown"] for key in group) == {
+    assert results["LLMFromSamplingReconstruction"]["status"] == "needs_information"
+    assert set(key for group in results["LLMFromSamplingReconstruction"]["unknown"] for key in group) == {
         "text_generation",
         "sampling",
     }
     results = recommendations("diffusion", {"image_generation": True}, ("reconstruction",))
-    assert results["DiffusionReconstruction"]["status"] == "compatible"
+    assert results["DiffusionCliqueReconstruction"]["status"] == "compatible"
     assert all(result["family"] == "reconstruction" for result in results.values())
 
 
@@ -104,12 +104,13 @@ def test_rmia_requires_a_comparison_population(value, expected):
     assert results["LiRA"]["status"] == "compatible"
 
 
-def test_training_capability_does_not_supply_prepared_shadow_models():
+def test_training_capability_is_an_alternative_to_prepared_shadow_models():
     facts = {"shadow_training": True, "population_data": True, "loss": True, "shadow_data": True}
     result = recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]
-    assert result["status"] == "needs_information"
-    assert result["unknown"] == [["shadow_pool"]]
+    assert result["status"] == "compatible"
     facts["shadow_pool"] = False
+    assert recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]["status"] == "compatible"
+    facts["shadow_training"] = False
     assert recommendations("causal_lm", facts, ("mia",))["shadow-attack-model"]["status"] == "incompatible"
 
 
@@ -183,11 +184,13 @@ def test_new_entries_are_used_without_engine_changes():
 
 LEARNED_AND_LOSS = {"Loss", "Reference-based", "direct-attack-model", "shadow-attack-model"}
 CAUSAL_ATTACKS = LEARNED_AND_LOSS | {
+    "LiRA",
+    "RMIA",
     "Perplexity",
     "Min-k-prob",
     "Z-lib",
     "Neighborhood",
-    "LLMReconstruction",
+    "LLMFromSamplingReconstruction",
     "DiscoverableExtraction",
 }
 CLASSIFIER_ATTACKS = LEARNED_AND_LOSS | {"NoiseLabelOnly", "MultiTargetHSJA", "LiRA", "RMIA"}
@@ -197,20 +200,25 @@ CLASSIFIER_ATTACKS = LEARNED_AND_LOSS | {"NoiseLabelOnly", "MultiTargetHSJA", "L
     "backend,task,expected",
     [
         ("huggingface", "causal_lm", CAUSAL_ATTACKS),
-        ("huggingface", "token_classification", LEARNED_AND_LOSS),
+        ("huggingface", "token_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
         ("huggingface", "masked_lm", LEARNED_AND_LOSS),
         ("torch", "image_classification", CLASSIFIER_ATTACKS),
         ("torch", "tabular_classification", CLASSIFIER_ATTACKS),
         ("torch", "text_classification", CLASSIFIER_ATTACKS - {"NoiseLabelOnly", "MultiTargetHSJA"}),
-        ("onnx", "image_classification", LEARNED_AND_LOSS),
-        ("onnx", "text_classification", LEARNED_AND_LOSS),
-        ("onnx", "tabular_classification", LEARNED_AND_LOSS),
+        ("onnx", "image_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
+        ("onnx", "text_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
+        ("onnx", "tabular_classification", LEARNED_AND_LOSS | {"LiRA", "RMIA"}),
         ("sklearn", "tabular_classification", CLASSIFIER_ATTACKS),
         ("sklearn", "tabular_regression", LEARNED_AND_LOSS),
         ("gguf", "causal_lm", CAUSAL_ATTACKS),
         ("vllm", "causal_lm", CAUSAL_ATTACKS),
+<<<<<<< Updated upstream
+        ("api", "causal_lm", CAUSAL_ATTACKS - {"LLMFromSamplingReconstruction"}),
+        ("diffusers", "diffusion", {"DiffusionCliqueMIA", "DiffusionCliqueReconstruction"}),
+=======
         ("api", "causal_lm", CAUSAL_ATTACKS - {"LLMReconstruction"}),
-        ("diffusers", "diffusion", {"DiffusionCliqueMIA", "DiffusionReconstruction"}),
+        ("diffusers", "diffusion", {"DiffusionReconstruction"}),
+>>>>>>> Stashed changes
     ],
 )
 def test_wrapper_attack_compatibility_matrix(backend, task, expected):
@@ -220,11 +228,16 @@ def test_wrapper_attack_compatibility_matrix(backend, task, expected):
     assert {name for name, result in results.items() if result["status"] == "compatible"} == expected
 
 
-def test_onnx_explains_missing_label_methods():
+def test_onnx_likelihood_attacks_can_use_loss_without_label_methods():
     facts = dict.fromkeys(CATALOGUE["facts"], True)
     results = recommendations("image_classification", facts, backend="onnx")
     assert results["Loss"]["status"] == "compatible"
-    assert results["LiRA"]["wrapperMissing"] == [["true_labels"]]
+    assert results["LiRA"]["status"] == "compatible"
+    assert results["RMIA"]["status"] == "compatible"
+    facts["loss"] = False
+    logits_only = recommendations("image_classification", facts, backend="onnx")
+    assert logits_only["LiRA"]["status"] == "incompatible"
+    assert logits_only["RMIA"]["status"] == "incompatible"
     assert results["NoiseLabelOnly"]["wrapperMissing"] == [["predicted_labels"], ["true_labels"]]
 
 
@@ -252,9 +265,10 @@ def test_missing_wrapper_needs_verification_even_with_all_yes_answers(backend):
     assert ["wrapper"] in result["unknown"]
 
 
-def test_precomputed_diffusion_pool_does_not_require_a_wrapper():
-    result = recommendations("diffusion", {"image_pool": True}, backend="other")["DiffusionCliqueMIA"]
-    assert result["status"] == "compatible"
+def test_precomputed_diffusion_pool_is_not_a_standalone_attack():
+    results = recommendations("diffusion", {"image_pool": True}, backend="other")
+    assert "DiffusionCliqueMIA" not in results
+    assert "image_pool" not in run_engine("questionKeys", "diffusion")["resources"]
 
 
 def test_discoverable_extraction_requires_topk_and_known_pairs_not_generation():

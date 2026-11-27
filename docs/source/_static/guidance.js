@@ -13,16 +13,23 @@
   function evaluate(catalogue, profile) {
     const order = {compatible: 0, needs_information: 1, incompatible: 2};
     const wrapper = matchingWrapper(catalogue, profile);
-    const answer = key => wrapper && catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key)
+    const rawAnswer = key => wrapper && catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key)
       ? false : profile.facts[key];
     return Object.entries(catalogue.attacks)
       .filter(([, spec]) => profile.families.includes(spec.family))
       .map(([name, spec]) => {
+        const dependencies = key => [key, ...(spec.conditionalRequires?.[key] || [])];
+        const answer = key => {
+          const values = dependencies(key).map(rawAnswer);
+          return values.includes(false) ? false : values.every(value => value === true) ? true : undefined;
+        };
+        const unsupported = key => dependencies(key).some(item =>
+          catalogue.facts[item].wrapperMethods?.length && !wrapper.signals.includes(item));
         const missing = [], unknown = [], wrapperMissing = [];
         if (!spec.tasks.includes(profile.task)) missing.push("task");
         const groups = [...spec.requires.map(key => [key]), ...spec.any_of];
         for (const group of groups) {
-          if (wrapper && group.every(key => catalogue.facts[key].wrapperMethods?.length && !wrapper.signals.includes(key))) {
+          if (wrapper && group.every(unsupported)) {
             wrapperMissing.push(group);
           }
           if (group.some(key => answer(key) === true)) continue;
@@ -44,6 +51,11 @@
   function questionKeys(catalogue, task) {
     const relevant = Object.values(catalogue.attacks).filter(spec => spec.tasks.includes(task));
     const required = new Set(relevant.flatMap(spec => [...spec.requires, ...spec.any_of.flat()]));
+    for (const spec of relevant) {
+      for (const dependencies of Object.values(spec.conditionalRequires || {})) {
+        for (const key of dependencies) required.add(key);
+      }
+    }
     for (const key of [...required]) {
       for (const related of catalogue.facts[key].related) required.add(related);
     }
@@ -146,6 +158,8 @@
     return card;
   }
   function attackCard(result) {
+    const requirement = key => [key, ...(result.conditionalRequires?.[key] || [])]
+      .map(item => facts[item]?.[0] || item).join(" AND ");
     const card = element("article", undefined, "guide-card");
     const tag = result.status === "compatible" ? "POSSIBLE WITH YOUR ANSWERS" :
       result.status === "incompatible" ? "UNAVAILABLE WITH THIS WRAPPER" : "CHECK BEFORE TRYING";
@@ -158,7 +172,7 @@
       card.append(element("p", "The selected wrapper cannot provide the signals required by these questions:"));
       const list = element("ul");
       for (const group of result.wrapperMissing) {
-        list.append(element("li", group.map(key => facts[key][0]).join(" OR ")));
+        list.append(element("li", group.map(key => "(" + requirement(key) + ")").join(" OR ")));
       }
       card.append(list);
     }
@@ -166,7 +180,7 @@
       const list = element("ul");
       card.append(element("p", "You still need to check:"));
       for (const group of result.unknown) {
-        list.append(element("li", group.map(key => facts[key]?.[0] || key).join(" OR ")));
+        list.append(element("li", group.map(key => "(" + requirement(key) + ")").join(" OR ")));
       }
       card.append(list);
     }
@@ -252,6 +266,7 @@
 
   function results() {
     root.append(element("h2", "Your starting point"));
+    root.append(element("p", catalogue.orientationNote));
     const summary = state.task === "other" ? "Your model needs a closer look." :
       taskLabels[state.task][0] + " · " + catalogue.backends[state.backend];
     root.append(element("p", summary));
@@ -280,6 +295,7 @@
     if (complete) results();
     else if (stage === "task") {
       root.append(element("h2", "What does your model do?"));
+      root.append(element("p", catalogue.orientationNote));
       const supported = taskKeys(catalogue);
       root.append(options("Choose the closest task", "task", Object.entries(taskLabels)
         .filter(([key]) => supported.includes(key)).map(([key, labels]) => [key, ...labels]), state.task, value => selection("task", value)));
