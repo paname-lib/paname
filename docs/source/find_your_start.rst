@@ -1,10 +1,10 @@
 ..
-   SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+   SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 ..
-   SPDX-License-Identifier: LicenseRef-PanameLicense
+   SPDX-License-Identifier: MIT
 
 Guide to using PANAME on your use case
-=====================================
+======================================
 
 Already have a model and a use case in mind? Describe your task, model access
 and available resources to find suitable extraction techniques and examples
