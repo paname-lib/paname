@@ -296,7 +296,7 @@ tasks = ["text_classification", "token_classification", "image_classification", 
 source = "src/paname/extraction_techniques/mia/lira.py"
 apiReference = "generated/paname.extraction_techniques.mia.lira.html#paname.extraction_techniques.mia.lira.LiRA"
 requires = ["shadow_data", "population_data"]
-any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
 configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels; per-token logits are not class scores for this technique. Apply identical signal transformations to target, shadows and comparison data."
 brief = "Compare response scores with additional models trained on known subsets."
@@ -307,7 +307,7 @@ tasks = ["text_classification", "token_classification", "image_classification", 
 source = "src/paname/extraction_techniques/mia/rmia.py"
 apiReference = "generated/paname.extraction_techniques.mia.rmia.html#paname.extraction_techniques.mia.rmia.RMIA"
 requires = ["shadow_data", "population_data"]
-any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "logprobs", "embeddings", "gradients"]]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
 configuration = "Use a prepared shadow pool or train one on representative data; training must be completed before running the attack. Class logits require true labels; per-token logits are not class scores for this technique. Apply identical signal transformations to target, shadows and comparison data."
 brief = "Compare response scores using additional models and comparison data."

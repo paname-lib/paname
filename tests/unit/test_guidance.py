@@ -97,6 +97,12 @@ def test_shadow_model_alternatives_and_conditional_labels():
         assert recommendations("image_classification", facts, "torch")[attack]["status"] == "incompatible"
 
 
+@pytest.mark.parametrize("task", CATALOGUE["tasks"])
+def test_token_probabilities_question_is_only_asked_for_causal_language_models(task):
+    questions = run_engine("questionKeys", task, {"shadow_models": True})
+    assert ("logprobs" in questions["signals"]) == (task == "causal_lm")
+
+
 @pytest.mark.parametrize("value", [True, False, None])
 def test_shadow_questions_only_appear_after_yes(value):
     questions = run_engine("questionKeys", "image_classification", {"shadow_models": value})["resources"]
