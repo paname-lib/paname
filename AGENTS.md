@@ -31,7 +31,7 @@ Core dependencies (`torch`, `torchvision`) are in base project dependencies.
 
 Dev commands are [poethepoet](https://poethepoet.natn.io/) tasks defined in `[tool.poe.tasks]` of
 `pyproject.toml` (the single source of truth — if a command changes, change it there).
-`uv run poe` lists them; extra arguments are forwarded (e.g. `uv run poe test -k lira`).
+`uv run poe` lists them; extra arguments are forwarded (e.g. `uv run poe test-fast -k lira`).
 
 - `uv run poe check` — **required before proposing any commit**: format, lint, type check, fast tests
 - `uv run poe format` / `lint` / `typecheck` — individual steps of `check`

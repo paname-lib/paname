@@ -119,9 +119,8 @@ cd docs/ && uv run make clean
 To verify the installation, run:
 
 ```bash
-uv run poe test       # runs most tests; suitable for CPU configurations
-uv run poe test-all   # runs all tests, which is only possible with CUDA because of the dependencies
-uv run poe test-fast  # runs only the tests that do not call Hugging Face
+uv run poe test-fast  # tests that do not call Hugging Face; suitable for CPU configurations
+uv run poe test-all    # all tests, which is only possible with CUDA because of the dependencies
 ```
 
 > Some tests use `pytest.importorskip` and will be automatically skipped if the corresponding optional dependencies (extras) are not installed. To enable these tests, install the appropriate extra as described in the [Installation](#installation) section (e.g. `--extra diffusion`, `--extra gguf-llm`, etc.).
