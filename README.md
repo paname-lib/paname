@@ -189,11 +189,3 @@ PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
 
 This project is licensed under MIT. A full copy of the license
 text can be found in the file [MIT.txt](LICENSES/MIT.txt).
-
-## Logging
-
-The CLI writes diagnostics to stderr at `INFO` level. Use `--log-level DEBUG` for
-more detail and `--log-file output/audit.log` to also save records. Library users
-control their own logging; imports no longer create log files. See
-[logging configuration and migration](docs/source/logging.rst) for scripts, notebooks
-and the existing `LOGGING_CONF_STR` setting.
