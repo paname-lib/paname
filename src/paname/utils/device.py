@@ -84,8 +84,8 @@ def get_default_device() -> torch.device:
 
 def map_model_to_user_specified_device(model: PreTrainedModel, device: str | torch.device | None = None) -> torch.device:
     
-    """resolve device is then returned.
-
+    """Resolve a ``device`` argument into a concrete :class:`torch.device`, then map ``model`` to the
+    rsolved device if ``device`` argument is not None.
     Parameters
     ----------
     model : PlaceableModule
