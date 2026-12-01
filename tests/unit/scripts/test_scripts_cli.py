@@ -6,9 +6,9 @@
 
 import pytest
 
-from paname.scripts import mia, reconstruction, build_app
 import paname.experimental.scripts as experimental_scripts
 from paname.experimental.scripts import discoverable_extraction
+from paname.scripts import build_app, mia, reconstruction
 
 
 def _subcommand_names(app) -> set[str]:
@@ -30,9 +30,7 @@ def test_mia_group_exposes_list_run_use_cases():
 
 
 def test_experimental_subcommand_group():
-    assert _subcommand_names(experimental_scripts.build_app()) == {
-        'discoverable-extraction'
-    }
+    assert _subcommand_names(experimental_scripts.build_app()) == {"discoverable-extraction"}
 
 
 def test_discoverable_extraction_group_exposes_list_run_use_cases():

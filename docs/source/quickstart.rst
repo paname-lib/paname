@@ -73,6 +73,8 @@ To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNT
 
 .. note::
 
-   The CLI is organized by extraction technique (``mia``, ``discoverable-extraction``,
-   ``reconstruction``), each with ``list``, ``run`` and ``use-cases`` subcommands; run
-   ``uv run paname --help`` (or e.g. ``uv run paname mia --help``) to explore them.
+   The CLI is organized by extraction technique (``mia`` and ``reconstruction``), each
+   with ``list``, ``run`` and ``use-cases`` subcommands, plus an ``experimental`` group
+   for rougher techniques (e.g. ``discoverable-extraction``) whose API is subject to
+   change; run ``uv run paname --help`` (or e.g. ``uv run paname mia --help``) to
+   explore them.

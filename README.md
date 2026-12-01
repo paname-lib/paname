@@ -161,8 +161,9 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > A MIA may require more than the audit dataset and the target model. For example a calibration dataset, or additional proxy models. MIA-PanameUseCase compatibility is currently left to the user.
 
 > [!note]
-> The CLI is organized by extraction technique — `mia`, `discoverable-extraction` and
-> `reconstruction` — each exposing `list`, `run` and `use-cases` subcommands.
+> The CLI is organized by extraction technique — `mia` and `reconstruction` each
+> expose `list`, `run` and `use-cases` subcommands, and `experimental` groups
+> rougher techniques (e.g. `discoverable-extraction`) whose API is subject to change.
 > Use `uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
 > `list-use-cases` commands remain available).
 

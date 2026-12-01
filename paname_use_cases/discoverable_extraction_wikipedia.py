@@ -40,12 +40,12 @@ Examples
 Pythia against the Wikipedia of The Pile it was trained on (the old cohort is
 sampled from The Pile, so no ``--modified-before`` is needed):
 
->>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+>>> uv run paname experimental discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
 ...     --model pythia --created-after 2026-01-01
 
 A date-filtered old Wikipedia (any model, or pythia with --no-pile-wikipedia):
 
->>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+>>> uv run paname experimental discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
 ...     --model pythia \
 ...     --modified-before 2023-01-01 --created-after 2026-01-01 \
 ...     --probabilities 0.1 0.5 0.9 --max-attempts 10000
