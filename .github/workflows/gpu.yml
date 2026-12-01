@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# GPU-only tests (vllm, onnx-gpu, `--run-all`/CUDA). GitHub-hosted runners have
+# no GPU, so this workflow does NOT run as part of the normal CI pipeline: it is
+# triggered exclusively by hand via `workflow_dispatch` against a self-hosted
+# GPU runner. It will never run on `push`/`pull_request`.
+
+name: GPU tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gpu-tests:
+    name: GPU tests (--run-all)
+    runs-on: [self-hosted, linux, gpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.4"
+          enable-cache: true
+      - name: Sync environment (GPU + LLM extras)
+        run: uv sync --frozen --extra onnx-gpu --extra vllm-llm --extra gguf-llm --extra diffusion
+      - name: Run all tests (incl. CUDA-dependent)
+        run: uv run --no-sync pytest --run-all

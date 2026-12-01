@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# Publishes a tagged release to PyPI. Triggered only by pushing a `v*` tag
+# (never on commits or PRs). Uses OIDC trusted publishing: no stored tokens.
+# The PyPI project must have "trusted publishing" enabled (one-time setting).
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  id-token: write # OIDC trusted publishing
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.4"
+      - name: Build
+        run: uv build
+      - name: Publish
+        run: uv publish
