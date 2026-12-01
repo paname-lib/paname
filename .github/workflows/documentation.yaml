@@ -24,12 +24,11 @@ jobs:
         run: make html
       
       - name: Checkout github.io repo
-        working-directory: docs
         uses: actions/checkout@v4
         with:
           repository: <user>/<user>.github.io
           token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
-          path: repo
+          path: docs/repo
         
       - name: Move generated content into repo
         working-directory: docs
