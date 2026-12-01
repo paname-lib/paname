@@ -23,8 +23,7 @@ jobs:
         run: uv sync --extra onnx-cpu --extra gguf-llm --extra vllm-llm --extra diffusion --group docs
       
       - name: Build documentation
-        working-directory: docs
-        run: make html
+        run: cd docs && make html
       
       - name: Checkout github.io repo
         uses: actions/checkout@v4
