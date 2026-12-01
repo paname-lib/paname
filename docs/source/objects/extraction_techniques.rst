@@ -66,6 +66,14 @@ instead evaluates prefix/suffix token pairs through ``DiscoverableExtraction.com
 Membership inference attacks
 ----------------------------
 
+LossMIA
+~~~~~~~
+
+.. autoclass:: paname.extraction_techniques.mia.LossMIA
+   :no-members:
+   :no-index:
+
+
 DirectAttackModelMIA
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -77,13 +85,6 @@ GradientMIA
 ~~~~~~~~~~~
 
 .. autoclass:: paname.extraction_techniques.mia.GradientMIA
-   :no-members:
-   :no-index:
-
-LossMIA
-~~~~~~~
-
-.. autoclass:: paname.extraction_techniques.mia.LossMIA
    :no-members:
    :no-index:
 
@@ -136,13 +137,6 @@ ZlibMIA
    :no-members:
    :no-index:
 
-DiffusionCliqueMIA
-~~~~~~~~~~~~~~~~~~
-
-.. autoclass:: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueMIA
-   :no-members:
-   :no-index:
-
 Shadow-model-based attacks
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -182,15 +176,7 @@ the data used to train the shadow models. See the
 :doc:`shadow model notebook <../examples/3.mia_torchclassifier_w_shadow_models>`
 for a simple example.
 
-.. autoclass:: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool
-   :no-members:
-   :no-index:
-
 .. autoclass:: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool
-   :no-members:
-   :no-index:
-
-.. autoclass:: paname.extraction_techniques.mia.shadow_model_pool.base.ResamplingDetails
    :no-members:
    :no-index:
 
