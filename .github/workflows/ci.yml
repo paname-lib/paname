@@ -46,12 +46,15 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
-      - name: Sync environment
-        run: uv sync --frozen
+          cache-python: true
+          prune-cache: true
+      # licensecheck --requirements-path reads pyproject.toml directly (never imports
+      # the project deps), so we run it and reuse in ephemeral no-project envs: no
+      # torch/GPU `uv sync` is needed for the licensing job.
       - name: License dependencies
-        run: uv run licensecheck --requirements-path ./pyproject.toml
+        run: uv run --no-project --with 'licensecheck>=2025.1' licensecheck --requirements-path ./pyproject.toml
       - name: REUSE compliance
-        run: uv run reuse lint
+        run: uv run --no-project --with 'reuse~=5.0' reuse lint
 
   linting:
     name: Lint (ruff, pylint, pyright)
@@ -62,8 +65,10 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
-      - name: Sync environment (CPU extras)
-        run: uv sync --frozen --extra onnx-cpu --extra gguf-llm --extra diffusion
+          cache-python: true
+          prune-cache: true
+      - name: Sync environment (lint tools)
+        run: uv sync --frozen --group lint
       - name: Ruff check
         run: uv run --no-sync ruff check .
       - name: Ruff format
@@ -87,8 +92,10 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
+          cache-python: true
+          prune-cache: true
           python-version: ${{ matrix.python-version }}
-      - name: Sync environment (onnx-cpu)
-        run: uv sync --frozen --extra onnx-cpu
+      - name: Sync environment (onnx-cpu + test)
+        run: uv sync --frozen --group test --extra onnx-cpu
       - name: Run tests
         run: uv run --no-sync pytest -m "not huggingface"
