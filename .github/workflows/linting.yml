@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# Linting is split into its own workflow so it can be run selectively and be a
+# separate required status check. Unlike the test/licensing pipeline (ci.yml),
+# it only runs on a push/PR when files that are actually linted change, or via
+# manual `workflow_dispatch`. It never runs unthrottled on generic commits.
+
+name: Linting
+
+on:
+  # Only lint on direct pushes to the default branch; feature-branch commits are
+  # covered by the pull_request event so a push to a PR fires a single set.
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "paname_use_cases/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/linting.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "paname_use_cases/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/linting.yml"
+  # Manual "Run linting now" button (like gpu.yml), e.g. to re-check after an
+  # unrelated change or an infra flake; paths filters do not apply here.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Coalesce pushes to the same PR/branch: a new run cancels the previous
+  # in-progress one so a burst of small pushes doesn't queue the whole lint set.
+  group: lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.4"
+
+jobs:
+  linting:
+    name: Lint (ruff, pylint, pyright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-python: true
+          prune-cache: true
+      - name: Sync environment (lint tools)
+        run: uv sync --frozen --group lint
+      - name: Ruff check
+        run: uv run --no-sync ruff check .
+      - name: Ruff format
+        run: uv run --no-sync ruff format --check .
+      - name: Pylint
+        run: uv run --no-sync pylint src tests paname_use_cases
+      - name: Pyright
+        run: uv run --no-sync pyright src tests paname_use_cases

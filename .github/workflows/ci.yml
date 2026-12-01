@@ -3,13 +3,16 @@
 # SPDX-License-Identifier: MIT
 #
 # Migration of `.gitlab-ci.yml` to GitHub Actions (CPU-only runner).
-# The optional/GPU wrappers (vllm_offline_lm, onnx-gpu) are guarded, so CPU-only
-# extras are enough for linting; GPU-only jobs live in `gpu.yml` (manual trigger).
+# The optional/GPU wrappers (vllm_offline_lm, onnx-gpu) are guarded; GPU-only
+# jobs live in `gpu.yml` (manual trigger). Linting lives in its own workflow
+# (`linting.yml`) so it can be path-filtered and gated separately from tests.
 
 name: CI
 
 on:
-  # Tests and linting run automatically on every commit and on pull requests.
+  # Tests + licensing run on direct pushes to the default branch and on pull
+  # requests. Restricting `push` to `main` means a push to an existing PR fires
+  # only the `pull_request` event (one set of jobs, no duplicate runs).
   push:
     branches: ["main"]
   pull_request:
@@ -18,7 +21,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # Coalesce pushes to the same ref: a new run cancels the previous in-progress
+  # one. `github.ref` alone (no event_name) keeps push and pull_request runs on
+  # the same PR from running independently as separate sets.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -55,28 +61,6 @@ jobs:
         run: uv run --no-project --with 'licensecheck>=2025.1' licensecheck --requirements-path ./pyproject.toml
       - name: REUSE compliance
         run: uv run --no-project --with 'reuse~=5.0' reuse lint
-
-  linting:
-    name: Lint (ruff, pylint, pyright)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          version: ${{ env.UV_VERSION }}
-          enable-cache: true
-          cache-python: true
-          prune-cache: true
-      - name: Sync environment (lint tools)
-        run: uv sync --frozen --group lint
-      - name: Ruff check
-        run: uv run --no-sync ruff check .
-      - name: Ruff format
-        run: uv run --no-sync ruff format --check .
-      - name: Pylint
-        run: uv run --no-sync pylint src tests paname_use_cases
-      - name: Pyright
-        run: uv run --no-sync pyright src tests paname_use_cases
 
   # --- stage: test ----------------------------------------------------------
   test:
