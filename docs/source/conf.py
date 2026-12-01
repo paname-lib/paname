@@ -83,8 +83,7 @@ BRAND_PRIMARY_DARK = "#512F8D"
 BRAND_SECONDARY = "#667E06"
 BRAND_ACCENT = "#FBAE17"
 
-# Brand colors shared by light and dark themes. Tints use color-mix() so they
-# adapt to each theme's background automatically.
+# Light theme brand colors. Tints use color-mix() for theme backgrounds.
 BRAND_CSS_VARIABLES = {
     "color-brand-primary": BRAND_PRIMARY,
     "color-brand-secondary": BRAND_SECONDARY,
@@ -110,13 +109,36 @@ BRAND_CSS_VARIABLES = {
     "color-highlighted-background": f"color-mix(in srgb, {BRAND_ACCENT} 25%, transparent)",
 }
 
+DARK_PRIMARY = "#CBB0FF"
+DARK_SECONDARY = "#BEDB67"
+DARK_BRAND_CSS_VARIABLES = {
+    **BRAND_CSS_VARIABLES,
+    "color-brand-primary": DARK_PRIMARY,
+    "color-brand-secondary": DARK_SECONDARY,
+    "color-brand-content": DARK_PRIMARY,
+    "color-link": DARK_PRIMARY,
+    "color-link--hover": DARK_SECONDARY,
+    "color-link--visited": DARK_PRIMARY,
+    "color-sidebar-brand-text": DARK_PRIMARY,
+    "color-sidebar-caption-text": DARK_SECONDARY,
+    "color-toc-title-text": DARK_SECONDARY,
+    "color-toc-item-text--hover": DARK_SECONDARY,
+    "color-toc-item": DARK_PRIMARY,
+    "color-api-name": DARK_PRIMARY,
+    "color-sidebar-link-item": DARK_PRIMARY,
+    "color-topic-title": DARK_PRIMARY,
+    "color-topic-title-background": f"color-mix(in srgb, {DARK_PRIMARY} 15%, transparent)",
+    "color-inline-code-background": f"color-mix(in srgb, {DARK_PRIMARY} 10%, transparent)",
+    "color-table-header-background": f"color-mix(in srgb, {DARK_PRIMARY} 10%, transparent)",
+}
+
 html_theme_options = {
     "sidebar_hide_name": True,
     "navigation_with_keys": True,
     "light_logo": "paname-logo-light.svg",
     "dark_logo": "paname-logo-dark.svg",
     "light_css_variables": BRAND_CSS_VARIABLES,
-    "dark_css_variables": BRAND_CSS_VARIABLES,
+    "dark_css_variables": DARK_BRAND_CSS_VARIABLES,
 }
 
 html_static_path = ["_static"]
