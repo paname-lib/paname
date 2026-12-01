@@ -11,7 +11,7 @@ name: CI
 on:
   # Tests and linting run automatically on every commit and on pull requests.
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
 
 permissions:
