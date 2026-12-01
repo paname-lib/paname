@@ -1,0 +1,56 @@
+name: Build and deploy documentation
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.4"
+          enable-cache: true
+      
+      - name: Install pandoc
+        run : sudo apt update && sudo apt install pandoc
+      
+      - name: Sync environment
+        run: uv sync --extra onnx-cpu gguf-llm vllm-llm diffusion --group docs
+      
+      - name: Build documentation
+        working-directory: docs
+        run: make html
+      
+      - name: Checkout github.io repo
+        working-directory: docs
+        uses: actions/checkout@v4
+        with:
+          repository: <user>/<user>.github.io
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          path: repo
+        
+      - name: Move generated content into repo
+        working-directory: docs
+        run: |
+          rm -rf ./repo/docs
+          mv ./build/html ./repo/docs
+        
+      - name: Push changes
+        working-directory: docs/repo
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Update docs from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push
+
+
+      
+
+
+      
+      
+    
