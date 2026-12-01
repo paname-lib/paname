@@ -40,6 +40,12 @@ conflicts = [[
     { package = "paname", extra = "onnx-gpu" },
 ]]
 
+[manifest]
+constraints = [
+    { name = "certifi", specifier = ">=2026.10.19" },
+    { name = "protobuf", specifier = ">=6.33.5" },
+]
+
 [[package]]
 name = "accelerate"
 version = "1.15.0"
@@ -3102,7 +3108,7 @@ dependencies = [
     { name = "overrides", marker = "python_full_version < '3.12'" },
     { name = "packaging" },
     { name = "prometheus-client" },
-    { name = "pywinpty", marker = "os_name == 'nt' and sys_platform != 'darwin'" },
+    { name = "pywinpty", marker = "os_name == 'nt'" },
     { name = "pyzmq" },
     { name = "send2trash" },
     { name = "terminado" },
@@ -3120,7 +3126,7 @@ name = "jupyter-server-terminals"
 version = "0.5.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pywinpty", marker = "os_name == 'nt' and sys_platform != 'darwin'" },
+    { name = "pywinpty", marker = "os_name == 'nt'" },
     { name = "terminado" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f4/a7/bcd0a9b0cbba88986fe944aaaf91bfda603e5a50bda8ed15123f381a3b2f/jupyter_server_terminals-0.5.4.tar.gz", hash = "sha256:bbda128ed41d0be9020349f9f1f2a4ab9952a73ed5f5ac9f1419794761fb87f5", size = 31770, upload-time = "2026-01-14T16:53:20.213Z" }
@@ -3774,8 +3780,8 @@ name = "ml-dtypes"
 version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and sys_platform != 'darwin') or (python_full_version < '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version < '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and sys_platform != 'darwin') or (python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' and (sys_platform != 'darwin' or extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' and (sys_platform != 'darwin' or extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/12/72/307d7c4bd0600601c7133fba5cb78af7db968152951c1cd473abb1cda782/ml_dtypes-0.6.0.tar.gz", hash = "sha256:5e60251d32ced5598972e4d5e06a2f044341f9291402551a3f6f0ec44f9299b0", size = 3032327, upload-time = "2026-08-13T14:14:40.215Z" }
 wheels = [
@@ -4906,8 +4912,8 @@ version = "1.23.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ml-dtypes" },
-    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version < '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
     { name = "protobuf" },
     { name = "typing-extensions" },
 ]
@@ -4939,8 +4945,8 @@ version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ml-dtypes" },
-    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version < '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
     { name = "onnx" },
     { name = "packaging" },
     { name = "sympy" },
@@ -5039,8 +5045,8 @@ version = "0.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ml-dtypes" },
-    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version < '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-cpu') or (python_full_version >= '3.13' and extra == 'extra-6-paname-onnx-gpu') or (extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu')" },
+    { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' and (extra == 'extra-6-paname-onnx-cpu' or extra == 'extra-6-paname-onnx-gpu') or extra == 'extra-6-paname-onnx-cpu' and extra == 'extra-6-paname-onnx-gpu'" },
     { name = "onnx" },
     { name = "onnx-ir" },
     { name = "packaging" },
@@ -5282,7 +5288,6 @@ source = { editable = "." }
 default-groups = ["dev", "docs", "notebook"]
 dependencies = [
     { name = "accelerate" },
-    { name = "certifi" },
     { name = "datasets" },
     { name = "matplotlib" },
     { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -5292,7 +5297,6 @@ dependencies = [
     { name = "openai" },
     { name = "pandas" },
     { name = "platformdirs" },
-    { name = "protobuf" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "rapidfuzz" },
@@ -5374,7 +5378,6 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "accelerate", specifier = ">=1.12.0" },
-    { name = "certifi", specifier = ">=2026.10.19" },
     { name = "datasets", specifier = ">=4.4.1" },
     { name = "diffusers", marker = "extra == 'diffusion'", specifier = ">=0.40.0" },
     { name = "llama-cpp-python", marker = "extra == 'gguf-llm'", specifier = ">=0.3.18,<0.3.26" },
@@ -5392,7 +5395,6 @@ requires-dist = [
     { name = "openai", specifier = ">=2.29.0" },
     { name = "pandas", specifier = ">=2.3.3" },
     { name = "platformdirs", specifier = ">=4.9.6" },
-    { name = "protobuf", specifier = ">=6.33.5" },
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
     { name = "rapidfuzz", specifier = ">=3.0.0" },
@@ -8029,7 +8031,7 @@ version = "0.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ptyprocess", marker = "os_name != 'nt'" },
-    { name = "pywinpty", marker = "os_name == 'nt' and sys_platform != 'darwin'" },
+    { name = "pywinpty", marker = "os_name == 'nt'" },
     { name = "tornado" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8a/11/965c6fd8e5cc254f1fe142d547387da17a8ebfd75a3455f637c663fb38a0/terminado-0.18.1.tar.gz", hash = "sha256:de09f2c4b85de4765f7714688fff57d3e75bad1f909b589fde880460c753fd2e", size = 32701, upload-time = "2024-03-12T14:34:39.026Z" }
