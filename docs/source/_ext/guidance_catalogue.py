@@ -38,6 +38,13 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
                 raise ValueError(f"Question visibility must use an unconditional parent: {key}")
     for name, attack in catalogue["attacks"].items():
         references(attack["tasks"], tasks, f"attacks.{name}.tasks")
+        if (
+            attack.get("approach") not in {"signal_mia", "learned_mia", "extraction"}
+            or type(attack.get("cost")) is not int
+            or attack["cost"] not in range(6)
+            or not attack.get("computation")
+        ):
+            raise ValueError(f"Invalid recommendation cost or approach: {name}")
         if attack["family"] not in FAMILIES or not attack["brief"] or not attack["apiReference"]:
             raise ValueError(f"Invalid attack: {name}")
         for group in [[key] for key in attack["requires"]] + attack["any_of"]:

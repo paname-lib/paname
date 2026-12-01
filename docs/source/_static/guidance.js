@@ -13,6 +13,7 @@
 
   function evaluate(catalogue, profile) {
     const order = {compatible: 0, needs_information: 1, incompatible: 2};
+    const approachOrder = {signal_mia: 0, learned_mia: 1, extraction: 2};
     const wrapper = matchingWrapper(catalogue, profile);
     const rawAnswer = key => {
       const fact = catalogue.facts[key];
@@ -53,6 +54,7 @@
           status: missing.length ? "incompatible" : unknown.length ? "needs_information" : "compatible"};
       })
       .sort((a, b) => order[a.status] - order[b.status] ||
+        approachOrder[a.approach] - approachOrder[b.approach] || a.cost - b.cost ||
         a.missing.length - b.missing.length || a.unknown.length - b.unknown.length ||
         a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
   }
@@ -195,6 +197,7 @@
     const card = element("article", undefined, "guide-card");
     card.append(element("h4", result.name));
     card.append(element("p", result.brief || "An approach to explore with PANAME."));
+    card.append(element("p", "Computational cost: " + result.computation));
     const statuses = {validated: ["✓", "Validated"], to_check: ["?", "To check"], not_validated: ["✗", "Not validated"]};
     const list = element("ul", undefined, "guide-requirements");
     for (const item of result.requirements) {
@@ -259,6 +262,7 @@
   }
 
   function approaches(target) {
+    target.append(element("p", "Within each compatibility level, start with MIAs that score signals without training an attack classifier. These are ordered by the qualitative computational costs described in their API documentation. Learned classifiers and extraction approaches follow. This order does not rank attack effectiveness."));
     const recommendations = evaluate(catalogue, {...state, families: families()});
     const available = recommendations.filter(result => result.status !== "incompatible");
     for (const result of available.slice(0, 3)) target.append(attackCard(result));
@@ -267,8 +271,8 @@
     }
     if (available.length > 3) {
       const more = element("details");
-      more.append(element("summary", "Other approaches to explore"));
-      more.append(element("p", "These can need extra data, additional trained models or more queries."));
+      more.append(element("summary", "Extraction tests you could try after you have tried the above"));
+      more.append(element("p", "After trying the approaches above, you can explore these additional extraction tests. They may require extra data, additional trained models or more queries."));
       for (const result of available.slice(3)) more.append(attackCard(result));
       target.append(more);
     }

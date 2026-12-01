@@ -177,17 +177,39 @@ def test_task_and_wrapper_restrict_recommendations():
     assert recommendations("causal_lm", facts, "other")["Loss"]["status"] == "needs_information"
 
 
-def test_recommendations_rank_compatibility_before_family():
+def test_recommendations_rank_compatibility_before_cost():
     results = list(recommendations("causal_lm", {"logprobs": True, "loss": False}, "huggingface").values())
     statuses = [result["status"] for result in results]
     assert set(statuses) == {"compatible", "needs_information", "incompatible"}
     assert statuses == sorted(statuses, key=["compatible", "needs_information", "incompatible"].index)
     assert results[0]["status"] == "compatible"
-    for status in set(statuses):
-        prerequisites = [
-            (len(result["missing"]), len(result["unknown"])) for result in results if result["status"] == status
+
+
+def test_vllm_starts_with_simple_signal_mias_even_when_all_requirements_are_met():
+    results = list(recommendations("causal_lm", dict.fromkeys(CATALOGUE["facts"], True), "vllm").values())
+    names = [result["name"] for result in results]
+    assert set(names[:3]) <= {"Loss", "Perplexity", "Min-k-prob", "Z-lib", "Reference-based"}
+    assert names[0] == "Loss"
+    assert names.index("Perplexity") < names.index("Neighborhood") < names.index("direct-attack-model")
+    assert names.index("direct-attack-model") < names.index("shadow-attack-model")
+
+
+@pytest.mark.parametrize("task,backend", [("causal_lm", "vllm"), ("image_classification", "torch")])
+def test_recommendations_order_computational_cost_within_approach(task, backend):
+    results = recommendations(task, dict.fromkeys(CATALOGUE["facts"], True), backend).values()
+    for approach in ("signal_mia", "learned_mia", "extraction"):
+        costs = [
+            result["cost"] for result in results if result["status"] == "compatible" and result["approach"] == approach
         ]
-        assert prerequisites == sorted(prerequisites)
+        assert costs == sorted(costs)
+
+
+def test_compatible_learned_attack_precedes_unavailable_signal_mias():
+    facts = dict.fromkeys(CATALOGUE["facts"], False)
+    facts.update(logits=True, calibration=True)
+    results = list(recommendations("image_classification", facts, "torch").values())
+    assert results[0]["name"] == "direct-attack-model"
+    assert results[0]["status"] == "compatible"
 
 
 @pytest.mark.parametrize("value,expected", [(True, "validated"), (False, "not_validated"), (None, "to_check")])

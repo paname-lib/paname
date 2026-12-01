@@ -2,7 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-# Documentation catalogue, not a performance ranking.
+# Documentation catalogue. Recommendation order reflects setup and computation, not attack effectiveness.
+# Costs: 0 very low, 1 low, 2 medium, 3 medium-high, 4 high, 5 very high.
+# Keep computation summaries aligned with the attack docstrings; signal MIAs precede learned classifiers.
 # See README.md for how to add an attack, wrapper or questionnaire capability.
 
 repositoryBlobUrl = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
@@ -191,6 +193,9 @@ group = "resources"
 related = []
 
 [attacks."Loss"]
+approach = "signal_mia"
+cost = 0
+computation = "Very low: one inference pass."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
@@ -201,6 +206,9 @@ configuration = "For diffusion image generators, a custom wrapper must return on
 brief = "Use the error on each example as an initial membership score."
 
 [attacks."Perplexity"]
+approach = "signal_mia"
+cost = 1
+computation = "Low: one forward pass."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/perplexity.py"
@@ -211,6 +219,9 @@ configuration = ""
 brief = "Use how predictable a supplied text is to the language model."
 
 [attacks."Min-k-prob"]
+approach = "signal_mia"
+cost = 1
+computation = "Low: one forward pass and token sorting."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/min_k_prob.py"
@@ -221,6 +232,9 @@ configuration = "Choose k."
 brief = "Examine the least predictable parts of a supplied text."
 
 [attacks."Z-lib"]
+approach = "signal_mia"
+cost = 1
+computation = "Low: one forward pass and text compression."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/zlib.py"
@@ -231,6 +245,9 @@ configuration = ""
 brief = "Compare text predictability with how easily the text compresses."
 
 [attacks."Reference-based"]
+approach = "signal_mia"
+cost = 1
+computation = "Low: two inference passes, on the target and reference models."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/reference_based.py"
@@ -241,6 +258,9 @@ configuration = ""
 brief = "Compare example losses with a suitable reference model."
 
 [attacks."Neighborhood"]
+approach = "signal_mia"
+cost = 3
+computation = "Medium-high: one target inference plus one per text neighbour."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/neighborhood.py"
@@ -251,6 +271,9 @@ configuration = "Configure the neighbour generator and number of neighbours."
 brief = "Compare each text with variations of that text."
 
 [attacks."NoiseLabelOnly"]
+approach = "signal_mia"
+cost = 2
+computation = "Medium: multiple perturbed queries per example."
 family = "mia"
 tasks = ["image_classification"]
 source = "src/paname/extraction_techniques/mia/noise_label_only.py"
@@ -261,6 +284,9 @@ configuration = "Supply a GaussianNoisePerturbator; choose noise scale and query
 brief = "Observe how predictions change when inputs are slightly modified."
 
 [attacks."MultiTargetHSJA"]
+approach = "signal_mia"
+cost = 4
+computation = "High: repeated boundary searches across target classes and neighbours."
 family = "mia"
 tasks = ["image_classification"]
 source = "src/paname/extraction_techniques/mia/hop_skip_jump.py"
@@ -271,6 +297,9 @@ configuration = "Set n_classes, initialize seeds with fit_mia, and configure the
 brief = "Explore changes to predictions near a classifier's decision boundaries."
 
 [attacks."direct-attack-model"]
+approach = "learned_mia"
+cost = 1
+computation = "Low in the generic setup: target signal extraction and one attack classifier to train. For LLMs, feature preparation and storage can be substantial; start with scalar or token-probability MIAs."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
@@ -281,6 +310,9 @@ configuration = "Supply a matching SignalExtractor and fixed-size features; the 
 brief = "Learn a membership decision from examples with known membership."
 
 [attacks."shadow-attack-model"]
+approach = "learned_mia"
+cost = 5
+computation = "Very high: multiple shadow models and an attack classifier to train."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
@@ -291,6 +323,9 @@ configuration = "Supply a matching SignalExtractor supported by target and shado
 brief = "Learn a membership decision using additional trained models."
 
 [attacks."LiRA"]
+approach = "signal_mia"
+cost = 4
+computation = "High: multiple shadow models to train and score."
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/lira.py"
@@ -302,6 +337,9 @@ configuration = "Use a prepared shadow pool or train one on representative data;
 brief = "Compare response scores with additional models trained on known subsets."
 
 [attacks."RMIA"]
+approach = "signal_mia"
+cost = 4
+computation = "High: multiple shadow models to train and population comparisons."
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/rmia.py"
@@ -313,6 +351,9 @@ configuration = "Use a prepared shadow pool or train one on representative data;
 brief = "Compare response scores using additional models and comparison data."
 
 [attacks."LLMFromSamplingReconstruction"]
+approach = "extraction"
+cost = 4
+computation = "High: large-scale text generation and scoring."
 family = "reconstruction"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/reconstruction/llm_from_sampling.py"
@@ -323,6 +364,9 @@ configuration = "Generation + default PerplexityMIA scoring. Use PerplexityMIA a
 brief = "Generate candidate texts and score them to look for possible training examples."
 
 [attacks."DiffusionCliqueReconstruction"]
+approach = "extraction"
+cost = 4
+computation = "High: large-scale image generation and pairwise distances."
 family = "reconstruction"
 tasks = ["diffusion"]
 source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
@@ -333,6 +377,9 @@ configuration = "Generation and clique-based similarity scoring. Set mia_kwargs:
 brief = "Generate candidate images and look for strongly repeated patterns."
 
 [attacks."DiscoverableExtraction"]
+approach = "extraction"
+cost = 1
+computation = "Token scoring over prefix/suffix pairs; cost depends on sequence length and top-k."
 family = "discoverable_extraction"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/discoverable_extraction/evaluation.py"

@@ -22,6 +22,13 @@ as well as the suggested techniques. If you choose another tool or do not know
 which one you use, the guide keeps all tasks available and leaves wrapper
 compatibility to be checked.
 
+Within each compatibility level, the guide lists MIAs that score signals without
+training an attack classifier first, ordered by the qualitative computational
+costs described in the attack docstrings. Learned classifiers and extraction
+approaches follow. The cost summaries distinguish a single inference pass,
+repeated queries and additional model training; they are not runtime estimates
+or a ranking of attack effectiveness.
+
 .. paname-guidance::
 
 .. raw:: html
