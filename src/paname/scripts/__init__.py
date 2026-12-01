@@ -24,12 +24,17 @@ from paname.scripts import mia, reconstruction
 logger = logging.getLogger(__name__)
 
 
-def main(args: list[str] | None = None) -> None:
+def build_app():
     """Run the PANAME command-line interface and exit."""
     app = SubcommandApp()
     app.command(mia.build_app(), name="mia")
     app.command(reconstruction.build_app(), name="reconstruction")
     app.command(experimental_scripts.build_app(), name="experimental")
+    return app
+
+
+def main(args: list[str] | None = None) -> None:
+    app = build_app()
 
     # ``--log-level`` / ``--log-file`` are parsed up front so that subcommands
     # log through the configured handler.
