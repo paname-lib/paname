@@ -66,6 +66,9 @@ jobs:
   test:
     name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -82,4 +85,25 @@ jobs:
       - name: Sync environment (onnx-cpu + test)
         run: uv sync --frozen --group test --extra onnx-cpu
       - name: Run tests
+        if: matrix.python-version != '3.11'
         run: uv run --no-sync pytest -m "not huggingface"
+
+      # Instrumented run only on 3.11 so a single coverage set is produced; the
+      # other matrix legs stay plain (pytest-cov drops the default term report once
+      # any --cov-report is set, so we pass both term and xml to keep a visible
+      # `total` line in the log).
+      - name: Run tests with coverage (3.11)
+        if: matrix.python-version == '3.11'
+        run: uv run --no-sync pytest -m "not huggingface" --cov=paname --cov-report=term --cov-report=xml
+      - name: Generate HTML coverage report (3.11)
+        if: matrix.python-version == '3.11'
+        run: uv run --no-sync coverage html
+      - name: Upload coverage artifacts
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: error
