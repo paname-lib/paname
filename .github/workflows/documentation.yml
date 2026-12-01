@@ -28,7 +28,7 @@ jobs:
       - name: Checkout github.io repo
         uses: actions/checkout@v4
         with:
-          repository: <user>/<user>.github.io
+          repository: paname-lib/paname-lib.github.io
           token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
           path: docs/repo
         
