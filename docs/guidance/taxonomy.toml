@@ -73,7 +73,7 @@ wrapperMethods = ["generate_text"]
 label = "Ask the model to generate text"
 help = "You can submit a prompt and receive generated text."
 group = "signals"
-related = []
+related = ["reconstruction_text"]
 
 [facts."sampling"]
 wrapperMethods = ["check_sampling_parameters", "generate_text"]
@@ -87,6 +87,12 @@ wrapperMethods = ["generate_images"]
 label = "Generate images and choose the generation settings"
 help = "For example, choose the number of images, generation steps, image size and random seed."
 group = "signals"
+related = []
+
+[facts."reconstruction_text"]
+label = "Do you have text to initiate text or image reconstruction?"
+help = "For example, text prefixes to continue or captions describing images you want to recover. This auxiliary text can guide text reconstruction and is required for the diffusion reconstruction workflow suggested here."
+group = "resources"
 related = []
 
 [facts."image_pool"]
@@ -364,6 +370,7 @@ configuration = "Generation + default PerplexityMIA scoring. Use PerplexityMIA a
 brief = "Generate candidate texts and score them to look for possible training examples."
 
 [attacks."DiffusionCliqueReconstruction"]
+showIf = "reconstruction_text"
 approach = "extraction"
 cost = 4
 computation = "High: large-scale image generation and pairwise distances."
@@ -371,9 +378,9 @@ family = "reconstruction"
 tasks = ["diffusion"]
 source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
 apiReference = "generated/paname.extraction_techniques.reconstruction.diffusion_clique.html#paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction"
-requires = ["image_generation"]
+requires = ["image_generation", "reconstruction_text"]
 any_of = []
-configuration = "Generation and clique-based similarity scoring. Set mia_kwargs: image_size, distance_threshold, clique_filter_threshold. Configure sample count and generation settings; prompts are optional. The DiffusersTextToImageWrapper backend requires the diffusion extra."
+configuration = "Generation and clique-based similarity scoring. Supply text prompts as auxiliary knowledge to initiate this reconstruction workflow. Set mia_kwargs: image_size, distance_threshold, clique_filter_threshold. Configure sample count and generation settings. The DiffusersTextToImageWrapper backend requires the diffusion extra."
 brief = "Generate candidate images and look for strongly repeated patterns."
 
 [attacks."DiscoverableExtraction"]

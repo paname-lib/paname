@@ -25,6 +25,7 @@
     };
     return Object.entries(catalogue.attacks)
       .filter(([, spec]) => profile.families.includes(spec.family))
+      .filter(([, spec]) => !spec.showIf || profile.facts[spec.showIf] === true)
       .map(([name, spec]) => {
         const dependencies = key => [key, ...(spec.conditionalRequires?.[key] || [])];
         const answer = key => {

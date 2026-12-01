@@ -146,11 +146,44 @@ def test_onnx_skips_resources_needed_only_by_unsupported_label_attacks():
     assert {"calibration", "shadow_models", "shadow_data", "population_data"} <= set(questions["resources"])
 
 
-def test_diffusers_only_asks_about_image_generation():
+def test_diffusers_asks_about_auxiliary_prompts_and_image_generation():
     assert run_engine("questionKeys", "diffusion", {}, "diffusers") == {
-        "resources": [],
+        "resources": ["reconstruction_text"],
         "signals": ["image_generation"],
     }
+
+
+@pytest.mark.parametrize("backend", ["diffusers", "other"])
+@pytest.mark.parametrize("value", [False, None])
+def test_diffusion_reconstruction_is_absent_without_confirmed_auxiliary_prompts(backend, value):
+    facts = {"image_generation": True, "reconstruction_text": value}
+    assert "DiffusionCliqueReconstruction" not in recommendations("diffusion", facts, backend)
+    assert "DiffusionCliqueReconstruction" not in recommendations("diffusion", {"image_generation": True}, backend)
+
+
+def test_diffusion_reconstruction_requires_both_prompts_and_generation():
+    facts = {"reconstruction_text": True, "image_generation": True}
+    result = recommendations("diffusion", facts, "diffusers")["DiffusionCliqueReconstruction"]
+    assert result["status"] == "compatible"
+    assert {tuple(item["keys"]) for item in result["requirements"]} == {
+        ("reconstruction_text",),
+        ("image_generation",),
+    }
+    facts["image_generation"] = False
+    assert recommendations("diffusion", facts, "diffusers")["DiffusionCliqueReconstruction"]["status"] == "incompatible"
+
+
+@pytest.mark.parametrize("task", CATALOGUE["tasks"])
+def test_reconstruction_text_is_asked_for_text_and_image_reconstruction(task):
+    questions = run_engine("questionKeys", task)
+    assert ("reconstruction_text" in questions["resources"]) == (task in {"causal_lm", "diffusion"})
+
+
+@pytest.mark.parametrize("value", [True, False, None])
+def test_auxiliary_text_is_optional_for_text_reconstruction(value):
+    facts = {"text_generation": True, "sampling": True, "logprobs": True, "reconstruction_text": value}
+    result = recommendations("causal_lm", facts, "vllm")["LLMFromSamplingReconstruction"]
+    assert result["status"] == "compatible"
 
 
 @pytest.mark.parametrize("task", CATALOGUE["tasks"])

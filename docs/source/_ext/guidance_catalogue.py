@@ -38,6 +38,10 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
                 raise ValueError(f"Question visibility must use an unconditional parent: {key}")
     for name, attack in catalogue["attacks"].items():
         references(attack["tasks"], tasks, f"attacks.{name}.tasks")
+        if parent := attack.get("showIf"):
+            references([parent], facts, f"attacks.{name}.showIf")
+            if parent not in attack["requires"]:
+                raise ValueError(f"Attack visibility must use a mandatory prerequisite: {name}")
         if (
             attack.get("approach") not in {"signal_mia", "learned_mia", "extraction"}
             or type(attack.get("cost")) is not int
