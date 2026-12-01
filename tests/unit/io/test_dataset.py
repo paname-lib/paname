@@ -58,6 +58,23 @@ def test_len(data_dict):
     assert len(dataset) == 100
 
 
+def test_len_raises_clear_error_when_backend_has_no_length(caplog):
+    class UnSizedDataset:
+        """Deliberately missing ``__len__`` (like an unsized IterableDataset)."""
+
+        def __getitem__(self, index: int):
+            return index
+
+    # Construction stays tolerant: the missing length only logs a warning.
+    with caplog.at_level(logging.WARNING):
+        dataset = PanameDataset(UnSizedDataset()) # type: ignore
+    assert "does not implement '__len__'" in caplog.text
+
+    # The size is only needed later; then a clear error is raised.
+    with pytest.raises(TypeError, match="does not implement '__len__'"):
+        _ = len(dataset)
+
+
 def test_init_missing_required_column(data_dict_no_membership, caplog):
     data = Dataset.from_dict(data_dict_no_membership)
 
