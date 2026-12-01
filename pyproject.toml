@@ -207,12 +207,16 @@ ignore_packages = [
     # Transitive CUDA runtime dependencies of torch (Linux/GPU only, not redistributed by paname)
     # License: NVIDIA License for Customers (https://www.nvidia.com/en-us/drivers/nvidia-license/)
     "nvidia-*",
-    "cuda-*"
+    "cuda-*",
+    "oss-harmony", # apache 2.0
+    "quack-kernels", # apache 2.0
+    "torchcodec"  # BSD-3-Clause
 ]
 ignore_licenses = [
     # MPL-2.0 (weak file-level copyleft) is compatible with MIT as an unmodified dependency, but
     # licensecheck flags it by default: https://github.com/FHPythonUtils/LicenseCheck/issues/86
     "MPL",
+    "LicenseRef-NVIDIA-Proprietary",
 ]
 
 [tool.ruff]
