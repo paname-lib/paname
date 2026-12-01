@@ -6,7 +6,8 @@
 Guide to using PANAME on your use case
 ======================================
 
-Already have a model and a use case in mind? Describe your task, model access
+Already have a model and a use case in mind? Start with your wrapper or tool,
+then describe your task, model access
 and available resources to find suitable extraction techniques and examples
 to adapt to your own model and data. You can always choose **I don't know**.
 
@@ -15,8 +16,11 @@ to learn the library through a worked example, then return to this guide
 when you are ready to apply it to your own use case.
 
 No model is loaded, no audit is run, and your answers stay in this page.
-Your task and tool select a wrapper whose implemented signals constrain the
-suggested techniques.
+Your tool determines the available tasks and wrappers. The selected wrapper's
+implemented signals constrain the questions about capabilities and resources,
+as well as the suggested techniques. If you choose another tool or do not know
+which one you use, the guide keeps all tasks available and leaves wrapper
+compatibility to be checked.
 
 .. paname-guidance::
 

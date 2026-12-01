@@ -57,20 +57,26 @@
         a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
   }
 
-  function taskKeys(catalogue) {
-    return Object.keys(catalogue.tasks);
+  function taskKeys(catalogue, backend) {
+    return Object.keys(catalogue.tasks).filter(task => !backend || backend === "other" ||
+      matchingWrapper(catalogue, {task, backend}));
   }
 
-  function questionKeys(catalogue, task, answers = {}) {
-    const relevant = Object.values(catalogue.attacks).filter(spec => spec.tasks.includes(task));
-    const required = new Set(relevant.flatMap(spec => [...spec.requires, ...spec.any_of.flat()]));
+  function questionKeys(catalogue, task, answers = {}, backend) {
+    const wrapper = matchingWrapper(catalogue, {task, backend});
+    const supported = key => !wrapper || !catalogue.facts[key].wrapperMethods?.length || wrapper.signals.includes(key);
+    const dependencies = (spec, key) => [key, ...(spec.conditionalRequires?.[key] || [])];
+    const usable = (spec, key) => dependencies(spec, key).every(supported);
+    const relevant = Object.values(catalogue.attacks).filter(spec => spec.tasks.includes(task) &&
+      spec.requires.every(key => usable(spec, key)) && spec.any_of.every(group => group.some(key => usable(spec, key))));
+    const required = new Set();
     for (const spec of relevant) {
-      for (const dependencies of Object.values(spec.conditionalRequires || {})) {
-        for (const key of dependencies) required.add(key);
+      for (const key of [...spec.requires, ...spec.any_of.flat()].filter(key => usable(spec, key))) {
+        for (const item of dependencies(spec, key)) required.add(item);
       }
     }
     for (const key of [...required]) {
-      for (const related of catalogue.facts[key].related) required.add(related);
+      for (const related of catalogue.facts[key].related.filter(supported)) required.add(related);
     }
     for (const key of [...required]) {
       const parent = catalogue.facts[key].showIf;
@@ -110,11 +116,10 @@
   }
   function families() { return ["mia", "reconstruction", "discoverable_extraction"]; }
   function steps() {
-    const stages = ["task"];
-    const keys = questionKeys(catalogue, state.task, state.facts);
+    const stages = ["backend", "task"];
+    const keys = questionKeys(catalogue, state.task, state.facts, state.backend);
     if (keys.resources.length) stages.push("resources");
     if (keys.signals.length) stages.push("signals");
-    stages.push("backend");
     return stages;
   }
   function factPanel(keys) {
@@ -157,10 +162,13 @@
     return node;
   }
   function selection(key, value) {
+    if (state[key] !== value) {
+      if (key === "backend") state.task = null;
+      state.facts = {};
+    }
     state[key] = value;
-    if (key === "task") { state.backend = null; state.facts = {}; }
-    const next = root.querySelector(".guide-primary");
-    if (next) next.disabled = false;
+    render();
+    root.querySelector(`[name="${key}"]:checked`).focus();
   }
   function repositoryLink(path, text) {
     const node = link(text, catalogue.repositoryBlobUrl + path + "?ref_type=heads");
@@ -322,12 +330,15 @@
     else if (stage === "task") {
       root.append(element("h2", "Your model's task"));
       root.append(element("p", catalogue.orientationNote));
-      const supported = taskKeys(catalogue);
+      root.append(element("p", state.backend === "other"
+        ? "Choose your task. You will need to check which signals your custom wrapper can expose."
+        : "These tasks have a PANAME wrapper for " + catalogue.backends[state.backend] + ". Your choice determines the capabilities and resources asked about next."));
+      const supported = taskKeys(catalogue, state.backend);
       root.append(options("Choose the closest task", "task", Object.entries(taskLabels)
         .filter(([key]) => supported.includes(key)).map(([key, labels]) => [key, ...labels]), state.task, value => selection("task", value)));
     } else if (stage === "backend") {
-      root.append(element("h2", "Your tool for using the model"));
-      root.append(element("p", "Your task and tool select the PANAME wrapper. Its supported signals determine which extraction techniques can be suggested. If no wrapper is listed, compatibility remains to be checked."));
+      root.append(element("h2", "Your wrapper / tool for using the model"));
+      root.append(element("p", "A PANAME wrapper connects your model and exposes its outputs. Start with your tool: its wrappers determine the tasks, capabilities and resources asked about next. Choose 'I don't know / another tool' for a custom wrapper or if you are unsure."));
       const supported = backendKeys();
       const backends = Object.entries(catalogue.backends).filter(([key]) => key !== "other" && supported.includes(key));
       root.append(options("Choose your tool", "backend", [["other", "I don't know / another tool"], ...backends], state.backend, value => selection("backend", value)));
@@ -336,8 +347,12 @@
       if (stage === "resources") {
         root.append(element("p", "These statements cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance."));
       }
+      const wrapper = matchingWrapper(catalogue, state);
+      if (wrapper) {
+        root.append(element("p", "Selected wrapper: " + wrapper.name + ". " + wrapper.outputs));
+      }
       root.append(element("p", "Answer yes, no, or I don't know."));
-      root.append(factPanel(questionKeys(catalogue, state.task, state.facts)[stage]));
+      root.append(factPanel(questionKeys(catalogue, state.task, state.facts, state.backend)[stage]));
     }
 
     const nav = element("div", undefined, "guide-nav");
@@ -347,7 +362,7 @@
         state.step += 1;
         render();
       }, "guide-primary");
-      next.disabled = (stage === "task" && !taskKeys(catalogue).includes(state.task)) ||
+      next.disabled = (stage === "task" && !taskKeys(catalogue, state.backend).includes(state.task)) ||
         (stage === "backend" && !backendKeys().includes(state.backend));
       nav.append(next);
     }

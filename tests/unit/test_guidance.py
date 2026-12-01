@@ -113,6 +113,51 @@ def test_shadow_questions_only_appear_after_yes(value):
     assert "shadow_models" not in run_engine("questionKeys", "diffusion")["resources"]
 
 
+@pytest.mark.parametrize("backend", CATALOGUE["backends"])
+def test_wrapper_choice_limits_tasks(backend):
+    tasks = run_engine("taskKeys", backend)
+    expected = (
+        set(CATALOGUE["tasks"])
+        if backend == "other"
+        else {task for wrapper in CATALOGUE["wrappers"] if wrapper["backend"] == backend for task in wrapper["tasks"]}
+    )
+    assert set(tasks) == expected
+
+
+@pytest.mark.parametrize("wrapper", CATALOGUE["wrappers"], ids=lambda wrapper: wrapper["name"])
+def test_questions_only_ask_for_supported_wrapper_methods(wrapper):
+    for task in wrapper["tasks"]:
+        questions = run_engine("questionKeys", task, {"shadow_models": True}, wrapper["backend"])
+        for key in questions["signals"] + questions["resources"]:
+            if CATALOGUE["facts"][key].get("wrapperMethods"):
+                assert key in wrapper["signals"]
+
+
+def test_api_wrapper_skips_generation_but_keeps_scoring_and_extraction_questions():
+    questions = run_engine("questionKeys", "causal_lm", {}, "api")
+    assert set(questions["signals"]) == {"loss", "logprobs", "topk_logprobs"}
+    assert {"reference", "neighbors", "prefix_suffix", "calibration"} <= set(questions["resources"])
+
+
+def test_onnx_skips_resources_needed_only_by_unsupported_label_attacks():
+    questions = run_engine("questionKeys", "image_classification", {"shadow_models": True}, "onnx")
+    assert set(questions["signals"]) == {"loss", "logits"}
+    assert {"true_labels", "numeric_perturbations", "class_seeds"}.isdisjoint(questions["resources"])
+    assert {"calibration", "shadow_models", "shadow_data", "population_data"} <= set(questions["resources"])
+
+
+def test_diffusers_only_asks_about_image_generation():
+    assert run_engine("questionKeys", "diffusion", {}, "diffusers") == {
+        "resources": [],
+        "signals": ["image_generation"],
+    }
+
+
+@pytest.mark.parametrize("task", CATALOGUE["tasks"])
+def test_unknown_wrapper_keeps_questions_open(task):
+    assert run_engine("questionKeys", task, {}, "other") == run_engine("questionKeys", task)
+
+
 @pytest.mark.parametrize("value,expected", [(True, "compatible"), (False, "incompatible"), (None, "needs_information")])
 def test_hidden_shadow_answers_do_not_validate_requirements(value, expected):
     facts = dict.fromkeys(CATALOGUE["facts"], True)
