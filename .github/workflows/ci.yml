@@ -1,0 +1,109 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# Migration of `.gitlab-ci.yml` to GitHub Actions (CPU-only runner).
+# The optional/GPU wrappers (vllm_offline_lm, onnx-gpu) are guarded; GPU-only
+# jobs live in `gpu.yml` (manual trigger). Linting lives in its own workflow
+# (`linting.yml`) so it can be path-filtered and gated separately from tests.
+
+name: CI
+
+on:
+  # Tests + licensing run on direct pushes to the default branch and on pull
+  # requests. Restricting `push` to `main` means a push to an existing PR fires
+  # only the `pull_request` event (one set of jobs, no duplicate runs).
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Coalesce pushes to the same ref: a new run cancels the previous in-progress
+  # one. `github.ref` alone (no event_name) keeps push and pull_request runs on
+  # the same PR from running independently as separate sets.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mirror of the GitLab `variables:` block
+  PYTHON_VERSION: "3.11"
+  UV_VERSION: "0.13.4"
+  # large wheels (torch, vllm, nvidia-* deps) exceed the 30s uv default on the CI network
+  UV_HTTP_TIMEOUT: "600"
+  XDG_CACHE_HOME: "${{ github.workspace }}/.cache" # force userwide cache dir for CIFAR10 dl
+  PIP_CACHE_DIR: "${{ github.workspace }}/.cache/pip"
+  PIPX_CACHE_DIR: "${{ github.workspace }}/.cache/pipx"
+  UV_CACHE_DIR: "${{ github.workspace }}/.cache/uv"
+  HF_CACHE_DIR: "${{ github.workspace }}/.cache/huggingface"
+  HF_HOME: "${{ github.workspace }}/.cache/huggingface"
+  CIFAR10_CACHE_DIR: "${{ github.workspace }}/.cache/paname/data/cifar10"
+
+jobs:
+  # --- stage: check ---------------------------------------------------------
+  licensing:
+    name: Licensing (licensecheck + reuse)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-python: true
+          prune-cache: true
+      # licensecheck --requirements-path reads pyproject.toml directly (never imports
+      # the project deps), so we run it and reuse in ephemeral no-project envs: no
+      # torch/GPU `uv sync` is needed for the licensing job.
+      - name: License dependencies
+        run: uv run --no-project --with 'licensecheck>=2025.1' licensecheck --requirements-path ./pyproject.toml
+      - name: REUSE compliance
+        run: uv run --no-project --with 'reuse~=5.0' reuse lint
+
+  # --- stage: test ----------------------------------------------------------
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-python: true
+          prune-cache: true
+          python-version: ${{ matrix.python-version }}
+      - name: Sync environment (onnx-cpu + test)
+        run: uv sync --frozen --group test --extra onnx-cpu
+      - name: Run tests
+        if: matrix.python-version != '3.11'
+        run: uv run --no-sync pytest -m "not huggingface"
+
+      # Instrumented run only on 3.11 so a single coverage set is produced; the
+      # other matrix legs stay plain (pytest-cov drops the default term report once
+      # any --cov-report is set, so we pass both term and xml to keep a visible
+      # `total` line in the log).
+      - name: Run tests with coverage (3.11)
+        if: matrix.python-version == '3.11'
+        run: uv run --no-sync pytest -m "not huggingface" --cov=paname --cov-report=term --cov-report=xml
+      - name: Generate HTML coverage report (3.11)
+        if: matrix.python-version == '3.11'
+        run: uv run --no-sync coverage html
+      - name: Upload coverage artifacts
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: error

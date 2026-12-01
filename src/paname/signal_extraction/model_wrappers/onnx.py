@@ -131,7 +131,7 @@ class ONNXWrapper(
 
         elif isinstance(model, onnx.ModelProto):
             if load_session:
-                return ort.InferenceSession(model.SerializeToString(), providers=providers)
+                return ort.InferenceSession(model.SerializeToString(), providers=providers)  # type: ignore
             else:
                 return model
 
