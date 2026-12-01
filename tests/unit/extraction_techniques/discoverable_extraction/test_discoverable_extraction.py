@@ -17,12 +17,12 @@ import pytest
 import torch
 from transformers import BatchEncoding
 
-from paname.extraction_techniques.discoverable_extraction.evaluation import (
+from paname.experimental.extraction_techniques.discoverable_extraction.evaluation import (
     DiscoverableExtraction,
     DiscoverableExtractionResult,
     ExampleExtraction,
 )
-from paname.extraction_techniques.discoverable_extraction.metrics import (
+from paname.experimental.extraction_techniques.discoverable_extraction.metrics import (
     discoverable_extraction_rate,
     is_discoverably_extractable,
 )

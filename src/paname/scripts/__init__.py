@@ -16,8 +16,9 @@ from pathlib import Path
 
 from tyro.extras import SubcommandApp
 
+import paname.experimental.scripts as experimental_scripts
 from paname.config import configure_logging
-from paname.scripts import discoverable_extraction, mia, reconstruction
+from paname.scripts import mia, reconstruction
 
 
 logger = logging.getLogger(__name__)
@@ -27,8 +28,8 @@ def main(args: list[str] | None = None) -> None:
     """Run the PANAME command-line interface and exit."""
     app = SubcommandApp()
     app.command(mia.build_app(), name="mia")
-    app.command(discoverable_extraction.build_app(), name="discoverable-extraction")
     app.command(reconstruction.build_app(), name="reconstruction")
+    app.command(experimental_scripts.build_app(), name="experimental")
 
     # ``--log-level`` / ``--log-file`` are parsed up front so that subcommands
     # log through the configured handler.

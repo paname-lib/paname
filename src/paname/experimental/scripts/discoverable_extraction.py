@@ -3,13 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 import logging
+import warnings
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from tyro.extras import SubcommandApp
 
-from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
+from paname.experimental.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
 from paname_use_cases import discoverable_extraction_wikipedia
 
 
@@ -38,12 +39,22 @@ FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY["DISCOVERABLE_EXTRACTION_WIKI
 ## Commands
 def list_techniques() -> None:
     """List all possible discoverable-extraction techniques."""
+    warnings.warn(
+        "discoverable-extraction CLI will have major API changes in the next major version release",
+        FutureWarning,
+        stacklevel=1,
+    )
     for technique_name in DISCOVERABLE_EXTRACTION_REGISTRY:
         print(technique_name)
 
 
 def use_cases() -> None:
     """List all available discoverable-extraction use cases and exit."""
+    warnings.warn(
+        "discoverable-extraction CLI will have major API changes in the next major version release",
+        FutureWarning,
+        stacklevel=1,
+    )
     for use_case_name in FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY:
         print(use_case_name)
 
@@ -94,6 +105,11 @@ def run(
     no_pile_wikipedia:
         Sample the old cohort from a date-filtered Wikipedia instead of The Pile.
     """
+    warnings.warn(
+        "discoverable-extraction CLI will have major API changes in the next major version release",
+        FutureWarning,
+        stacklevel=1,
+    )
     use_case_module = FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY.get(use_case_name)
     if use_case_module is None:
         raise ImportError(f"Use case {use_case_name} is unavailable: install the 'reporting' extra to run it.")
