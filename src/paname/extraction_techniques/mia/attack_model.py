@@ -269,9 +269,12 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     uses the target model itself as the source of training data for the attack
     classifier.
 
-    It is often used in a "worst-case" auditing scenario to determine the
-    maximum information leakage possible from a model's outputs (logits, loss,
-    etc.) when an adversary has access to some labeled training data.
+    It is often used to determine the maximum information leakage possible 
+    from a model's outputs (logits, loss, etc.) when an adversary has access 
+    to some labeled training data.
+
+    The default attack classifier used is a `RandomForestClassifier 
+    <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html>`_.
 
     .. note::
         **Reference:**
@@ -283,19 +286,27 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     **Mathematical Principle**
 
     Let :math:`f` be the target model and :math:`\phi(f, x)` be the extracted
-    signal. We assume access to a dataset :math:`\mathcal{D} = \{(x_i, m_i)\}`
+    signal. We assume access to a dataset :math:`\mathcal{D} = \{(x_i, m_i)\}_{i=1}^{n}`
     where :math:`m_i \in \{0, 1\}` is the true membership bit for model :math:`f`.
-
-    The attack model :math:`A` is trained to solve:
-
-    .. math::
-       \arg\min_{A} \sum_{(x, m) \in \mathcal{D}} \text{BCE}(A(\phi(f, x)), m)
-
-    The MIA score for a new sample :math:`x'` is the probability assigned by
-    the trained classifier:
+    The attack dataset consists of these signals and membership labels:
 
     .. math::
-       S(x') = P(A(\phi(f, x')) = 1)
+
+       \mathcal{D}_{\mathrm{attack}} = \bigl(\phi(f, x_i), m_i\bigr)_{i=1}^{n}
+
+    The attack classifier is trained on this dataset:
+
+    .. math::
+
+       A = \operatorname{Train}(\mathcal{D}_{\mathrm{attack}})
+
+    The training method depends on the chosen classifier. Let :math:`A` denote
+    its estimated probability of membership. The MIA score for a new sample
+    :math:`x'` is:
+
+    .. math::
+
+       S(x') = A(\phi(f, x'))
 
     **Threat Model**
 
@@ -421,6 +432,9 @@ class AttackModelWithShadowModelsMIA(
         time, the target model's signal is fed into this classifier to predict
         membership probability.
 
+    The default attack classifier used is a `RandomForestClassifier 
+    <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html>`_.
+
     .. note::
         **Reference:**
         Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017).
@@ -429,17 +443,30 @@ class AttackModelWithShadowModelsMIA(
 
     **Mathematical Principle**
 
-    Let :math:`\phi(f, x)` be the signal (e.g., logits) produced by model :math:`f` on input :math:`x`.
-    The attack model :math:`A` is trained to minimize:
+    Let :math:`f` be the target model and :math:`\phi(f, x)` be the signal
+    extracted from model :math:`f` on input :math:`x`. For shadow models
+    :math:`f'_1, \dots, f'_N` and population samples :math:`x_1, \dots, x_n`,
+    let :math:`m_{i,j}` be 1 if :math:`x_j` was in the training set of
+    :math:`f'_i`, and 0 otherwise. The attack dataset consists of these
+    signals and membership labels:
 
     .. math::
-       \mathcal{L}_A = \sum_{i, j} \text{BCE}(A(\phi(f'_i, x_j)), m_{i, j})
 
-    where :math:`m_{i, j} = 1` if :math:`x_j` was in the training set of :math:`f'_i`, and :math:`0` otherwise.
-    The final membership score for a target point :math:`x` and target model :math:`f` is:
+       \mathcal{D}_{\mathrm{attack}} = \bigl(\phi(f'_i, x_j), m_{i,j}\bigr)_{i=1,\ldots,N;\,j=1,\ldots,n}
+
+    The attack classifier is trained on this dataset:
 
     .. math::
-       S(x) = P(A(\phi(f, x)) = 1)
+
+       A = \operatorname{Train}(\mathcal{D}_{\mathrm{attack}})
+
+    The training method depends on the chosen classifier. Let :math:`A` denote
+    its estimated probability of membership. The MIA score for a target sample
+    :math:`x` is:
+
+    .. math::
+
+       S(x) = A(\phi(f, x))
 
     **Threat Model**
 

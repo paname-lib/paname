@@ -36,9 +36,9 @@ class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
 
     **Mathematical Principle**
 
-    Given a set of generated image candidates $\mathcal{C} = \{I_1, I_2, \dots, I_N\}$,
+    Given a set of generated image candidates :math:`\mathcal{C} = \{I_1, I_2, \dots, I_N\}`,
     we compute a pairwise distance matrix $D$ using a vectorized distance metric on downscaled
-    representations. A graph $G = (V, E)$ is constructed where vertices represent images,
+    representations. A graph :math:`G = (V, E)` is constructed where vertices represent images,
     and edges connect pairs whose distance falls below a specific threshold $\tau$:
 
     .. math::
