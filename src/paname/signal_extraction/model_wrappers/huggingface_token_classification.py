@@ -1,11 +1,12 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Signal extraction for HuggingFace token classification models (e.g. NER)."""
 
 from collections.abc import Callable
 
+import torch
 from transformers import (
     BatchEncoding,
     DataCollatorForTokenClassification,
@@ -37,7 +38,7 @@ class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
         The tokenizer associated with the model.
     custom_preprocess_batch : Callable or None, default=None
         Optional custom preprocessing function.
-    device : str, default="auto"
+    device : str or torch.device or None, default=None
         Device to map the model to.
     """
 
@@ -46,7 +47,7 @@ class HuggingfaceTokenClassificationWrapper(AbstractHuggingfaceWrapper):
         model: PreTrainedModel,
         tokenizer: PreTrainedTokenizer,
         custom_preprocess_batch: Callable | None = None,
-        device: str = "auto",
+        device: str | torch.device | None = None,
     ):
         super().__init__(model, tokenizer, custom_preprocess_batch=custom_preprocess_batch, device=device)
         self.data_collator = DataCollatorForTokenClassification(self.tokenizer)

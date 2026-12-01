@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 import logging
 from dataclasses import dataclass
@@ -10,30 +10,29 @@ from scipy.stats import norm
 from sklearn.exceptions import NotFittedError
 
 from paname.config import EPSILON
-from paname.extraction_techniques.mia.abstract_onoff_shadow_mia import AbstractONOFFShadowMIA
-from paname.extraction_techniques.mia.shadow_models.local_model import LocalModelShadowModelPool
-from paname.io.dataset import DataloaderBuilder, MIADataset
+from paname.extraction_techniques.mia.likelihood_ratio import AbstractLikelihoodRatioMIA
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
+from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import LogitsAndTrueLabelModelWrapper
 from paname.typing import ArraySignal, DataT, LabelSignal, MIAScore
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
 @dataclass
 class LiRAState:
     """State container for LiRA after fitting.
 
-    Attributes
-    ----------
-    shadow_model_pool : LocalModelShadowModelPool
-        The pool of shadow models used for the MIA.
+    The container holds:
+
+    - ``shadow_model_pool``: the pool of shadow models used for the MIA.
     """
 
     shadow_model_pool: LocalModelShadowModelPool
 
 
-class LiRA(AbstractONOFFShadowMIA[DataT]):
+class LiRA(AbstractLikelihoodRatioMIA[DataT]):
     r"""
     Likelihood Ratio Attack (LiRA) for Membership Inference.
 
@@ -101,14 +100,9 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
     online : bool, default=False
         If True, enables online mode (only supported for fit_compute_mia_score).
 
-    Attributes
-    ----------
-    state : LiRAState or None
-        The fitted state of LiRA. None if not fitted.
-
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.abstract_onoff_shadow_mia.AbstractONOFFShadowMIA`
+    :class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA`
         The base class for shadow-model based attacks.
     """
 
@@ -143,7 +137,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
 
     def fit_mia(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> None:
         """Fit the MIA using the provided dataset.
@@ -154,7 +148,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -163,7 +157,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
         -----
         It is very important to ensure consistency between user trained ShadowModelPool (LocalModelShadowModelPool
         at __init__ or eventually fit with TrainableShadowModelPool) and the shadow training dataset
-        (MIADataset argument).
+        (PanameDataset argument).
 
         For example we could save here statistics on the rescaled logits (e.g. intra/inter variance ...) that
         we could leverage to assess the ShadowModelPool relevance (distribution shift) at inference.
@@ -278,7 +272,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
         shadow_logits: tuple[ArraySignal, ...],
         labels: LabelSignal,
         online: bool,
-        out_mask: np.ndarray | None = None,  # TODO a kwarg ? Attack setting ?
+        out_mask: np.ndarray | None = None,
     ) -> MIAScore:
         """Compute LiRA score from pre-computed signals.
 
@@ -296,19 +290,28 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
         out_mask : np.ndarray or None, optional
             Boolean mask selecting OUT shadow models per sample.
             Shape: ``(n_shadow, n_samples)``. If None (default, offline case), all models
-            are treated as OUT. Not a signal: this is shadow-pool metadata, only needed in
-            the transductive online case.
+            are treated as OUT. Required when ``online=True``. This is shadow-pool
+            metadata rather than a model signal; it can also select OUT models in
+            the transductive offline case.
 
         Returns
         -------
         MIAScore
             Membership inference score.
 
+        Raises
+        ------
+        ValueError
+            If ``online=True`` and ``out_mask`` is not provided.
+
         Notes
         -----
         - Online mode uses a 2-sided test: log(P(y|IN) / P(y|OUT)) = logPDF(IN) - logPDF(OUT).
         - Offline mode uses a 1-sided test: -logCDF(y|OUT), with pr_in = 0.
         """
+        if online and out_mask is None:
+            raise ValueError("out_mask is required when online=True.")
+
         target_rescaled_logits = LiRA._rescale_logits(target_logits, labels)
         shadow_rescaled_logits = np.stack(
             [LiRA._rescale_logits(shadow_logits[i], labels) for i in range(len(shadow_logits))]
@@ -330,7 +333,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
 
     def compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Compute membership inference score for a non-transductive dataset.
@@ -338,7 +341,7 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.
@@ -383,14 +386,14 @@ class LiRA(AbstractONOFFShadowMIA[DataT]):
 
     def fit_compute_mia_score(
         self,
-        mia_dataset: MIADataset,
+        mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
     ) -> MIAScore:
         """Fit and compute membership inference score on the same dataset (transductive).
 
         Parameters
         ----------
-        mia_dataset : MIADataset
+        mia_dataset : PanameDataset
             Dataset for membership inference.
         dataloader_builder : DataloaderBuilder[DataT]
             Builder for data loaders.

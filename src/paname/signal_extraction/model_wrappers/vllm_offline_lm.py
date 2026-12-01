@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Signal extraction for vLLM instantiated language models."""
 
@@ -43,7 +43,7 @@ from paname.typing import (
 )
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
 

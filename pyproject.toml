@@ -1,82 +1,70 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 [project]
 name = "paname"
 version = "0.1"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
-  { name = "Pôle d'Expertise de la Régulation Numérique", email = "contact@peren.gouv.fr" },
+  { name = "ANSSI" },
+  { name = "CNIL" },
+  { name = "Inria" },
+  { name = "Pôle d'Expertise de la Régulation Numérique (PEReN)", email = "contact@peren.gouv.fr" },
 ]
-license = "LicenseRef-PanameLicense"
+license = "MIT"
+license-files = ["LICENSES/*"]
+readme = "README.md"
 requires-python = ">=3.11"
 
 dependencies = [
+    # Core
     "numpy>=2.0.2",
-    "datasets>=4.4.1",
-    "scikit-learn>=1.7.2",
-    "protobuf>=6.33.0",
-    "transformers>=4.45.0",
-    "sentencepiece>=0.2.1",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.12.0",
-    "onnx>=1.15.0",
-    "Levenshtein>=0.27.3",
     "tyro>=1.0.11",
     "platformdirs>=4.9.6",
+
+    # Backend / model access
+    "torch>=2.10.0",
+    "torchvision>=0.25",
+    "accelerate>=1.12.0",
+    "transformers>=4.45.0",
+    "sentencepiece>=0.2.1",
     "openai>=2.29.0",
-    "onnxscript>=0.6.2",
-    "pandas>=2.3.3",
-    "requests>=2.33.1",
     "networkx>=3.0",
-    "certifi>=2026.10.19" # pinned minimal for vulnerability
+
+    # Data handling
+    "datasets>=4.4.1",
+    "scikit-learn>=1.7.2",
+    "pandas>=2.3.3",
+    "rapidfuzz>=3.0.0", # needed for LLM reconstruction
+
+
+    # Network
+    "requests>=2.33.1",
+
+    # Reporting
+    "matplotlib>=3.10.7",
+    "seaborn>=0.13.2",
+
+    # Pinned package for vulnerabilities 
+    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
+    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
 
 [dependency-groups]
-cpu = [
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-]
-
-mac = [
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-]
-
-cu126 = [
-    "accelerate>=1.12.0",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime-gpu>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-    # "tensorrt-cu12>=10.0",
-]
-
-cu130 = [
-    "accelerate>=1.12.0",
-    "torch>=2.10.0",
-    "torchvision>=0.25",
-    "onnxruntime-gpu>=1.15.0",
-    "onnx2pytorch>=0.5.3",
-    # "tensorrt-cu13>=10.0", # used by gguf-llm as alternative runtime
-]
-
-reporting = [
+notebook = [
+    # Not shipped with the published library: only installed via uv on a repo clone.
     "jupyter>=1.1.1",
     "notebook>=7.4.7",
-    "matplotlib>=3.10.7",
-    "seaborn>=0.13.2",
+    "rapidfuzz>=3.0.0",
 ]
 
 dev = [
     { include-group = "test" },
     { include-group = "lint" },
-    { include-group = "quality" },
+    { include-group = "licensing" },
     { include-group = "tasks" },
 ]
 
@@ -92,13 +80,13 @@ lint = [
     "pyright[nodejs]>=1.1.410",
 ]
 
-quality = [
-    "pre-commit~=4.3",
+licensing = [
     "licensecheck>=2025.1",
     "reuse~=5.0",
 ]
 
 tasks = [
+    "pre-commit~=4.3",
     "poethepoet>=0.37",
 ]
 
@@ -108,6 +96,20 @@ docs = [
 ]
 
 [project.optional-dependencies]
+onnx-cpu = [
+    "onnx>=1.15.0",
+    "onnxruntime>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "onnxscript>=0.7.0",
+]
+
+onnx-gpu = [
+    "onnx>=1.15.0",
+    "onnx2pytorch>=0.5.3",
+    "onnxruntime-gpu>=1.15.0 ; sys_platform != 'darwin'",
+    "onnxscript>=0.7.0",
+]
+
 gguf-llm = [
     "llama-cpp-python>=0.3.18,<0.3.26",
 ]
@@ -121,63 +123,17 @@ diffusion = [
 ]
 
 [tool.uv]
-default-groups = ["dev"]
+default-groups = ["dev", "notebook", "docs"]
 
 conflicts = [
   [
-    { group = "cpu" },
-    { group = "mac" },
-    { group = "cu130" },
-    { group = "cu126" },
+    { extra = "onnx-cpu" },
+    { extra = "onnx-gpu" },
   ],
-  [ # mac is incompatible with vllm-llm
-    { group = "mac" },
-    { extra = "vllm-llm" },
-  ],
-  [ # cpu is incompatible with vllm-llm
-    { group = "cpu" },
-    { extra = "vllm-llm" },
-  ]
-]
-
-[tool.uv.sources]
-llama-cpp-python = { index = "llama-cpp-cu130", extra = "gguf-llm" }
-
-torch = [
-  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'"},
-]
-
-torchvision = [
-  { index = "pytorch-cpu", group = "cpu", marker = "sys_platform != 'darwin'"},
-  { index = "pytorch-cu126", group = "cu126", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and python_version <= '3.12'"},
-  { index = "pytorch-cu130", group = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [project.scripts]
-paname = "paname.scripts.run_mia:main"
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-# mac torch get automatically to the right wheels
-
-[[tool.uv.index]]
-name = "pytorch-cu126"
-url = "https://download.pytorch.org/whl/cu126"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cu130"
-url = "https://download.pytorch.org/whl/cu130"
-explicit = true
-
-[[tool.uv.index]]
-name = "llama-cpp-cu130"
-url = "https://abetlen.github.io/llama-cpp-python/whl/cu130"
-explicit = true
+paname = "paname.scripts:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -186,36 +142,78 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 # needed to include all packages under src/ in wheel (but without src/ prefix)
 # ref: https://hatch.pypa.io/latest/config/build/#rewriting-paths
-only-include = ["src/", "use_cases/"]
+only-include = ["src/", "paname_use_cases/"]
 sources = { "src/" = "" }
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/",
+    "paname_use_cases/",
+    "pyproject.toml",
+    "README.md",
+    "README_FR.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "LICENSES/",
+]
 
 [tool.poe.tasks]
 # Single source of truth for dev commands: `uv run poe <task>` (`uv run poe` lists them).
-# Extra arguments are forwarded, e.g. `uv run poe test -k lira`.
+# Extra arguments are forwarded, e.g. `uv run poe test-fast -k lira`.
 format = { cmd = "ruff format .", help = "Format code" }
 _ruff = "ruff check . --fix"
 _pylint = "pylint ."
 lint = { sequence = ["_ruff", "_pylint"], help = "Lint with ruff (autofix) and pylint" }
-typecheck = { cmd = "pyright .", help = "Type check with pyright" }
-test-fast = { cmd = "pytest -k 'not huggingface'", help = "Tests without Hugging Face downloads" }
-test = { cmd = "pytest", help = "Most tests, fine on CPU (no notebook tests)" }
-test-all = { cmd = "pytest --run-all", help = "All tests, CUDA only" }
+typecheck = { cmd = "pyright src tests paname_use_cases", help = "Type check with pyright" }
+test-fast = { cmd = "pytest -m 'not huggingface'", help = "Tests without Hugging Face downloads" }
+test-all = { cmd = "pytest --run-all", help = "All tests" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
 check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
 docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
 
+[tool.poe.tasks.test-py-311]
+cmd = "pytest"
+executor = { isolated = true, python = "3.11" }
+help = "Execute most of test on CPU with py3.11 in an isolated environment"
+
+[tool.poe.tasks.test-py-312]
+cmd = "pytest"
+executor = { isolated = true, python = "3.12" }
+help = "Execute most of test on CPU with py3.12 in an isolated environment"
+
+[tool.poe.tasks.test-py-313]
+cmd = "pytest"
+executor = { isolated = true, python = "3.13" }
+help = "Execute most of test on CPU with py3.13 in an isolated environment"
+
+[tool.poe.tasks.test-py-314]
+cmd = "pytest"
+executor = { isolated = true, python = "3.14" }
+help = "Execute most of test on CPU with py3.14 in an isolated environment"
+
+[tool.poe.tasks.test-py-all]
+sequence = ["test-py-311", "test-py-312", "test-py-313", "test-py-314"]
+help= "Run tests sequencially on py311, py312, py313, py314 (as tox)"
+
+
 [tool.licensecheck]
 format = "ansi"
 zero = true
+extras = ["onnx-cpu", "onnx-gpu", "gguf-llm", "vllm-llm", "diffusion"]
 ignore_packages = [
-    "pylint", "reuse", "sentencepiece", "matplotlib-inline",
-    "nvidia-cublas-cu12", "nvidia-cuda-cupti-cu12", "nvidia-cuda-nvrtc-cu12",
-    "nvidia-cuda-runtime-cu12", "nvidia-cudnn-cu12", "nvidia-cufft-cu12",
-    "nvidia-cufile-cu12", "nvidia-curand-cu12", "nvidia-cusolver-cu12",
-    "nvidia-cusparse-cu12", "nvidia-cusparselt-cu12", "nvidia-nccl-cu12",
-    "nvidia-nvjitlink-cu12", "nvidia-nvshmem-cu12", "nvidia-nvtx-cu12",
+    # External dev/CI CLI tools (copyleft, never imported or distributed with paname)
+    "pylint", # GPL-2.0-or-later
+    "reuse",  # GPL-3.0-or-later / multi-licensed
+    # Transitive CUDA runtime dependencies of torch (Linux/GPU only, not redistributed by paname)
+    # License: NVIDIA License for Customers (https://www.nvidia.com/en-us/drivers/nvidia-license/)
+    "nvidia-*",
+    "cuda-*"
 ]
-ignore_licenses = ["MPL"]
+ignore_licenses = [
+    # MPL-2.0 (weak file-level copyleft) is compatible with MIT as an unmodified dependency, but
+    # licensecheck flags it by default: https://github.com/FHPythonUtils/LicenseCheck/issues/86
+    "MPL",
+]
 
 [tool.ruff]
 line-length = 120
@@ -279,8 +277,9 @@ log_cli_level = "DEBUG"
 log_cli_format = "%(asctime)s,%(msecs)03d:%(name)s:%(levelname)s:%(filename)s@%(lineno)s:%(message)s"
 log_cli_date_format = "%F|%T"
 markers = [
-    "manual: tests that require manual execution",
-    "notebook: tests associated with notebooks"
+    "accelerate: tests that require GPU related libraries",
+    "notebook: tests associated with notebooks",
+    "huggingface: tests that require downloading Hugging Face models/datasets (or other remote models like CIFAR10)",
 ]
 
 [tool.coverage.run]
@@ -303,5 +302,4 @@ exclude_also = [
 
 [tool.pyright]
 # ref: https://github.com/microsoft/pyright/blob/main/docs/configuration.md
-# TODO[squelette]: Uncomment the following line to activate strict type checking (recommended)
-# typeCheckingMode = "strict"
+typeCheckingMode = "standard"

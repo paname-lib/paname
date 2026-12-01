@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 
 import logging
@@ -9,20 +9,139 @@ from typing import Literal
 
 import numpy as np
 import torch
+from sklearn.exceptions import NotFittedError
+from tqdm import tqdm
 
 from paname.extraction_techniques.mia.base import AbstractMIA
-from paname.io.dataset import DataloaderBuilder, MIADataset
-from paname.perturbators.hsja_perturbation import HopSkipJumpPerturbator
-from paname.perturbators.utils.lp import lp_distance
+from paname.io.dataset import DataloaderBuilder, PanameDataset
+from paname.perturbators.hsja import HopSkipJumpPerturbator
 from paname.signal_extraction.model_wrappers.base import PredictedLabelModelWrapper
-from paname.typing import MIAScore, ScikitBatch, TorchBatch
+from paname.typing import MIAScore, SklearnBatch, SklearnData, TorchBatch, TorchData
+from paname.utils.device import resolve_user_specified_device
+from paname.utils.lp import lp_distance
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 
-class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | ScikitBatch]):
-    requires_fitting: bool = False
+class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | SklearnData]):
+    r"""
+    Label-Only Membership Inference Attack based on decision-boundary distance (Multi-Target HopSkipJump).
+
+    This attack operates in a strictly **label-only** black-box setting: the adversary may
+    only query the model's predicted class label, with no access to parameters, gradients,
+    losses, logits or probabilities. It infers membership from how far an input lies from the
+    model's decision boundaries, estimated with the HopSkipJump adversarial attack.
+
+    Note: this MIA is not divided into signal acquisition and computation like other
+    `SignalBasedAbstractMIA` due to its complexity and lack of reusability of extracted signals
+
+    **Overview**
+
+    The attack estimates, for each sample, the minimal perturbation (boundary distance)
+    needed to flip its prediction toward each of the *other* classes. The underlying
+    robustness hypothesis is that training examples tend to live in “flatter”,
+    more robust regions of the decision boundary and therefore require a **larger**
+    perturbation to be misclassified than unseen (non-member) examples. By measuring the
+    distance to the *nearest* wrong-class boundary, the attack turns this intuition into a
+    membership score while querying only hard labels.
+
+    Optionally, the absolute boundary distance can be *calibrated* against the distances of
+    slightly translated “neighbours” of the same input, yielding a relative score that is
+    more robust to samples that are naturally close to a boundary for everyone.
+
+    .. note::
+        **References:**
+        Chen, J., Jordan, M. I., & Wainwright, M. J. (2020).
+        *HopSkipJumpAttack: A Query-Efficient Decision-Based Attack*.
+        `arXiv:1904.02144 <https://arxiv.org/abs/1904.02144>`_
+
+        Choquette-Choo, C. A., Tramer, F., Carlini, N., & Papernot, N. (2021).
+        *Label-Only Membership Inference Attacks*. ICLR.
+        `arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_
+
+    **Mathematical Principle**
+
+    Given a sample :math:`x` and a norm :math:`\|\cdot\|` (:math:`\ell_2` or
+    :math:`\ell_{\infty}`), the attack runs a targeted adversarial search toward each
+    class :math:`c \neq \hat{f}(x)` (where :math:`\hat{f}(x)` is the model's predicted
+    label), seeded by one adversarial example per class collected during
+    :meth:`fit_mia` (:math:`D_{aux}`). The **absolute boundary distance** is the
+    smallest perturbation found over all target classes:
+
+    .. math::
+       d(x) = \min_{c \neq \hat{f}(x)} \, \| x_{adv}^{(c)} - x \|
+
+    A larger :math:`d(x)` suggests the sample lies far from every decision boundary, i.e. is
+    robust and therefore more likely a member.
+
+
+    When :math:`N` neighbour shifts :math:`(\delta_1, \dots, \delta_N)` are configured,
+    the **relative boundary distance** is used instead:
+
+    .. math::
+       s(x) = d(x) - \frac{1}{N} \sum_{i=1}^{N} d(x + \delta_i)
+
+    so that :math:`s(x)` is the difference between the sample's own boundary distance and the
+    average boundary distance of its translated neighbours. A high :math:`s(x)` indicates the
+    sample is unusually far from the boundary compared to its surroundings. If none of the
+    neighbour attacks succeeds, the implementation falls back to the absolute distance
+    :math:`d(x)`.
+
+    **Threat Model**
+
+    +------------------------+-------------------------------------------------------------+
+    | Attribute              | Description                                                 |
+    +========================+=============================================================+
+    | **Knowledge**          | Label-Only (hard predicted labels only)                     |
+    +------------------------+-------------------------------------------------------------+
+    | **Signal**             | Decision-boundary distance (absolute or relative)           |
+    +------------------------+-------------------------------------------------------------+
+    | **Computation**        | High (many label queries: HSJA iterations ×                 |
+    |                        | target classes × neighbours)                                |
+    +------------------------+-------------------------------------------------------------+
+    | **Data Requirements**  | Auxiliary seed pool covering every class (`fit_mia` must be |
+    |                        | called)                                                     |
+    +------------------------+-------------------------------------------------------------+
+
+    Parameters
+    ----------
+    model_wrapper : PredictedLabelModelWrapper
+        The model wrapper providing hard predicted labels via ``get_predicted_labels``.
+    n_classes : int
+        Number of classes of the classification problem. ``fit_mia`` must be able to find
+        at least one seed sample predicted as each of these classes.
+    n_iter : int, default=64
+        Number of outer HopSkipJump iterations run toward each target class.
+    filter_period : int, default=10
+        Every this-many iterations, the candidate target classes are pruned by boundary
+        distance to limit computation while the attack is still only approximate.
+    filter_keep_ratio : float, default=0.5
+        Fraction of the closest candidate target classes kept at each ``filter_period`` step
+        (at least one is always kept).
+    neighbour_shifts : list | None, default=None
+        Optional list of ``(row_delta, col_delta)`` pixel translations used to build the
+        translated neighbours for the relative boundary-distance score. When ``None``, the
+        absolute boundary distance is returned instead.
+    norm : Literal["l2", "linf"], default="l2"
+        Norm used to measure the boundary distance (and to constrain the HopSkipJump search).
+    device : str | torch.device | None, default=None
+        Device on which the model queries are run.
+    **hsja_kwargs
+        Additional keyword arguments forwarded to
+        :class:`~paname.perturbators.hsja.HopSkipJumpPerturbator` (e.g. ``verbose``,
+        ``initial_num_evals``, ``max_num_evals``, ``n_binary_search_steps``,
+        ``clip_min``/``clip_max``).
+
+    See Also
+    --------
+    :class:`paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA`
+        Another label-only attack, based on resistance of the predicted label to Gaussian noise.
+    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
+        A much cheaper loss-based baseline, for when loss/logits are available.
+    """
+
+    requires_fitting: bool = True  # fit_mia()'s D_aux seed tensors are needed for scoring
     _model_wrapper: PredictedLabelModelWrapper
 
     def __init__(
@@ -34,7 +153,8 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         filter_keep_ratio: float = 0.5,
         neighbour_shifts: list | None = None,
         norm: Literal["l2", "linf"] = "l2",
-        device: str | None = "auto",
+        device: str | torch.device | None = None,
+        seed: int | None = None,
         **hsja_kwargs,
     ):
 
@@ -44,16 +164,49 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         self.filter_period = filter_period
         self.filter_keep_ratio = filter_keep_ratio
         self.neighbour_shifts = neighbour_shifts
-        self.norm = norm
-        self.device = device
+        self.norm: Literal["l2", "linf"] = norm
+        self.device = resolve_user_specified_device(device)
+        self.seed = seed
         self.hsja_kwargs = hsja_kwargs
         self.verbose = hsja_kwargs.get("verbose", False)
 
-    def fit_mia(self, mia_dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchBatch | ScikitBatch]) -> None:
+    def fit_mia(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
+    ) -> None:
+        """Build the per-class seed examples used by the boundary-distance attacks.
+
+        This MIA requires fitting before scoring: the attack needs one ``seed`` tensor
+        per class (``self.D_aux``) to use as the starting point of the targeted
+        HopSkipJump searches toward each wrong class. The seeds are picked by scanning
+        the dataset through the provided dataloader and keeping, for each class, the
+        first sample the model wrapper predicts as that class.
+
+        Parameters
+        ----------
+        mia_dataset : PanameDataset
+            The dataset used to pick the per-class seed examples.
+        dataloader_builder : DataloaderBuilder[TorchData | SklearnData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Raises
+        ------
+        ValueError
+            If no sample predicted as some class is found among the whole dataset
+            (i.e. fewer than ``n_classes`` distinct predictions are observed).
+        """
         self.D_aux = self._create_one_target_per_class_dict(mia_dataset, dataloader_builder)
 
+    @property
+    def is_fitted(self) -> bool:
+        """Whether the attack is ready to score.
+
+        ``True`` once :meth:`fit_mia` has been called and produced a complete per-class
+        seed set (i.e. ``self.D_aux`` holds exactly one seed per ``n_classes``).
+        """
+        return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes
+
     def _create_one_target_per_class_dict(
-        self, dataset: MIADataset, dataloader_builder: DataloaderBuilder[TorchBatch | ScikitBatch]
+        self, dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
     ) -> list:
         """Build a list of seed tensors (one per class) by iterating the dataset via the dataloader
         and picking the first sample predicted as each class by the model wrapper."""
@@ -78,29 +231,112 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         return [class_to_seed[c] for c in range(self.n_classes)]
 
     def _filter_best_master_candidate(self, candidates: list) -> list:
+        """Keep only the best ``filter_keep_ratio`` master candidates by boundary distance.
+
+        Sort the in-progress candidates by their current boundary distance and drop
+        the worst ones, so that HopSkipJump iterations focus on the classes whose
+        decision boundary is closest. This caps the computational cost of the repeated
+        gradient steps over the remaining classes.
+
+        Parameters
+        ----------
+        candidates : list
+            The list of candidate ``{"class", "x_adv", "dist"}`` dicts to prune.
+
+        Returns
+        -------
+        list
+            The pruned candidates, keeping at least one (the nearest) and at most
+            ``ceil(len(candidates) * filter_keep_ratio)`` of the best ones.
+        """
         candidates.sort(key=lambda c: c["dist"])
         keep = max(1, math.ceil(len(candidates) * self.filter_keep_ratio))
         candidates = candidates[:keep]
         return candidates
 
-    def compute_batch_mia_score(self, batch: TorchBatch | ScikitBatch) -> MIAScore:
-        # For now, we only support batch size 1 for simplicity
-        mia_scores = np.zeros(len(batch[0]))
+    def compute_mia_score(
+        self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TorchData | SklearnData]
+    ) -> MIAScore:
+        """Compute MIA scores over the dataset using the multi-target HSJA boundary distance.
 
-        x, y = batch
-        for i in range(len(x)):
-            sample_batch = (x[i : i + 1], y[i : i + 1] if y is not None else None)
-            mia_scores[i] = self.compute_sample_mia_score(sample_batch)  # type: ignore[arg-type]
+        Each sample is scored individually via :meth:`compute_sample_mia_score`
+        (only batch size 1 is supported for now).
 
-        return mia_scores
+        Requires :meth:`fit_mia` to have been called first, so the per-class seed tensors
+        (``self.D_aux``) used by :meth:`compute_sample_mia_score` are available.
 
-    def compute_sample_mia_score(self, batch: TorchBatch | ScikitBatch) -> float:
-        # TODO  does not support batching (it uses a loop instead) --> further optimization
+        Parameters
+        ----------
+        mia_dataset : PanameDataset
+            The dataset to score.
+        dataloader_builder : DataloaderBuilder[TorchData | SklearnData]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        mia_scores : np.ndarray
+            A 1D array of MIA scores, one per sample. Higher = more likely a member.
+        """
+        # Scoring needs the per-class seed tensors built by fit_mia(). MultiTargetHSJA
+        # overrides is_fitted() below to report whether these are present and complete.
+        if not self.is_fitted:
+            raise NotFittedError(
+                f"{self.__class__.__name__} must be fitted first: call fit_mia() to build the "
+                "per-class seed examples used by the boundary-distance attacks."
+            )
+
+        # User provided dataloader builder for arrow table dataset
+        dataloader = dataloader_builder(mia_dataset)
+
+        # compute mia score per sample (batch size 1 per sample for now)
+        mia_scores = []
+        with tqdm(total=len(mia_dataset.ds), desc="MultiTargetHSJA") as pbar:  # type: ignore
+            for x, y in dataloader:
+                for i in range(len(x)):
+                    sample_batch = (x[i : i + 1], y[i : i + 1] if y is not None else None)
+                    mia_scores.append(self.compute_sample_mia_score(sample_batch))  # type: ignore[arg-type]
+                    pbar.update(1)
+
+        return np.array(mia_scores)
+
+    def compute_sample_mia_score(self, batch: TorchBatch | SklearnBatch) -> float:
+        """Compute the multi-target HopSkipJump boundary-distance MIA score for one sample.
+
+        For each class other than the sample's predicted label, a targeted HopSkipJump
+        search is run toward that class, starting from the corresponding per-class seed
+        of ``self.D_aux`` (built by :meth:`fit_mia`). Repeated gradient steps shrink the
+        boundary distance of the most promising candidates until :meth:`compute_mia_score`
+        returns the smallest distance found.
+
+        When ``neighbour_shifts`` is configured, the score is the *relative* boundary
+        distance ``d(x) - E[d(x_neighbours)]`` (Eq. 5/6): the sample's minimum distance
+        minus the average distance of its translated neighbours, providing a calibrated
+        membership signal. Otherwise the absolute distance ``d(x)`` is returned.
+
+        Parameters
+        ----------
+        batch : TorchBatch | SklearnBatch
+            A single-sample batch ``(x, y)``. Only batch size 1 is supported.
+
+        Returns
+        -------
+        score : float
+            The per-sample MIA score. A smaller boundary distance (or relative
+            distance) suggests a higher likelihood of membership.
+
+        Raises
+        ------
+        ValueError
+            If ``batch`` does not contain exactly one sample.
+
+        Notes
+        -----
+        Requires :meth:`fit_mia` to have been called so that ``self.D_aux`` holds the
+        per-class seed tensors used to seed the targeted HopSkipJump searches.
+        """
         x, _ = batch
         if len(x) != 1:
-            raise ValueError(
-                "Batch size > 1 not supported for compute_sample_mia_score. Use compute_batch_mia_score instead."
-            )
+            raise ValueError("Only batch size 1 is supported for compute_sample_mia_score.")
 
         candidates = []
         orig_label = self._model_wrapper.get_predicted_labels(batch)
@@ -118,22 +354,25 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
 
         perturbator = HopSkipJumpPerturbator(
             model=self._model_wrapper,
-            norm=self.norm,  # type: ignore
+            norm=self.norm,
             targeted=True,
             n_iter=1,
             device=self.device,
+            seed=self.seed,
             **self.hsja_kwargs,
         )
 
         for t in range(1, self.n_iter + 1):
             for cand in candidates:
-                (x_adv, _), _ = perturbator.perturbate(
+                perturb_result = perturbator.perturbate(
                     batch,  # type: ignore
                     x_seed=cand["x_adv"],
                     target_label=cand["class"],
                     t_start=t,
                     skip_final_search=(t < self.n_iter),
                 )
+                # New datasetwise API: a single perturbation (x_adv, None) plus a mask.
+                (x_adv, _) = perturb_result.perturbations[0]
                 cand["x_adv"] = x_adv
                 cand["dist"] = lp_distance(x_adv, x, norm=self.norm, batched=False)
 
@@ -157,10 +396,11 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     targeted=True,
                     n_iter=self.n_iter,
                     device=self.device,
+                    seed=self.seed,
                     **self.hsja_kwargs,
                 )
-                (x_adv, _), success_mask = nb_perturbator.perturbate(
-                    batch=(x_nb, None),  # type: ignore
+                nb_result = nb_perturbator.perturbate(
+                    data=(x_nb, None),  # type: ignore
                     x_seed=(
                         self.D_aux[best["class"]].copy()
                         if isinstance(self.D_aux[best["class"]], np.ndarray)
@@ -168,6 +408,9 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     ),
                     target_label=best["class"],
                 )
+                # New datasetwise API: a single variation (x_adv, None) plus a mask.
+                (x_adv, _) = nb_result.perturbations[0]
+                success_mask = nb_result.masks[0]
                 nb_success = bool(success_mask.item())
                 if nb_success:
                     dist = lp_distance(x_adv, x_nb, norm=self.norm, batched=False)
@@ -175,7 +418,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                         dist = dist.item()
                     neighbour_dists.append(dist)
             if self.verbose:
-                print(f"Successful neighbours: {len(neighbour_dists)}/{len(self.neighbour_shifts)}")
+                logger.debug("Successful neighbours: %s/%s", len(neighbour_dists), len(self.neighbour_shifts))
             if neighbour_dists:
                 # s_ours(x) = d(x) − E[d(X_neighbours)]   (Eq. 5)
                 relative_dist = best["dist"] - float(np.mean(neighbour_dists))
@@ -189,10 +432,6 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
         Translate an image by (row_delta, col_delta) pixels using np.roll or torch.roll.
         Handles (H, W), (H, W, C), and (C, H, W) layouts.
         """
-        # TODO: Implement a more general class of transformations (rotations, scaling, etc.)
-        # to generate more diverse neighbours for the relative distance score.
-        # Include with function that generates neighbours for neighbourhood attack?!
-
         x = x.copy() if isinstance(x, np.ndarray) else x.clone()
         dr, dc = shift
         if len(x.shape) == 2:
@@ -219,7 +458,3 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchBatch | Sciki
                     x = torch.roll(x, dr, dims=0)
                     x = torch.roll(x, dc, dims=1)
         return x
-
-    @property
-    def is_fitted(self) -> bool:
-        return hasattr(self, "D_aux") and len(self.D_aux) == self.n_classes

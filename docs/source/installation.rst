@@ -1,31 +1,76 @@
 ..
-   SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+   SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 ..
-   SPDX-License-Identifier: LicenseRef-PanameLicense
-   
+   SPDX-License-Identifier: MIT
+
 Installation
 ============
 
+Clone the repository and navigate to the project directory:
+
 .. code-block:: bash
 
-   # Clone the repository and navigate to the project directory
    git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
    cd paname
 
-   # Dependency installation via uv==0.9.11
-   python -m venv .venv
+Install project dependencies using the project and dependency management tool ``uv`` (v0.13.4):
+
+.. code-block:: bash
+
    uv sync
 
-   # Optional additional dependency installations:
-   # --all-groups : installs CI dependencies for contributing
-   # --extra gguf : installs dependencies to run GGUF models via llama.cpp
-   # --extra vllm-llm : installs dependencies to run safetensors models via vLLM
+To install development dependencies (linting, tests, docs), add:
 
-   # Example: install CI and GGUF dependencies
-   uv sync --all-groups --extra gguf
+.. code-block:: bash
 
-   # Check installation by running tests
-   uv run pytest tests/
+   uv sync --dev --group docs
 
-   # To run only tests that do not query Hugging Face
-   uv run pytest tests/ -k "not huggingface"
+After sync, check the installation:
+
+.. code-block:: bash
+
+   uv run poe test-fast  # exclude tests depending on Hugging Face
+   uv run poe test-all   # execute all test, only available with CUDA
+
+Special cases
+-------------
+
+To work with ONNX models:
+
+.. code-block:: bash
+
+   uv sync --extra onnx-cpu  # CPU inference
+   uv sync --extra onnx-gpu  # GPU inference (Linux/Windows only)
+
+To work with diffusion use-cases, sync the library with the ``--extra diffusion`` option:
+
+.. code-block:: bash
+
+   uv sync --extra diffusion
+
+To work with LLM inference engines you have four configurations:
+
+1. ``transformers`` (based on ``torch``, installed by default.
+2. APIs OpenAI-compatible, installed by default.
+3. GGUF models via ``llama.cpp``, available only on GPU. Install it manually along with
+   the option ``--extra gguf-llm``. In order to properly install ``llama.cpp`` use the
+   the `build_flag` ``CMAKE_ARGS="-DGGML_CUDA=ON``.
+4. Offline inference models via vLLM, available only on GPU. Install it manually along
+   with the opetion ``--extra vllm-llm``.
+
+Development with containers
+---------------------------
+
+To reprodue the development environment using containers (used in the CI at PEReN), there
+is a Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, use ``podman``.
+
+.. code-block:: bash
+
+   docker build -t paname .
+   docker container run -it --rm paname:latest
+
+Then inside the container, install the library as usual. For example:
+
+.. code-block:: bash
+
+   uv sync --dev --group docs

@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Probabilistic discoverable extraction from causal language model wrappers.
 
@@ -40,6 +40,7 @@ from typing import Any, cast
 
 import numpy as np
 
+from paname.extraction_techniques.configurable import Configurable
 from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.extractors import TopKCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import TopKCausalLogProbsWrapper
@@ -90,7 +91,7 @@ class DiscoverableExtractionResult:
     sampling_parameters: TextSamplingParameters
 
 
-class DiscoverableExtraction:
+class DiscoverableExtraction(Configurable):
     """Evaluate exact suffix extraction from a causal language model wrapper.
 
     Every example is a (prefix, suffix) pair of token IDs, and is scored with

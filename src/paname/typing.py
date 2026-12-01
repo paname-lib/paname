@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -20,7 +20,7 @@ ImageBatchT = TypeVar("ImageBatchT", covariant=True)
 DatasetLike: TypeAlias = Iterable[Mapping[str, Any]] | Mapping[str, Any]
 
 TorchBatch: TypeAlias = tuple[torch.Tensor, torch.Tensor]
-ScikitBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
+SklearnBatch: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchBatchLabels: TypeAlias = np.ndarray
 TextBatch: TypeAlias = Dataset | dict[str, Any]
 ONNXBatch: TypeAlias = dict[str, np.ndarray | torch.Tensor]
@@ -28,7 +28,7 @@ BatchMask: TypeAlias = np.ndarray | torch.Tensor
 
 DataT = TypeVar("DataT")
 TorchData: TypeAlias = tuple[torch.Tensor, torch.Tensor]
-ScikitData: TypeAlias = tuple[np.ndarray, np.ndarray]
+SklearnData: TypeAlias = tuple[np.ndarray, np.ndarray]
 TorchLabelData: TypeAlias = np.ndarray
 TextData: TypeAlias = Dataset | dict[str, Any]
 ONNXData: TypeAlias = dict[str, np.ndarray | torch.Tensor]
@@ -74,3 +74,5 @@ RaggedArraySignal: TypeAlias = list[npt.NDArray[np.floating]]
 ModelSignal: TypeAlias = LabelSignal | ScalarSignal | ArraySignal | RaggedArraySignal
 ModelSignalT = TypeVar("ModelSignalT", LabelSignal, ScalarSignal, ArraySignal, RaggedArraySignal)
 OtherSignal: TypeAlias = np.ndarray | Sequence
+
+DeviceT = TypeVar("DeviceT", bound=torch.device | str)

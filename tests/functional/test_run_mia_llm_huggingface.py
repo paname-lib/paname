@@ -1,20 +1,23 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 
 import pytest
 
-import use_cases.gpt2_imdb as gpt2_imdb_module
+import paname_use_cases.gpt2_imdb as gpt2_imdb_module
 from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.mia_runner import run_mia_audit
+from paname_use_cases.gpt2_imdb import GPT2_IMDB
 from tests.functional.conftest import build_mia_registry
-from use_cases.gpt2_imdb import GPT2_IMDB
 
 
 # remove pythia use case as model need approval to be pulled from huggingface
-# import use_cases.pythia_mimir as pythia_mimir_module
-# from use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+# import paname_use_cases.pythia_mimir as pythia_mimir_module
+# from paname_use_cases.pythia_mimir import PYTHIA_MIMIR_PILE_13_0_8
+
+
+pytestmark = pytest.mark.huggingface
 
 
 @pytest.fixture(name="llm_use_case")
@@ -61,7 +64,7 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
             "reference_model_wrapper": llm_use_case.reference_model_wrapper_factory(),
         }
     else:
-        mia_class, mia_kwargs = build_mia_registry()[mia_name]
+        mia_class, mia_kwargs = build_mia_registry(mia_name)
         run_mia_kwargs = mia_kwargs.copy()
     mia = mia_class(wrapped_model, **run_mia_kwargs)
 
@@ -92,7 +95,7 @@ def test_run_mia(mia_name, expected_auc, llm_use_case, tmp_path):
 #             "reference_model_wrapper": llm_use_case_pythia_mimir.reference_model_wrapper_factory(),
 #         }
 #     else:
-#         mia_class, mia_kwargs = build_mia_registry()[mia_name]
+#         mia_class, mia_kwargs = build_mia_registry(mia_name)
 #         run_mia_kwargs = mia_kwargs.copy()
 #     mia = mia_class(wrapped_model, **run_mia_kwargs)
 #

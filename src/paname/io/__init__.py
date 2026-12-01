@@ -1,10 +1,10 @@
 """Datasets and dataloaders."""
 
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import InvalidMembershipError, PanameDataset
 
 
-__all__ = ["MIADataset"]
+__all__ = ["InvalidMembershipError", "PanameDataset"]

@@ -1,19 +1,18 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Perturbation for PyTorch & Sklearn classifiers."""
 
 from abc import ABC
 
-import numpy as np
 import torch
 
-from paname.perturbators.base import AbstractPerturbator
-from paname.typing import BatchMask, BatchT, ScikitBatch, TorchBatch
+from paname.perturbators.base import AbstractPerturbator, PerturbationResult
+from paname.typing import DataT, SklearnData, TorchData
 
 
-class GaussianNoisePerturbator(AbstractPerturbator[BatchT], ABC):
+class GaussianNoisePerturbator(AbstractPerturbator[DataT], ABC):
     """Abstract class for Gaussian Noise perturbators"""
 
     def __init__(self, std: float = 0.25, seed: int | None = None) -> None:
@@ -21,8 +20,8 @@ class GaussianNoisePerturbator(AbstractPerturbator[BatchT], ABC):
         self.std = std
 
 
-class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitBatch]):
-    """Additive Gaussian noise perturbator for Scikit Datasets.
+class SklearnGaussianNoisePerturbator(GaussianNoisePerturbator[SklearnData]):
+    """Additive Gaussian noise perturbator for Sklearn Datasets.
 
     Parameters
     ----------
@@ -34,48 +33,38 @@ class ScikitGaussianNoisePerturbator(GaussianNoisePerturbator[ScikitBatch]):
 
     def __init__(self, std: float = 0.25, seed: int | None = None):
         super().__init__(seed=seed, std=std)
-        self._np_rn_generator = self._make_numpy_rn_generator(seed=self.seed)
 
-    def perturbate(self, batch: ScikitBatch, **kwargs) -> tuple[ScikitBatch, BatchMask]:
-        """Computes pertubation for each sample in the batch.
+    def perturbate(self, data: SklearnData, num_perturb: int = 1) -> PerturbationResult[SklearnData]:  # pylint: disable=arguments-differ
+        """Computes perturbation for each sample in the batch.
 
         Parameters
         ----------
-        batch : tuple[np.ndarray, np.ndarray]
+        data : SklearnData, i.e. tuple[np.ndarray, np.ndarray]
             Input samples.
             The first array contains the features; the second array contains the labels.
             Note that the labels are not used here.
-        **kwargs
-            Additional arguments that can be used by the perturbator.
+        num_perturb: int
+            Number of perturbations to generate.
 
         Returns
         -------
-        perturbated_batch : tuple[np.ndarray, np.ndarray], batch_mask : np.ndarray
-            Perturbated samples and corresponding mask.
-            The first tensor of the batch contains the features; the second tensor contains the labels.
-            Note that the labels are not used here and the mask indicates which samples were perturbed
-            with Gaussian noise which is always set to True.
+        PerturbationResult[SklearnData]
+            ``perturbations`` is a list of perturbed datasets of length ``num_perturb``.
         """
+        x, y = data
+        perturbations = []
 
-        x, y = batch
+        for _ in range(num_perturb):
+            # Generate a new sample of Gaussian noise, perturb variant shape
+            noise = self._np_rn_generator.normal(loc=0.0, scale=self.std, size=x.shape)
+            perturbed_x = (x + noise).astype(x.dtype)
+            perturbations.append((perturbed_x, y))
 
-        # Generate Gaussian noise matching the shape of x
-        noise = self._np_rn_generator.normal(loc=0.0, scale=self.std, size=x.shape)
-
-        # Add noise to the features
-        perturbed_x = x + noise
-
-        # Preserve original data type (e.g., if x was float32, keep it float32)
-        perturbed_x = perturbed_x.astype(x.dtype)
-
-        # Return the perturbed features and the untouched labels
-        return (perturbed_x, y), np.ones(
-            (x.shape[0], 1), dtype=bool
-        )  # We return a mask of all True, as all samples are perturbed
+        return PerturbationResult(perturbations=tuple(perturbations))
 
 
-class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchBatch]):
-    """Additive Gaussian noise pertubator for Torch Datasets.
+class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchData]):
+    """Additive Gaussian noise perturbator for Torch Datasets.
 
     Parameters
     ----------
@@ -86,34 +75,40 @@ class TorchGaussianNoisePerturbator(GaussianNoisePerturbator[TorchBatch]):
     """
 
     def __init__(self, std: float = 0.25, seed: int | None = None):
-        # TODO no device for now
+        # no device for now
         super().__init__(seed=seed, std=std)
 
-    def perturbate(self, batch: TorchBatch, **kwargs) -> tuple[TorchBatch, BatchMask]:
-        """Computes pertubation for each sample in the batch.
+    def perturbate(self, data: TorchData, num_perturb: int = 1) -> PerturbationResult[TorchData]:  # pylint: disable=arguments-differ
+        """Computes perturbation for each sample in the batch.
 
         Parameters
         ----------
-        batch : TorchBatch tuple[Tensor, Tensor]
+        data : TorchData, i.e. tuple[Tensor, Tensor]
             Input samples on the (X, y) format.
             The first tensor contains the features; the second tensor contains the labels.
+            Note that the labels are not used here.
+        num_perturb: int
+            Number of perturbations to generate.
 
         Returns
         -------
-        perturbed_batch : tuple[Tensor, Tensor], batch_mask : np.ndarray
-            Perturbated samples and corresponding mask on the (X, y) format.
-            The first tensor of the batch contains the features; the second tensor contains the labels.
-
-        Notes
-        -----
-        - The labels are not perturbed and the mask indicates which samples were perturbed
-            with Gaussian noise which is always set to True.
-
+        PerturbationResult[TorchData]
+            ``perturbations`` is a list of perturbed datasets of length ``num_perturb``.
         """
-        x, y = batch
-        noise = torch.randn_like(x, generator=self._get_or_add_device_torch_rn_generator(x.device)) * self.std
-        x = x + noise
+        x, y = data
+        perturbations = []
 
-        return (x, y), np.ones(
-            (x.shape[0], 1), dtype=bool
-        )  # We return a mask of all True, as all samples are perturbed
+        for _ in range(num_perturb):
+            noise = (
+                torch.randn(
+                    x.shape,
+                    dtype=x.dtype,
+                    device=x.device,
+                    generator=self._get_or_add_device_torch_rn_generator(x.device),
+                )
+                * self.std
+            )
+            perturbed_x = x + noise
+            perturbations.append((perturbed_x, y))
+
+        return PerturbationResult(perturbations=tuple(perturbations))

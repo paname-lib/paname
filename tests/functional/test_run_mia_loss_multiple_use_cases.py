@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 
 import numpy as np
@@ -8,11 +8,11 @@ import pytest
 
 from paname.extraction_techniques.mia.base import AbstractShadowMIA
 from paname.mia_runner import run_mia_audit
+from paname_use_cases.bert_wnut import BERT_WNUT17
+from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
+from paname_use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
+from paname_use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 from tests.functional.conftest import build_mia_registry
-from use_cases.bert_wnut import BERT_WNUT17
-from use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
-from use_cases.sklearn_classifier_synthetic import SKLEARN_CLASSIFIER_SYNTHETIC
-from use_cases.sklearn_regressor_synthetic import SKLEARN_REGRESSOR_SYNTHETIC
 
 
 def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
@@ -31,7 +31,7 @@ def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     audit_dataset = use_case.audit_dataset_factory()
 
     # MIA
-    mia_class, mia_kwargs = build_mia_registry()[MIA_NAME]
+    mia_class, mia_kwargs = build_mia_registry(MIA_NAME)
     run_mia_kwargs = mia_kwargs.copy()
     # Append ShadowModelPool if mia needs it
     if issubclass(mia_class, AbstractShadowMIA):
@@ -61,8 +61,22 @@ def _run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     [
         (SKLEARN_CLASSIFIER_SYNTHETIC, 0.79),
         (SKLEARN_REGRESSOR_SYNTHETIC, 0.69),
-        (TORCH_IMAGE_CLASSIFIER_CIFAR10, 0.52),
-        (ONNX_IMAGE_CLASSIFIER_CIFAR10, 0.43),
+        pytest.param(
+            TORCH_IMAGE_CLASSIFIER_CIFAR10,
+            0.52,
+            marks=[pytest.mark.huggingface],
+        ),
+        pytest.param(
+            ONNX_IMAGE_CLASSIFIER_CIFAR10,
+            0.43,
+            marks=[
+                pytest.mark.huggingface,
+                pytest.mark.skipif(
+                    ONNX_IMAGE_CLASSIFIER_CIFAR10 is None,
+                    reason="requires the `onnx-cpu` or `onnx-gpu` extra",
+                ),
+            ],
+        ),
     ],
     ids=[
         # LLMs
@@ -80,7 +94,7 @@ def test_run_mia_multiple_use_case(use_case, auc_expected, tmp_path):
     _run_mia_multiple_use_case(use_case, auc_expected, tmp_path)
 
 
-@pytest.mark.manual
+@pytest.mark.huggingface
 @pytest.mark.parametrize(
     "use_case, auc_expected",
     [

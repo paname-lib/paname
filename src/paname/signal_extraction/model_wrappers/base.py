@@ -1,11 +1,12 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Protocols for signal extraction capabilities from wrapped models."""
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
+from collections.abc import Callable
 from enum import Enum
 from typing import Protocol
 
@@ -143,6 +144,65 @@ class LossGradientModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
+class AllParametersGradientModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers that compute the loss gradient w.r.t. all parameters."""
+
+    def get_loss_gradient_wrt_all_params(self, batch: BatchT_contra) -> ArraySignalBatch:
+        """
+        Compute the gradient of the loss w.r.t. all model parameters for each sample in the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        batch_loss_gradient : ArraySignalBatch
+            Concatenated loss gradients for each input sample.
+        """
+        ...
+
+
+class AllParametersGradientReconstructionErrorModelWrapper(Protocol[BatchT_contra]):
+    def get_loss_gradient_reconstruction_error(
+        self,
+        batch: BatchT_contra,
+        target_gradients: BatchT_contra,
+        reconstruction_loss: Callable,
+        return_gradients: bool,
+    ) -> float | tuple[float, ArraySignalBatch]:
+        """
+        Compute the specified reconstruction error function for the gradient of the loss w.r.t. all
+        parameters.
+        Optionally returns the gradient of this function w.r.t. input data.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        target_gradients : BatchT
+            Gradient of the loss w.r.t. all parameters for the true input samples.
+        reconstruction_loss : Callable
+            Loss function for the predicted gradients.
+        return_gradients : bool
+            If True, the gradient of the reconstruction error w.r.t. the input samples is returned.
+
+        Returns
+        -------
+
+        reconstruction_error : float
+            Total difference between the computed gradients and the provided targets according
+            to the provided error function.
+        reconstruction_error_gradient : ArraySignalBatch (optional)
+            Gradient of the reconstruction error w.r.t. the input samples.
+        """
+        ...
+
+
 class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
     """Protocol for embeddings model wrappers."""
 
@@ -160,6 +220,39 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
 
         ArraySignalBatch
             Embeddings for each input sample.
+        """
+        ...
+
+
+class ParameterModelWrapper(Protocol):
+    """Protocol for model wrappers that can access model parameters."""
+
+    def get_parameters(self) -> ArraySignalBatch:
+        """Returns all model parameters as a 1D array.
+
+        Returns
+        -------
+
+        parameters : ArraySignalBatch
+            Model parameters.
+        """
+        ...
+
+
+class InputShapeModelWrapper(Protocol[BatchT_contra]):
+    def get_input_shape(self, batch: BatchT_contra) -> tuple[int, ...]:
+        """Returns the shape of each input sample in a batch.
+
+        Parameters
+        ----------
+        batch : BatchT
+            Input samples.
+
+        Returns
+        -------
+
+        sample_shape : tuple[int, ...]
+            Shape of each input sample (e.g. (3, 64, 64) for an RGB image).
         """
         ...
 
@@ -257,6 +350,44 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
+class MaskedLMEnergyModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for masked language model energy wrappers."""
+
+    def get_masked_lm_energy(
+        self, batch: BatchT_contra, n_masks: int = 10, mask_ratio: float = 0.15, seed: int = 0
+    ) -> ScalarSignalBatch:
+        r"""Compute the energy of each sequence in the batch under a masked language model.
+
+        .. math::
+           E(s; \theta) = -\frac{1}{K} \sum_{k=1}^{K} \sum_{i \in I_k} \log p(s_i \mid s_{\setminus I_k}; \theta)
+
+        Each pattern masks :math:`\lceil r \times n \rceil` tokens, where :math:`r` is
+        ``mask_ratio`` and :math:`n` is the number of tokens of the sequence that are neither padding nor
+        special tokens; padding and special tokens are never masked. The patterns of a
+        sequence only depend on its tokens and on ``seed``, not on the rest of the batch.
+
+        Parameters
+        ----------
+
+        batch : BatchT
+            Input samples.
+        n_masks : int, default=10
+            Number :math:`K` of random masking patterns the energy is averaged over.
+        mask_ratio : float, default=0.15
+            Fraction of the tokens of a sequence masked in each pattern, in :math:`]0, 1]`.
+        seed : int, default=0
+            Seed of the masking patterns. Same seed and same inputs give the same energy.
+
+        Returns
+        -------
+
+        ScalarSignalBatch
+            Energy of each input sample, shape ``(batch_size,)``. Lower is more likely
+            under the model.
+        """
+        ...
+
+
 ## ---------------------------------------------------------
 ## Combined method ModelWrapper Protocols (used for multi-requirements)
 ## ---------------------------------------------------------
@@ -278,6 +409,31 @@ class TrueAndPredictedLabelModelWrapper(
     Protocol[BatchT_contra],
 ):
     """Protocol for models providing access to both predicted labels and ground truth labels."""
+
+
+class WhiteBoxPredictionModelWrapper(
+    ParameterModelWrapper,
+    AllParametersGradientModelWrapper,
+    AllParametersGradientReconstructionErrorModelWrapper,
+):
+    """Protocol for models providing full access to their parameters and gradients."""
+
+
+class InformedAdversaryModelWrapper(
+    ParameterModelWrapper,
+    AllParametersGradientModelWrapper[BatchT_contra],
+    AllParametersGradientReconstructionErrorModelWrapper[BatchT_contra],
+    TrueLabelModelWrapper[BatchT_contra],
+    InputShapeModelWrapper[BatchT_contra],
+    Protocol[BatchT_contra],
+):
+    """Protocol for models supporting the informed adversary reconstruction attack.
+
+    Combines the white-box capabilities of :class:`WhiteBoxPredictionModelWrapper`
+    (parameters, gradients, gradient reconstruction error) with access to the true
+    labels and to the per-sample input dimensions, all required by
+    :class:`~paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction`.
+    """
 
 
 ## LLMs
@@ -333,7 +489,7 @@ class TextGenerationWrapper(Protocol):
         | scope                    |         |         |                      |
         +--------------------------+---------+---------+----------------------+
 
-        Note that :class:`~paname.extraction_techniques.reconstruction.carlini2020.LLMReconstruction`
+        Note that :class:`~paname.extraction_techniques.reconstruction.LLMFromSamplingReconstruction`
         defaults to a decaying schedule, so it cannot run on the vLLM wrapper as configured.
 
         Parameters

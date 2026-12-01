@@ -1,0 +1,43 @@
+"""
+Dataset : Sklearn-make-classification synthetic dataset with 5 features, 150 members and 450 non-members.
+Target Model : Sklearn-learn GradientBoostingClassifier with 30 estimators and max depth of 3.
+Fine-tuning : NO
+"""
+
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+
+from sklearn.datasets import make_classification
+from sklearn.ensemble import GradientBoostingClassifier
+
+from paname.io.dataset import PanameDataset
+from paname.io.sklearn import make_mia_dataset_sklearn
+from paname.signal_extraction.model_wrappers.sklearn import SklearnClassifierWrapper
+from paname_use_cases.utils.sklearn_helpers import build_sklearn_use_case
+
+
+_N_SAMPLES = 600
+_N_MEMBERS = 150
+
+
+def _build_dataset() -> PanameDataset:
+    X, y = make_classification(  # type: ignore
+        n_samples=600,
+        n_features=20,
+        n_informative=10,
+        # n_redundant=0,
+        # n_repeated=0,
+        flip_y=0.2,
+        random_state=0,
+    )
+    return make_mia_dataset_sklearn(X[:_N_MEMBERS], y[:_N_MEMBERS], X[_N_MEMBERS:], y[_N_MEMBERS:])
+
+
+SKLEARN_CLASSIFIER_SYNTHETIC = build_sklearn_use_case(
+    dataset_name="synthetic-classification",
+    model_name="GradientBoostingClassifier",
+    model_blueprint=GradientBoostingClassifier(n_estimators=30, max_depth=3, random_state=0),
+    wrapper_class=SklearnClassifierWrapper,
+    dataset_factory=_build_dataset,
+)

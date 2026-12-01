@@ -1,13 +1,13 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 import pytest
 import torch
 from datasets import Dataset as ArrowDataset
-from torch.utils.data import DataLoader, Dataset, IterableDataset, SequentialSampler, TensorDataset
+from torch.utils.data import Dataset, IterableDataset, SequentialSampler, TensorDataset
 
-from paname.io.dataset import MIADataset
+from paname.io.dataset import DataLoader, PanameDataset
 from paname.io.torch import (
     HuggingFaceTorchDataset,
     make_dataloader_torch,
@@ -271,10 +271,10 @@ def test_make_torch_mia_inputs_rejects_unsized_iterable_datasets():
 def test_torch_dataset_builder_rejects_unrelated_mia_dataset():
     source = TensorDataset(torch.tensor([[1]]), torch.tensor([0]))
     mia_dataset, builder = make_torch_mia_inputs(source)
-    unrelated = MIADataset(ArrowDataset.from_dict({"x": [[1]], "y": [0], "membership": [True]}))
+    unrelated = PanameDataset(ArrowDataset.from_dict({"x": [[1]], "y": [0], "membership": [True]}))
 
     assert len(mia_dataset) == 1
-    with pytest.raises(ValueError, match="requires a PyTorch-backed MIADataset"):
+    with pytest.raises(ValueError, match="requires a PyTorch-backed PanameDataset"):
         builder(unrelated)
 
 

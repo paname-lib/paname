@@ -1,11 +1,12 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Base classes for handling performance metrics."""
 
 import csv
 import json
+import numbers
 from abc import ABC, abstractmethod
 from typing import Self
 
@@ -18,12 +19,18 @@ class ExtractionTechniqueResults(ABC):
     ----------
     metrics : dict
         Performance metrics, stored as a metric_name -> metric_value map.
+    standard_errors : dict
+        Standard errors of the metrics, stored as a metric_name -> metric_standard_error map.
+    p_values : dict
+        P-values of significance tests for the metrics, stored as a metric_name -> metric_p_value map.
     results : dict
         Raw extraction technique results.
     """
 
     def __init__(self: Self):
         self.metrics = {}
+        self.standard_errors = {}
+        self.p_values = {}
         self.results = {}
 
     def to_csv(self: Self, file_path_metrics: str = "metrics.csv", file_path_results: str | None = None):
@@ -40,11 +47,21 @@ class ExtractionTechniqueResults(ABC):
         """
 
         # Write metrics
+        fieldnames = ["Metric", "Value"]
+        if self.standard_errors:
+            fieldnames.append("Std. error")
+        if self.p_values:
+            fieldnames.append("p-value")
         with open(file_path_metrics, "w", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, fieldnames=["Metric", "Value"])
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
             writer.writeheader()
             for name, value in self.metrics.items():
-                writer.writerow({"Metric": name, "Value": value})
+                row = {"Metric": name, "Value": value}
+                if self.standard_errors:
+                    row["Std. error"] = self.standard_errors[name]
+                if self.p_values:
+                    row["p-value"] = self.p_values[name]
+                writer.writerow(row)
 
         # Write raw results
         if file_path_results:
@@ -62,10 +79,13 @@ class ExtractionTechniqueResults(ABC):
             Otherwise, only the performance metrics are exported.
         """
 
+        to_write = {"metrics": self.metrics}
+        if self.standard_errors:
+            to_write["standard_errors"] = self.standard_errors
+        if self.p_values:
+            to_write["p_values"] = self.p_values
         if write_results:
-            to_write = {"metrics": self.metrics, "results": self._json_preprocessed_results()}
-        else:
-            to_write = self.metrics
+            to_write["results"] = self._json_preprocessed_results()
         with open(file_path, "w", encoding="utf-8") as file:
             file.write(json.dumps(to_write))
 
@@ -102,5 +122,6 @@ class ExtractionTechniqueResults(ABC):
 
         lines = ["Metric\tValue"]
         for name, value in self.metrics.items():
-            lines.append(f"{name}\t{value:.3f}")
+            is_number = isinstance(value, numbers.Real) and not isinstance(value, bool)
+            lines.append(f"{name}\t{value:.3f}" if is_number else f"{name}\t{value}")
         return "\n".join(lines)

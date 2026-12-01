@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Functional tests for the discoverable-extraction Wikipedia use case.
 
@@ -9,7 +9,6 @@ are stubbed or bypassed, and only the pure helpers of the use case module are
 exercised.
 """
 
-import argparse
 import json
 import math
 from datetime import UTC, datetime
@@ -19,7 +18,7 @@ import numpy as np
 import pytest
 
 from paname.signal_extraction.model_wrappers.base import TextSamplingParameters
-from use_cases import discoverable_extraction_wikipedia as wikipedia
+from paname_use_cases import discoverable_extraction_wikipedia as wikipedia
 
 
 def _fake_model_wrapper() -> SimpleNamespace:
@@ -29,13 +28,6 @@ def _fake_model_wrapper() -> SimpleNamespace:
 ## ---------------------------------------------------------
 ## date helpers
 ## ---------------------------------------------------------
-
-
-def test_parse_iso_date():
-    assert wikipedia.parse_iso_date("2026-01-01") == datetime(2026, 1, 1)
-
-    with pytest.raises(argparse.ArgumentTypeError, match="YYYY-MM-DD"):
-        wikipedia.parse_iso_date("nonsense")
 
 
 def test_normalize_datetime_converts_to_naive_utc():

@@ -1,23 +1,19 @@
 <!--
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 -->
 
-<style> .label { padding: 0.2em 0.4em; border-radius: 3px; } </style>
+<h1>Contributing</h1>
 
-# Contributing
+Welcome! This page is a guide for all contributors to the PANAME library.
 
-**Welcome !**
+<h2>Summary</h2>
 
-This page is a guide for all contributors to the Paname library.
-
-## Summary
-
-1. Install: `uv sync --group <cpu|mac|cu126|cu130> --dev --group reporting --group docs`, then `uv run pre-commit install`.
+1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
 2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.
 3. Branch from `origin/main` as `<issue_number>-<summary>`.
-4. Add your code contribution
+4. Add your code contribution.
 5. Add tests.
 6. Run `uv run poe check` (format, lint, typecheck, fast tests) before committing.
 7. Commit with a purpose line, a description, `Fix #<issue_number>`, and `Assisted-by:` if AI-assisted.
@@ -25,19 +21,36 @@ This page is a guide for all contributors to the Paname library.
 
 Details for each step are below.
 
+<h2>Table of contents</h2>
+
+[[_TOC_]]
+
+## Documentation
+
+To build the repository's Sphinx documentation (requires `--group docs`), run:
+
+```bash
+uv run poe docs
+```
+
+To clean previously generated documentation:
+
+```bash
+cd docs/ && uv run make clean
+```
 
 ## Undergoing development
 
 ### Internal Communications
 
 - Dev Meeting (GT-Dev) : every week wednesday 15h-16h
-- Tchap : Paname space, [GTDev channel](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.education.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr)
+- Tchap : PANAME space, [GTDev channel](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.education.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr)
 - Mailing list : paname-developpement@inria.fr
 - [Resana shared file storage](https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683)
 
 ### Visualize ongoing development
 
-- [raw ticket list](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/?sort=milestone_due_desc&state=opened&first_page_size=50).
+- [Raw ticket list](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/?sort=milestone_due_desc&state=opened&first_page_size=50).
 - [Gitlab's Board of issues](https://code.peren.gouv.fr/peren/2025-paname/paname/-/boards) 
 
 ## Issues
@@ -63,7 +76,7 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 <br>
 
-#### issue template
+#### Issue template
 
 **issue type**
 
@@ -115,7 +128,7 @@ Each contribution must be made via a merge request. Each merge request must be a
 
 MRs that affect the main interfaces are critical, please scope a limited MR to the proposed interface changed.
 
-Our current convention for branch names is the following: `<issue_number>-<summary>` (where `<summary>` simplified summary of the contents of the git branch), e.g. `git checkout -b 28-add-dockerfile`
+Our current convention for branch names is the following: `<issue_number>-<summary>`, where `<summary>` simplified summary of the contents of the git branch. For example: `git checkout -b 28-add-dockerfile`
 
 <details> <summary>Creating a branch</summary>
 
@@ -128,7 +141,7 @@ git checkout -b <issue_number>-<summary> origin/main
 
 </details>
 
-When creating a merge request, abide by an existing MR template and make sure to follow its guidelines (e.g. acceptance checklist).
+When creating a merge request, abide by an existing MR template and make sure to follow its guidelines (i.e., acceptance checklist).
 
 <details> <summary>Merge conflicts</summary>
 
@@ -136,17 +149,19 @@ If there are conflicts with `origin/main`, you will need to resolve them before 
 
 One possible workflow could be as follows:
 
+1. Ensure the branch is up to date
 ```bash
-# Ensure main is up to date
 git checkout main
 git pull
+```
 
-# Merge on main & solve potential conflicts
+2. Merge on main and solve potential conflicts.
+```bash
 git checkout -b my_current_branch
 git merge main
-
-# Open MR on Gitlab
 ```
+
+3. Open a merge request on Gitlab.
 
 </details>
 
@@ -196,7 +211,7 @@ The code is tested with linters (as well as `pytest`, see below) in the continuo
 - `pyright` for type checking.
 
 
-Development commands are defined once, as [poethepoet](https://poethepoet.natn.io/) tasks in the `[tool.poe.tasks]` section of `pyproject.toml`. Run `uv run poe` to list them; extra arguments are forwarded to the underlying tool (e.g. `uv run poe test -k lira`). If a command changes, update it there rather than in the docs.
+Development commands are defined once, as [poethepoet](https://poethepoet.natn.io/) tasks in the `[tool.poe.tasks]` section of `pyproject.toml`. Run `uv run poe` to list them; extra arguments are forwarded to the underlying tool (e.g. `uv run poe test-fast -k lira`). If a command changes, update it there rather than in the docs.
 
 To run the static analysis tools (checkers and fix), use:
 
@@ -212,12 +227,26 @@ uv run poe typecheck  # pyright. Use # type: ignore to ignore a specific line
 The `pytest` library is used for testing. Code contributed to the library must be systematically tested with an extensive coverage. To test locally:
 
 ```bash
-uv run poe test       # most tests; works on CPU (notebooks are not tested)
 uv run poe test-fast  # fast subset, without Hugging Face downloads
-uv run poe test-all   # all tests; requires CUDA because of some dependencies
+uv run poe test-all   # all tests
 ```
 
-Tests that download from Hugging Face should include `huggingface` in their name so that they can be excluded with `-k "not huggingface"`. Tests that need CUDA-only dependencies must only run with `--run-all`.
+> Some tests use `pytest.importorskip` and will be automatically skipped if the corresponding optional dependencies (extras) are not installed. To enable these tests, install the appropriate extra (e.g., `--extra diffusion`, `--extra gguf-llm`, etc.) as described in the installation section of the README.
+
+
+Other configurations are also possible running directly with the `pytest` native options:
+
+```bash
+uv run pytest -m "huggingface" # run all Hugging Face usecases on CPU
+uv run pytest -m "notebook"                       # run only notebooks exported as tests
+```
+
+There is also an extensive option to execute tests on different versions of Python by mimicking `tox`. Run it as follows:
+
+```bash
+uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 secuentially
+```
+
 
 ### `pre-commit`
 

@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 from typing import Protocol, Self, runtime_checkable
 
@@ -13,7 +13,7 @@ from paname.signal_extraction.model_wrappers.base import (
     PredictedLabelModelWrapper,
     TrueLabelModelWrapper,
 )
-from paname.typing import ArraySignalBatch, LabelSignalBatch, ScalarSignalBatch, ScikitBatch
+from paname.typing import ArraySignalBatch, LabelSignalBatch, ScalarSignalBatch, SklearnBatch
 
 
 @runtime_checkable
@@ -34,16 +34,16 @@ class SklearnClassifier(Protocol):
 ## ---------------------------------------------------------
 
 
-class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch]):
+class SklearnRegressorWrapper(LossModelWrapper[SklearnBatch]):
     def __init__(self, model: SklearnRegressor):
         self.model = model
 
-    def get_loss(self, batch: ScikitBatch) -> ScalarSignalBatch:
+    def get_loss(self, batch: SklearnBatch) -> ScalarSignalBatch:
         """Computes the loss for each sample in the batch, returned as a 1D array.
 
         Parameters
         ----------
-        batch : ScikitBatch
+        batch : SklearnBatch
             Input samples.
             The first tensor contains the features; the second tensor contains the labels.
 
@@ -63,18 +63,18 @@ class ScikitRegressorWrapper(LossModelWrapper[ScikitBatch]):
 ## ---------------------------------------------------------
 
 
-class ScikitClassifierWrapper(
+class SklearnClassifierWrapper(
     # Available signals
-    LogitsModelWrapper[ScikitBatch],
-    LossModelWrapper[ScikitBatch],
+    LogitsModelWrapper[SklearnBatch],
+    LossModelWrapper[SklearnBatch],
     # Classifier
-    PredictedLabelModelWrapper[ScikitBatch],
-    TrueLabelModelWrapper[ScikitBatch],
+    PredictedLabelModelWrapper[SklearnBatch],
+    TrueLabelModelWrapper[SklearnBatch],
 ):
     def __init__(self, model: SklearnClassifier):
         self.model = model
 
-    def get_loss(self, batch: ScikitBatch) -> ScalarSignalBatch:
+    def get_loss(self, batch: SklearnBatch) -> ScalarSignalBatch:
         """Per-sample negative log-likelihood of true labels"""
         x, y = batch
         proba = self.model.predict_proba(x)
@@ -88,16 +88,16 @@ class ScikitClassifierWrapper(
 
         return batch_loss
 
-    def get_logits(self, batch: ScikitBatch) -> ArraySignalBatch:
+    def get_logits(self, batch: SklearnBatch) -> ArraySignalBatch:
         x, _ = batch
         proba = self.model.predict_proba(x)
         logits = np.log(np.clip(proba, EPSILON, 1.0))
         return logits
 
-    def get_true_labels(self, batch: ScikitBatch) -> LabelSignalBatch:
+    def get_true_labels(self, batch: SklearnBatch) -> LabelSignalBatch:
         _, y = batch
         return y
 
-    def get_predicted_labels(self, batch: ScikitBatch) -> LabelSignalBatch:
+    def get_predicted_labels(self, batch: SklearnBatch) -> LabelSignalBatch:
         x, _ = batch
         return self.model.predict(x)

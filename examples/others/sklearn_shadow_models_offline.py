@@ -1,0 +1,144 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+
+"""Example: integrate PANAME with user-managed offline shadow models.
+
+This script demonstrates an integration pattern rather than a registered
+`PanameUseCase`:
+
+- the user trains a target model outside the PANAME registry
+- the user trains and persists shadow models offline
+- PANAME is then configured with interfaces for dataset loading, model loading,
+  and model wrapping so a shadow-model-based MIA can run
+
+Use this as a reference when shadow model artifacts already exist or must be
+managed by the user outside PANAME's standard benchmark-style use cases.
+"""
+
+# pylint: disable=all
+
+from pathlib import Path
+from typing import Any, TypeVar
+
+import joblib
+from sklearn.datasets import make_regression
+from sklearn.ensemble import RandomForestRegressor
+
+from paname.config import _CACHE_PATH
+from paname.extraction_techniques.mia.attack_model import AttackModelWithShadowModelsMIA
+from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDetails
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
+from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
+from paname.signal_extraction.extractors import LossExtractor
+from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressorWrapper
+from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
+
+
+BatchT = TypeVar("BatchT")
+BatchSignalT = TypeVar("BatchSignalT")
+Model = Any
+RANDOM_SEED = 42
+
+
+class SklearnLocalModelSerializer:
+    """Serialize local sklearn models for offline shadow-model reuse."""
+
+    def __init__(self, compression: int = 3):
+        self.extension = ".joblib"
+        self.is_directory = False
+        self.compression = compression
+
+    def save(self, model: Any, path: Path) -> None:
+        joblib.dump(model, path, compress=self.compression)
+
+    def load(self, path: Path) -> Any:
+        return joblib.load(path)
+
+
+def sklearn_model_factory(random_state: int = 0) -> Any:
+    return RandomForestRegressor(max_depth=2, random_state=random_state, n_estimators=10)
+
+
+def sklearn_train_fn(model, dataset) -> None:
+    X, y = dataset
+    model.fit(X, y)
+
+
+def main() -> None:
+
+    ########################### USER USE-CASE #############################
+
+    # Step 1: the user trains a target model outside PANAME's registry.
+    train_dataset = make_regression(random_state=RANDOM_SEED)
+    target_model = sklearn_model_factory(random_state=RANDOM_SEED)
+    sklearn_train_fn(target_model, train_dataset)
+
+    # Step 2: the user also trains and persists shadow models offline.
+    population_dataset = make_regression(random_state=RANDOM_SEED + 1)
+    X_pop, y_pop = population_dataset  # type: ignore
+
+    ########################### USER DEFINED : Train Shadow Models for MIAs #############################
+
+    sklearn_serializer = SklearnLocalModelSerializer()
+
+    shadow_model_path_prefix = _CACHE_PATH / "sklearn_script"
+    shadow_model_path_prefix.mkdir(exist_ok=True, parents=True)
+
+    n_models = 12
+    n_pop = len(X_pop)
+    shadow_indices_list = resampling_indices_strict_half(n_models, n_pop, seed=RANDOM_SEED)
+
+    shadow_sklearn_infos = {}
+    for i, shadow_indices in enumerate(shadow_indices_list):
+        shadow_dataset = X_pop[shadow_indices], y_pop[shadow_indices]  # type: ignore
+        shadow_model = sklearn_model_factory(random_state=RANDOM_SEED + i + 1)
+        sklearn_train_fn(shadow_model, shadow_dataset)
+
+        shadow_model_path = shadow_model_path_prefix / f"shadow_model_{i}.pkl"
+        sklearn_serializer.save(shadow_model, shadow_model_path)
+        shadow_sklearn_infos[i] = {"path": shadow_model_path, "indices": shadow_indices}
+    print("Training shadow models done")
+
+    ########################### USER DEFINED : Paname Adapters #############################
+
+    # Step 3: PANAME needs datasets with membership labels.
+    # Here the population split contains non-members only, while the audit split
+    # contains members only.
+    X_train, y_train = train_dataset  # type: ignore
+    mia_population_dataset = make_mia_dataset_sklearn(X_test=X_pop, y_test=y_pop)
+    mia_train_dataset = make_mia_dataset_sklearn(X_train, y_train)
+
+    # Step 4: PANAME needs to know where shadow models live and which samples
+    # were used to train each one.
+    model_paths = [x["path"] for x in shadow_sklearn_infos.values()]
+    membership_masks = [indices_to_mask(list(x["indices"]), n_pop) for x in shadow_sklearn_infos.values()]
+    resampling_details = ResamplingDetails(membership_masks=membership_masks)
+
+    shadow_model_pool = LocalModelShadowModelPool(
+        resampling_details=resampling_details,
+        model_paths=model_paths,
+        model_wrapper=SklearnRegressorWrapper,
+        model_loader=sklearn_serializer.load,
+    )
+
+    ########################### RUN Shadow Model MIA #############################
+
+    # Step 5: once interfaces are in place, the MIA can be instantiated normally.
+    mia = AttackModelWithShadowModelsMIA(
+        model_wrapper=SklearnRegressorWrapper(target_model),  # type: ignore
+        shadow_model_pool=shadow_model_pool,
+        signal_extractor=LossExtractor(),
+        seed=RANDOM_SEED,
+    )
+
+    # Step 6: fit the attack on the population data, then score the member
+    # dataset.
+    sklearn_dataloader_builder = make_dataloader_builder_sklearn()
+    mia.fit_mia(mia_population_dataset, sklearn_dataloader_builder)
+    mia_scores = mia.compute_mia_score(mia_train_dataset, sklearn_dataloader_builder)
+    print("Binary classifier probabilities (first 10):", mia_scores[:10])
+
+
+if __name__ == "__main__":
+    main()

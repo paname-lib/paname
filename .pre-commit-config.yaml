@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 # Ref: https://pre-commit.com/#pre-commit-configyaml---top-level
 
@@ -16,6 +16,8 @@ repos:
         language: system
         entry: "uv run --no-sync ruff check ."
         types_or: [python, pyi, jupyter]
+        pass_filenames: false
+        require_serial: true
       - id: ruff_format
         name: ruff_format
         language: system
@@ -24,8 +26,10 @@ repos:
       - id: pyright
         name: pyright
         language: system
-        entry: "uv run pyright ."
+        entry: "uv run pyright src tests paname_use_cases"
         types_or: [python, pyi]
+        pass_filenames: false
+        require_serial: true
       # pre-push only
       - id: pylint
         name: pylint

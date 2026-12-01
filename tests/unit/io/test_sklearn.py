@@ -1,14 +1,15 @@
-# SPDX-FileCopyrightText: 2026 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 from typing import cast
 
 import numpy as np
 import pytest
 from datasets import Dataset
-from torch.utils.data import DataLoader, SequentialSampler
+from torch.utils.data import SequentialSampler
 
+from paname.io.dataset import DataLoader
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_sklearn_mia_inputs
 
 

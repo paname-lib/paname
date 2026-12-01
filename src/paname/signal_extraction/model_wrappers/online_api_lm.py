@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2025 Pôle d'Expertise de la Régulation Numérique <contact@peren.gouv.fr>
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
 #
-# SPDX-License-Identifier: LicenseRef-PanameLicense
+# SPDX-License-Identifier: MIT
 
 """Signal Extraction for LLM exposed over OpenAI-compatible API."""
 
@@ -28,7 +28,7 @@ from paname.typing import (
 )
 
 
-logger = logging.getLogger(name="paname")
+logger = logging.getLogger(__name__)
 
 TOKENIZE_API_TIMEOUT_S = 120
 
@@ -47,10 +47,13 @@ class OpenAICompatibleLLMWrapper(
     OpenAI-compatible interface for LLM APIs, tested with vLLM and designed to work with any API fully compliant
     with the OpenAI specification.
 
-    Best if implement also a tokenize API like vllm's (if no fallback to heuristic based approach for token count):
-        <https://docs.vllm.ai/en/latest/serving/openai_compatible_server/#tokenizer-api<
-    **Not compatible with llama.cpp OpenAI API** due to uncompliance with OpenAI's specs for logprobs
-        see <https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-common.cpp>, line 1121
+    Best if the API also implements a tokenize API like vLLM's, to avoid falling back to a
+    heuristic-based token count (see `vLLM tokenizer API
+    <https://docs.vllm.ai/en/latest/serving/openai_compatible_server/#tokenizer-api>`_).
+
+    **Not compatible with the llama.cpp OpenAI API** due to its uncompliance with OpenAI's specs
+    for logprobs (`see <https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-common.cpp>`,
+    line 1121).
 
     Parameters
     ----------
@@ -63,6 +66,7 @@ class OpenAICompatibleLLMWrapper(
         Backend type for the API.
         - If "vllm", assumes full OpenAI compatibility.
         - If "other", the API must support:
+
             - Full logprobs output.
             - The `echo` parameter to process prompts.
             - `max_tokens=0` (only prompt processing).
@@ -75,13 +79,15 @@ class OpenAICompatibleLLMWrapper(
         Maximum number of tokens the model can process.
         If None, no length check is performed, which may cause errors for long inputs.
     handling_long_prompts: Literal["truncation_w_tokenizer", "truncation_w_heuristic", "no_handling"]
-        How to handle prompts that are longer than the context window either :
-            - trunction with the model tokenizer, default and fallback to heuristic if no tokenizer available
-            - trunction with heuristic, splits the prompts based on an approximate of char per token (pseudo_token_size)
-            - no_handling that may lead to error if model hasn't a long context window
+        How to handle prompts that are longer than the context window:
+
+            - truncation with the model tokenizer, default and fallback to heuristic if no tokenizer available
+            - truncation with heuristic, splits the prompts based on an approximation of chars per
+              token (pseudo_token_size)
+            - no_handling that may lead to an error if the model does not have a long context window
     pseudo_token_size: int
-        Heuristic for the number of char per token if necesary (useles if tokenize API),
-        3 by default if not tokenize API
+        Heuristic for the number of chars per token, used only if no tokenize API is
+        available. Defaults to 3.
     custom_preprocess_batch : callable, optional
         Function to override the default batch preprocessing (the ``text`` column
         normalization). It may return either text rows (handled as the default path
@@ -145,7 +151,7 @@ class OpenAICompatibleLLMWrapper(
 
         # backend check
         if self.backend == "llama.cpp":
-            logger.error(
+            logger.warning(
                 "llama.cpp doesn't implement full compatibility with OpenAI specs regarding logprobs and echo "
                 "using it should lead to errors, try to use vllm backend (CPU version exists if no CUDA device)"
             )
@@ -367,8 +373,8 @@ class OpenAICompatibleLLMWrapper(
         result: list[list[float]] = []
         for i, r in enumerate(response.choices):
             logp = r.logprobs
-            assert logp is not None, f"logprob output is None for prompt: '{prompts[i]}'"
-            assert logp.token_logprobs is not None, f"logprob output is None for prompt: '{prompts[i]}'"
+            assert logp is not None, f"logprob output is None for sample index {i}"
+            assert logp.token_logprobs is not None, f"logprob output is None for sample index {i}"
             result.append(
                 logp.token_logprobs[1:]
             )  # removing the first none value (as None for logprobs of the first token of the prompt)
@@ -537,7 +543,7 @@ class OpenAICompatibleLLMWrapper(
         for i, r in enumerate(response.choices):
             logp = r.logprobs
             if logp is None or logp.top_logprobs is None:
-                raise RuntimeError(f"top_logprobs output is None for prompt: '{prompts[i]}'")
+                raise RuntimeError(f"top_logprobs output is None for sample index {i}")
             # The openai client declares this field as List[Dict[str, float]]; at runtime each
             # position is a {token: logprob} dict (position 0, without context, is None), so
             # ranks are derived by descending logprob. The re-typing matches the wire structure.
@@ -546,7 +552,7 @@ class OpenAICompatibleLLMWrapper(
             # The first token has no context: the API reports None for it.
             for entry in top_logprobs[1:]:
                 if entry is None:
-                    raise RuntimeError(f"Missing top_logprobs entry in response for prompt: '{prompts[i]}'")
+                    raise RuntimeError(f"Missing top_logprobs entry in response for sample index {i}")
                 # Rank 0 is the highest logprob.
                 ranked = sorted(entry.items(), key=lambda item: item[1], reverse=True)[:top_k]
                 # The response maps each position to a {token: logprob} dict, so distinct token
