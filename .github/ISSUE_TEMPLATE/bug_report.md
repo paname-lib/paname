@@ -3,7 +3,7 @@ name: Bug report
 about: Report a bug
 title: ""
 labels: ["type::bug"]
-assignees: ["rcouronne", "bmarion", "nberkouk"]
+assignees: ["mynameisfiber", "16arpi", "nberkouk"]
 ---
 
 ## Describe the bug and why this is a problem

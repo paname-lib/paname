@@ -3,7 +3,7 @@ name: Feature request
 about: Suggest a feature or change for this project
 title: ""
 labels: ["type::feature-request"]
-assignees: ["rcouronne", "bmarion", "nberkouk"]
+assignees: ["mynameisfiber", "16arpi", "nberkouk"]
 ---
 
 # Feature request
