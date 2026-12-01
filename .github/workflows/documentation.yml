@@ -20,7 +20,7 @@ jobs:
         run : sudo apt update && sudo apt install pandoc
       
       - name: Sync environment
-        run: uv sync --extra onnx-cpu gguf-llm vllm-llm diffusion --group docs
+        run: uv sync --extra onnx-cpu --extra gguf-llm --extra vllm-llm --extra diffusion --group docs
       
       - name: Build documentation
         working-directory: docs
