@@ -135,6 +135,6 @@ To run the attack with ``paname run-mia``, add its name to ``MIAName`` and an en
 
 4. Contributing your attack
 ---------------------------
-To get your attack merged into PANAME, follow the guidelines in `CONTRIBUTING.md <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/main/CONTRIBUTING.md>`_
+To get your attack merged into PANAME, follow the guidelines in `CONTRIBUTING.md`
 (issue, branch, tests, code quality checks and merge request).
 

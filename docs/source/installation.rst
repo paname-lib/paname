@@ -10,7 +10,7 @@ Clone the repository and navigate to the project directory:
 
 .. code-block:: bash
 
-   git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+   git clone https://github.com/paname-lib/paname.git
    cd paname
 
 Install project dependencies using the project and dependency management tool ``uv`` (v0.13.4):

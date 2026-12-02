@@ -54,7 +54,7 @@ Une note d'introduction à la théorie des tests d'extraction est disponible dan
 Cloner le dépôt et accéder au projet :
 
 ```bash
-git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+git clone https://github.com/paname-lib/paname.git
 cd paname
 ```
 
