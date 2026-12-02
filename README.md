@@ -32,11 +32,12 @@ To this end, the library is designed to:
 - make it easier and cheaper to run extraction techniques on production AI models;
 - enable the contribution and standardization of new extraction techniques from the academic community.
 
-In practice, extraction techniques fall into 3 categories:
+In practice, extraction techniques fall into 2 categories:
 
 - **Membership Inference Attacks (MIA)**: guess whether a sample was present in the training data (binary classification).
-- **Attribute Inference Attacks (AIA)**: infer information about a potentially sensitive data column (*not yet implemented*).
 - **Reconstruction Attacks (RA)**: reconstruct training samples.
+
+> **Note**: **Attribute Inference Attacks**, which infer information about a potentially sensitive data column, are not yet implemented in the library.
 
 These extraction techniques require varying degrees of prior knowledge (*priors*) and of access to the training data and the AI model, which is referred to as the **Threat Model**.
 The performance of extraction techniques can vary depending on the Threat Model, which can help guide mitigation mechanisms in AI systems.
