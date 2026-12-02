@@ -50,8 +50,7 @@ cd docs/ && uv run make clean
 
 ### Visualize ongoing development
 
-- [Raw ticket list](https://code.peren.gouv.fr/peren/2025-paname/paname/-/issues/?sort=milestone_due_desc&state=opened&first_page_size=50).
-- [Gitlab's Board of issues](https://code.peren.gouv.fr/peren/2025-paname/paname/-/boards) 
+- [Issue tracker](https://github.com/paname-lib/paname/issues).
 
 ## Issues
 
@@ -80,7 +79,7 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 
 **issue type**
 
-- <span class="label" style="background-color: #9400d3; color: white;">type::feature-request</span> : discuss in meeting/tchap, issue created by PEReN. Automatically set to issues with `Feature` (default) template.
+- <span class="label" style="background-color: #9400d3; color: white;">type::feature-request</span> : discuss in meeting. Automatically set to issues with `Feature` (default) template.
 - <span class="label" style="background-color: #c21e56; color: white;">type::bug</span> : can be added by any contributor encountering a bug. Automatically set to issues with `Bug` template.
 - <span class="label" style="background-color: #c21e56; color: white;">type::bug::install</span> : installation-related bug
 - <span class="label" style="background-color: #c21e56; color: white;">type::bug::dataset-io</span> : dataset I/O related bug
@@ -110,16 +109,6 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 - <span class="label" style="background-color: #57e389; color: #1F1E24;">status::review-welcome</span> : MR related to issue is open to optional review
 - <span class="label" style="background-color: #009966; color: white;">status::review-ready</span> : MR related to issue is currently under / asking for review
 
-**sprint labels**
-
-- <span class="label" style="background-color: #eb8100; color: white;">sprint::before</span> : planned to prepare the upcoming sprint
-- <span class="label" style="background-color: #f8b768; color: #1F1E24;">sprint::during</span> : in the current sprint (dates in the GitLab milestone)
-
-**industrial labels**
-
-- <span class="label" style="background-color: #cc338b; color: white;">indus::feedback</span> : industrial feedback
-- <span class="label" style="background-color: #cc338b; color: white;">indus::MR</span> : industrial MR
-
 </details>
 
 ## Merge requests
@@ -145,7 +134,7 @@ When creating a merge request, abide by an existing MR template and make sure to
 
 <details> <summary>Merge conflicts</summary>
 
-If there are conflicts with `origin/main`, you will need to resolve them before you can perform the merge (see [the GitLab documentation](https://docs.gitlab.com/user/project/merge_requests/conflicts/) for details).
+If there are conflicts with `origin/main`, you will need to resolve them before you can perform the merge.
 
 One possible workflow could be as follows:
 
@@ -161,7 +150,7 @@ git checkout -b my_current_branch
 git merge main
 ```
 
-3. Open a merge request on Gitlab.
+3. Open a merge request.
 
 </details>
 
