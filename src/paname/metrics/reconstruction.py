@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Computation, storing, and export of performance metrics for reconstruction attacks."""
+"""Computation, storing, and export of performance metrics for reconstruction techniques."""
 
 import csv
 import json

@@ -24,7 +24,7 @@ The following notebooks explain how to build PANAME use cases and adapters, and 
 
 - ``3.mia_torchclassifier_w_shadow_models.ipynb``: performs a shadow-model attack on a Torch-based image classifier.
 
-- ``4.mia_w_custom_wrapper.ipynb``: shows how to build a custom wrapper to connect a model's signals to compatible attacks.
+- ``4.mia_w_custom_wrapper.ipynb``: shows how to build a custom wrapper to connect a model's signals to compatible extraction techniques.
 
 - ``5.mia_evaluation_dataset_best_practices.ipynb``: best practices for building an MIA evaluation dataset (evaluation regimes, biases, …).
 
@@ -45,7 +45,7 @@ The ``paname_use_cases`` directory provides examples of what needs to be impleme
 membership inference attacks on a target model and dataset pair, in the ``PanameUseCase``
 format defined in the ``src/paname/use_case.py`` script.
 
-To run the ``Loss`` MIA attack on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNTHETIC`` run:
+To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNTHETIC`` run:
 
 .. code-block:: bash
 

@@ -235,7 +235,7 @@ LEXICON = {
         count="Count",
         recon_default_title="Reconstruction Report",
         recon_generated_by="Generated_by",
-        recon_attack_column="Attack",
+        recon_attack_column="Extraction technique",
         recon_distance_threshold_column="Distance threshold δ",
         recon_targeted_column="Targeted",
         recon_metric_descriptions={
@@ -331,7 +331,7 @@ LEXICON = {
             "{name}: Precision / Count of the most vulnerable k\n"
             "varying the score threshold τ (at fixed distance threshold δ = {threshold:g})"
         ),
-        recon_empty_figure="No attack to report",
+        recon_empty_figure="No extraction technique to report",
         recon_unsupported_image="unsupported\nimage format",
     ),
     "fr": Lexicon(
@@ -409,7 +409,7 @@ LEXICON = {
         count="Effectif",
         recon_default_title="Rapport de reconstruction",
         recon_generated_by="Généré par",
-        recon_attack_column="Attaque",
+        recon_attack_column="Technique d'extraction",
         recon_distance_threshold_column="Seuil de distance δ",
         recon_targeted_column="Ciblée",
         recon_metric_descriptions={
@@ -513,7 +513,7 @@ LEXICON = {
             "{name} : Précision / Effectif des k les plus vulnérables\n"
             "en fonction du seuil de score τ (seuil de distance δ fixe = {threshold:g})"
         ),
-        recon_empty_figure="Aucune attaque à rapporter",
+        recon_empty_figure="Aucune technique d'extraction à rapporter",
         recon_unsupported_image="format d'image\nnon pris en charge",
     ),
 }

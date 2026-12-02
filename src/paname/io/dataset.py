@@ -52,7 +52,7 @@ class PanameDataset:
     or have an unexpected format, a warning is logged and the dataset can still
     be wrapped. The strict validation (``InvalidMembershipError`` below) is
     raised only when the ``membership`` property is actually accessed, i.e. when
-    the labels are needed by an attack.
+    the labels are needed by an extraction technique.
 
     Raises
     ------

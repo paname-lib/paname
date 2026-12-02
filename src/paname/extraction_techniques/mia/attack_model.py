@@ -53,7 +53,7 @@ class AttackModelSignals(NamedTuple):
 
 @dataclass
 class LearnedMIAState:
-    """Base container for objects created/validated during fit_mia for learned attacks."""
+    """Base container for objects created/validated during fit_mia for learned extraction techniques."""
 
     binary_classifier: SklearnClassifier
     signal_extractor: SignalExtractor
@@ -88,7 +88,7 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
     See Also
     --------
     :class:`paname.extraction_techniques.mia.lira.LiRA`
-        A more advanced statistical shadow attack.
+        A more advanced statistical shadow-model extraction technique.
     """
 
     requires_fitting: bool = True
@@ -252,7 +252,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     r"""
     Direct Learned Membership Inference Attack.
 
-    This attack trains a binary classifier (the attack model) directly on the
+    This extraction technique trains a binary classifier (the attack model) directly on the
     signals produced by the target model. It requires a dataset where the
     membership status (IN or OUT) is already known for the target model.
 
@@ -327,7 +327,7 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     See Also
     --------
     :class:`paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA`
-        The shadow-model version of this attack which does not require labeled
+        The shadow-model version of this technique which does not require labeled
         target data for training.
     """
 
@@ -409,7 +409,7 @@ class AttackModelWithShadowModelsMIA(
 
     **Overview**
 
-    The attack follows a three-stage pipeline:
+    The extraction technique follows a three-stage pipeline:
 
     1.  **Shadow Training**: Multiple models (:math:`f'_1, f'_2, \dots`) are trained on
         subsets of a population dataset.

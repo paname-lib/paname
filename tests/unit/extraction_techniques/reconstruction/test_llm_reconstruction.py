@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Unit tests for the LLM reconstruction attack (Carlini et al., 2021), with mock wrappers (no network)."""
+"""Unit tests for the LLM reconstruction technique (Carlini et al., 2021), with mock wrappers."""
 
 from typing import Any
 
@@ -83,7 +83,7 @@ def exact_match_distance(reconstructed_batch: dict, ground_truth_batch: dict) ->
 
 
 def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[LLMFromSamplingReconstruction, FakeMIA]:
-    """Build an attack on a fake wrapper, with a fake MIA."""
+    """Build an extraction technique on a fake wrapper, with a fake MIA."""
     mia = FakeMIA()
     attack = LLMFromSamplingReconstruction(
         model_wrapper=FakeTextGenerationWrapper(),  # type: ignore[arg-type]
@@ -185,7 +185,7 @@ def test_reconstruct_conditional_compares_only_to_targets_with_same_k(dataloader
 
 
 def test_conditional_attack_report_is_targeted(dataloader_builder, tmp_path):
-    """The report of a prefix-conditioned attack is targeted and decomposed per k."""
+    """The report of a prefix-conditioned extraction technique is targeted and decomposed per k."""
     attack, _ = make_attack(num_samples=2)
     prefix_dataset = make_prefix_dataset(["ab", "cd"], k=["id_a", "id_b"])
     candidates, scores = attack.reconstruct(dataloader_builder=dataloader_builder, prefix_dataset=prefix_dataset)

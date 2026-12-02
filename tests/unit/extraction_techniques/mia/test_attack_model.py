@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Basic attack-logic tests for attack-model MIAs on precomputed signals and DirectAttackModelMIA."""
+"""Basic tests for attack-model MIAs on precomputed signals and DirectAttackModelMIA."""
 
 import logging
 

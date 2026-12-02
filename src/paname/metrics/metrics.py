@@ -235,7 +235,7 @@ def reconstruction_precision(
     """Computes the precision of a reconstruction attack, i.e. the fraction of reconstructed samples
     (with a score greater than or equal to ``tau``) that successfully reconstruct a target sample.
 
-    ``success`` and ``scores`` are independent: ``scores`` are the attack's own confidence, computed
+    ``success`` and ``scores`` are independent: ``scores`` are the technique's own confidence, computed
     without access to the target samples, and select which reconstructed samples are kept (denominator);
     ``success`` is the ground truth, obtained by comparing each reconstructed sample to the target samples
     (typically ``dist <= delta``), and tells which kept samples are genuine reconstructions (numerator).
@@ -247,7 +247,7 @@ def reconstruction_precision(
         to the matching decision (e.g. its distance to a target sample is lower than or equal to a
         threshold ``delta``). It does not depend on ``scores``.
     scores : array-like of shape (n_reconstructed,), dtype=floating, default=None
-        Score of each reconstructed sample (a higher score means a higher confidence of the attack).
+        Score of each reconstructed sample (a higher score means a higher confidence of the technique).
         Only required if ``tau`` is given.
     tau : float, default=None
         Score threshold: only reconstructed samples with a score >= ``tau`` are kept.
@@ -312,7 +312,7 @@ def precision_count_curve(
         to the matching decision (e.g. distance lower than or equal to ``delta``). It does not depend on
         ``scores``: see :func:`reconstruction_precision`.
     scores : array-like of shape (n_reconstructed,), dtype=floating
-        Score of each reconstructed sample (a higher score means a higher confidence of the attack).
+        Score of each reconstructed sample (a higher score means a higher confidence of the technique).
     target_best_scores : array-like of shape (n_targets,), dtype=floating
         For each target sample, highest score among the reconstructed samples successfully
         reconstructing it, ``-inf`` if there is none.
@@ -400,8 +400,8 @@ def _check_reconstruction_inputs(
 ) -> dict[str, np.ndarray]:
     """Checks that the inputs of reconstruction metrics are valid, then returns them as NumPy arrays.
 
-    Unlike :func:`_check_binary_classification_inputs`, empty inputs are allowed: an attack may filter out all
-    its reconstructed samples, and metrics are then ``nan`` (precision) or 0 (count).
+    Unlike :func:`_check_binary_classification_inputs`, empty inputs are allowed: an extraction technique may filter
+    out all its reconstructed samples, and metrics are then ``nan`` (precision) or 0 (count).
 
     Parameters
     ----------

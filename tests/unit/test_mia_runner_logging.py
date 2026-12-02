@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Audit diagnostics with tiny datasets and fake attacks."""
+"""Audit diagnostics with tiny datasets and fake MIAs."""
 
 import logging
 from unittest.mock import Mock

@@ -21,7 +21,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     r"""
     Large Language Model (LLM) Training Data Extraction.
 
-    This attack implements the "Generate-and-Rank" strategy for extracting verbatim
+    This extraction technique implements the "Generate-and-Rank" strategy for extracting verbatim
     training data from generative models. It is based on the principle that
     sequences the model has memorized will exhibit higher likelihoods (or lower
     perplexity) than sequences it has not seen.
@@ -52,7 +52,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     Let :math:`G` be the language model. We generate a set of candidates
     :math:`\mathcal{C} = \{x_1, x_2, \dots, x_N\}` where :math:`x_i \sim G`.
     We then compute a membership score :math:`S(x)` for each candidate. The
-    attack output is the set of top-ranked sequences:
+    technique output is the set of top-ranked sequences:
 
     .. math::
        \text{Extracted Data} = \text{Top-K}_{x \in \mathcal{C}} \left( S(x) \right)
@@ -98,7 +98,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     See Also
     --------
     :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA` :
-        A common ranking metric for this attack.
+        A common ranking metric for this technique.
     :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA` :
         A more robust metric for ranking long sequences.
     """

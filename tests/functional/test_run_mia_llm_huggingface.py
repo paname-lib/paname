@@ -47,7 +47,7 @@ def llm_use_case_fixture(monkeypatch):
         ("Z-lib", 0.35),
         ("Min-k-prob", 0.42),
         ("Neighborhood", 0.39),
-        # there are known issues regarding reproducibility with this attack so score may change
+        # there are known issues regarding reproducibility with this extraction technique so score may change
         ("Reference-based", 0.375),
     ],
 )

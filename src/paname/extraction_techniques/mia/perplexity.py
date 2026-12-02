@@ -78,7 +78,7 @@ class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData
     :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
         The non-generative equivalent based on scalar loss.
     :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA`
-        A more robust LLM attack that looks at the "tail" tokens rather than the mean.
+        A more robust LLM extraction technique that looks at the "tail" tokens rather than the mean.
     """
 
     requires_fitting: bool = False
@@ -90,7 +90,7 @@ class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData
 
     def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
         """
-        No-op for PerplexityMIA as it is a reference-free attack.
+        No-op for PerplexityMIA as it is a reference-free extraction technique.
         """
         ...
 

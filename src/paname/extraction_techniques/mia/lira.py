@@ -103,7 +103,7 @@ class LiRA(AbstractLikelihoodRatioMIA[DataT]):
     See Also
     --------
     :class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA`
-        The base class for shadow-model based attacks.
+        The base class for shadow-model based extraction techniques.
     """
 
     def __init__(
