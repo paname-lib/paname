@@ -24,7 +24,7 @@ During their training phase, AI models can incorporate specific traces of their 
 The Objective
 ~~~~~~~~~~~~~~
 
-To determine whether a specific data sample :math:`x` was used to train the target model or not. This is the most fundamental technique for evaluating the memorization of AI models, as it aims to extract the most minimal information regarding an input datum. Furthermore, these techniques can serve as a prerequisite for other types of extraction (attribute inference and reconstruction).
+To determine whether a specific data sample :math:`x` was used to train the target model or not. This is the most fundamental technique for evaluating the memorization of AI models, as it aims to extract the most minimal information regarding an input datum. Furthermore, these techniques can serve as a prerequisite for other types of extraction (attribute inference, not yet implemented in the library, and reconstruction).
 
 .. image:: MIA.png
    :alt: How an MIA works

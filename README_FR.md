@@ -26,11 +26,12 @@ PANAME vise à faciliter l'évaluation de la conformité des modèles d'IA au RG
 - faciliter l'exécution de techniques d'extraction sur des modèles d'IA en production à moindre coût ;
 - permettre la contribution et la standardisation de nouvelles techniques d'extraction provenant de la communauté académique.
 
-En pratique, les techniques d'extraction sont segmentées en 3 types : 
+En pratique, les techniques d'extraction sont segmentées en 2 types : 
 
 - **Attaques par inférence d'appartenance (*Membership Inference Attacks - MIA*)** : deviner si un échantillon était présent dans les données d'entraînement (classification binaire).
-- **Attaques par inférence d'attributs (*Attribute Inference Attacks - AIA*)** : inférer des informations sur une colonne de données potentiellement sensibles (*pas encore implémentées*).
 - **Attaques par reconstruction (*Reconstruction Attacks - RA*)** : reconstruire des échantillons d'entraînement. 
+
+> **Remarque** : Les **attaques par inférence d'attributs** (_Attribute Inference Attacks_), permettant d'inférer des informations sur une colonne de données potentiellement sensibles, ne sont pas encore implémentées dans la bibliothèque.
 
 Ces techniques d'extraction nécessitent plus ou moins de connaissances préalables (*priors*) et d'accès aux données d'entraînement ainsi qu'au modèle d'IA, ce que l'on appelle le **Modèle de Menace** (*Threat Model*).
 La performance des techniques d'extraction peut varier en fonction du Modèle de Menace, ce qui peut aider à orienter les mécanismes d'atténuation (*mitigation*) dans les systèmes d'IA.
