@@ -4,7 +4,7 @@
 
 [project]
 name = "paname"
-version = "0.0.1-dev1"
+version = "0.0.2"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
   { name = "ANSSI" },
@@ -41,17 +41,12 @@ dependencies = [
     "pandas>=2.3.3",
     "rapidfuzz>=3.0.0", # needed for LLM reconstruction
 
-
     # Network
     "requests>=2.33.1",
 
     # Reporting
     "matplotlib>=3.10.7",
     "seaborn>=0.13.2",
-
-    # Pinned package for vulnerabilities 
-    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
-    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
 
 [dependency-groups]
@@ -133,6 +128,11 @@ conflicts = [
   ],
 ]
 
+constraint-dependencies = [ # Pinned package for vulnerabilities 
+    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
+    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
+]
+
 [project.scripts]
 paname = "paname.scripts:main"
 
@@ -164,18 +164,23 @@ content-type = "text/markdown"
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # Literal TOML strings (single quotes) need no escaping of backslashes.
 pattern = '\[(.+?)\]\(((?!https?://)\S+?)\)'
-replacement = '[\1](https://github.com/paname-lib/paname/tree/main\g<2>)'
+replacement = '[\1](https://raw.githubusercontent.com/paname-lib/paname/main/\g<2>)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # image assets from relative to absolute paths
 pattern = '(srcset|src)="((?!https?://)\S+?)"'
-replacement = '\1="https://github.com/paname-lib/paname/tree/main\g<2>"'
+replacement = '\1="https://raw.githubusercontent.com/paname-lib/paname/main/\g<2>"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+# HTML links (language switch) to absolute URLs
+pattern = '(href)="((?!https?://)\S+?)"'
+replacement = '\1="https://github.com/paname-lib/paname/blob/main/\g<2>"'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README.md"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
-text = "\n=======================\n"
+text = "\n<hr>\n"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README_FR.md"

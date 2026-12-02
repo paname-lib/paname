@@ -60,7 +60,7 @@ An introductory note on the theory of extraction testing is available in the [do
 Clone the repository and access the project:
 
 ```bash
-git clone https://code.peren.gouv.fr/peren/2025-paname/paname.git
+git clone https://github.com/paname-lib/paname.git
 cd paname
 ```
 

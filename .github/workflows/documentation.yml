@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# GPU-only tests (vllm, onnx-gpu, `--run-all`/CUDA). GitHub-hosted runners have
+# no GPU, so this workflow does NOT run as part of the normal CI pipeline: it is
+# triggered exclusively by hand via `workflow_dispatch` against a self-hosted
+# GPU runner. It will never run on `push`/`pull_request`.
+
+name: Documentation
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.4"
+      
+      - name: Install pandoc
+        run : sudo apt update && sudo apt install pandoc
+      
+      - name: Sync environment
+        run: uv sync --extra onnx-cpu --extra gguf-llm --extra vllm-llm --extra diffusion --group docs
+      
+      - name: Build documentation
+        run: cd docs && uv run --no-sync make html
+      
+      - name: Checkout github.io repo
+        uses: actions/checkout@v4
+        with:
+          repository: paname-lib/paname-lib.github.io
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          path: docs/repo
+        
+      - name: Move generated content into repo
+        working-directory: docs
+        run: |
+          rm -rf ./repo/docs
+          mv ./build/html ./repo/docs
+
+      - name: Writing the no jekyll rule
+        working-directory: docs/repo/docs
+        run: touch .nojekyll
+        
+      - name: Push changes
+        working-directory: docs/repo
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Update docs from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push
+
+
+      
+
+
+      
+      
+    

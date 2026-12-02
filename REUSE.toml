@@ -21,6 +21,6 @@ SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = [".gitlab/**/*.md", ".github/**/*.md"]
+path = [".github/**/*.md"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
