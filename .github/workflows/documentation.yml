@@ -37,6 +37,10 @@ jobs:
         run: |
           rm -rf ./repo/docs
           mv ./build/html ./repo/docs
+
+      - name: Writing the no jekyll rule
+        working-directory: docs/repo/docs
+        run: touch .nojekyll
         
       - name: Push changes
         working-directory: docs/repo
