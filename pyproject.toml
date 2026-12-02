@@ -164,12 +164,17 @@ content-type = "text/markdown"
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # Literal TOML strings (single quotes) need no escaping of backslashes.
 pattern = '\[(.+?)\]\(((?!https?://)\S+?)\)'
-replacement = '[\1](https://github.com/paname-lib/paname/tree/main/\g<2>)'
+replacement = '[\1](https://raw.githubusercontent.com/paname-lib/paname/main/\g<2>)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # image assets from relative to absolute paths
 pattern = '(srcset|src)="((?!https?://)\S+?)"'
-replacement = '\1="https://github.com/paname-lib/paname/tree/main/\g<2>"'
+replacement = '\1="https://raw.githubusercontent.com/paname-lib/paname/main/\g<2>"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+# HTML links (language switch) to absolute URLs
+pattern = '(href)="((?!https?://)\S+?)"'
+replacement = '\1="https://github.com/paname-lib/paname/blob/main/\g<2>"'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README.md"
