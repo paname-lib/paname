@@ -12,7 +12,6 @@ name: Documentation
 on:
   release:
     types: [published]
-  pull_request:
 
 jobs:
   docs:
