@@ -29,6 +29,12 @@ approaches follow. The cost summaries distinguish a single inference pass,
 repeated queries and additional model training; they are not runtime estimates
 or a ranking of attack effectiveness.
 
+.. important::
+
+   This guide is only indicative. In the context of a compliance audit,
+   the user remains fully responsible for determining the techniques that
+   should be employed to test a model.
+
 .. paname-guidance::
 
 .. raw:: html
