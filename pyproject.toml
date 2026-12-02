@@ -4,7 +4,7 @@
 
 [project]
 name = "paname"
-version = "0.1"
+version = "0.0.1-dev"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
   { name = "ANSSI" },
