@@ -16,10 +16,6 @@
 
 <p align="right"><strong><a href="README_FR.md">Lire en français</a></strong></p>
 
-<h2>Table of contents</h2>
-
-[[_TOC_]]
-
 # Overview
 
 PANAME aims to facilitate the assessment of AI models' compliance with the GDPR by aggregating and standardizing the implementation of extraction techniques used to evaluate the memorization of personal data.

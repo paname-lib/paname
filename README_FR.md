@@ -16,10 +16,6 @@
 
 <p align="right"><strong><a href="README.md">Read in English</a></strong></p>
 
-<h2>Sommaire</h2>
-
-[[_TOC_]]
-
 # Présentation
 
 PANAME vise à faciliter l'évaluation de la conformité des modèles d'IA au RGPD, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction pour évaluer la mémorisation de données personnelles.
