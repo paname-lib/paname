@@ -4,7 +4,7 @@
 
 [project]
 name = "paname"
-version = "0.0.1-dev1"
+version = "0.0.1-dev2"
 description = "Assess self-conformity of ML models by running extraction techniques."
 authors = [
   { name = "ANSSI" },
@@ -164,18 +164,18 @@ content-type = "text/markdown"
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # Literal TOML strings (single quotes) need no escaping of backslashes.
 pattern = '\[(.+?)\]\(((?!https?://)\S+?)\)'
-replacement = '[\1](https://github.com/paname-lib/paname/tree/main\g<2>)'
+replacement = '[\1](https://github.com/paname-lib/paname/tree/main/\g<2>)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 # image assets from relative to absolute paths
 pattern = '(srcset|src)="((?!https?://)\S+?)"'
-replacement = '\1="https://github.com/paname-lib/paname/tree/main\g<2>"'
+replacement = '\1="https://github.com/paname-lib/paname/tree/main/\g<2>"'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README.md"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
-text = "\n=======================\n"
+text = "\n<hr>\n"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README_FR.md"
