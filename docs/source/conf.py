@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 with (Path(__file__).resolve().parents[2] / "pyproject.toml").open("rb") as _f:
     _project = tomllib.load(_f)["project"]
 
-project = _project["name"].capitalize()
+project = _project["name"].upper()
 author = ", ".join(a["name"] for a in _project["authors"])
 project_copyright = f"2025-2026, {author}"
 release = _project["version"]

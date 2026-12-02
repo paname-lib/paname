@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Paname brand palette applied across the Furo theme.
+/* PANAME brand palette applied across the Furo theme.
    Solid colors come from the --color-brand-* variables set in conf.py;
    tints are derived here with color-mix() so they adapt to light/dark mode. */
 
