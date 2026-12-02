@@ -10,7 +10,7 @@ from datasets import Dataset
 from torch.utils.data import SequentialSampler
 
 from paname.io.dataset import DataLoader
-from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_sklearn_mia_inputs
+from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn, make_mia_inputs_sklearn
 
 
 @pytest.fixture(name="train_test_split")
@@ -60,8 +60,8 @@ def test_make_dataloader_builder_sklearn_respects_batch_size_without_dropping_sa
     np.testing.assert_array_equal(np.concatenate([X_batch for X_batch, _ in batches]), np.asarray(dataset["x"]))
 
 
-def test_make_sklearn_mia_inputs_returns_dataset_and_configured_builder(train_test_split):
-    dataset, dataloader_builder = make_sklearn_mia_inputs(*train_test_split, batch_size=2)
+def test_make_mia_inputs_sklearn_returns_dataset_and_configured_builder(train_test_split):
+    dataset, dataloader_builder = make_mia_inputs_sklearn(*train_test_split, batch_size=2)
 
     assert len(dataset) == 5
     assert len(list(dataloader_builder(dataset))) == 3

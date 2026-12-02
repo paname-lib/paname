@@ -10,9 +10,9 @@ from torch.utils.data import Dataset, IterableDataset, SequentialSampler, Tensor
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.io.torch import (
     HuggingFaceTorchDataset,
-    make_dataloader_torch,
+    make_dataloader_builder_torch,
     make_mia_dataset_torch,
-    make_torch_mia_inputs,
+    make_mia_inputs_torch,
 )
 
 
@@ -89,11 +89,11 @@ def test_make_mia_dataset_torch_accepts_mixed_huggingface_and_torch_datasets(tra
     assert dataset[2][1] == y_test[0].item()
 
 
-def test_make_dataloader_torch_defaults_to_batches_of_32(torch_datasets, train_test_split):
+def test_make_dataloader_builder_torch_defaults_to_batches_of_32(torch_datasets, train_test_split):
     train_dataset, test_dataset = torch_datasets
     mia_dataset = make_mia_dataset_torch(train_dataset, test_dataset)
 
-    dataloader = make_dataloader_torch()(mia_dataset)
+    dataloader = make_dataloader_builder_torch()(mia_dataset)
     X_batch, y_batch = next(iter(dataloader))
 
     assert isinstance(dataloader, DataLoader)
@@ -104,48 +104,48 @@ def test_make_dataloader_torch_defaults_to_batches_of_32(torch_datasets, train_t
     torch.testing.assert_close(y_batch, torch.cat((train_test_split[1], train_test_split[3])))
 
 
-def test_make_dataloader_torch_respects_batch_size_without_dropping_samples(torch_datasets):
+def test_make_dataloader_builder_torch_respects_batch_size_without_dropping_samples(torch_datasets):
     train_dataset, test_dataset = torch_datasets
     mia_dataset = make_mia_dataset_torch(train_dataset, test_dataset)
 
-    batches = list(make_dataloader_torch(batch_size=2)(mia_dataset))
+    batches = list(make_dataloader_builder_torch(batch_size=2)(mia_dataset))
 
     assert [len(X_batch) for X_batch, _ in batches] == [2, 2, 1]
 
 
 @pytest.mark.parametrize("batch_size", [0, -2])
-def test_make_dataloader_torch_rejects_invalid_batch_size(batch_size):
+def test_make_dataloader_builder_torch_rejects_invalid_batch_size(batch_size):
     with pytest.raises(ValueError, match="batch_size must be -1 or a positive integer"):
-        make_dataloader_torch(batch_size=batch_size)
+        make_dataloader_builder_torch(batch_size=batch_size)
 
 
-def test_make_dataloader_torch_accepts_custom_collate_fn(torch_datasets, train_test_split):
+def test_make_dataloader_builder_torch_accepts_custom_collate_fn(torch_datasets, train_test_split):
     def collate(batch):
         return torch.stack([x for x, _ in batch]) + 1, torch.stack([y for _, y in batch])
 
     train_dataset, test_dataset = torch_datasets
     mia_dataset = make_mia_dataset_torch(train_dataset, test_dataset)
-    builder = make_dataloader_torch(batch_size=2, collate_fn=collate)
+    builder = make_dataloader_builder_torch(batch_size=2, collate_fn=collate)
     X_batch, y_batch = next(iter(builder(mia_dataset)))
 
     torch.testing.assert_close(X_batch, train_test_split[0][:2] + 1)
     torch.testing.assert_close(y_batch, train_test_split[1][:2])
 
 
-def test_make_dataloader_torch_applies_transform_before_custom_collation(torch_datasets):
+def test_make_dataloader_builder_torch_applies_transform_before_custom_collation(torch_datasets):
     train_dataset, test_dataset = torch_datasets
     mia_dataset = make_mia_dataset_torch(train_dataset, test_dataset)
 
     def collate(batch):
         return torch.stack([x for x, _ in batch])
 
-    builder = make_dataloader_torch(batch_size=2, collate_fn=collate, transform=lambda x: x + 1)
+    builder = make_dataloader_builder_torch(batch_size=2, collate_fn=collate, transform=lambda x: x + 1)
     X_batch = next(iter(builder(mia_dataset)))
 
     torch.testing.assert_close(X_batch, train_dataset.tensors[0][:2] + 1)
 
 
-def test_make_torch_mia_inputs_preserves_lazy_loading_and_membership():
+def test_make_mia_inputs_torch_preserves_lazy_loading_and_membership():
     class LazyDataset(Dataset):
         def __init__(self, offset, length):
             self.offset = offset
@@ -163,7 +163,7 @@ def test_make_torch_mia_inputs_preserves_lazy_loading_and_membership():
     test = LazyDataset(10, 2)
 
     mia_dataset = make_mia_dataset_torch(train, test)
-    builder = make_dataloader_torch(batch_size=2)
+    builder = make_dataloader_builder_torch(batch_size=2)
 
     assert train.loads == test.loads == 0
     assert list(mia_dataset.membership) == [True, True, True, False, False]
@@ -173,9 +173,9 @@ def test_make_torch_mia_inputs_preserves_lazy_loading_and_membership():
     torch.testing.assert_close(first_X, torch.tensor([[0], [1]]))
 
 
-def test_make_torch_mia_inputs_preserves_order(train_test_split):
+def test_make_mia_inputs_torch_preserves_order(train_test_split):
     X_train, y_train, X_test, y_test = train_test_split
-    mia_dataset, builder = make_torch_mia_inputs(
+    mia_dataset, builder = make_mia_inputs_torch(
         TensorDataset(X_train, y_train),
         TensorDataset(X_test, y_test),
         batch_size=2,
@@ -187,7 +187,7 @@ def test_make_torch_mia_inputs_preserves_order(train_test_split):
     torch.testing.assert_close(torch.cat([y for _, y in batches]), torch.cat((y_train, y_test)))
 
 
-def test_make_torch_mia_inputs_configures_lazy_transform(torch_datasets):
+def test_make_mia_inputs_torch_configures_lazy_transform(torch_datasets):
     train_dataset, test_dataset = torch_datasets
     transform_calls = 0
 
@@ -196,7 +196,7 @@ def test_make_torch_mia_inputs_configures_lazy_transform(torch_datasets):
         transform_calls += 1
         return x * 2
 
-    mia_dataset, builder = make_torch_mia_inputs(
+    mia_dataset, builder = make_mia_inputs_torch(
         train_dataset,
         test_dataset,
         batch_size=2,
@@ -209,7 +209,7 @@ def test_make_torch_mia_inputs_configures_lazy_transform(torch_datasets):
     torch.testing.assert_close(X_batch, train_dataset.tensors[0][:2] * 2)
 
 
-def test_make_torch_mia_inputs_supports_structured_features():
+def test_make_mia_inputs_torch_supports_structured_features():
     class StructuredDataset(Dataset):
         def __len__(self):
             return 2
@@ -217,7 +217,7 @@ def test_make_torch_mia_inputs_supports_structured_features():
         def __getitem__(self, index):
             return {"left": torch.tensor(index), "right": torch.tensor(index + 1)}, index
 
-    mia_dataset, builder = make_torch_mia_inputs(StructuredDataset(), batch_size=2)
+    mia_dataset, builder = make_mia_inputs_torch(StructuredDataset(), batch_size=2)
 
     X_batch, y_batch = next(iter(builder(mia_dataset)))
 
@@ -226,14 +226,14 @@ def test_make_torch_mia_inputs_supports_structured_features():
     torch.testing.assert_close(y_batch, torch.tensor([0, 1]))
 
 
-def test_make_torch_mia_inputs_rejects_missing_or_empty_datasets():
+def test_make_mia_inputs_torch_rejects_missing_or_empty_datasets():
     with pytest.raises(ValueError, match="At least one train or test"):
-        make_torch_mia_inputs()
+        make_mia_inputs_torch()
     with pytest.raises(ValueError, match="must contain at least one sample"):
-        make_torch_mia_inputs(TensorDataset(torch.empty(0, 1), torch.empty(0, dtype=torch.long)))
+        make_mia_inputs_torch(TensorDataset(torch.empty(0, 1), torch.empty(0, dtype=torch.long)))
 
 
-def test_make_torch_mia_inputs_supports_sized_iterable_datasets():
+def test_make_mia_inputs_torch_supports_sized_iterable_datasets():
     class Stream(IterableDataset):  # pylint: disable=abstract-method
         def __init__(self, values):
             self.values = values
@@ -245,7 +245,7 @@ def test_make_torch_mia_inputs_supports_sized_iterable_datasets():
             for value in self.values:
                 yield torch.tensor([value]), torch.tensor(value)
 
-    mia_dataset, builder = make_torch_mia_inputs(Stream([1, 2]), Stream([3]), batch_size=2)
+    mia_dataset, builder = make_mia_inputs_torch(Stream([1, 2]), Stream([3]), batch_size=2)
 
     assert len(mia_dataset) == 3
     assert list(mia_dataset.membership) == [True, True, False]
@@ -259,18 +259,18 @@ def test_make_torch_mia_inputs_supports_sized_iterable_datasets():
         torch.testing.assert_close(torch.cat([y for _, y in batches]), torch.tensor([1, 2, 3]))
 
 
-def test_make_torch_mia_inputs_rejects_unsized_iterable_datasets():
+def test_make_mia_inputs_torch_rejects_unsized_iterable_datasets():
     class Stream(IterableDataset):  # pylint: disable=abstract-method
         def __iter__(self):
             yield torch.tensor([1]), torch.tensor(0)
 
     with pytest.raises(TypeError, match="must implement __len__"):
-        make_torch_mia_inputs(Stream())
+        make_mia_inputs_torch(Stream())
 
 
 def test_torch_dataset_builder_rejects_unrelated_mia_dataset():
     source = TensorDataset(torch.tensor([[1]]), torch.tensor([0]))
-    mia_dataset, builder = make_torch_mia_inputs(source)
+    mia_dataset, builder = make_mia_inputs_torch(source)
     unrelated = PanameDataset(ArrowDataset.from_dict({"x": [[1]], "y": [0], "membership": [True]}))
 
     assert len(mia_dataset) == 1
@@ -305,7 +305,7 @@ def test_huggingface_torch_dataset_feeds_torch_mia_inputs():
     train = ArrowDataset.from_dict({"img": ["a", "b"], "fine_label": [0, 1]})
     test = ArrowDataset.from_dict({"img": ["c"], "fine_label": [1]})
 
-    mia_dataset, builder = make_torch_mia_inputs(
+    mia_dataset, builder = make_mia_inputs_torch(
         HuggingFaceTorchDataset(train, input_column="img", target_column="fine_label"),
         HuggingFaceTorchDataset(test, input_column="img", target_column="fine_label"),
     )
@@ -316,11 +316,11 @@ def test_huggingface_torch_dataset_feeds_torch_mia_inputs():
     torch.testing.assert_close(y_batch, torch.tensor([0, 1, 1]))
 
 
-def test_make_torch_mia_inputs_accepts_huggingface_datasets():
+def test_make_mia_inputs_torch_accepts_huggingface_datasets():
     train = ArrowDataset.from_dict({"img": ["a", "b"], "fine_label": [0, 1]})
     test = ArrowDataset.from_dict({"img": ["c"], "fine_label": [1]})
 
-    mia_dataset, builder = make_torch_mia_inputs(train, test, input_column="img", target_column="fine_label")
+    mia_dataset, builder = make_mia_inputs_torch(train, test, input_column="img", target_column="fine_label")
 
     assert list(mia_dataset.membership) == [True, True, False]
     X_batch, y_batch = next(iter(builder(mia_dataset)))

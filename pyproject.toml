@@ -41,17 +41,12 @@ dependencies = [
     "pandas>=2.3.3",
     "rapidfuzz>=3.0.0", # needed for LLM reconstruction
 
-
     # Network
     "requests>=2.33.1",
 
     # Reporting
     "matplotlib>=3.10.7",
     "seaborn>=0.13.2",
-
-    # Pinned package for vulnerabilities 
-    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
-    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
 
 [dependency-groups]
@@ -131,6 +126,11 @@ conflicts = [
     { extra = "onnx-cpu" },
     { extra = "onnx-gpu" },
   ],
+]
+
+constraint-dependencies = [ # Pinned package for vulnerabilities 
+    "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
+    "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
 
 [project.scripts]

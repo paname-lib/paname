@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
 from paname.config import _ONNX_CACHE_DIR
-from paname.io.torch import make_dataloader_torch
+from paname.io.torch import make_dataloader_builder_torch
 from paname.signal_extraction.model_wrappers.torch_classifier import TorchClassifierWrapper
 from paname.use_case import PanameUseCase
 from paname_use_cases.utils.cifar10_helpers import (
@@ -123,7 +123,9 @@ TORCH_IMAGE_CLASSIFIER_CIFAR10 = PanameUseCase(
     name=f"{_DATASET_NAME}_{_MODEL_NAME}_torch",
     model_wrapper_factory=_load_torch_model_wrapper,
     audit_dataset_factory=_build_torch_audit_dataset,
-    dataloader_builder=make_dataloader_torch(batch_size=_AUDIT_BATCH_SIZE, transform=CIFAR10_TRANSFORM, seed=_SEED),
+    dataloader_builder=make_dataloader_builder_torch(
+        batch_size=_AUDIT_BATCH_SIZE, transform=CIFAR10_TRANSFORM, seed=_SEED
+    ),
     target_model_name=_MODEL_NAME,
     seed=_SEED,
 )
@@ -134,7 +136,7 @@ ONNX_IMAGE_CLASSIFIER_CIFAR10 = (
         name=f"{_DATASET_NAME}_{_MODEL_NAME}_onnx",
         model_wrapper_factory=_load_onnx_model_wrapper,
         audit_dataset_factory=_build_torch_audit_dataset,
-        dataloader_builder=make_dataloader_torch(
+        dataloader_builder=make_dataloader_builder_torch(
             batch_size=_AUDIT_BATCH_SIZE,
             collate_fn=_onnx_collate,
             transform=_transform_for_onnx,

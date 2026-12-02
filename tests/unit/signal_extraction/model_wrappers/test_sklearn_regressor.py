@@ -8,7 +8,7 @@ import pytest
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestRegressor
 
-from paname.io.sklearn import make_sklearn_mia_inputs
+from paname.io.sklearn import make_mia_inputs_sklearn
 from paname.signal_extraction.model_wrappers.sklearn import SklearnRegressorWrapper
 
 
@@ -55,7 +55,7 @@ def test_get_loss(regressor: SklearnRegressorWrapper, synthetic_data_member: tup
 
     X, y = synthetic_data_member
 
-    dataset, dataloader_builder = make_sklearn_mia_inputs(X, y)
+    dataset, dataloader_builder = make_mia_inputs_sklearn(X, y)
     dataloader = dataloader_builder(dataset)
     batch = next(iter(dataloader))
 

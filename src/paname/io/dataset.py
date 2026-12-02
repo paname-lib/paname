@@ -85,11 +85,23 @@ class PanameDataset:
 
     @property
     def dataset_info(self) -> dict[str, object]:
-        """Describe the wrapped dataset for logging purposes."""
-        info: dict[str, object] = {
-            "type": type(self.ds).__name__,
-            "n_samples": len(self),
-        }
+        """Describe the wrapped dataset for logging purposes.
+
+        For backends that do not implement ``__len__`` (e.g. an unsized PyTorch
+        ``IterableDataset``), the size is reported as ``None`` and a warning is
+        logged instead of failing construction.
+        """
+        info: dict[str, object] = {"type": type(self.ds).__name__}
+        if isinstance(self.ds, Sized):
+            info["n_samples"] = len(self.ds)
+        else:
+            logger.warning(
+                "The wrapped dataset of type '%s' does not implement '__len__', so its "
+                "size cannot be determined. Provide a sized dataset implementing "
+                "'__len__' for MIA label alignment.",
+                type(self.ds).__name__,
+            )
+            info["n_samples"] = None
         if isinstance(self.ds, datasets.Dataset):
             info["feature_types"] = {name: str(feature) for name, feature in self.ds.features.items()}
         return info
@@ -230,8 +242,20 @@ class PanameDataset:
         return self._validate_membership()
 
     # methods to behave like wrapped dataset
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of samples in the dataset.
+
+        The wrapped backend must implement ``__len__`` so that membership labels
+        can be aligned with the samples (see :meth:`_validate_membership`). This
+        is the case for every supported backend: Hugging Face datasets (arrow
+        tables), sklearn Arrow datasets, and the torch MIA wrappers.
+
+        Raises
+        ------
+
+        TypeError
+            If the wrapped dataset does not implement ``__len__`` (e.g. an
+            unsized PyTorch ``IterableDataset``).
 
         Returns
         -------
@@ -239,9 +263,13 @@ class PanameDataset:
         res : int
             The length of the dataset.
         """
-        # PyTorch's base Dataset does not declare __len__, but every backend
-        # wrapped here (Hugging Face, sklearn, torch MIA wrappers) implements it.
-        return len(cast(Sized, self.ds))
+        if not isinstance(self.ds, Sized):
+            raise TypeError(
+                f"The wrapped dataset of type '{type(self.ds).__name__}' does not implement "
+                "'__len__', so its size cannot be determined. Provide a sized dataset "
+                "implementing '__len__' for MIA label alignment."
+            )
+        return len(self.ds)
 
     def __getitem__(self, item):
         """Retrieve a sample or slice from the dataset.
