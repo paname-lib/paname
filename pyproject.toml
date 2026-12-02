@@ -87,8 +87,10 @@ tasks = [
 ]
 
 docs = [
-    "sphinx>=9.0.0",
-    "furo>=2025.12.19",
+    # Pinned so every environment renders the docs identically. 9.0.4 is
+    # the newest release supporting Python 3.11 (9.1+ needs 3.12).
+    "sphinx==9.0.4",
+    "furo==2025.12.19",
 ]
 
 [project.optional-dependencies]
