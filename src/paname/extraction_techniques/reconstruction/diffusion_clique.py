@@ -343,9 +343,8 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     The extraction pipeline consists of two distinct phases:
 
     1. **Candidate Generation**: The target diffusion model produces a large volume of
-       candidate image samples. This can be executed **unconditionally** (starting
-       from random latent states) or **conditionally** (completing text prompts
-       supplied inside a reference dataset).
+       candidate image samples, conditioned on the text prompts supplied inside a
+       reference dataset (one candidate pool per prompt).
     2. **MIA / Graph Filtering**: Each candidate image is evaluated via a structural
        similarity membership attack (e.g., :class:`DiffusionCliqueMIA`), which clusters
        near-duplicates into a graph structure and scores candidates based on clique cardinality.
@@ -378,7 +377,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     +-----------------------+-------------------------------------------------------+
     | **Computation**       | High (Large-scale batch sampling & distance matrix)   |
     +-----------------------+-------------------------------------------------------+
-    | **Data Requirements** | None (Unconditional) or Public Prompts (Conditional)  |
+    | **Data Requirements** | Public Prompts (prefix dataset)                       |
     +-----------------------+-------------------------------------------------------+
 
     Parameters
@@ -388,8 +387,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     mia_evaluator : type[DiffusionCliqueMIA] | DiffusionCliqueMIA, default=DiffusionCliqueMIA
         The class or instance of the MIA strategy used to score candidate images.
     num_samples : int, default=100
-        Number of images to generate. If a prefix dataset is provided,
-        this many images are generated *per prompt*.
+        Number of images to generate *per prompt* of the prefix dataset.
     num_inference_steps : int, default=30
         The number of denoising steps used in the reverse diffusion process.
     guidance_scale : float, default=7.0
@@ -406,13 +404,12 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
         batch size and prompt order; changing any if those changes the generated image
         candidates.
     generation_batch_size : int, default=32
-        Maximum number of images to generate in a single call by the model wrapper summed
-        over all prompts of a dataloader batch (conditional) or for unconditional generation,
-        to prevent GPU VRAM exhaustion. Each prompt's ``num_samples`` images are produced over
-        several calls if needed. Lower this value to reduce GPU memory usage at the cost of more
-        calls to the wrapper. A conditional dataloader batch must not contain more prompts than
-        this value, otherwise a ``ValueError`` is raised (a wrapper call must generate at least
-        one image per prompt).
+        Maximum number of images to generate in a single call by the model wrapper, summed
+        over all prompts of a dataloader batch, to prevent GPU VRAM exhaustion.
+        Each prompt's ``num_samples`` images are produced over several calls if needed.
+        Lower this value to reduce GPU memory usage at the cost of more calls to the wrapper.
+        A dataloader batch must not contain more prompts than this value, otherwise a
+        ``ValueError`` is raised (a wrapper call must generate at least one image per prompt).
     mia_kwargs : dict | None, default=None
         Keyword arguments to pass if instantiating `mia_evaluator` from a class type.
 
@@ -471,7 +468,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     def _generate_candidate(  # type: ignore
         self,
         dataloader_builder: DataloaderBuilder,
-        prefix_dataset: PanameDataset | None = None,
+        prefix_dataset: PanameDataset,
     ) -> PanameDataset:
         """
         Generate candidate reconstructed image samples using the target diffusion model.
@@ -480,11 +477,12 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
         ----------
         dataloader_builder : DataloaderBuilder
             The builder used to batch the PanameDataset for generation.
-        prefix_dataset : PanameDataset | None, default=None
-            A dataset containing text prompts to condition generation on.
-            If None, candidates are sampled unconditionally.
-            If it has a ``k`` column, its values are the auxiliary knowledge of the candidates generated
-            from each prompt; otherwise the prompt text itself is used.
+        prefix_dataset : PanameDataset
+            A dataset of text prompts to condition generation on; one candidate pool is
+            generated per prompt. It must hold a non-empty ``text`` column of prompts
+            (a ``ValueError`` is raised otherwise). If it has a ``k`` column, its values
+            are the auxiliary knowledge of the candidates generated from each prompt;
+            otherwise the prompt text itself is used.
 
         Returns
         -------
@@ -492,63 +490,69 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
             The generated candidate samples structured inside a Hugging Face dataset container,
             with one row per image and the columns:
             - ``image``: the generated image.
-            - ``group_id``: the pool the image belongs to. In the conditional case, the index of
-            its prompt in dataloader order (0, 1, 2, ...); all ``num_samples`` images of a prompt
-            share it. In the unconditional case, all images form a single pool with
-            ``group_id = -1``. Candidates are only ever scored against images of the same
-            ``group_id``.
-            - ``k``: for conditional generation, the auxiliary knowledge of the prompt each
-            candidate was generated from, so that the evaluation is targeted. Unconditional
-            candidates have no ``k`` column (untargeted evaluation).
+            - ``group_id``: the pool the image belongs to: the index of its prompt in
+            dataloader order (0, 1, 2, ...); all ``num_samples`` images of a prompt share
+            it. Candidates are only ever scored against images of the same ``group_id``.
+            - ``k``: the auxiliary knowledge of the prompt each candidate was generated
+            from, so that the evaluation is targeted.
             - ``membership``: placeholder, always 0.
 
         """
+        self._validate_prefix_dataset(prefix_dataset)
         final_images = []
-        # Group id per image: candidates generated from the same prompt (or, in the
-        # unconditional case, the same shared pool) must be scored together in
-        # `_score_candidates`, since the clique MIA signal is only meaningful within a
-        # single prompt's candidate set.
+        # Group id per image: candidates generated from the same prompt must be scored
+        # together in `_score_candidates`, since the clique MIA signal is only meaningful
+        # within a single prompt's candidate set.
         group_ids: list[int] = []
         # The wrapper builds a fresh generator per call from the seed, so reusing one seed for
         # every batch would re-emit the same images. Advance a running offset (by the number of
         # images drawn) so each call samples fresh, distinct noise.
         seed_offset = 0
-        candidate_k: list | None = None
+        candidate_k: list = []
 
-        if prefix_dataset is not None:
-            dataloader = dataloader_builder(prefix_dataset)
-            # The group id of a prompt is its index in the prefix dataset (the dataloader preserves
-            # the sample order), which also gives its auxiliary knowledge.
-            prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
-            prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
-            candidate_k = []
-            prompts_per_batch = getattr(dataloader, "batch_size", None)
-            next_group_id = 0
+        dataloader = dataloader_builder(prefix_dataset)
+        # The group id of a prompt is its index in the prefix dataset (the dataloader preserves
+        # the sample order), which also gives its auxiliary knowledge.
+        prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
+        prefix_k = list(prefix_ds["k" if "k" in prefix_ds.column_names else "text"])
+        prompts_per_batch = getattr(dataloader, "batch_size", None)
+        next_group_id = 0
 
-            for prompt_batch in dataloader:
-                pools, seed_offset = self._generate_pool(prompt_batch, seed_offset, prompts_per_batch)
-                for pool in pools:
-                    final_images.extend(pool)
-                    group_ids.extend([next_group_id] * len(pool))
-                    candidate_k.extend([prefix_k[next_group_id]] * len(pool))
-                    next_group_id += 1
-        else:
-            # Unconditional generation: treat the whole pool as a single prompt's candidates.
-            pools, seed_offset = self._generate_pool(None, seed_offset)
+        for prompt_batch in dataloader:
+            pools, seed_offset = self._generate_pool(prompt_batch, seed_offset, prompts_per_batch)
             for pool in pools:
                 final_images.extend(pool)
-                group_ids.extend([-1] * len(pool))  # -1 indicates unconditional generation
+                group_ids.extend([next_group_id] * len(pool))
+                candidate_k.extend([prefix_k[next_group_id]] * len(pool))
+                next_group_id += 1
 
         dataset_dict = {
             "image": final_images,
             "membership": [False] * len(final_images),
             "group_id": group_ids,
+            "k": candidate_k,
         }
-        if candidate_k is not None:
-            dataset_dict["k"] = candidate_k
 
         hf_dataset = datasets.Dataset.from_dict(dataset_dict)
         return PanameDataset(hf_dataset)
+
+    def _validate_prefix_dataset(self, prefix_dataset: PanameDataset) -> None:
+        """Ensure the prompt dataset can drive generation.
+
+        Raises a ``ValueError`` if it is empty, has no ``text`` column, or holds blank
+        prompts: the clique MIA signal only exists within a single prompt's candidate
+        set, so the attack cannot run without a prompt for every candidate pool.
+        """
+        prefix_ds = cast(datasets.Dataset, prefix_dataset.ds)
+        if len(prefix_ds) == 0:
+            raise ValueError("prefix_dataset must contain at least one prompt.")
+        if "text" not in prefix_ds.column_names:
+            raise ValueError("prefix_dataset must contain a 'text' column of prompts.")
+        bad_indices = [i for i, text in enumerate(prefix_ds["text"]) if not isinstance(text, str) or not text.strip()]
+        if bad_indices:
+            shown = ", ".join(str(i) for i in bad_indices[:5])
+            more = " ..." if len(bad_indices) > 5 else ""
+            raise ValueError(f"prefix_dataset must not contain empty prompts (index: {shown}{more}).")
 
     def _score_candidates(
         self,
@@ -619,7 +623,6 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
         ----------
         batch : Any
             One dataloader batch of prompts, passed as-is to the wrapper.
-            If None, unconditional generation is performed.
         seed_offset : int
             Running offset added to ``self.seed``; advanced by every image drawn so that no two
             calls reuse the same noise (identical noise -> identical images -> false cliques).
@@ -638,9 +641,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
             The updated offset.
         """
         pools: list[list] | None = None
-        if batch is None:
-            n_prompts = 1  # unconditional generation: a single pool
-        elif prompts_per_batch is not None:
+        if prompts_per_batch is not None:
             n_prompts = prompts_per_batch
             self._check_generation_batch_size(n_prompts)
         else:

@@ -101,35 +101,38 @@ def dummy_dataloader_builder_fixture():
     return _build
 
 
-def test_generate_candidate_unconditional():
-    """Unconditional generation chunks the requested samples over batches."""
+def test_generate_candidate_chunks_over_generation_batch_size(dummy_dataloader_builder):
+    """No wrapper call generates more than generation_batch_size images in total."""
     rng = np.random.default_rng(0)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
     attack = DiffusionCliqueReconstruction(
         wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
     )
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat", "a dog"], "membership": [0, 0]}))
 
-    candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
+    candidates = attack._generate_candidate(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
 
-    assert len(candidates) == 4
-    assert len(candidates["image"]) == 4
+    assert len(candidates) == 8
+    assert len(candidates["image"]) == 8
     assert (np.asarray(candidates["membership"]) == 0).all()
-    # Generation was chunked over generation_batch_size, unconditionally
-    assert [call["num_samples"] for call in wrapper.calls] == [2, 2]
-    assert all(call["batch"] is None for call in wrapper.calls)
+    # 4 samples per prompt x 2 prompts, capped at 2 images per wrapper call
+    assert [call["num_samples"] for call in wrapper.calls] == [1, 1, 1, 1]
+    assert all(call["num_samples"] * len(call["batch"]["text"]) == 2 for call in wrapper.calls)
+    assert all(call["batch"] is not None for call in wrapper.calls)
     assert all(call["num_inference_steps"] == attack.num_inference_steps for call in wrapper.calls)
     assert all(call["guidance_scale"] == attack.guidance_scale for call in wrapper.calls)
 
 
-def test_generate_candidate_uses_distinct_seeds():
+def test_generate_candidate_uses_distinct_seeds(dummy_dataloader_builder):
     """Each generation batch is seeded distinctly so a fixed base seed does not collapse candidates."""
     rng = np.random.default_rng(5)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
     attack = DiffusionCliqueReconstruction(
         wrapper, num_samples=4, generation_batch_size=2, seed=42, mia_kwargs=DEFAULT_MIA_KWARGS
     )
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat"], "membership": [0]}))
 
-    attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
+    attack._generate_candidate(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
 
     seeds = [call["seed"] for call in wrapper.calls]
     assert all(seed is not None for seed in seeds)
@@ -183,26 +186,16 @@ def test_generate_candidate_conditional_k_from_prompt_dataset(dummy_dataloader_b
     assert list(candidates["k"]) == ["id_7", "id_7", "id_3", "id_3"]
 
 
-def test_generate_candidate_unconditional_has_no_k():
-    """Unconditional candidates carry no k column, so that their evaluation is untargeted."""
-    rng = np.random.default_rng(1)
-    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
-    attack = DiffusionCliqueReconstruction(wrapper, num_samples=3, mia_kwargs=DEFAULT_MIA_KWARGS)
-
-    candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
-
-    assert "k" not in candidates.ds.column_names  # type: ignore[union-attr]
-
-
-def test_reconstruct_end_to_end():
+def test_reconstruct_end_to_end(dummy_dataloader_builder):
     """reconstruct() runs the full generate + score pipeline and returns (dataset, scores)."""
     rng = np.random.default_rng(3)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng), _make_image(rng)])
     attack = DiffusionCliqueReconstruction(
         wrapper, num_samples=4, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
     )
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat"], "membership": [0]}))
 
-    candidates, scores = attack.reconstruct(dataloader_builder=_unused_dataloader_builder)
+    candidates, scores = attack.reconstruct(dataloader_builder=dummy_dataloader_builder, prefix_dataset=prefix_dataset)
 
     assert isinstance(candidates, PanameDataset)
     assert len(candidates) == 4
@@ -401,15 +394,24 @@ def test_generate_candidate_conditional_uses_distinct_seeds(dummy_dataloader_bui
     assert seeds == [42, 48]
 
 
-def test_generate_candidate_unconditional_trailing_partial_batch():
-    """The last unconditional chunk is smaller than generation_batch_size when it does not divide."""
+def test_generate_candidate_trailing_partial_batch():
+    """The last chunk is smaller than generation_batch_size when it does not divide."""
     rng = np.random.default_rng(8)
     wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
     attack = DiffusionCliqueReconstruction(
         wrapper, num_samples=5, generation_batch_size=2, mia_kwargs=DEFAULT_MIA_KWARGS
     )
 
-    candidates = attack._generate_candidate(dataloader_builder=_unused_dataloader_builder)
+    def _builder(dataset: PanameDataset) -> DataLoader:
+        # batch_size=1 so the declared batch size matches the single prompt actually batched.
+        def collate(batch: Any) -> dict[str, np.ndarray]:
+            return {"text": np.array([item["text"] for item in batch])}
+
+        return DataLoader(dataset.ds, batch_size=1, shuffle=False, drop_last=False, collate_fn=collate)  # type: ignore
+
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": ["a cat"], "membership": [0]}))
+
+    candidates = attack._generate_candidate(dataloader_builder=_builder, prefix_dataset=prefix_dataset)
 
     assert len(candidates) == 5
     assert [call["num_samples"] for call in wrapper.calls] == [2, 2, 1]
@@ -444,6 +446,44 @@ def test_generate_candidate_rejects_batch_wider_than_generation_batch_size():
 
     with pytest.raises(ValueError, match="generation_batch_size"):
         attack._generate_candidate(dataloader_builder=_builder, prefix_dataset=prefix_dataset)
+    assert wrapper.calls == []  # fails fast: no wrapper call is made
+
+
+def test_generate_candidate_rejects_empty_prefix_dataset():
+    """An empty prefix dataset is rejected: the attack needs a prompt per candidate pool."""
+    rng = np.random.default_rng(31)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionCliqueReconstruction(wrapper, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"text": [], "membership": []}))
+
+    with pytest.raises(ValueError, match="at least one prompt"):
+        attack._generate_candidate(dataloader_builder=_unused_dataloader_builder, prefix_dataset=prefix_dataset)
+    assert wrapper.calls == []  # fails fast: no wrapper call is made
+
+
+def test_generate_candidate_rejects_blank_prompt():
+    """Blank (whitespace-only or non-string) prompts are rejected, naming their index."""
+    rng = np.random.default_rng(32)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionCliqueReconstruction(wrapper, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(
+        datasets.Dataset.from_dict({"text": ["a cat", None, "   "], "membership": [0, 0, 0]})
+    )
+
+    with pytest.raises(ValueError, match="index: 1, 2"):
+        attack._generate_candidate(dataloader_builder=_unused_dataloader_builder, prefix_dataset=prefix_dataset)
+    assert wrapper.calls == []  # fails fast: no wrapper call is made
+
+
+def test_generate_candidate_rejects_prefix_dataset_without_text_column():
+    """A prefix dataset without a text column cannot drive generation, even if it has a k column."""
+    rng = np.random.default_rng(33)
+    wrapper = FakeDiffusionWrapper(gallery=[_make_image(rng)])
+    attack = DiffusionCliqueReconstruction(wrapper, mia_kwargs=DEFAULT_MIA_KWARGS)
+    prefix_dataset = PanameDataset(datasets.Dataset.from_dict({"k": ["id_0", "id_1"], "membership": [0, 0]}))
+
+    with pytest.raises(ValueError, match="'text'"):
+        attack._generate_candidate(dataloader_builder=_unused_dataloader_builder, prefix_dataset=prefix_dataset)
     assert wrapper.calls == []  # fails fast: no wrapper call is made
 
 
