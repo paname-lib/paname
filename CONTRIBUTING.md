@@ -21,10 +21,6 @@ Welcome! This page is a guide for all contributors to the PANAME library.
 
 Details for each step are below.
 
-<h2>Table of contents</h2>
-
-[[_TOC_]]
-
 ## Documentation
 
 To build the repository's Sphinx documentation (requires `--group docs`), run:
