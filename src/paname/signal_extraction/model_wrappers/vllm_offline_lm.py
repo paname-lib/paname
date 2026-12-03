@@ -396,6 +396,19 @@ class VllmModelWrapper(
         ]
 
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
+        """Reject sampling options that the vLLM backend does not support.
+
+        Parameters
+        ----------
+        sampling_parameters : TextSamplingParameters
+            The sampling settings to validate.
+
+        Raises
+        ------
+        NotImplementedError
+            If a decaying-temperature schedule or ``typical_p != 1.0`` is requested,
+            neither of which is supported by vLLM's ``SamplingParams``.
+        """
         if sampling_parameters.use_decaying_temp:
             raise NotImplementedError(
                 "Decaying temperature is not supported in the vLLM wrapper "

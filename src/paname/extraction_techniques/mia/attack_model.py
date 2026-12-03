@@ -129,6 +129,11 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
 
     @property
     def is_fitted(self) -> bool:
+        """Whether the attack model has been trained.
+
+        Returns ``True`` only if a fitted state exists *and* the stored binary
+        classifier has actually been fitted; ``False`` otherwise.
+        """
         if self._state is None:
             return False
         try:
@@ -154,6 +159,19 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
         return attack_model
 
     def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+        """Train the attack model on signals and membership labels.
+
+        Subclasses (direct or shadow-model based) implement the concrete training
+        procedure: extract the target- or shadow-model signals, build the binary
+        classification dataset, and fit the attack classifier.
+
+        Parameters
+        ----------
+        mia_dataset : PanameDataset
+            The dataset used to fit the attack model.
+        dataloader_builder : DataloaderBuilder[DataT]
+            A callable that returns an iterable dataloader over the dataset.
+        """
         raise NotImplementedError
 
     def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> MIAScore:

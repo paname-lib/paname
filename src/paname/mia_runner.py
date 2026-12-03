@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""High-level driver for running MIA audits on a use case.
+
+This module provides :func:`run_mia_audit`, which orchestrates a full membership
+inference audit: it loads the audit and calibration datasets from a use case,
+runs each provided attack (fitting it when required), scores the audit dataset,
+and collects the per-attack :class:`~paname.metrics.mia.MIAResult` metrics.
+"""
+
 import logging
 from collections.abc import Sequence
 from pathlib import Path

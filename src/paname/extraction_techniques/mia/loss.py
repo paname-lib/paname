@@ -72,7 +72,8 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     _loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+        """No-op: :class:`LossMIA` is reference-free and requires no calibration."""
 
     def _acquire_signals(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> LossSignals:
         """Acquire the loss signals of the target model on the audited dataset.

@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Command-line interface for running membership inference attacks (``paname mia``).
+
+This module defines the ``mia`` subcommands (``list``, ``run``, ``use-cases``)
+and the registries mapping attack names and use-case names to their classes and
+default constructor configurations.
+"""
+
 import logging
 from dataclasses import asdict
 from pathlib import Path

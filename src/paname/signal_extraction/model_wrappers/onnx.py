@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Model wrapper for ONNX classification models.
+
+This module provides :class:`ONNXWrapper`, which runs an ONNX model through
+onnxruntime and adapts it to the PANAME model-wrapper protocols (loss and
+logits) for ``ONNXBatch`` inputs.
+"""
+
 import logging
 from collections.abc import Callable
 from pathlib import Path
