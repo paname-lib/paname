@@ -51,7 +51,7 @@ According to `EDPB Opinion 28/2024 of 17/12/2024 <https://www.edpb.europa.eu/our
     *   Reconstruction Attacks.
 *   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
 
----
+----
 
 Where to start
 --------------
@@ -61,6 +61,9 @@ New to PANAME? Start with :doc:`installation`, then follow the
 If you already have a model and a use case in mind, use the
 :doc:`find_your_start` questionnaire to find suitable techniques and connect
 your model.
+
+The source code, issue tracker, and contribution guidelines are available on the
+`PANAME GitHub repository <https://github.com/paname-lib/paname>`_.
 
 
 .. toctree::

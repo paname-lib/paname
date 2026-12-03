@@ -141,6 +141,10 @@ html_theme_options = {
     "dark_css_variables": DARK_BRAND_CSS_VARIABLES,
 }
 
+html_context = {
+    "repository_url": _project["urls"]["Repository"],
+}
+
 html_static_path = ["_static"]
 # Sphinx appends a content-based "?v=" checksum to static assets, so changed
 # stylesheets are re-fetched by browsers without a manual cache clear.

@@ -47,6 +47,29 @@ body article[role="main"] .headerlink { color: var(--paname-primary); }
 body article[role="main"] ul > li::marker { color: var(--paname-secondary); }
 body article[role="main"] ol > li::marker { color: var(--paname-primary); }
 
+/* ---- GitHub icon link next to the theme toggle ---- */
+body .github-link-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body .mobile-header .github-link-container {
+  margin-right: 0.75rem;
+}
+body .github-link {
+  display: flex;
+  align-items: center;
+  color: var(--color-foreground-primary);
+}
+body .github-link:hover,
+body .github-link:focus-visible {
+  color: var(--paname-accent);
+}
+body .github-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* ---- Sidebar search box: brand border, orange glow on focus ---- */
 body .sidebar-search-container { border: 1px solid var(--color-background-border); }
 body .sidebar-search-container:hover { border-color: var(--paname-secondary); }
