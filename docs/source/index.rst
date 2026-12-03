@@ -22,7 +22,10 @@ To this end the library is meant to
 * facilitate running extraction technique on production AI models at lower cost
 * allow contribution and standardization of new extraction technique from the academic community
 
-In practice, extraction techniques are segmented in 2 types :
+Extraction techniques
+---------------------
+
+In practice, extraction techniques are segmented in 2 types:
 
 * **Membership Inference Attacks (MIA)**: guess if a sample was present in the training data (binary classification).
 * **Reconstruction Attacks (RA)**: reconstruct training samples.
@@ -34,11 +37,15 @@ In practice, extraction techniques are segmented in 2 types :
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.
 Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
-New to PANAME? Start with :doc:`installation`, then follow the notebooks and
-examples in :doc:`quickstart`.
+Where to start
+--------------
+
+New to PANAME? Start with :doc:`installation`, then follow the
+:doc:`step-by-step examples <examples/index>`.
 If you already have a model and a use case in mind, use the
-:doc:`guide to using PANAME on your use case <find_your_start>` to explore
-suitable techniques and connect your model.
+:doc:`find_your_start` questionnaire to find suitable techniques and connect
+your model.
+
 
 Context
 -------
@@ -54,24 +61,20 @@ According to `EDPB Opinion 28/2024 of 17/12/2024 <https://www.edpb.europa.eu/our
     *   Reconstruction Attacks.
 *   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
 
-Table of Contents
------------------
-
 .. toctree::
+   :hidden:
    :maxdepth: 1
    :caption: Getting started
 
    installation
    quickstart
    find_your_start
-   logging
-   reproducibility
    theory
-   adding_attack
 
 .. toctree::
+   :hidden:
    :maxdepth: 1
-   :caption: Guides
+   :caption: Core concepts
 
    objects/data.rst
    objects/model_wrapper.rst
@@ -80,28 +83,31 @@ Table of Contents
    objects/reporting.rst
 
 .. toctree::
+   :hidden:
    :maxdepth: 1
-   :titlesonly:
    :caption: Examples
 
-   examples/1.mia_getting_started
-   examples/2.mia_CLM_w_precomputed_workflow
-   examples/2bis.mia_w_various_CLM_wrappers
-   examples/3.mia_torchclassifier_w_shadow_models
-   examples/4.mia_w_custom_wrapper
-   examples/5.mia_evaluation_dataset_best_practices
-   examples/6.mia_w_label_only_hopskip
-   examples/7.reconstruction_diffusion_carlini2023
-   examples/8.discoverable_extraction
+   examples/index
 
 .. toctree::
-   :maxdepth: 3
+   :hidden:
+   :maxdepth: 1
+   :caption: Advanced topics
+
+   logging
+   reproducibility
+   adding_attack
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
    :caption: API reference
 
    api
 
 .. toctree::
+   :hidden:
    :maxdepth: 1
-   :caption: Project
+   :caption: Other information
 
    legal_notice

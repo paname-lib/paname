@@ -177,7 +177,7 @@ file under `docs/source/examples/`. Its JSON `path` must point to the notebook
 relative to the `.nblink` file; see
 [`1.mia_getting_started.nblink`](docs/source/examples/1.mia_getting_started.nblink)
 for an example. Add the notebook to the Examples toctree in
-[`docs/source/index.rst`](docs/source/index.rst).
+[`docs/source/examples/index.rst`](docs/source/examples/index.rst).
 
 Run `uv run poe docs` to check the documentation. Notebooks are rendered with their saved outputs and are not executed during the build.
 
