@@ -2,9 +2,10 @@
 name: Bug report
 about: Report a bug
 title: ""
-labels: ["type::bug"]
-assignees: ["mynameisfiber", "16arpi", "nberkouk"]
+labels: ["type::bug", "Needs Assignment"]
 ---
+
+# Bug Report
 
 ## Describe the bug and why this is a problem
 
