@@ -56,6 +56,15 @@ Une note d'introduction à la théorie des tests d'extraction est disponible dan
     *   les attaques par reconstruction (*Reconstruction Attacks*).
 *   Le niveau de tests à envisager peut dépendre du contexte de développement et de déploiement du modèle d’IA.
 
+## Mention légale
+
+PANAME est un outil d'aide à la décision technique destiné à évaluer si des modèles d'IA mémorisent des données
+personnelles. Ni PANAME lui-même, ni ses cas d'usage, ni aucun résultat généré (rapports d'audit, scores, etc.)
+ne constituent un avis juridique, une recommandation ou une certification de conformité au RGPD ou à toute
+autre obligation légale. En particulier, aucun résultat de PANAME n'est émis ni validé par le Consortium PANAME
+(ANSSI, CNIL, Inria et PEReN) ou par l'un de ses membres. PANAME est fourni « en l'état » sous licence MIT ;
+l'interprétation et l'utilisation de ses résultats demeurent de la seule responsabilité de l'utilisateur.
+
 # Installation
 
 ## Installer avec PyPI
@@ -190,7 +199,7 @@ et rendu public via ce dépôt. Le processus de contribution est décrit dans
 
 # Consortium
 
-PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
+PANAME est un projet conjoint de l'ANSSI, la CNIL, l'Inria et du PEReN.
 
 # Remerciements
 
