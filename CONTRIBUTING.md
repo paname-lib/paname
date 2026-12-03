@@ -18,13 +18,13 @@ Welcome! This page is a guide for all contributors to the PANAME library.
 ## Summary
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
-2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.
+2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every PR needs one.
 3. Branch from `origin/main` as `<issue_number>-<summary>`.
 4. Add your code contribution.
 5. Add tests.
 6. Run `uv run poe check` (format, lint, typecheck, fast tests) before committing.
 7. Commit with a purpose line, a description, `Fix #<issue_number>`, and `Assisted-by:` if AI-assisted.
-8. Open an MR using a template, then request a reviewer once CI is green.
+8. Open an PR using a template, then request a reviewer once CI is green.
 
 Details for each step are below.
 
@@ -44,12 +44,9 @@ cd docs/ && uv run make clean
 
 ## Undergoing development
 
-### Internal Communications
+### Communications
 
-- Dev Meeting (GT-Dev) : every week wednesday 15h-16h
-- Tchap : PANAME space, [GTDev channel](https://tchap.gouv.fr/#/room/!wAHQtktWGPFbLpmroS:agent.tchap.gouv.fr?via=agent.tchap.gouv.fr&via=agent.education.tchap.gouv.fr&via=agent.finances.tchap.gouv.fr)
-- Mailing list : paname-developpement@inria.fr
-- [Resana shared file storage](https://resana.numerique.gouv.fr/public/perimetre/consulter/1686683)
+- Mailing list : paname-user-group@inria.fr
 
 ### Visualize ongoing development
 
@@ -61,17 +58,10 @@ cd docs/ && uv run make clean
 
 To create an issue, use one of the existing templates : `Bug`, `Feature` (Default) or `Refactoring`.
 
-### Assignees
-
-- `Bug` : any contributor may open.
-- `Feature` : PEReN team assigns issues.
-- `Refactoring` : PEReN team assigns issues.
-
 
 ### Issue labels
 
 Issues may have one or multiple labels, to provide a raw visual classification of the underlying task and status.
-
 
  <details><summary>Issue labels classification</summary>
 
@@ -109,18 +99,20 @@ Issues may have one or multiple labels, to provide a raw visual classification o
 **issue work advancement status labels**
 
 - <span class="label" style="background-color: #8ff0a4; color: #1F1E24;">status::wip</span> : issues currently being worked on
-- <span class="label" style="background-color: #57e389; color: #1F1E24;">status::review-welcome</span> : MR related to issue is open to optional review
-- <span class="label" style="background-color: #009966; color: white;">status::review-ready</span> : MR related to issue is currently under / asking for review
+- <span class="label" style="background-color: #57e389; color: #1F1E24;">status::review-welcome</span> : PR related to issue is open to optional review
+- <span class="label" style="background-color: #009966; color: white;">status::review-ready</span> : PR related to issue is currently under / asking for review
 
 </details>
 
-## Merge requests
+## Pull requests
 
-Each contribution must be made via a merge request. Each merge request must be associated to an existing issue.
+Each contribution must be made via a pull request. Each pull request must be associated to an existing issue.
 
-MRs that affect the main interfaces are critical, please scope a limited MR to the proposed interface changed.
+PRs that affect the main interfaces are critical, please scope a limited PR to the proposed interface changed.
 
 Our current convention for branch names is the following: `<issue_number>-<summary>`, where `<summary>` simplified summary of the contents of the git branch. For example: `git checkout -b 28-add-dockerfile`
+
+Keep your branch on your personal fork of the project and request a merge off of that branch. Pull requests should be in Draft until they are ready for review. While in draft mode, you can ask for feedback, however you will still need to go through the code review process before your code is merged.
 
 <details> <summary>Creating a branch</summary>
 
@@ -133,9 +125,9 @@ git checkout -b <issue_number>-<summary> origin/main
 
 </details>
 
-When creating a merge request, abide by an existing MR template and make sure to follow its guidelines (i.e., acceptance checklist).
+When creating a pull request, abide by an existing PR template and make sure to follow its guidelines (i.e., acceptance checklist).
 
-<details> <summary>Merge conflicts</summary>
+<details> <summary>Pull conflicts</summary>
 
 If there are conflicts with `origin/main`, you will need to resolve them before you can perform the merge.
 
@@ -147,29 +139,31 @@ git checkout main
 git pull
 ```
 
-2. Merge on main and solve potential conflicts.
+2. Pull on main and solve potential conflicts.
 ```bash
 git checkout -b my_current_branch
 git merge main
 ```
 
-3. Open a merge request.
+3. Open a pull request.
 
 </details>
 
 ### Code review
 
-Once the changes associated with the merge request are deemed satisfactory, you can request a code review by selecting a **Reviewer** on the merge request interface. If your changes are still in progress, but you want to give visibility to your work or get feedback in advance, you can edit the merge request and click the **Mark as draft** button.
+Once the changes associated with the pull request are deemed satisfactory, you can remove the Draft setting for your PR and request a code review by selecting a **Reviewer** on the pull request interface. If you are looking for a reviewer, you can ping the @paname-lib/team-merge team. Review can be done by anyone in the @paname-lib/core-dev team, but only team-merge can do the final merge.
 
-For a merge request to be accepted, it must pass all continuous integration tests (see the section below on code quality), but more generally, the implemented code must work beyond unit tests.
+For a pull request to be accepted, it must pass all continuous integration tests (see the section below on code quality), but more generally, the implemented code must work beyond unit tests.
 
 Code review ensures that the code written works correctly, is understandable to a third party, and complies with the library's code standards. At the end of a code review, the reviewer may request changes to the code. Once the changes have been made, the contributor must request another review from the same reviewer.
+
+When reviewing code, make sure to use the "Start Review" functionality of github, as opposed to giving one-off comments. This way, once all comments are taken care of, these is a clear approval of the code to make merging easy.
 
 ### AI-assisted contributions
 
 Contributions produced with the help of AI coding assistants are welcome, under the same review standards as any other code. The contributor remains responsible for every line submitted.
 
-- Add the following trailer to every commit where AI generated or substantially edited content, and state in the MR description which parts were AI-assisted:
+- Add the following trailer to every commit where AI generated or substantially edited content, and state in the PR description which parts were AI-assisted:
 
   ```git
   Assisted-by: <tool / model name>
@@ -207,7 +201,7 @@ Assisted-by: <tool / model name> (only if AI-assisted, see above)
 
 ### Linting
 
-The code is tested with linters (as well as `pytest`, see below) in the continuous integration pipeline associated with the project, and a merge request is only accepted when all tests pass. The CI configuration uses:
+The code is tested with linters (as well as `pytest`, see below) in the continuous integration pipeline associated with the project, and a pull request is only accepted when all tests pass. The CI configuration uses:
 
 - `ruff` for code formatting, import sorting and linting,
 - `pylint` for code analysis,
@@ -253,7 +247,7 @@ uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 
 
 ### `pre-commit`
 
-[`pre-commit`](https://pre-commit.com/) runs our custom hooks on every commit and push to automatically point out issues in code. These hooks run the same linting and licensing tests as the CI pipeline (see `.pre-commit-config.yaml`) hence help keeping clean and efficient MRs.
+[`pre-commit`](https://pre-commit.com/) runs our custom hooks on every commit and push to automatically point out issues in code. These hooks run the same linting and licensing tests as the CI pipeline (see `.pre-commit-config.yaml`) hence help keeping clean and efficient PRs.
 
 > [!NOTE]
 > The `pre-commit` hooks are configured to run in **check-only** mode. They will not modify your code automatically. You must run the formatters manually (`uv run poe format`, see above) if the hooks fail.
