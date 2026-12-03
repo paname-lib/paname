@@ -35,7 +35,7 @@ The source code, documentation and data of the project are published on GitHub u
 
 
 PANAME and its documentation are free/open-source software released under the **MIT License**
-(SPDX-License-Identifier: MIT).
+(`MIT <https://spdx.org/licenses/MIT.html>`_).
 
 Copyright (c) 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN). See the
 `LICENSES/MIT.txt <https://github.com/paname-lib/paname/blob/main/LICENSES/MIT.txt>`_ file for the full
