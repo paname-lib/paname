@@ -85,6 +85,11 @@ class CombinedRegularizer(AbstractRegularizer):
         return sum((reg(inputs) for reg in self.regularizers), start=np.zeros(inputs.shape[0]))
 
     def gradient(self, inputs: np.ndarray) -> np.ndarray:
+        """Return the sum of the individual regularizers' gradients.
+
+        The gradient of a combined regularizer is the element-wise sum of the
+        gradients of its components, evaluated at the same input.
+        """
         return sum((reg.gradient(inputs) for reg in self.regularizers), start=np.zeros_like(inputs))
 
 
@@ -118,6 +123,12 @@ class MinMaxRegularizer(AbstractRegularizer):
         ).sum(1)
 
     def gradient(self, inputs: np.ndarray) -> np.ndarray:
+        """Return the gradient of the min-max penalty.
+
+        Each entry equals ``+weight`` when the value exceeds ``max_value``,
+        ``-weight`` when it is below ``min_value``, and ``0`` otherwise (i.e.
+        when it lies inside the allowed range).
+        """
         return self.weight * ((inputs > self.max_value).astype(int) - (inputs < self.min_value).astype(int))
 
 
@@ -172,6 +183,12 @@ class TotalVariationRegularizer(AbstractRegularizer):
             )
 
     def gradient(self, inputs: np.ndarray) -> np.ndarray:
+        """Return the gradient of the total-variation penalty.
+
+        The input must be a batch of flattened grids of shape
+        ``(n_samples, width * height)``; the result has the same shape as the
+        input.
+        """
         self._check_inputs(inputs)
         return 2 * self.weight * inputs @ self.laplacian
 

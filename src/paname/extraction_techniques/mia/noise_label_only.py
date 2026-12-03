@@ -119,7 +119,8 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None:
+        """No-op: :class:`NoiseLabelOnlyMIA` is reference-free and requires no calibration."""
 
     def _acquire_signals(
         self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[SklearnData | TorchData]

@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Command-line interface for running discoverable extraction (``paname discoverable-extraction``).
+
+This module defines the ``discoverable-extraction`` subcommands (``list``,
+``run``, ``use-cases``) and the registries mapping discoverable-extraction
+technique names and use-case names to their classes and default constructor
+configurations.
+"""
+
 import logging
 from datetime import datetime
 from pathlib import Path

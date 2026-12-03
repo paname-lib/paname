@@ -3,6 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 
+"""Shared type aliases for datasets, batches and signals.
+
+This module centralizes the type aliases used across PANAME for model inputs
+(``DataT``, ``TextData``, ...), batches (``TorchBatch``, ``SklearnBatch``, ...)
+and extracted signals (``ScalarSignal``, ``ArraySignal``, ...), so that all
+components agree on the data types flowing between them.
+"""
+
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, TypeAlias, TypeVar
 

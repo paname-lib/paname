@@ -3,6 +3,13 @@
 # SPDX-License-Identifier: MIT
 
 
+"""Framework-agnostic Lp distance computation.
+
+This module provides :func:`lp_distance`, which computes the Lp distance (``l2``
+or ``linf``) between two arrays of equal shape, supporting both NumPy and
+PyTorch inputs.
+"""
+
 import numpy as np
 import torch
 

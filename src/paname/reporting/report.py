@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Rendering of audit reports from extraction-technique results.
+
+This module turns MIA and reconstruction results into a localised report
+(Markdown text plus ROC and score figures). All user-facing strings are read
+from the :class:`~paname.reporting.lang.Lexicon` selected for the requested
+language; this module only lays the content out and never hard-codes report text.
+"""
+
 from __future__ import annotations
 
 import logging

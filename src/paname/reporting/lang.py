@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Localised user-facing strings for report generation.
+
+This module defines :class:`Lexicon`, a frozen dataclass holding every
+user-facing string used to build a report, and :data:`LEXICON`, a mapping from
+a language code to a complete :class:`Lexicon` instance. Keeping all report text
+here (never in the rendering code) makes the reports localisable.
+"""
+
 from dataclasses import dataclass
 
 

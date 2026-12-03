@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Shared helpers for text-generation model wrappers.
+
+This module provides small utilities reused across the text-generation wrappers
+(Hugging Face, GGUF, vLLM, OpenAI-compatible API): deciding whether a batch row
+is a token-ID sequence or a text string, normalizing a batch into a concrete
+list of prompts, and choosing the token to seed unconditional generation with.
+"""
+
 from collections.abc import Sequence
 
 import numpy as np

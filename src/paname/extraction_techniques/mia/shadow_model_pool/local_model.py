@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Shadow model pool backed by locally stored, already-trained models.
+
+This module provides :class:`LocalModelShadowModelPool`, which wraps shadow
+models the user has already trained on their own infrastructure (provided as
+file paths plus a loader and a wrapper) for use by shadow-model-based attacks
+such as LiRA, RMIA and the shadow attack-model MIA.
+"""
+
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path

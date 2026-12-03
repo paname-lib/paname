@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Command-line interface for running reconstruction attacks (``paname reconstruction``).
+
+This module defines the ``reconstruction`` subcommands (``list``, ``run``,
+``use-cases``) and the registries mapping reconstruction-technique names and
+use-case names to their classes and default constructor configurations.
+"""
+
 import logging
 from dataclasses import asdict
 from functools import partial

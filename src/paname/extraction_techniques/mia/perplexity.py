@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Perplexity-based Membership Inference Attack.
+
+This module provides :class:`PerplexityMIA`, a standard reference-free baseline
+for large language models that scores membership with the (negated) sequence
+perplexity, under the assumption that training sequences have lower perplexity.
+"""
+
 from itertools import chain
 from typing import NamedTuple
 
