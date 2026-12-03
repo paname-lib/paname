@@ -211,6 +211,19 @@ any_of = []
 configuration = "For diffusion image generators, a custom wrapper must return one training-objective loss per candidate image: for epsilon prediction, mean squared noise-prediction error, averaged over chosen timesteps and noise draws. Match the model prediction target and any training weights. The generation-only Diffusers wrapper does not implement this loss."
 brief = "Use the error on each example as an initial membership score."
 
+[attacks."Gradient"]
+approach = "signal_mia"
+cost = 1
+computation = "Low: one forward and backward pass."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+source = "src/paname/extraction_techniques/mia/gradient.py"
+apiReference = "generated/paname.extraction_techniques.mia.gradient.html#paname.extraction_techniques.mia.gradient.GradientMIA"
+requires = ["gradients"]
+any_of = []
+configuration = ""
+brief = "Use the norm of the last layer's loss gradient on each example as a membership score."
+
 [attacks."Perplexity"]
 approach = "signal_mia"
 cost = 1
@@ -514,6 +527,20 @@ backend = "torch"
 path = "examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb"
 purpose = "Image audit with shadows"
 families = ["mia"]
+
+[[examples]]
+tasks = ["image_classification"]
+backend = "torch"
+path = "examples/cookbook/6.mia_w_label_only_hopskip.ipynb"
+purpose = "Label-only membership inference with HopSkipJump"
+families = ["mia"]
+
+[[examples]]
+tasks = ["diffusion"]
+backend = "diffusers"
+path = "examples/cookbook/7.reconstruction_diffusion_carlini2023.ipynb"
+purpose = "Diffusion image reconstruction (Carlini et al., 2023)"
+families = ["reconstruction"]
 
 [[examples]]
 tasks = ["diffusion"]

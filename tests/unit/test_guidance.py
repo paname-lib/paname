@@ -277,6 +277,15 @@ def test_requirement_alternatives_include_conditional_labels():
     assert signals["status"] == "validated"
 
 
+def test_gradient_mia_follows_last_layer_gradient_support():
+    assert recommendations("image_classification", {"gradients": True}, "torch")["Gradient"]["status"] == "compatible"
+    assert recommendations("image_classification", {"gradients": True}, "onnx")["Gradient"]["status"] == "incompatible"
+    assert (
+        recommendations("image_classification", {"gradients": None}, "torch")["Gradient"]["status"]
+        == "needs_information"
+    )
+
+
 def test_catalogue_links_exist():
     paths = [CATALOGUE["customNotebook"]]
     paths += [attack["source"] for attack in CATALOGUE["attacks"].values()]
