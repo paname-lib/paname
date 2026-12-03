@@ -40,15 +40,9 @@ If you already have a model and a use case in mind, use the
 :doc:`guide to using PANAME on your use case <find_your_start>` to explore
 suitable techniques and connect your model.
 
-Legal notice
-------------
 
-PANAME is a technical decision-making tool that aims to help assess whether AI models memorize personal data.
-Neither PANAME itself, nor its use cases, nor any output it generates (including audit reports and scores)
-constitute a legal opinion, an endorsement, or a certification of compliance with the GDPR or any other legal
-obligation. In particular, no output of PANAME is issued or validated by the PANAME Consortium (ANSSI, CNIL,
-Inria and PEReN) or by any of its members. PANAME is provided "as is" under the MIT license; the user remains
-solely responsible for the interpretation and use of its outputs.
+Table of Contents
+-----------------
 
 .. toctree::
    :maxdepth: 1
@@ -92,3 +86,9 @@ solely responsible for the interpretation and use of its outputs.
    :caption: API reference
 
    api
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Project
+
+   legal_notice
