@@ -67,7 +67,7 @@ def test_len_raises_clear_error_when_backend_has_no_length(caplog):
 
     # Construction stays tolerant: the missing length only logs a warning.
     with caplog.at_level(logging.WARNING):
-        dataset = PanameDataset(UnSizedDataset()) # type: ignore
+        dataset = PanameDataset(UnSizedDataset())  # type: ignore
     assert "does not implement '__len__'" in caplog.text
 
     # The size is only needed later; then a clear error is raised.
