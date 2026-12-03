@@ -37,16 +37,6 @@ In practice, extraction techniques are segmented in 2 types:
 These extraction techniques require more or less priors and access on training data and the AI model, denoted as the Threat Model.
 Performance of extraction techniques may vary depending on the Threat Model, which may help orient defense mechanisms in ai systems.
 
-Where to start
---------------
-
-New to PANAME? Start with :doc:`installation`, then follow the
-:doc:`step-by-step examples <examples/index>`.
-If you already have a model and a use case in mind, use the
-:doc:`find_your_start` questionnaire to find suitable techniques and connect
-your model.
-
-
 Context
 -------
 
@@ -60,6 +50,18 @@ According to `EDPB Opinion 28/2024 of 17/12/2024 <https://www.edpb.europa.eu/our
     *   Attribute Inference Attacks;
     *   Reconstruction Attacks.
 *   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
+
+---
+
+Where to start
+--------------
+
+New to PANAME? Start with :doc:`installation`, then follow the
+:doc:`step-by-step examples <examples/index>`.
+If you already have a model and a use case in mind, use the
+:doc:`find_your_start` questionnaire to find suitable techniques and connect
+your model.
+
 
 .. toctree::
    :hidden:
