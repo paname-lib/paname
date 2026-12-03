@@ -4,6 +4,12 @@
 # SPDX-License-Identifier: MIT
 -->
 
+
+> [!IMPORTANT]
+> We are not accepting **pull requests** from outside the partnership while we
+> finalize the project's contributor licence agreement (CLA). See
+> [#792](https://github.com/paname-lib/paname/issues/792) for status and dates.
+
 <h1>Contributing</h1>
 
 Welcome! This page is a guide for all contributors to the PANAME library.
@@ -12,7 +18,7 @@ Welcome! This page is a guide for all contributors to the PANAME library.
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
 2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.
-3. Branch from `origin/main` as `<issue_number>-<summary>`.
+3. Branch from `origin/main` as `<issue_number>-<summary>`. Push this branch to your own fork of the repository.
 4. Add your code contribution.
 5. Add tests.
 6. Run `uv run poe check` (format, lint, typecheck, fast tests) before committing.
