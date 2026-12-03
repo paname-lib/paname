@@ -15,7 +15,7 @@ a chosen sampling policy and query budget.
 Start with the tutorial
 -----------------------
 
-Open the `discoverable extraction notebook on GitLab
+Open the `discoverable extraction notebook on GitHub
 <https://github.com/paname-lib/paname/blob/main/examples/cookbook/8.discoverable_extraction.ipynb>`_.
 It walks through a local Hugging Face model, preparing prefix/suffix pairs,
 scoring continuations, and plotting extraction-rate curves for different
