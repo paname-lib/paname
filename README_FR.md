@@ -56,7 +56,29 @@ Une note d'introduction à la théorie des tests d'extraction est disponible dan
     *   les attaques par reconstruction (*Reconstruction Attacks*).
 *   Le niveau de tests à envisager peut dépendre du contexte de développement et de déploiement du modèle d’IA.
 
+## Mention légale
+
+PANAME est un outil d'aide à la décision technique destiné à évaluer si des modèles d'IA mémorisent des données
+personnelles. Ni PANAME lui-même, ni ses cas d'usage, ni aucun résultat généré (rapports d'audit, scores, etc.)
+ne constituent un avis juridique, une recommandation ou une certification de conformité au RGPD ou à toute
+autre obligation légale. En particulier, aucun résultat de PANAME n'est émis ni validé par le Consortium PANAME
+(ANSSI, CNIL, Inria et PEReN) ou par l'un de ses membres. PANAME est fourni « en l'état » sous licence MIT ;
+l'interprétation et l'utilisation de ses résultats demeurent de la seule responsabilité de l'utilisateur.
+
 # Installation
+
+## Installer avec PyPI
+
+Vous pouvez facilement installer la version la plus récente via [PyPI](https://pypi.org/project/paname/) en exécutant :
+
+```bash
+$ pip install paname              # base
+$ pip install 'paname[onnx-cpu]'  # prise en charge ONNX
+$ pip install 'paname[diffusion]' # attaques de diffusion
+$ pip install 'paname[gguf-llm]'
+```
+
+## Installer depuis les sources
 
 Cloner le dépôt et accéder au projet :
 
@@ -73,13 +95,13 @@ uv sync
 
 Pour installer les dépendances nécessaires pour contribuer (analyse syntaxique, génération de la documentation, etc.), ajouter : `--dev --group docs`
 
-## Cas particulier pour les modèles ONNX
+### Cas particulier pour les modèles ONNX
 
 Pour exécuter les cas d'utilisation reposant sur ONNX, installez l'extra approprié :
 - `uv sync --extra onnx-cpu` (pour l'inférence CPU)
 - `uv sync --extra onnx-gpu` (pour l'inférence GPU avec CUDA, ⚠️ **indisponible** sur macOS)
 
-## Cas particulier pour les attaques de diffusion
+### Cas particulier pour les attaques de diffusion
 
 Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` :
 
@@ -87,7 +109,7 @@ Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchronise
 uv sync --extra diffusion
 ```
 
-## Cas particulier des moteurs d'inférence de LLM
+### Cas particulier des moteurs d'inférence de LLM
 
 Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
@@ -177,7 +199,7 @@ et rendu public via ce dépôt. Le processus de contribution est décrit dans
 
 # Consortium
 
-PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
+PANAME est un projet conjoint de l'ANSSI, la CNIL, l'Inria et du PEReN.
 
 # Remerciements
 

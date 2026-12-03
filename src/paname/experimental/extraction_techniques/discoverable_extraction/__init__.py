@@ -4,10 +4,10 @@
 
 """Probabilistic discoverable extraction of causal language model training data."""
 
-from paname.extraction_techniques.discoverable_extraction.evaluation import (
+from .evaluation import (
     DiscoverableExtraction,
 )
-from paname.extraction_techniques.discoverable_extraction.metrics import (
+from .metrics import (
     discoverable_extraction_rate,
     is_discoverably_extractable,
 )

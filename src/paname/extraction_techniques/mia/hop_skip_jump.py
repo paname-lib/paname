@@ -35,7 +35,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     r"""
     Label-Only Membership Inference Attack based on decision-boundary distance (Multi-Target HopSkipJump).
 
-    This attack operates in a strictly **label-only** black-box setting: the adversary may
+    This extraction technique operates in a strictly **label-only** black-box setting: the adversary may
     only query the model's predicted class label, with no access to parameters, gradients,
     losses, logits or probabilities. It infers membership from how far an input lies from the
     model's decision boundaries, estimated with the HopSkipJump adversarial attack.
@@ -45,12 +45,12 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
 
     **Overview**
 
-    The attack estimates, for each sample, the minimal perturbation (boundary distance)
+    The technique estimates, for each sample, the minimal perturbation (boundary distance)
     needed to flip its prediction toward each of the *other* classes. The underlying
     robustness hypothesis is that training examples tend to live in “flatter”,
     more robust regions of the decision boundary and therefore require a **larger**
     perturbation to be misclassified than unseen (non-member) examples. By measuring the
-    distance to the *nearest* wrong-class boundary, the attack turns this intuition into a
+    distance to the *nearest* wrong-class boundary, the technique turns this intuition into a
     membership score while querying only hard labels.
 
     Optionally, the absolute boundary distance can be *calibrated* against the distances of
@@ -70,7 +70,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     **Mathematical Principle**
 
     Given a sample :math:`x` and a norm :math:`\|\cdot\|` (:math:`\ell_2` or
-    :math:`\ell_{\infty}`), the attack runs a targeted adversarial search toward each
+    :math:`\ell_{\infty}`), the technique runs a targeted adversarial search toward each
     class :math:`c \neq \hat{f}(x)` (where :math:`\hat{f}(x)` is the model's predicted
     label), seeded by one adversarial example per class collected during
     :meth:`fit_mia` (:math:`D_{aux}`). The **absolute boundary distance** is the
@@ -122,7 +122,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
         Number of outer HopSkipJump iterations run toward each target class.
     filter_period : int, default=10
         Every this-many iterations, the candidate target classes are pruned by boundary
-        distance to limit computation while the attack is still only approximate.
+        distance to limit computation while the technique is still only approximate.
     filter_keep_ratio : float, default=0.5
         Fraction of the closest candidate target classes kept at each ``filter_period`` step
         (at least one is always kept).
@@ -143,7 +143,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     See Also
     --------
     :class:`paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA`
-        Another label-only attack, based on resistance of the predicted label to Gaussian noise.
+        Another label-only technique, based on resistance of the predicted label to Gaussian noise.
     :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
         A much cheaper loss-based baseline, for when loss/logits are available.
     """
@@ -182,7 +182,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
     ) -> None:
         """Build the per-class seed examples used by the boundary-distance attacks.
 
-        This MIA requires fitting before scoring: the attack needs one ``seed`` tensor
+        This MIA requires fitting before scoring: the extraction technique needs one ``seed`` tensor
         per class (``self.D_aux``) to use as the starting point of the targeted
         HopSkipJump searches toward each wrong class. The seeds are picked by scanning
         the dataset through the provided dataloader and keeping, for each class, the
@@ -205,7 +205,7 @@ class MultiTargetHSJA(AbstractMIA[PredictedLabelModelWrapper, TorchData | Sklear
 
     @property
     def is_fitted(self) -> bool:
-        """Whether the attack is ready to score.
+        """Whether the extraction technique is ready to score.
 
         ``True`` once :meth:`fit_mia` has been called and produced a complete per-class
         seed set (i.e. ``self.D_aux`` holds exactly one seed per ``n_classes``).

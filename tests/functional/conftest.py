@@ -64,13 +64,13 @@ def build_mia_registry(
 
     Heavy model wrappers (reference GPT2 for ``Reference-based``, the BERT
     neighbor generator for ``Neighborhood``) are instantiated only when the
-    matching attack is requested, so tests for the other attacks never download
+    matching extraction technique is requested, so tests for the other techniques never download
     anything from Hugging Face.
     """
     builders: dict[MIAName, Callable[[], tuple[Any, dict[str, Any]]]] = {
-        # Simple score based attacks
+        # Simple score based extraction techniques
         "Loss": lambda: (LossMIA, {}),
-        # LLM-only score based attacks
+        # LLM-only score based extraction techniques
         "Perplexity": lambda: (PerplexityMIA, {}),
         "Z-lib": lambda: (ZlibMIA, {}),
         "Min-k-prob": lambda: (MinKProbMIA, {"k": 10}),

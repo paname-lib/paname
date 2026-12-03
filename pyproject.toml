@@ -17,6 +17,27 @@ license-files = ["LICENSES/*"]
 #readme = "README.md"
 dynamic = ["readme"]
 requires-python = ">=3.11"
+classifiers = [
+    "Private :: Do Not Upload",
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+keywords = [
+    "privacy",
+	"auditing",
+	"machine-learning",
+	"membership-inference",
+	"reconstruction",
+	"gdpr"
+]
 
 dependencies = [
     # Core
@@ -54,7 +75,6 @@ notebook = [
     # Not shipped with the published library: only installed via uv on a repo clone.
     "jupyter>=1.1.1",
     "notebook>=7.4.7",
-    "rapidfuzz>=3.0.0",
 ]
 
 dev = [
@@ -136,6 +156,12 @@ constraint-dependencies = [ # Pinned package for vulnerabilities
     "certifi>=2026.10.19", # GHSA-6q48-6c7w-9gw2
     "protobuf>=6.33.5", # CVE-2026-099 and CVE-2025-4565
 ]
+
+[project.urls]
+Homepage = "https://paname-lib.github.io/"
+Repository = "https://github.com/paname-lib/paname"
+Documentation = "https://paname-lib.github.io/docs/"
+Issues = "https://github.com/paname-lib/paname/issues"
 
 [project.scripts]
 paname = "paname.scripts:main"

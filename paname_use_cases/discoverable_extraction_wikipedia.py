@@ -29,7 +29,8 @@ The result is a single PNG.
 
 The sampling policy is carried by the repository-wide
 :class:`~paname.signal_extraction.model_wrappers.text_sampling.TextSamplingParameters`
-and scored by :class:`~paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
+and scored by
+:class:`~paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
 on the top-k causal logprobs signal: greedy scores the argmax only, top-k
 keeps the top ``top_k`` candidates, and the nucleus (top-p) caps the
 per-position nucleus at the top-``top_k`` fetch budget.
@@ -39,12 +40,12 @@ Examples
 Pythia against the Wikipedia of The Pile it was trained on (the old cohort is
 sampled from The Pile, so no ``--modified-before`` is needed):
 
->>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+>>> uv run paname experimental discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
 ...     --model pythia --created-after 2026-01-01
 
 A date-filtered old Wikipedia (any model, or pythia with --no-pile-wikipedia):
 
->>> uv run paname discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
+>>> uv run paname experimental discoverable-extraction run DISCOVERABLE_EXTRACTION_WIKIPEDIA \
 ...     --model pythia \
 ...     --modified-before 2023-01-01 --created-after 2026-01-01 \
 ...     --probabilities 0.1 0.5 0.9 --max-attempts 10000
@@ -78,8 +79,8 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
-from paname.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
-from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
+from paname.experimental.extraction_techniques.discoverable_extraction.evaluation import DiscoverableExtraction
+from paname.experimental.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.signal_extraction.model_wrappers.huggingface_text_utils import make_token_id_batch_preprocessor
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters

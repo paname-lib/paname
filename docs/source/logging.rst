@@ -27,7 +27,7 @@ Logging flags can appear before or after the subcommand::
 parent directories as needed. No log file is created by default. Supported
 levels are ``DEBUG``, ``INFO``, ``WARNING``, ``ERROR`` and ``CRITICAL``.
 Audit messages identify loading, fitting, scoring and reporting stages, with
-attack names and completion timings. Expected configuration/file errors produce
+extraction technique names and completion timings. Expected configuration/file errors produce
 one error message and exit status 1; unexpected failures include a traceback.
 Argument parsing errors retain exit status 2.
 
@@ -84,7 +84,7 @@ Contributor conventions
 * Raise meaningful exceptions and preserve causes with ``raise ... from ...``.
   The CLI logs terminal failures once. Avoid logging and reraising the same
   failure at each layer. Log handled failures where recovery happens.
-* Include model/use-case identifiers, attack names, stages and sample indices
+* Include model/use-case identifiers, extraction technique names, stages and sample indices
   where helpful. Do not include prompts, dataset samples or credentials in
   messages or exception text. Third-party exception messages are not redacted
   automatically.

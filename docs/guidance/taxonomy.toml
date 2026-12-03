@@ -7,7 +7,7 @@
 # Keep computation summaries aligned with the attack docstrings; signal MIAs precede learned classifiers.
 # See README.md for how to add an attack, wrapper or questionnaire capability.
 
-repositoryBlobUrl = "https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/"
+repositoryBlobUrl = "https://github.com/paname-lib/paname/blob/main/"
 customNotebook = "examples/cookbook/4.mia_w_custom_wrapper.ipynb"
 orientationNote = "These answers point to approaches to explore."
 
@@ -389,8 +389,8 @@ cost = 1
 computation = "Token scoring over prefix/suffix pairs; cost depends on sequence length and top-k."
 family = "discoverable_extraction"
 tasks = ["causal_lm"]
-source = "src/paname/extraction_techniques/discoverable_extraction/evaluation.py"
-apiReference = "generated/paname.extraction_techniques.discoverable_extraction.evaluation.html#paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction"
+source = "src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py"
+apiReference = "generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.html#paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction"
 requires = ["topk_logprobs", "prefix_suffix"]
 any_of = []
 configuration = "Use nonempty prefix/suffix pairs as token IDs from the model's tokenizer. Preserve those IDs during wrapper preprocessing and keep each complete pair within the context window. Select a supported scoring policy. For remote APIs, check the /tokenize endpoint, use top_k <= 20 and verify that candidate token IDs can be recovered. No text generation call is required."

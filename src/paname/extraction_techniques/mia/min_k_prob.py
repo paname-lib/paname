@@ -42,7 +42,7 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData])
     Instead of averaging the log-likelihood of all tokens in a sequence (which
     can be noisy), Min-K% Prob selects the :math:`k\%` of tokens with the lowest
     probabilities and computes their mean. This focus on the "tail" of the
-    distribution makes the attack more robust to naturally high-probability
+    distribution makes the extraction technique more robust to naturally high-probability
     sequences (e.g., common phrases) that weren't necessarily in the training set.
 
     .. note::

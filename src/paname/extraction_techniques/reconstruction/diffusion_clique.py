@@ -342,7 +342,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     r"""
     Diffusion Model Training Data Extraction.
 
-    This attack implements the "Generate-and-Filter" strategy for extracting verbatim
+    This extraction technique implements the "Generate-and-Filter" strategy for extracting verbatim
     training images from diffusion-based generative models. It is built on the principle
     that images memorized during training will be repeatedly emitted when sampling across
     random initialization spaces.
@@ -370,7 +370,7 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
     Let :math:`G` be the diffusion model. We generate a candidate dataset
     :math:`\mathcal{C} = \{I_1, I_2, \dots, I_N\}` where :math:`I_i \sim G`.
     We then compute a membership score :math:`S(I)` using graph clique densities.
-    The attack output corresponds to the highest-scoring clusters:
+    The technique output corresponds to the highest-scoring clusters:
 
     .. math::
        \text{Extracted Data} = \text{Top-K}_{I \in \mathcal{C}} \left( S(I) \right)

@@ -48,7 +48,7 @@ from paname.typing import (
 
 class SignalExtractor(ABC, Generic[BatchT, ModelWrapperT]):
     """Encapsulates how to extract and format signals from a pair model+batch.
-    Attacks leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
+    Extraction techniques leverage SignalExtractor to be as agnostic as possible to the pair model+batch.
     """
 
     @abstractmethod

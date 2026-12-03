@@ -34,14 +34,15 @@ For the nucleus policy the per-position nucleus is capped at the top
 ``process_logprobs`` transforms.
 """
 
+import warnings
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
 import numpy as np
 
+from paname.experimental.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.extraction_techniques.configurable import Configurable
-from paname.extraction_techniques.discoverable_extraction.metrics import discoverable_extraction_rate
 from paname.signal_extraction.extractors import TopKCausalLogProbsExtractor
 from paname.signal_extraction.model_wrappers.base import TopKCausalLogProbsWrapper
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
@@ -128,6 +129,11 @@ class DiscoverableExtraction(Configurable):
     """
 
     def __init__(self, model_wrapper: TopKCausalLogProbsWrapper[TextBatch]):
+        warnings.warn(
+            "DiscoverableExtraction will have major API changes in the next major version release",
+            FutureWarning,
+            stacklevel=1,
+        )
         self.model_wrapper = model_wrapper
         self._extractor = TopKCausalLogProbsExtractor()
 

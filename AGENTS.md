@@ -43,38 +43,37 @@ creating a parallel one.**
 | Wrapper + batch → signal | `SignalExtractor` | `src/paname/signal_extraction/extractors.py` |
 | Membership inference attack | `SignalBasedAbstractMIA` (preferred), `AbstractMIA` (legacy) | `src/paname/extraction_techniques/mia/base.py` |
 | Attack-model MIAs (learned classifier; Shokri shadow-model variant) | `AbstractAttackModelMIA`, `DirectAttackModelMIA`, `AttackModelWithShadowModelsMIA` | `src/paname/extraction_techniques/mia/attack_model.py` |
-| Shadow-model likelihood attacks (LiRA, RMIA) | `AbstractLikelihoodRatioMIA` | `src/paname/extraction_techniques/mia/likelihood_ratio.py` |
+| Shadow-model likelihood-ratio attacks (LiRA, RMIA) | `AbstractLikelihoodRatioMIA` | `src/paname/extraction_techniques/mia/likelihood_ratio.py` |
 | Shadow model pool | `AbstractShadowModelPool`, `LocalModelShadowModelPool` | `src/paname/extraction_techniques/mia/shadow_model_pool/` |
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
 | CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/mia.py` |
-| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/scripts/discoverable_extraction.py` |
+| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/scripts/discoverable_extraction.py` |
 | CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/scripts/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
 
-The CLI is organized by extraction technique — `mia`, `discoverable-extraction` and
-`reconstruction` — each exposing `list`, `run` and `use-cases` subcommands (the historical
-flat `run-mia` / `list-mias` / `list-use-cases` names remain as aliases). Explore with
+The CLI is organized by extraction technique — `mia`, `experimental discoverable-extraction` and
+`reconstruction` — each exposing `list`, `run` and `use-cases` subcommands. Explore with
 `uv run paname --help`, or per technique with e.g. `uv run paname mia --help`.
 
 Conventions to follow:
-- Attacks declare what they need from the model through a wrapper **Protocol** type, not a concrete class.
+- Extraction techniques declare what they need from the model through a wrapper **Protocol** type, not a concrete class.
 - New MIAs subclass `SignalBasedAbstractMIA`, which separates signal extraction from scoring so users can cache signals:
   - `_acquire_signals(mia_dataset, dataloader_builder)` extracts raw signals over the whole dataset and returns a `NamedTuple`;
   - `compute_mia_score_from_signals(...)` is a pure `@staticmethod` taking those signals (testable without any model);
   - tuning knobs (e.g. `k` in Min-K%) are exposed through the `_parameters` property.
   
-  Use `AbstractMIA` (per-batch `compute_batch_mia_score`) only when the attack cannot be decomposed this way.
-- Reference-free attacks set `requires_fitting = False` and make `fit_mia` a no-op.
+  Use `AbstractMIA` (per-batch `compute_batch_mia_score`) only when the extraction technique cannot be decomposed this way.
+- Reference-free extraction techniques set `requires_fitting = False` and make `fit_mia` a no-op.
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
 - New MIAs and MIA use cases must be registered in `src/paname/scripts/mia.py`
   (discoverable-extraction and reconstruction techniques/use cases have their own
-  registries in `src/paname/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
-- New final, concrete attacks must also be re-exported at the top level of their technique
+  registries in `src/paname/experimental/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
+- New final, concrete extraction techniques must also be re-exported at the top level of their technique
   package (`src/paname/extraction_techniques/mia/__init__.py`,
-  `src/paname/extraction_techniques/discoverable_extraction/__init__.py`), so that
-  `from paname.extraction_techniques.<technique> import <Attack>` works. Base/abstract
+  `src/paname/experimental/extraction_techniques/discoverable_extraction/__init__.py`), so that
+  `from paname.extraction_techniques.<technique> import <Technique>` works. Base/abstract
   classes and internal plumbing stay behind deep imports (not top-level exports).
 
 ### Report localisation
@@ -121,7 +120,7 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
     `-m "not huggingface"` keeps the fast suite offline. Report to the user if use-case relies on download from other location than huggingface. Fallback to a huggingface solution or explicitely ask the user if another marker is relevant.
   - Tests that need CUDA-only dependencies (e.g. vLLM) must be skipped unless `--run-all` is passed;
     reuse the existing `--run-all` mechanism in the test configuration, don't add a new one.
-- Every new attack, wrapper or extractor ships with unit tests; every new use case with at least one
+- Every new extraction technique, wrapper or extractor ships with unit tests; every new use case with at least one
   functional smoke test.
 - Test behaviour through public interfaces, not private helpers.
 

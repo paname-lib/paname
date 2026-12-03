@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Basic attack-logic tests for :class:`LiRA` on precomputed signals."""
+"""Basic scoring-logic tests for :class:`LiRA` on precomputed signals."""
 
 import numpy as np
 import pytest

@@ -40,6 +40,10 @@ If you already have a model and a use case in mind, use the
 :doc:`guide to using PANAME on your use case <find_your_start>` to explore
 suitable techniques and connect your model.
 
+
+Table of Contents
+-----------------
+
 .. toctree::
    :maxdepth: 1
    :caption: Getting started
@@ -82,3 +86,9 @@ suitable techniques and connect your model.
    :caption: API reference
 
    api
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Project
+
+   legal_notice

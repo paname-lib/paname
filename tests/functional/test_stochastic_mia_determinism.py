@@ -93,7 +93,7 @@ def test_stochastic_mia_same_seed_same_scores(mia_name, tmp_path):
     calibration_dataset = use_case.calibration_dataset_factory()
     shadow_model_pool = use_case.shadow_model_pool_factory(calibration_dataset, tmp_path / use_case.name)
 
-    # Noise scale for the label-only robustness attack (depends on the audit data).
+    # Noise scale for the label-only robustness extraction technique (depends on the audit data).
     audit_dataset = use_case.audit_dataset_factory()
     perturbation_std = np.mean(np.array(audit_dataset["x"]).std(axis=0)) * _NOISE_STD_RATIO
 

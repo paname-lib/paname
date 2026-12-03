@@ -5,11 +5,11 @@
 
 """Base class for likelihood-ratio membership inference attacks using shadow models.
 
-Likelihood-ratio attacks (LiRA, RMIA), based on :class:`AbstractLikelihoodRatioMIA`,
+Likelihood-ratio extraction techniques (LiRA, RMIA), based on :class:`AbstractLikelihoodRatioMIA`,
 use shadow models to estimate reference signal distributions or probabilities and
 compare them with the target model's signals to compute membership scores.
 
-For these attacks, **online** mode uses shadow models trained with each sample being
+For these techniques, **online** mode uses shadow models trained with each sample being
 audited (IN) and others trained without it (OUT). **Offline** mode uses only OUT shadow
 models for that sample. Online mode currently requires
 :meth:`AbstractLikelihoodRatioMIA.fit_compute_mia_score`: the audit dataset must match
@@ -49,7 +49,7 @@ class LikelihoodRatioAttackSignals(NamedTuple):
 class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrapper, DataT]):
     """Base class for likelihood-ratio MIAs using shadow models (LiRA, RMIA, ...).
 
-    This class factors common signal extraction for attacks that compute likelihood-ratio
+    This class factors common signal extraction for extraction techniques that compute likelihood-ratio
     scores using shadow models.
 
     Parameters
@@ -138,8 +138,8 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
     ) -> LikelihoodRatioAttackSignals:
         """Extract raw (cacheable) signals from target and shadow models.
 
-        Attack-specific transforms (LiRA logit rescaling, RMIA confidences) are applied
-        downstream.
+        Transforms specific to each extraction technique (LiRA logit rescaling, RMIA
+        confidences) are applied downstream.
 
         Parameters
         ----------

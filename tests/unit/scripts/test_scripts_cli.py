@@ -6,7 +6,9 @@
 
 import pytest
 
-from paname.scripts import discoverable_extraction, mia, reconstruction
+import paname.experimental.scripts as experimental_scripts
+from paname.experimental.scripts import discoverable_extraction
+from paname.scripts import build_app, mia, reconstruction
 
 
 def _subcommand_names(app) -> set[str]:
@@ -15,30 +17,20 @@ def _subcommand_names(app) -> set[str]:
 
 
 def test_top_level_exposes_the_three_technique_groups():
-    app = mia.SubcommandApp()
-    _register_top_level(app)
+    app = build_app()
     assert _subcommand_names(app) == {
         "mia",
-        "discoverable-extraction",
+        "experimental",
         "reconstruction",
-        # Historical flat names kept as aliases.
-        "list-mias",
-        "list-use-cases",
-        "run-mia",
     }
-
-
-def _register_top_level(app) -> None:
-    app.command(mia.build_app(), name="mia")
-    app.command(discoverable_extraction.build_app(), name="discoverable-extraction")
-    app.command(reconstruction.build_app(), name="reconstruction")
-    app.command(mia.list_techniques, name="list-mias")
-    app.command(mia.use_cases, name="list-use-cases")
-    app.command(mia.run, name="run-mia")
 
 
 def test_mia_group_exposes_list_run_use_cases():
     assert _subcommand_names(mia.build_app()) == {"list", "run", "use-cases"}
+
+
+def test_experimental_subcommand_group():
+    assert _subcommand_names(experimental_scripts.build_app()) == {"discoverable-extraction"}
 
 
 def test_discoverable_extraction_group_exposes_list_run_use_cases():

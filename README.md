@@ -56,7 +56,29 @@ An introductory note on the theory of extraction testing is available in the [do
     *   Reconstruction Attacks.
 *   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
 
+## Legal notice
+
+PANAME is a technical decision-making tool that aims to help assess whether AI models memorize personal data.
+Neither PANAME itself, nor its use cases, nor any output it generates (including audit reports and scores)
+constitute a legal opinion, an endorsement, or a certification of compliance with the GDPR or any other legal
+obligation. In particular, no output of PANAME is issued or validated by the PANAME Consortium (ANSSI, CNIL,
+Inria and PEReN) or by any of its members. PANAME is provided "as is" under the MIT license; the user remains
+solely responsible for the interpretation and use of its outputs.
+
 # Installation
+
+## Install with PyPI
+
+You can easily install the most recent release using [PyPI](https://pypi.org/project/paname/) with,
+
+```bash
+$ pip install paname             # base
+$ pip install 'paname[onnx-cpu]' # ONNX support
+$ pip install 'paname[diffusion]'# diffusion attacks
+$ pip install 'paname[gguf-llm]'
+```
+
+## Install by source
 
 Clone the repository and access the project:
 
@@ -73,13 +95,13 @@ uv sync
 
 To install the dependencies needed for contributing (linting, documentation generation, etc.), add: `--dev --group docs`
 
-## Special case for ONNX models
+### Special case for ONNX models
 
 To run the use cases relying on ONNX, install the appropriate extra:
 - `uv sync --extra onnx-cpu` (for CPU inference)
 - `uv sync --extra onnx-gpu` (for GPU inference with CUDA, ⚠️ **unavailable** on macOS)
 
-## Special case for diffusion attacks
+### Special case for diffusion extraction techniques
 
 To work with the diffusion use cases, you need to sync and run the tests with the `--extra diffusion` option:
 
@@ -87,7 +109,7 @@ To work with the diffusion use cases, you need to sync and run the tests with th
 uv sync --extra diffusion
 ```
 
-## Special case for LLM inference engines
+### Special case for LLM inference engines
 
 There are 4 implementations for LLM inference in PANAME:
 
@@ -128,7 +150,7 @@ The following notebooks explain how to build use cases, adapters (wrappers) and 
 - [`2.mia_CLM_w_precomputed_workflow.ipynb`](examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb): runs MIAs on an overfitted GPT-2 model using a precomputed reference signal.
 - [`2bis.mia_w_various_CLM_wrappers.ipynb`](examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb): applies the same MIA to an LLM served through different back-ends — a Hugging Face model, an OpenAI-compatible API via vLLM, a GGUF model via llama.cpp and vLLM offline — showing that only the wrapper changes while the rest of the pipeline stays identical.
 - [`3.mia_torchclassifier_w_shadow_models.ipynb`](examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb): runs a shadow-model attack on a torch-based image classifier.
-- [`4.mia_w_custom_wrapper.ipynb`](examples/cookbook/4.mia_w_custom_wrapper.ipynb): shows how to build a custom wrapper to connect a model's signals to compatible attacks.
+- [`4.mia_w_custom_wrapper.ipynb`](examples/cookbook/4.mia_w_custom_wrapper.ipynb): shows how to build a custom wrapper to connect a model's signals to compatible extraction techniques.
 - [`5.mia_evaluation_dataset_best_practices.ipynb`](examples/cookbook/5.mia_evaluation_dataset_best_practices.ipynb): best practices for building an MIA evaluation dataset (evaluation regimes, biases, …).
 - [`6.mia_w_label_only_hopskip.ipynb`](examples/cookbook/6.mia_w_label_only_hopskip.ipynb): label-only membership inference with the HopSkipJump attack.
 - [`7.reconstruction_diffusion_carlini2023.ipynb`](examples/cookbook/7.reconstruction_diffusion_carlini2023.ipynb): extracts training images from a text-to-image diffusion model (Carlini et al., 2023) by generating many candidates per prompt and keeping those that form clusters of near-duplicates; the reconstructions are evaluated against the memorized images (requires `--extra diffusion`).
@@ -161,8 +183,9 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > A MIA may require more than the audit dataset and the target model. For example a calibration dataset, or additional proxy models. MIA-PanameUseCase compatibility is currently left to the user.
 
 > [!note]
-> The CLI is organized by extraction technique — `mia`, `discoverable-extraction` and
-> `reconstruction` — each exposing `list`, `run` and `use-cases` subcommands.
+> The CLI is organized by extraction technique — `mia` and `reconstruction` each
+> expose `list`, `run` and `use-cases` subcommands, and `experimental` groups
+> rougher techniques (e.g. `discoverable-extraction`) whose API is subject to change.
 > Use `uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
 > `list-use-cases` commands remain available).
 
@@ -179,7 +202,7 @@ PEReN), and is made public through this repository. The contribution process is 
 # Consortium
 
 PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
-
+Inria
 # Acknowledgment
 
 This work was (partially) funded by the National Research Agency under the France 2030 program, with the reference ANR-25-APEV-0001.

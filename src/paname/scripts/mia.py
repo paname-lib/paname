@@ -65,11 +65,11 @@ logger = logging.getLogger(name="paname")
 ReportLanguage = Literal["en", "fr"]
 
 MIAName = Literal[
-    # Simple score based attacks
+    # Simple score based extraction techniques
     "Loss",
-    # Simple gradient-based attacks
+    # Simple gradient-based extraction techniques
     "Gradient",
-    # Simple score based attacks (LLM only)
+    # Simple score based extraction techniques (LLM only)
     "Perplexity",
     "Z-lib",
     "Min-k-prob",
@@ -113,7 +113,7 @@ STOCHASTIC_MIAS = {
     "Neighborhood",
 }
 
-# Bundle every per-attack ``Config`` dataclass (derived from each registered MIA's
+# Bundle the ``Config`` dataclass of every extraction technique dataclass (derived from each registered MIA's
 # constructor) into a container whose groups the ``mia run`` command renders into
 # ``--configs.<group>.*`` flags. Only tunable MIAs are included.
 MIA_CONFIG_GROUPS, MIAConfigs = build_config_container(MIA_REGISTRY, "MIAConfigs")
@@ -197,7 +197,7 @@ def run(
     if mias is None:
         mias = ["Loss"]
 
-    # Per-attack tunable parameters, keyed by the matching config group name.
+    # Tunable parameters of each extraction technique, keyed by the matching config group name.
     config_groups = asdict(configs)
 
     # Load use-case from registered

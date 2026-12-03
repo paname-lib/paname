@@ -5,7 +5,7 @@
 """Example: reconstruct training text from a GPT-2 model by likelihood sampling.
 
 This is the minimal reference for LLM reconstruction: it demonstrates the
-``LLMFromSamplingReconstruction`` attack against an overfitted GPT-2 fine-tuned
+``LLMFromSamplingReconstruction`` extraction technique against an overfitted GPT-2 fine-tuned
 on IMDB (the ``GPT2_IMDB`` use case).
 
 The idea, in three phases:

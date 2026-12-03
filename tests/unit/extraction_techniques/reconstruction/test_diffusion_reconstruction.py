@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Unit tests for the diffusion model reconstruction attack."""
+"""Unit tests for the diffusion model reconstruction technique."""
 
 import logging
 from typing import Any
@@ -732,7 +732,7 @@ def test_reconstruct_conditional_scores_per_prompt(dummy_dataloader_builder):
 
 
 def test_conditional_attack_report_is_targeted(dummy_dataloader_builder, tmp_path):
-    """The report of a prompt-conditioned attack is targeted and decomposed per k (here, the prompt)."""
+    """The report of a prompt-conditioned extraction technique is targeted and decomposed per k (here, the prompt)."""
     # Each prompt yields a pair of near-duplicate images (a clique, hence finite scores)
     wrapper = FakePromptedDiffusionWrapper(
         {"a cat": [gray_image(0), gray_image(2)], "a dog": [gray_image(200), gray_image(202)]}

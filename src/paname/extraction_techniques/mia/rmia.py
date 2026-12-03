@@ -55,7 +55,7 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
 
     **Overview**
 
-    The attack defines a ratio :math:`R(x)` between the target model's confidence
+    The extraction technique defines a ratio :math:`R(x)` between the target model's confidence
     on sample :math:`x` and the expected confidence across the data distribution
     (the marginal). The final score is the fraction of reference samples :math:`z`
     from a population :math:`Z` that have a significantly lower ratio than
@@ -127,7 +127,7 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
     See Also
     --------
     :class:`~paname.extraction_techniques.mia.lira.LiRA` :
-        A related parametric shadow-model attack.
+        A related parametric shadow-model technique.
     """
 
     def __init__(
@@ -374,7 +374,7 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
         """Compute RMIA score from pre-computed raw signals (offline, non-transductive).
 
         Uses precomputed reference ratios (``ratio_z``) calibrated on the population
-        dataset, without accessing an attack instance. All shadow models are treated
+        dataset, without accessing an instance of the extraction technique. All shadow models are treated
         as OUT, as in ``compute_mia_score``.
 
         Parameters
@@ -389,7 +389,7 @@ class RMIA(AbstractLikelihoodRatioMIA[DataT], Generic[DataT]):
             Reference likelihood ratios calibrated on the population dataset by
             ``fit_mia`` and stored in ``RMIAState.ratio_z``. Shape: ``(n_z,)``.
             Pass these precomputed ratios explicitly to score without accessing
-            an attack instance or loading models.
+            an instance of the technique or loading models.
 
         Returns
         -------

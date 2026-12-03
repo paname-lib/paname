@@ -2,10 +2,10 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Basic attack-logic tests for :class:`GradientMIA` on precomputed signals.
+"""Basic scoring-logic tests for :class:`GradientMIA` on precomputed signals.
 
 These tests exercise ``GradientMIA.compute_mia_score_from_signals`` in isolation,
-with hand-crafted signals, so they validate the pure attack logic without
+with hand-crafted signals, so they validate the pure scoring logic without
 requiring a model, dataloader or data acquisition.
 """
 
