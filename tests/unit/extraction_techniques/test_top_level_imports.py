@@ -4,7 +4,8 @@
 
 """Unit tests for the public top-level import surface of the extraction-technique packages."""
 
-from paname.extraction_techniques import discoverable_extraction, mia, reconstruction
+from paname.experimental.extraction_techniques import discoverable_extraction
+from paname.extraction_techniques import mia, reconstruction
 
 
 def test_mia_top_level_imports() -> None:

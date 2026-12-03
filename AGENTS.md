@@ -49,13 +49,12 @@ creating a parallel one.**
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
 | CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/mia.py` |
-| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/scripts/discoverable_extraction.py` |
+| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/scripts/discoverable_extraction.py` |
 | CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/scripts/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
 
-The CLI is organized by extraction technique — `mia`, `discoverable-extraction` and
-`reconstruction` — each exposing `list`, `run` and `use-cases` subcommands (the historical
-flat `run-mia` / `list-mias` / `list-use-cases` names remain as aliases). Explore with
+The CLI is organized by extraction technique — `mia`, `experimental discoverable-extraction` and
+`reconstruction` — each exposing `list`, `run` and `use-cases` subcommands. Explore with
 `uv run paname --help`, or per technique with e.g. `uv run paname mia --help`.
 
 Conventions to follow:
@@ -70,10 +69,10 @@ Conventions to follow:
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
 - New MIAs and MIA use cases must be registered in `src/paname/scripts/mia.py`
   (discoverable-extraction and reconstruction techniques/use cases have their own
-  registries in `src/paname/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
+  registries in `src/paname/experimental/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
 - New final, concrete extraction techniques must also be re-exported at the top level of their technique
   package (`src/paname/extraction_techniques/mia/__init__.py`,
-  `src/paname/extraction_techniques/discoverable_extraction/__init__.py`), so that
+  `src/paname/experimental/extraction_techniques/discoverable_extraction/__init__.py`), so that
   `from paname.extraction_techniques.<technique> import <Technique>` works. Base/abstract
   classes and internal plumbing stay behind deep imports (not top-level exports).
 

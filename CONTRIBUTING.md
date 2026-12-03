@@ -225,6 +225,16 @@ uv run poe lint       # ruff check --fix, then pylint (code analysis & scoring)
 uv run poe typecheck  # pyright. Use # type: ignore to ignore a specific line
 ```
 
+### Deprecation warnings
+
+Follow the same convention as scikit-learn when marking functionality as deprecated:
+
+- Use `FutureWarning` for an API whose signature is **going to change** (the old code is still
+  the active path). `FutureWarning` is visible to end users at the default warning level.
+- Use `DeprecationWarning` only once the **new API is in place** and the old code is being
+  prepared for removal. `DeprecationWarning` is suppressed by default except under `__main__`
+  or `-W`, which is appropriate for developer-facing removal notices.
+
 ### Tests
 
 The `pytest` library is used for testing. Code contributed to the library must be systematically tested with an extensive coverage. To test locally:
