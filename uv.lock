@@ -5394,7 +5394,6 @@ lint = [
 notebook = [
     { name = "jupyter" },
     { name = "notebook" },
-    { name = "rapidfuzz" },
 ]
 tasks = [
     { name = "poethepoet" },
@@ -5470,7 +5469,6 @@ lint = [
 notebook = [
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "notebook", specifier = ">=7.4.7" },
-    { name = "rapidfuzz", specifier = ">=3.0.0" },
 ]
 tasks = [
     { name = "poethepoet", specifier = ">=0.37" },

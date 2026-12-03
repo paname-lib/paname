@@ -15,7 +15,7 @@
      <img class="only-dark" src="_static/paname-logo-dark.svg" alt="PANAME logo" width="500"/>
    </p>
 
-PANAME aims at facilitating conformity assessment of AI models to GDPR, by aggregating and standardizing data extraction techniques.
+PANAME aims at facilitating the evaluation of AI models' memorization of their training data, by aggregating and standardizing data extraction techniques. This evaluation can be mandatory in certain situations under [personal data protection laws such as GDPR](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en).
 To this end the library is meant to
 
 * define and implement abstractions for the different data extraction techniques
@@ -40,6 +40,17 @@ If you already have a model and a use case in mind, use the
 :doc:`guide to using PANAME on your use case <find_your_start>` to explore
 suitable techniques and connect your model.
 
+## Context
+
+**According to [EDPB Opinion 28/2024 of 17/12/2024](https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-art-64/opinion-282024-certain-data-protection-aspects_en) and [the CNIL's practical guidance sheets](https://www.cnil.fr/fr/ia-analyser-le-statut-dun-modele-dia-au-regard-du-rgpd):**
+
+*   AI models trained on personal data cannot, in all cases, be considered anonymous.
+*   In most cases, an assessment must be carried out if the controller wishes to conclude that its model is anonymous.
+*   In practice, this assessment must take into account the means reasonably likely to be used to re-identify personal data, which may include extraction techniques such as:
+    *   Membership Inference Attacks;
+    *   Attribute Inference Attacks;
+    *   Reconstruction Attacks.
+*   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
 
 Table of Contents
 -----------------
