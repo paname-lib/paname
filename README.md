@@ -202,7 +202,7 @@ PEReN), and is made public through this repository. The contribution process is 
 # Consortium
 
 PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
-
+Inria
 # Acknowledgment
 
 This work was (partially) funded by the National Research Agency under the France 2030 program, with the reference ANR-25-APEV-0001.
