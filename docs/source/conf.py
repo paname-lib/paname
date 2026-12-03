@@ -37,6 +37,7 @@ release = _project["version"]
 # -- General configuration ---------------------------------------------------
 
 extensions = [
+    "markdown_include",
     "paname_guidance",
     "sphinx.ext.autodoc",  # Core library for generating docs from docstrings
     "sphinx.ext.autosummary",  # Generate summary tables

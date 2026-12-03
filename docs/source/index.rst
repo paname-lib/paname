@@ -117,3 +117,4 @@ The source code, issue tracker, and contribution guidelines are available on the
 
    contact
    legal_notice
+   changelog
