@@ -68,18 +68,17 @@ To work with diffusion use-cases, sync the library with the ``--extra diffusion`
 
 To work with LLM inference engines you have four configurations:
 
-1. ``transformers`` (based on ``torch``, installed by default.
+1. ``transformers`` (based on ``torch``), installed by default.
 2. APIs OpenAI-compatible, installed by default.
-3. GGUF models via ``llama.cpp``, available only on GPU. Install it manually along with
-   the option ``--extra gguf-llm``. In order to properly install ``llama.cpp`` use the
-   the `build_flag` ``CMAKE_ARGS="-DGGML_CUDA=ON``.
+3. GGUF models via ``llama.cpp``: install it manually with the option ``--extra gguf-llm``
+   (to install a GPU-enabled build of ``llama.cpp``, use the build flag ``CMAKE_ARGS="-DGGML_CUDA=ON"``).
 4. Offline inference models via vLLM, available only on GPU. Install it manually along
-   with the opetion ``--extra vllm-llm``.
+   with the option ``--extra vllm-llm``.
 
 Development with containers
 ---------------------------
 
-To reprodue the development environment using containers (used in the CI at PEReN), there
+To reproduce the development environment using containers (used in the CI at PEReN), there
 is a Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, use ``podman``.
 
 .. code-block:: bash
