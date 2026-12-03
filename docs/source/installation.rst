@@ -6,6 +6,21 @@
 Installation
 ============
 
+Install with PyPI
+-----------------
+
+You can install the most recent release from `PyPI <https://pypi.org/project/paname/>`_:
+
+.. code-block:: bash
+
+   pip install paname               # base
+   pip install 'paname[onnx-cpu]'   # ONNX support
+   pip install 'paname[diffusion]'  # diffusion attacks
+   pip install 'paname[gguf-llm]'   # GGUF models via llama.cpp
+
+Install from source
+-------------------
+
 Clone the repository and navigate to the project directory:
 
 .. code-block:: bash
