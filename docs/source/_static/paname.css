@@ -11,6 +11,7 @@ body {
   --paname-primary: var(--color-brand-primary, #7f47dd);
   --paname-secondary: var(--color-brand-secondary, #88a80d);
   --paname-accent: #fbae17;
+  --paname-on-primary: white;
   --paname-logo: url("Paname_rvb.svg");
 }
 
@@ -21,9 +22,15 @@ body .mobile-header .brand {
   width: clamp(6rem, 30vw, 11rem); height: 2rem; font-size: 0;
   background: var(--paname-logo) center / contain no-repeat;
 }
-body[data-theme="dark"] { --paname-logo: url("Paname_blanc.svg"); }
+body[data-theme="dark"] {
+  --paname-logo: url("Paname_blanc.svg");
+  --paname-on-primary: #1a1a1a;
+}
 @media (prefers-color-scheme: dark) {
-  body:not([data-theme="light"]) { --paname-logo: url("Paname_blanc.svg"); }
+  body:not([data-theme="light"]) {
+    --paname-logo: url("Paname_blanc.svg");
+    --paname-on-primary: #1a1a1a;
+  }
 }
 
 /* ---- Content headings: purple / green, orange on hover ---- */
@@ -139,7 +146,7 @@ body .admonition.error {
 .paname-guidance .guide-step-number {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 2rem; height: 2rem; border-radius: 50%;
-  background: var(--guide-accent); color: white; font-size: 1rem; font-weight: 700;
+  background: var(--guide-accent); color: var(--paname-on-primary); font-size: 1rem; font-weight: 700;
 }
 .paname-guidance .guide-card h4 { margin: 0 0 .75rem; font-size: 1.1rem; }
 .paname-guidance .guide-progress { color: var(--color-foreground-secondary); font-size: .85rem; }
@@ -171,10 +178,10 @@ body .admonition.error {
   background: var(--color-background-primary, white); color: var(--color-foreground-primary);
 }
 .paname-guidance button:focus-visible, .paname-guidance a:focus-visible { outline: 3px solid var(--guide-accent); outline-offset: 3px; }
-.paname-guidance .guide-primary { color: white; background: var(--guide-accent); border-color: var(--guide-accent); }
+.paname-guidance .guide-primary { color: var(--paname-on-primary); background: var(--guide-accent); border-color: var(--guide-accent); }
 .paname-guidance button:enabled:is(:hover, :focus-visible),
 .paname-guidance .guide-download:is(:hover, :focus-visible) {
-  background: var(--paname-primary); border-color: var(--paname-primary); color: white;
+  background: var(--paname-primary); border-color: var(--paname-primary); color: var(--paname-on-primary);
   box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-primary) 30%, transparent);
 }
 .paname-guidance .guide-primary:enabled:is(:hover, :focus-visible) {

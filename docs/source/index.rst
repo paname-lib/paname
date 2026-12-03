@@ -8,9 +8,6 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-PANAME documentation
-====================
-
 .. raw:: html
 
    <p align="center">
@@ -54,6 +51,31 @@ suitable techniques and connect your model.
    reproducibility
    theory
    adding_attack
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Guides
+
+   objects/data.rst
+   objects/model_wrapper.rst
+   objects/extraction_techniques
+   objects/signal_extractor.rst
+   objects/reporting.rst
+
+.. toctree::
+   :maxdepth: 1
+   :titlesonly:
+   :caption: Examples
+
+   examples/1.mia_getting_started
+   examples/2.mia_CLM_w_precomputed_workflow
+   examples/2bis.mia_w_various_CLM_wrappers
+   examples/3.mia_torchclassifier_w_shadow_models
+   examples/4.mia_w_custom_wrapper
+   examples/5.mia_evaluation_dataset_best_practices
+   examples/6.mia_w_label_only_hopskip
+   examples/7.reconstruction_diffusion_carlini2023
+   examples/8.discoverable_extraction
 
 .. toctree::
    :maxdepth: 3
