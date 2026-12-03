@@ -4,11 +4,9 @@
    SPDX-License-Identifier: MIT
    
 Theory
-============
+======
 
-==========================================================================
-Technical Introduction to Data Extraction Techniques on AI Models
-==========================================================================
+*Technical Introduction to Data Extraction Techniques on AI Models*
 
 This document serves as a technical reference for understanding the fundamental concepts behind the PANAME library. The objective of our tool is to standardize the assessment of privacy leakage in Machine Learning models.
 
@@ -66,8 +64,8 @@ There are two main families of implementation that the library can support:
     * A binary classifier (the attack model) is then trained; it takes the prediction vector (logits/probabilities) as input and predicts "Member" or "Non-Member".
 
 2. **Metric-based (Threshold-based):**
-    * Simpler and less expensive. A metric is calculated on the input (e.g., loss, maximum confidence).
-    * If ``score(x) < threshold``, then :math:`x` is considered a member. The threshold is calibrated statistically.
+    * Simpler and less expensive. A metric is calculated on the input (e.g., negative loss, maximum confidence).
+    * If ``score(x) >= threshold``, then :math:`x` is considered a member. The threshold is calibrated statistically.
 
 
 Threat Model
