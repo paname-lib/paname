@@ -94,7 +94,7 @@ scikit-learn
 .. autofunction:: paname.io.sklearn.make_dataloader_builder_sklearn
    :no-index:
 
-.. autofunction:: paname.io.sklearn.make_sklearn_mia_inputs
+.. autofunction:: paname.io.sklearn.make_mia_inputs_sklearn
    :no-index:
 
 PyTorch
@@ -107,10 +107,10 @@ target columns.
 .. autofunction:: paname.io.torch.make_mia_dataset_torch
    :no-index:
 
-.. autofunction:: paname.io.torch.make_dataloader_torch
+.. autofunction:: paname.io.torch.make_dataloader_builder_torch
    :no-index:
 
-.. autofunction:: paname.io.torch.make_torch_mia_inputs
+.. autofunction:: paname.io.torch.make_mia_inputs_torch
    :no-index:
 
 .. autoclass:: paname.io.torch.HuggingFaceTorchDataset

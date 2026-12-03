@@ -9,6 +9,8 @@ onnxruntime and adapts it to the PANAME model-wrapper protocols (loss and
 logits) for ``ONNXBatch`` inputs.
 """
 
+from __future__ import annotations
+
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -37,7 +39,7 @@ from paname.typing import ArraySignalBatch, ONNXBatch, ScalarSignalBatch
 logger = logging.getLogger(__name__)
 
 
-ONNXModelLike: TypeAlias = str | Path | onnx.ModelProto | ort.InferenceSession
+ONNXModelLike: TypeAlias = "str | Path | onnx.ModelProto | ort.InferenceSession"
 
 
 def _default_input_process(input_dict):

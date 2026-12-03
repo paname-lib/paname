@@ -224,6 +224,6 @@ top-k log-probabilities rather than generating samples.
 DiscoverableExtraction
 ~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.discoverable_extraction.DiscoverableExtraction
+.. autoclass:: paname.experimental.extraction_techniques.discoverable_extraction.DiscoverableExtraction
    :no-members:
    :no-index:

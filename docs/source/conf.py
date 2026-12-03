@@ -62,6 +62,15 @@ autodoc_default_options = {
     "show-inheritance": True,
 }
 
+# Optional extras may not be installed when building the docs (e.g. vllm on macOS/CPU).
+autodoc_mock_imports = [
+    "diffusers",
+    "llama_cpp",
+    "onnx",
+    "onnxruntime",
+    "vllm",
+]
+
 autosummary_generate = True
 nbsphinx_execute = "never"
 nbsphinx_link_target_root = "conf.py"

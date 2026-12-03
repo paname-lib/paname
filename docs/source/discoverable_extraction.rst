@@ -83,12 +83,12 @@ extraction rate is the fraction of candidate examples meeting that condition.
 4. Compute and compare curves
 -----------------------------
 
-Use :class:`~paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
+Use :class:`~paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
 with your wrapper. Its ``compute`` method evaluates one choice of ``n`` and
 ``p``. To compare several budgets or thresholds, call
 ``compute_suffix_log_probabilities`` once for each sampling policy and reuse
 those scores with
-:func:`~paname.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`.
+:func:`~paname.experimental.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`.
 
 The evaluator derives probabilities from model scores; it does not actually
 generate ``n`` continuations. Compare a greedy baseline with your selected
@@ -98,11 +98,11 @@ Code and API reference
 ----------------------
 
 * `Evaluator implementation
-  <https://github.com/paname-lib/paname/blob/main/src/paname/extraction_techniques/discoverable_extraction/evaluation.py>`_
-  and :doc:`generated/paname.extraction_techniques.discoverable_extraction.evaluation`.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py>`_
+  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation`.
 * `Extraction metrics
-  <https://github.com/paname-lib/paname/blob/main/src/paname/extraction_techniques/discoverable_extraction/metrics.py>`_
-  and :doc:`generated/paname.extraction_techniques.discoverable_extraction.metrics`.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/metrics.py>`_
+  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics`.
 
 For membership inference or reconstruction guidance, return to
 :doc:`find_your_start`.

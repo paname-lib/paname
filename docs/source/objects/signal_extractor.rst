@@ -92,7 +92,7 @@ Returns true labels from the batch using ``get_true_labels``.
    :no-index:
 
 PredictedLabelExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
 
 Returns model predictions using ``get_predicted_labels``.
 
@@ -102,7 +102,7 @@ Returns model predictions using ``get_predicted_labels``.
 
 
 TrueClassLogitExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
 
 Requires both ``get_logits`` and ``get_true_labels``.
 
@@ -112,7 +112,7 @@ Requires both ``get_logits`` and ``get_true_labels``.
 
 
 ActualCausalLogProbsExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Requires ``get_causal_logprobs``.
 
@@ -121,7 +121,7 @@ Requires ``get_causal_logprobs``.
    :no-index:
 
 TopKCausalLogProbsExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Requires ``get_causal_logprobs_topk``. Its ``extract`` method also accepts
 ``sampling_parameters`` to configure the top-k signal.
@@ -131,7 +131,7 @@ Requires ``get_causal_logprobs_topk``. Its ``extract`` method also accepts
    :no-index:
 
 MaskedLMEnergyExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
 
 Computes masked language-model energy through ``get_masked_lm_energy``. Its
 constructor configures the number of masks, mask ratio, and seed.
@@ -141,7 +141,7 @@ constructor configures the number of masks, mask ratio, and seed.
    :no-index:
 
 TextGenerationExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
 
 Checks the sampling parameters and calls ``generate_text``. It returns
 generated text batches and their finish reasons.
@@ -152,7 +152,7 @@ generated text batches and their finish reasons.
 
 
 LastLayerGradientExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Returns per-sample loss gradients with respect to the last layer using
 ``get_loss_gradient_wrt_last_layer``.
@@ -162,7 +162,7 @@ Returns per-sample loss gradients with respect to the last layer using
    :no-index:
 
 AllParametersGradientExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Returns per-sample loss gradients with respect to all parameters using
 ``get_loss_gradient_wrt_all_params``.
@@ -172,7 +172,7 @@ Returns per-sample loss gradients with respect to all parameters using
    :no-index:
 
 AllParametersGradientReconstructionErrorExtractor
-~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Calls ``get_loss_gradient_reconstruction_error`` with target gradients and a
 reconstruction loss. It can also return gradients of that error with respect
