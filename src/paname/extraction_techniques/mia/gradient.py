@@ -29,7 +29,7 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
 
     **Overview**
 
-    The attack computes the l2-norm of the gradient of the target model with respect to the
+    The extraction technique computes the l2-norm of the gradient of the target model with respect to the
     last layer on a given sample and uses the negative gradient l2-norm as a membership score.
     A high score (close to zero) indicates a small gradient, suggesting the point is likely
     a member.

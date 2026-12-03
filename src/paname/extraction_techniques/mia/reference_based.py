@@ -33,7 +33,7 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
-    This attack improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
+    This extraction technique improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
     by calibrating the loss of the target model against a reference model. It is
     designed to distinguish between samples that have low loss because they were
     in the training set and samples that have low loss simply because they are
@@ -101,7 +101,7 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     See Also
     --------
     :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
-        The uncalibrated version of this attack.
+        The uncalibrated version of this technique.
 
     Notes
     -----

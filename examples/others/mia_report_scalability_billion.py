@@ -5,7 +5,7 @@
 """Example: stress-test PANAME report generation on a synthetic 1-billion-sample audit.
 
 This script shows the scalability of the report generation pipeline: it simulates
-an attack scoring a billion samples, builds a single ``MIAResult`` from those
+an extraction technique scoring a billion samples, builds a single ``MIAResult`` from those
 scores, and renders a Markdown report.
 
 How to use it:
@@ -40,7 +40,7 @@ def main() -> None:
 
     print(f"{datetime.now()}: Generating data...")
 
-    # Simulation of an attack scoring N_SAMPLES samples
+    # Simulation of an extraction technique scoring N_SAMPLES samples
     mia_scores = np.random.rand(N_SAMPLES)
 
     # Half of the synthetic data are IN samples, the other half are OUT

@@ -132,7 +132,7 @@ def main() -> None:
         seed=RANDOM_SEED,
     )
 
-    # Step 6: fit the attack on the population data, then score the member
+    # Step 6: fit the extraction technique on the population data, then score the member
     # dataset.
     sklearn_dataloader_builder = make_dataloader_builder_sklearn()
     mia.fit_mia(mia_population_dataset, sklearn_dataloader_builder)

@@ -23,7 +23,7 @@ Membership inference
 * ``RMIA`` seeds reference-population subsampling in both the calibration and
   transductive workflows. ``random_state`` remains a deprecated alias for ``seed``.
 * ``NoiseLabelOnlyMIA`` and ``NeighborhoodMIA`` use the seed of their perturbator
-  unless an explicit attack seed overrides it. ``reset_seed(seed)`` on a
+  unless an explicit extraction technique seed overrides it. ``reset_seed(seed)`` on a
   perturbator restarts its local Python, NumPy and PyTorch streams.
 * ``MultiTargetHSJA`` passes its seed to the boundary-search perturbators, which
   draw a new child seed for each gradient estimate.
@@ -45,12 +45,12 @@ For the CLI, use for example:
 
    uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias RMIA --seed 1234
 
-The CLI seed controls the attacks and shadow training, and is recorded in the
+The CLI seed controls the extraction techniques and shadow training, and is recorded in the
 report. When omitted, it defaults to ``PanameUseCase.seed``, or 0 if that is unset.
 Dataset selection and target-model training use the seeds configured in their
 use case factories; the CLI does not override them.
-An explicit per-attack seed such as ``--configs.rmia.seed 0`` overrides the CLI
-seed for that attack only.
+An explicit per-technique seed such as ``--configs.rmia.seed 0`` overrides the CLI
+seed for that technique only.
 
 Generation and preprocessing
 ----------------------------

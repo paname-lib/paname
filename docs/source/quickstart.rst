@@ -54,7 +54,7 @@ The ``paname_use_cases`` directory provides examples of what needs to be impleme
 membership inference attacks on a target model and dataset pair, in the ``PanameUseCase``
 format defined in the ``src/paname/use_case.py`` script.
 
-To run the ``Loss`` MIA attack on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNTHETIC`` run:
+To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNTHETIC`` run:
 
 .. code-block:: bash
 

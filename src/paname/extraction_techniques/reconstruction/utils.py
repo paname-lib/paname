@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Utility functions for the diffusion_carlini attack from https://arxiv.org/abs/2301.13188"""
+"""Utility functions for the diffusion_carlini extraction technique from https://arxiv.org/abs/2301.13188"""
 
 from functools import lru_cache
 from typing import cast

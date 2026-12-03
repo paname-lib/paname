@@ -19,7 +19,7 @@ from paname.typing import (
 
 class AbstractMIA(Configurable, ABC, Generic[ModelWrapperT, DataT]):
     """Legacy interface for compatibility of MIAs that are too complex to decompose
-    between signal extraction and attack logic
+    between signal extraction and scoring logic
     """
 
     requires_fitting: bool = True  # Whether fit_mia is required before running compute_mia_score
@@ -92,7 +92,7 @@ class AbstractMIA(Configurable, ABC, Generic[ModelWrapperT, DataT]):
 
 
 class SignalBasedAbstractMIA(AbstractMIA[ModelWrapperT, DataT], ABC):
-    """New Interface for MIAs decomposing signal extraction and attack logic
+    """New Interface for MIAs decomposing signal extraction and scoring logic
 
     These MIAs first extract raw *signals* from target model over the whole
     dataset (:meth:`_acquire_signals`), then turn those signals into membership

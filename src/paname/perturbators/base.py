@@ -59,7 +59,7 @@ class AbstractPerturbator(ABC, Generic[DataT]):
         """Reset every local random generator owned by this perturbator.
 
         Perturbators deliberately do not seed the process-wide Python, NumPy or
-        PyTorch generators.  This keeps independent attacks reproducible without
+        PyTorch generators.  This keeps independent extraction techniques reproducible without
         changing randomness in the user's application.
         """
         self.seed = seed

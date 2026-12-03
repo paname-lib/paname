@@ -125,7 +125,7 @@ def generate_mia_report(
     Parameters
     ----------
     results : dict[str, MIAResult]
-        Mapping from attack name to its :class:`MIAResult`.
+        Mapping from extraction technique name to its :class:`MIAResult`.
     output_dir : str or Path, default ``"."``
         Directory where the report files are written (created if needed).
     filename : str, default ``"mia_report"``
@@ -441,22 +441,23 @@ def generate_reconstruction_report(
     include_per_k: bool = True,
     delta_values: Sequence[float] | None = None,
 ) -> Path:
-    """Generate a reconstruction attack report from a dictionary of named results.
+    """Generate a reconstruction report from a dictionary of named results.
 
     Writes ``{filename}.md``, ``{filename}_pr_tau.png``, ``{filename}_distance_hist.png``, and
     ``{filename}_tau_split.png`` into *output_dir*.
     The report shows the aggregated metrics and figures, then the representative (reconstructed, target) pairs,
-    then, for each targeted attack (unless ``include_per_k`` is false), the metrics of its 3 most vulnerable values
-    of the auxiliary knowledge ``k`` (highest Count, then highest Precision). For each targeted attack,
-    ``{filename}_{attack}_per_k.png`` shows the Precision / Count curve varying the score threshold for each of
-    these ``k``, next to the aggregated one. If both the reconstructed and target datasets of an attack contain
-    images, one ``{filename}_{attack}_{category}.png`` figure showing the representative pairs side by side is also
+    then, for each targeted extraction technique (unless ``include_per_k`` is false), the metrics of its 3 most
+    vulnerable values of the auxiliary knowledge ``k`` (highest Count, then highest Precision). For each targeted
+    technique,
+    ``{filename}_{technique}_per_k.png`` shows the Precision / Count curve varying the score threshold for each of
+    these ``k``, next to the aggregated one. If both the reconstructed and target datasets of a technique contain
+    images, one ``{filename}_{technique}_{category}.png`` figure showing the representative pairs side by side is also
     written per category.
 
     Parameters
     ----------
     results : dict[str, ReconstructionResult]
-        Mapping from attack name to its :class:`ReconstructionResult`.
+        Mapping from technique name to its :class:`ReconstructionResult`.
     output_dir : str or Path, default ``"."``
         Directory where the report files are written (created if needed).
     filename : str, default ``"reconstruction_report"``
@@ -507,7 +508,7 @@ def generate_reconstruction_report(
 
     Notes
     -----
-    Representative pairs are shown depending on the columns present in both datasets of an attack: texts in the
+    Representative pairs are shown depending on the columns present in both datasets of a technique: texts in the
     tables if ``text_column`` is present, side-by-side figures if ``image_column`` is present, and only indices,
     distances and scores otherwise.
     """
@@ -681,7 +682,7 @@ class _ReconstructionReport:
         plt.close(fig)
 
     def _write_distance_histogram_figure(self, path: Path) -> None:
-        """Writes a figure of the distance to the closest target, one plot per attack.
+        """Writes a figure of the distance to the closest target, one plot per extraction technique.
 
         Each plot shows the histogram of the distance from the retained reconstructed samples to
         their closest eligible target (with the same auxiliary knowledge ``k`` in targeted attacks), on [0, 6δ] with
@@ -774,7 +775,7 @@ class _ReconstructionReport:
 
     def _write_tau_split_figure(self, path: Path) -> None:
         """Writes the figure of the distribution of the normalized score (τ), split by the distance to the
-        closest target, one plot per attack.
+        closest target, one plot per extraction technique.
 
         Each plot shows the distribution of τ of the retained reconstructed samples, split between the
         samples at a distance from their closest eligible target (with the same auxiliary knowledge ``k`` in
@@ -819,7 +820,7 @@ class _ReconstructionReport:
         plt.close(fig)
 
     def _top_k(self, result: ReconstructionResult) -> list[str]:
-        """Returns the most vulnerable values of ``k`` of a targeted attack.
+        """Returns the most vulnerable values of ``k`` of a targeted extraction technique.
 
         Parameters
         ----------
@@ -854,7 +855,7 @@ class _ReconstructionReport:
         Returns
         -------
         per_k_figures : dict[str, str]
-            File name of the figure of each targeted attack, by attack name.
+            File name of the figure of each targeted attack, by technique name.
         """
 
         per_k_figures = {}
@@ -868,14 +869,14 @@ class _ReconstructionReport:
 
     def _write_per_k_figure(self, path: Path, name: str, result: ReconstructionResult) -> None:
         """Writes the Precision / Count curves varying the score threshold of the most vulnerable values of ``k`` of
-        a targeted attack, with the curve aggregated over all ``k`` (thick black line).
+        a targeted extraction technique, with the curve aggregated over all ``k`` (thick black line).
 
         Parameters
         ----------
         path : Path
             Path to the output image.
         name : str
-            Name of the attack.
+            Name of the technique.
         result : ReconstructionResult
             Result of the targeted attack.
         """
@@ -906,8 +907,8 @@ class _ReconstructionReport:
         plt.close(fig)
 
     def _write_pair_figures(self, output_dir: Path, filename: str) -> dict[tuple[str, str], str]:
-        """Writes the figures of representative pairs of images, for the attacks whose datasets both contain
-        ``image_column``: one figure per attack and non-empty category.
+        """Writes the figures of representative pairs of images, for the extraction techniques whose datasets both
+        contain ``image_column``: one figure per technique and non-empty category.
 
         Parameters
         ----------
@@ -919,7 +920,7 @@ class _ReconstructionReport:
         Returns
         -------
         pair_figures : dict[tuple[str, str], str]
-            File name of each written figure, by (attack name, category).
+            File name of each written figure, by (technique name, category).
         """
 
         pair_figures = {}
@@ -939,7 +940,7 @@ class _ReconstructionReport:
         Parameters
         ----------
         result : ReconstructionResult
-            Result of an attack.
+            Result of an extraction technique.
         column : str
             Name of the column.
 
@@ -983,7 +984,7 @@ class _ReconstructionReport:
         path : Path
             Path to the output image.
         result : ReconstructionResult
-            Result of the attack, whose datasets both contain ``image_column``.
+            Result of the extraction technique, whose datasets both contain ``image_column``.
         pairs : list[dict]
             Representative pairs to show (see ``ReconstructionResult.results["representative_pairs"]``).
         """
@@ -1032,21 +1033,21 @@ class _ReconstructionReport:
     def _representative_pairs_lines(
         self, name: str, result: ReconstructionResult, pair_figures: dict[tuple[str, str], str]
     ) -> list[str]:
-        """Returns the Markdown lines showing the representative pairs of an attack.
+        """Returns the Markdown lines showing the representative pairs of an extraction technique.
 
         Parameters
         ----------
         name : str
-            Name of the attack.
+            Name of the technique.
         result : ReconstructionResult
-            Result of the attack.
+            Result of the technique.
         pair_figures : dict[tuple[str, str], str]
-            File name of the figure of each (attack name, category), if any (see ``_write_pair_figures``).
+            File name of the figure of each (technique name, category), if any (see ``_write_pair_figures``).
 
         Returns
         -------
         lines : list[str]
-            One table per category (with the auxiliary knowledge ``k`` of the pairs if the attack is targeted, and
+            One table per category (with the auxiliary knowledge ``k`` of the pairs if the technique is targeted, and
             texts if both datasets contain ``text_column``), followed by its figure.
         """
 
@@ -1086,12 +1087,13 @@ class _ReconstructionReport:
         return lines
 
     def _per_k_lines(self, per_k_figures: dict[str, str]) -> list[str]:
-        """Returns the Markdown lines of the section on the most vulnerable values of ``k`` of the targeted attacks.
+        """Returns the Markdown lines of the section on the most vulnerable values of ``k`` of the targeted extraction
+        techniques.
 
         Parameters
         ----------
         per_k_figures : dict[str, str]
-            File name of the figure of each targeted attack, by attack name (see ``_write_per_k_figures``).
+            File name of the figure of each targeted attack, by technique name (see ``_write_per_k_figures``).
 
         Returns
         -------
@@ -1157,10 +1159,10 @@ class _ReconstructionReport:
             File name of the figure of the distributions of the normalized score, split by the distance
             threshold.
         per_k_figures : dict[str, str]
-            File name of the figure of the curves of the most vulnerable ``k`` of each targeted attack, by attack
+            File name of the figure of the curves of the most vulnerable ``k`` of each targeted attack, by technique
             name (see ``_write_per_k_figures``).
         pair_figures : dict[tuple[str, str], str]
-            File name of the figure of representative pairs of each (attack name, category), if any.
+            File name of the figure of representative pairs of each (technique name, category), if any.
 
         Returns
         -------
@@ -1181,7 +1183,7 @@ class _ReconstructionReport:
 
         # Metrics table
         lines += [f"## {lex.metrics_heading}", ""]
-        # Union of the metrics of all attacks, in order of first appearance
+        # Union of the metrics of all extraction techniques, in order of first appearance
         metric_names = list(dict.fromkeys(name for result in self.results.values() for name in result.metrics))
         header = (
             f"| {lex.recon_attack_column} | {lex.recon_distance_threshold_column} | {lex.recon_targeted_column} | "
@@ -1245,7 +1247,7 @@ class _ReconstructionReport:
 
 
 def _write_empty_figure(path: Path, text: str) -> None:
-    """Writes an empty figure, for a report without any attack.
+    """Writes an empty figure, for a report without any extraction technique.
 
     Parameters
     ----------
@@ -1329,13 +1331,13 @@ def _retained_distance_and_score(result: ReconstructionResult) -> pd.DataFrame:
     Parameters
     ----------
     result : ReconstructionResult
-        Result of an attack.
+        Result of an extraction technique.
 
     Returns
     -------
     frame : pd.DataFrame
         One row per retained (i.e. not filtered out) reconstructed sample, with a ``distance`` column
-        (distance to the closest target, with the same auxiliary knowledge ``k`` in targeted attacks)
+        (distance to the closest target, with the same auxiliary knowledge ``k`` in targeted techniques)
         and a ``score`` column (normalized score τ). Samples without a finite distance (e.g. all their
         distances being nan) are dropped, with a warning.
     """
@@ -1360,13 +1362,13 @@ def _n_without_eligible_target(result: ReconstructionResult) -> int:
     Parameters
     ----------
     result : ReconstructionResult
-        Result of an attack.
+        Result of an extraction technique.
 
     Returns
     -------
     n : int
         Number of retained (i.e. not filtered out) reconstructed samples whose distance to their closest eligible
-        target (with the same auxiliary knowledge ``k`` in targeted attacks) is not finite, e.g. because there is
+        target (with the same auxiliary knowledge ``k`` in targeted techniques) is not finite, e.g. because there is
         no such target or all their distances are nan.
     """
 
@@ -1377,7 +1379,7 @@ def _n_without_eligible_target(result: ReconstructionResult) -> int:
 
 def _tau_split_by_delta(result: ReconstructionResult) -> tuple[np.ndarray, np.ndarray]:
     """Returns the normalized scores (τ) of the retained reconstructed samples, split by their success label,
-    i.e. at the distance threshold of the attack.
+    i.e. at the distance threshold of the extraction technique.
 
     The split uses the success labels of the result, so that it matches them exactly (distances are compared
     in their own floating point type, and retained samples without any eligible target are failures).
@@ -1385,13 +1387,13 @@ def _tau_split_by_delta(result: ReconstructionResult) -> tuple[np.ndarray, np.nd
     Parameters
     ----------
     result : ReconstructionResult
-        Result of an attack.
+        Result of a technique.
 
     Returns
     -------
     below : np.ndarray
         Normalized scores of the successful retained samples, i.e. at a distance from their closest target
-        (with the same auxiliary knowledge ``k`` in targeted attacks) below or equal to the distance threshold.
+        (with the same auxiliary knowledge ``k`` in targeted techniques) below or equal to the distance threshold.
     above : np.ndarray
         Normalized scores of the other retained samples (above the threshold, or without any eligible target).
     """
@@ -1408,7 +1410,7 @@ def _safe_filename(name: str) -> str:
     Parameters
     ----------
     name : str
-        Any string (e.g. an attack name).
+        Any string (e.g. an extraction technique name).
 
     Returns
     -------

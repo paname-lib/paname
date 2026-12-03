@@ -27,7 +27,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     r"""
     Label-Only Robustness Membership Inference Attack.
 
-    This attack is designed for strictly black-box scenarios where the adversary
+    This extraction technique is designed for strictly black-box scenarios where the adversary
     can only observe the model's final predicted label, not its internal
     probabilities or loss. It relies on the "robustness" hypothesis of training
     data.
@@ -94,7 +94,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
     See Also
     --------
     :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
-        A simpler attack for when loss values are available.
+        A simpler technique for when loss values are available.
     """
 
     requires_fitting: bool = False

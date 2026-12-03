@@ -77,11 +77,14 @@ def test_text_report_content(tmp_path):
     )
     content = md_path.read_text(encoding="utf-8")
 
-    assert "| Attack | Distance threshold δ | Targeted | Precision | Count | #Candidates | #Targets |" in content
+    assert (
+        "| Extraction technique | Distance threshold δ | Targeted | Precision | Count | #Candidates | #Targets |"
+        in content
+    )
     assert "| targeted | 1 | True | 0.5 | 3 | 4 | 4 |" in content
     assert "| untargeted | 1 | False | 0.75 | 3 | 4 | 4 |" in content
 
-    # Only the targeted attack is decomposed per k, after the representative pairs
+    # Only the targeted extraction technique is decomposed per k, after the representative pairs
     assert content.index("## Representative pairs") < content.index("## Most vulnerable auxiliary knowledge")
     per_k = content.split("## Most vulnerable auxiliary knowledge")[1]
     assert "### targeted" in per_k
@@ -91,7 +94,7 @@ def test_text_report_content(tmp_path):
 
     for description in LEXICON["en"].recon_pair_categories.values():
         assert description in content
-    # Targeted attacks show the k of each pair, untargeted ones do not
+    # Targeted extraction techniques show the k of each pair, untargeted ones do not
     assert "| Score (normalized) | k | Reconstructed text | Target text |" in content
     assert "| Score (normalized) | Reconstructed text | Target text |" in content
     assert "| 0 | 0 | 0.0000 | 1.0000 | p | abcd | abcd |" in content
@@ -132,7 +135,7 @@ def test_text_report_custom_text_column(tmp_path):
 
 
 def test_image_report_pair_figures(tmp_path):
-    """One figure per non-empty category, named after the attack (sanitized) and the category."""
+    """One figure per non-empty category, named after the extraction technique (sanitized) and the category."""
 
     result = make_image_result()
     md_path = generate_reconstruction_report({"diffusion attack/v1": result}, output_dir=tmp_path, filename="report")
@@ -203,7 +206,7 @@ def test_to_displayable_image_value_ranges():
 
 
 def test_report_with_different_metrics(tmp_path):
-    """Attacks with different metrics: the table shows the union, with "—" for missing values."""
+    """Extraction techniques with different metrics: the table shows the union, with "—" for missing values."""
 
     with_extra = make_text_result()
     with_extra.metrics["Extra"] = (1, 2)
@@ -217,7 +220,7 @@ def test_report_with_different_metrics(tmp_path):
 
 
 def test_report_all_candidates_filtered(tmp_path):
-    """An attack whose candidates are all filtered out still produces a report."""
+    """An extraction technique whose candidates are all filtered out still produces a report."""
 
     result = ReconstructionResult(
         text_dataset(TEXT_TARGETS),
@@ -254,7 +257,7 @@ def test_text_report_tau_split_figure(tmp_path):
 
 
 def test_tau_split_by_delta():
-    """Retained candidates are split at the attack threshold, below or equal vs above, in dataset order."""
+    """Retained candidates are split at the distance threshold, below or equal vs above, in dataset order."""
 
     result = make_text_result()
     below, above = _tau_split_by_delta(result)
@@ -322,7 +325,7 @@ def test_markdown_cell_escapes_backslashes():
 
 
 def test_report_escapes_k_and_attack_names(tmp_path):
-    """k values (e.g. prompts) and attack names with pipes or new lines do not break the Markdown tables."""
+    """k values (e.g. prompts) and extraction technique names with pipes or new lines do not break the tables."""
 
     prompt = "Once upon\na time | there"
     result = ReconstructionResult(
@@ -384,8 +387,8 @@ def test_report_invalid_max_tau_curve_points(tmp_path, max_points):
 
 
 def test_report_per_k_curves(tmp_path):
-    """Targeted attacks get a figure with the curves aggregated over all k and for each k, linked in the
-    section per auxiliary knowledge; untargeted attacks get none."""
+    """Targeted extraction techniques get a figure with the curves aggregated over all k and for each k, linked in the
+    section per auxiliary knowledge; untargeted ones get none."""
 
     md_path = generate_reconstruction_report(
         {"targeted attack": make_text_result(), "untargeted": make_text_result(targeted=False)}, output_dir=tmp_path
@@ -485,7 +488,7 @@ def test_report_without_per_k(tmp_path):
 
 
 def test_text_report_pr_tau_delta_values(tmp_path):
-    """delta_values draws one curve per attack and per distance threshold in the first figure."""
+    """delta_values draws one curve per extraction technique and per distance threshold in the first figure."""
 
     md_path = generate_reconstruction_report(
         {"targeted": make_text_result(), "untargeted": make_text_result(targeted=False)},
@@ -508,7 +511,7 @@ def test_text_report_pr_tau_delta_values_invalid(tmp_path, delta_values):
 
 
 def test_report_without_attack(tmp_path):
-    """A report without any attack is still generated."""
+    """A report without any extraction technique is still generated."""
 
     md_path = generate_reconstruction_report({}, output_dir=tmp_path)
     assert md_path.is_file()
@@ -652,7 +655,7 @@ def test_figures_show_candidates_without_eligible_target(tmp_path, monkeypatch):
 
 
 def test_pr_tau_figure_one_plot_per_attack(tmp_path, monkeypatch):
-    """The figure varying the score threshold has one plot per attack, with one curve per value of delta_values."""
+    """The figure varying the score threshold has one plot per extraction technique, one curve per delta_values."""
 
     curves = []  # (axes, label) of each drawn curve
     plot = Axes.plot

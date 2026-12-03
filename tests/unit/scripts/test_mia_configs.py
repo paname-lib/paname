@@ -34,7 +34,7 @@ class _FakeUseCase:
     """Minimal stand-in for a :class:`PanameUseCase` driving the ``mia run`` wiring.
 
     The model wrapper and shadow pool are dummy objects: only the constructed
-    attack instances (and their *parameters*) are under test, and
+    MIA instances (and their *parameters*) are under test, and
     ``run_mia_audit`` / ``generate_mia_report`` are stubbed in the fixture.
     """
 

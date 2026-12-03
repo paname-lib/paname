@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Basic attack-logic tests for :class:`RMIA` on precomputed signals."""
+"""Basic scoring-logic tests for :class:`RMIA` on precomputed signals."""
 
 import numpy as np
 

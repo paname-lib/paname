@@ -26,7 +26,7 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     r"""
     Zlib-compressed Perplexity Membership Inference Attack.
 
-    This attack improves upon the standard Perplexity MIA by normalizing the
+    This extraction technique improves upon the standard Perplexity MIA by normalizing the
     model's perplexity by the text's intrinsic complexity, as estimated by the
     zlib compression algorithm.
 
@@ -81,7 +81,7 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
     See Also
     --------
     :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA`
-        The non-normalized version of this attack.
+        The non-normalized version of this technique.
     :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA`
         An alternative strategy for identifying memorization in generative models.
     """

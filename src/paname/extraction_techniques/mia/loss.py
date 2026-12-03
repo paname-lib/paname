@@ -29,7 +29,7 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     **Overview**
 
-    The attack computes the loss of the target model on a given sample and uses the
+    The extraction technique computes the loss of the target model on a given sample and uses the
     negative loss as a membership score. A high score (close to zero) indicates a
     low loss, suggesting the point is likely a member.
 
