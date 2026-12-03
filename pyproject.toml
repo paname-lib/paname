@@ -5,7 +5,7 @@
 [project]
 name = "paname"
 version = "0.0.2"
-description = "Run extraction techniques on ML models to assess self-conformity to RGPD."
+description = "Run extraction techniques on ML models."
 authors = [
   { name = "ANSSI" },
   { name = "CNIL" },
