@@ -7,8 +7,12 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import sys
 import tomllib
 from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 
 
 # -- Project information -----------------------------------------------------
@@ -17,7 +21,7 @@ from pathlib import Path
 with (Path(__file__).resolve().parents[2] / "pyproject.toml").open("rb") as _f:
     _project = tomllib.load(_f)["project"]
 
-project = _project["name"].capitalize()
+project = _project["name"].upper()
 author = ", ".join(a["name"] for a in _project["authors"])
 project_copyright = f"2025-2026, {author}"
 release = _project["version"]
@@ -32,6 +36,7 @@ release = _project["version"]
 # -- General configuration ---------------------------------------------------
 
 extensions = [
+    "paname_guidance",
     "sphinx.ext.autodoc",  # Core library for generating docs from docstrings
     "sphinx.ext.autosummary",  # Generate summary tables
     "sphinx.ext.napoleon",  # Support for Google and NumPy style docstrings
@@ -65,15 +70,45 @@ html_theme = "furo"
 
 # Furo-specific customization
 # Documentation: https://pradyunsg.me/furo/customisation/
+# Brand palette: primary #7F47DD, secondary #88A80D, accent #FBAE17
+BRAND_PRIMARY = "#7F47DD"
+BRAND_SECONDARY = "#88A80D"
+BRAND_ACCENT = "#FBAE17"
+
+# Brand colors shared by light and dark themes. Tints use color-mix() so they
+# adapt to each theme's background automatically.
+BRAND_CSS_VARIABLES = {
+    "color-brand-primary": BRAND_PRIMARY,
+    "color-brand-secondary": BRAND_SECONDARY,
+    "color-brand-content": BRAND_PRIMARY,
+    "color-link": BRAND_PRIMARY,
+    "color-link--hover": BRAND_SECONDARY,
+    "color-announcement-background": BRAND_ACCENT,
+    "color-announcement-text": "#1A1A1A",
+    "color-sidebar-brand-text": BRAND_PRIMARY,
+    "color-sidebar-caption-text": BRAND_SECONDARY,
+    "color-sidebar-search-border": BRAND_PRIMARY,
+    "color-sidebar-search-icon": BRAND_PRIMARY,
+    "color-toc-title-text": BRAND_SECONDARY,
+    "color-toc-item-text--hover": BRAND_ACCENT,
+    "color-api-name": BRAND_PRIMARY,
+    "color-topic-title": BRAND_PRIMARY,
+    "color-topic-title-background": f"color-mix(in srgb, {BRAND_PRIMARY} 15%, transparent)",
+    "color-inline-code-background": f"color-mix(in srgb, {BRAND_PRIMARY} 10%, transparent)",
+    "color-table-header-background": f"color-mix(in srgb, {BRAND_PRIMARY} 10%, transparent)",
+    "color-highlighted-background": f"color-mix(in srgb, {BRAND_ACCENT} 25%, transparent)",
+}
+
 html_theme_options = {
     "sidebar_hide_name": True,
     "navigation_with_keys": True,
     "light_logo": "paname-logo-light.svg",
     "dark_logo": "paname-logo-dark.svg",
-    "light_css_variables": {
-        "color-brand-primary": "#0055ff",
-        "color-brand-content": "#0055ff",
-    },
+    "light_css_variables": BRAND_CSS_VARIABLES,
+    "dark_css_variables": BRAND_CSS_VARIABLES,
 }
 
 html_static_path = ["_static"]
+# Sphinx appends a content-based "?v=" checksum to static assets, so changed
+# stylesheets are re-fetched by browsers without a manual cache clear.
+html_css_files = ["paname.css"]
