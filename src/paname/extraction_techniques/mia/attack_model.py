@@ -269,11 +269,11 @@ class DirectAttackModelMIA(AbstractAttackModelMIA[ModelWrapperT, DataT, LearnedM
     uses the target model itself as the source of training data for the attack
     classifier.
 
-    It is often used to determine the maximum information leakage possible 
-    from a model's outputs (logits, loss, etc.) when an adversary has access 
+    It is often used to determine the maximum information leakage possible
+    from a model's outputs (logits, loss, etc.) when an adversary has access
     to some labeled training data.
 
-    The default attack classifier used is a `RandomForestClassifier 
+    The default attack classifier used is a `RandomForestClassifier
     <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html>`_.
 
     .. note::
@@ -432,7 +432,7 @@ class AttackModelWithShadowModelsMIA(
         time, the target model's signal is fed into this classifier to predict
         membership probability.
 
-    The default attack classifier used is a `RandomForestClassifier 
+    The default attack classifier used is a `RandomForestClassifier
     <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html>`_.
 
     .. note::
