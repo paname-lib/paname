@@ -6,10 +6,12 @@
 
 # Contributing
 
-> [!IMPORTANT]
-> **Public contributions are not open yet.** PANAME is currently developed and maintained by the
-> PANAME Consortium (ANSSI, CNIL, Inria and PEReN) and is made public through this repository. 
-> The contribution process described in this guide
+> **Public contributions are not open yet.** They will be possible only once the Contributor License
+> Agreement (CLA) is finalized — track the progress on
+> [issue #792](https://github.com/paname-lib/paname/issues/792).
+> In the meantime, PANAME is developed and maintained by the PANAME Consortium
+> (ANSSI, CNIL, Inria and PEReN) and is made public through this repository.
+> The contribution process described in this guide will apply once public contributions are opened.
 
 Welcome! This page is a guide for all contributors to the PANAME library.
 

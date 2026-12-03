@@ -167,9 +167,13 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 
 # Contribution
 
-Les contributions publiques ne sont pas encore ouvertes. PANAME est actuellement développé et
-maintenu par le Consortium PANAME (ANSSI, CNIL, Inria et PEReN), et rendu public via ce dépôt. Le
-processus de contribution est décrit dans [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Les contributions publiques ne sont pas encore ouvertes : elles ne seront possibles qu'une fois
+l'accord de licence de contributeur (*Contributor License Agreement*, CLA) finalisé — l'avancement
+est suivi sur l'[issue #792](https://github.com/paname-lib/paname/issues/792).
+
+En attendant, PANAME est développé et maintenu par le Consortium PANAME (ANSSI, CNIL, Inria et PEReN),
+et rendu public via ce dépôt. Le processus de contribution est décrit dans
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 # Consortium
 
