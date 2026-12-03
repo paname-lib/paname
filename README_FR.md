@@ -58,6 +58,19 @@ Une note d'introduction à la théorie des tests d'extraction est disponible dan
 
 # Installation
 
+## Installer avec PyPI
+
+Vous pouvez facilement installer la version la plus récente via [PyPI](https://pypi.org/project/paname/) en exécutant :
+
+```bash
+$ pip install paname              # base
+$ pip install 'paname[onnx-cpu]'  # prise en charge ONNX
+$ pip install 'paname[diffusion]' # attaques de diffusion
+$ pip install 'paname[gguf-llm]'
+```
+
+## Installer depuis les sources
+
 Cloner le dépôt et accéder au projet :
 
 ```bash
@@ -73,13 +86,13 @@ uv sync
 
 Pour installer les dépendances nécessaires pour contribuer (analyse syntaxique, génération de la documentation, etc.), ajouter : `--dev --group docs`
 
-## Cas particulier pour les modèles ONNX
+### Cas particulier pour les modèles ONNX
 
 Pour exécuter les cas d'utilisation reposant sur ONNX, installez l'extra approprié :
 - `uv sync --extra onnx-cpu` (pour l'inférence CPU)
 - `uv sync --extra onnx-gpu` (pour l'inférence GPU avec CUDA, ⚠️ **indisponible** sur macOS)
 
-## Cas particulier pour les attaques de diffusion
+### Cas particulier pour les attaques de diffusion
 
 Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchroniser et exécuter les tests à l'aide de l'option `--extra diffusion` :
 
@@ -87,7 +100,7 @@ Pour travailler avec les cas d'utilisation de diffusion, vous devrez synchronise
 uv sync --extra diffusion
 ```
 
-## Cas particulier des moteurs d'inférence de LLM
+### Cas particulier des moteurs d'inférence de LLM
 
 Il y a 4 implémentations pour l'inférence de LLM dans PANAME :
 
