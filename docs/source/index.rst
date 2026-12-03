@@ -115,4 +115,5 @@ The source code, issue tracker, and contribution guidelines are available on the
    :maxdepth: 1
    :caption: Other information
 
+   contact
    legal_notice
