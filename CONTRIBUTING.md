@@ -4,11 +4,18 @@
 # SPDX-License-Identifier: MIT
 -->
 
-<h1>Contributing</h1>
+# Contributing
+
+> **Public contributions are not open yet.** They will be possible only once the Contributor License
+> Agreement (CLA) is finalized — track the progress on
+> [issue #792](https://github.com/paname-lib/paname/issues/792).
+> In the meantime, PANAME is developed and maintained by the PANAME Consortium
+> (ANSSI, CNIL, Inria and PEReN) and is made public through this repository.
+> The contribution process described in this guide will apply once public contributions are opened.
 
 Welcome! This page is a guide for all contributors to the PANAME library.
 
-<h2>Summary</h2>
+## Summary
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
 2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.
@@ -168,6 +175,17 @@ Contributions produced with the help of AI coding assistants are welcome, under 
   Assisted-by: <tool / model name>
   ```
 - Coding agents are given project-specific instructions in [`AGENTS.md`](AGENTS.md) (commands, core interfaces, testing rules). Keep it up to date when you change tooling or core interfaces.
+
+### Notebook documentation
+
+When adding a notebook under `examples/cookbook/`, add a matching `.nblink`
+file under `docs/source/examples/`. Its JSON `path` must point to the notebook
+relative to the `.nblink` file; see
+[`1.mia_getting_started.nblink`](docs/source/examples/1.mia_getting_started.nblink)
+for an example. Add the notebook to the Examples toctree in
+[`docs/source/index.rst`](docs/source/index.rst).
+
+Run `uv run poe docs` to check the documentation. Notebooks are rendered with their saved outputs and are not executed during the build.
 
 ## Code quality
 

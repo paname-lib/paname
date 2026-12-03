@@ -27,7 +27,7 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
     This MIA assumes that members of the training set have lower gradient l2-norm values
     than non-members. Therefore, the negated gradient norm is used as the MIA score.
 
-        **Overview**
+    **Overview**
 
     The extraction technique computes the l2-norm of the gradient of the target model with respect to the
     last layer on a given sample and uses the negative gradient l2-norm as a membership score.
@@ -48,11 +48,6 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
 
     .. math::
        S(x, y) = -\lVert\nabla_{\theta_{last}}\mathcal{L}(f(x), y)\rVert_2
-
-    The decision rule is a simple threshold :math:`\tau`:
-
-    .. math::
-       x \in D_{train} \iff S(x, y) > \tau
 
     **Threat Model**
 

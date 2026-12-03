@@ -16,11 +16,21 @@ SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
+path = ["docs/source/examples/*.nblink"]
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = ["examples/*.py"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [".github/**/*.md"]
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["docs/source/_templates/page.html"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"

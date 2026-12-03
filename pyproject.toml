@@ -5,7 +5,7 @@
 [project]
 name = "paname"
 version = "0.0.2"
-description = "Assess self-conformity of ML models by running extraction techniques."
+description = "Run extraction techniques on ML models."
 authors = [
   { name = "ANSSI" },
   { name = "CNIL" },
@@ -87,8 +87,12 @@ tasks = [
 ]
 
 docs = [
-    "sphinx>=9.0.0",
-    "furo>=2025.12.19",
+    # Pinned so every environment renders the docs identically. 9.0.4 is
+    # the newest release supporting Python 3.11 (9.1+ needs 3.12).
+    "sphinx==9.0.4",
+    "furo==2025.12.19",
+    "nbsphinx==0.9.8",
+    "nbsphinx-link>=1.3.3",
 ]
 
 [project.optional-dependencies]

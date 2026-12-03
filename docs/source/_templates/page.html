@@ -1,0 +1,17 @@
+{#
+    Furo page override. License annotation lives in REUSE.toml because a
+    top-level header would leak into every rendered page.
+
+    Pin the default theme to light: Furo's own default ("auto") follows
+    each visitor's OS color scheme, so the same build looked different on
+    every machine and file copy. An explicit toggle choice (stored in
+    localStorage) still wins and persists.
+#}
+{% extends "furo/page.html" %}
+
+{% block body %}
+{{ super() }}
+<script>
+  document.body.dataset.theme = localStorage.getItem("theme") || "light";
+</script>
+{% endblock %}

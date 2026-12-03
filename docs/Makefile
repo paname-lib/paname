@@ -21,7 +21,13 @@ help:
 clean:
 	rm -rf "$(BUILDDIR)" "$(SOURCEDIR)/generated"
 
-.PHONY: help Makefile clean
+# Plain "make html" rebuilds from scratch: unchanged pages would otherwise
+# keep their old HTML (old theme/styles) in $(BUILDDIR), producing a site
+# whose pages do not match.
+html: clean
+	@$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
+
+.PHONY: help Makefile clean html
 
 # Catch-all target: route all unknown targets to Sphinx using the new
 # "make mode" option.  $(O) is meant as a shortcut for $(SPHINXOPTS).

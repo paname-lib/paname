@@ -1,0 +1,229 @@
+/* SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/* PANAME brand palette applied across the Furo theme.
+   Solid colors come from the --color-brand-* variables set in conf.py;
+   tints are derived here with color-mix() so they adapt to light/dark mode. */
+
+body {
+  --paname-primary: var(--color-brand-primary, #7f47dd);
+  --paname-secondary: var(--color-brand-secondary, #88a80d);
+  --paname-accent: #fbae17;
+  --paname-on-primary: white;
+  --paname-logo: url("Paname_rvb.svg");
+}
+
+/* Use the matching logo in Furo's light, dark and automatic themes. */
+body .sidebar-logo-container { width: 100%; }
+body .sidebar-logo { width: 100%; height: auto; }
+body .mobile-header .brand {
+  width: clamp(6rem, 30vw, 11rem); height: 2rem; font-size: 0;
+  background: var(--paname-logo) center / contain no-repeat;
+}
+body[data-theme="dark"] {
+  --paname-logo: url("Paname_blanc.svg");
+  --paname-on-primary: #1a1a1a;
+}
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) {
+    --paname-logo: url("Paname_blanc.svg");
+    --paname-on-primary: #1a1a1a;
+  }
+}
+
+/* ---- Content headings: purple / green, orange on hover ---- */
+body article[role="main"] h1,
+body article[role="main"] h3 { color: var(--paname-primary); }
+body article[role="main"] h2 { color: var(--paname-secondary); }
+body article[role="main"] h1:hover,
+body article[role="main"] h2:hover,
+body article[role="main"] h3:hover,
+body article[role="main"] h4:hover { color: var(--paname-accent); }
+body article[role="main"] .headerlink { color: var(--paname-primary); }
+
+/* ---- List markers: green bullets, purple numbers ---- */
+body article[role="main"] ul > li::marker { color: var(--paname-secondary); }
+body article[role="main"] ol > li::marker { color: var(--paname-primary); }
+
+/* ---- Sidebar search box: brand border, orange glow on focus ---- */
+body .sidebar-search-container { border: 1px solid var(--color-background-border); }
+body .sidebar-search-container:hover { border-color: var(--paname-secondary); }
+body .sidebar-search-container:focus-within {
+  border-color: var(--paname-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paname-accent) 25%, transparent);
+}
+
+/* ---- Sidebar and right-hand TOC: orange hover ---- */
+body .sidebar-tree .reference:hover { color: var(--paname-accent); }
+body .toc-tree a.reference:hover { color: var(--paname-accent); }
+
+/* ---- Tables: purple borders/headers, green row hover ---- */
+body article[role="main"] table { border-color: color-mix(in srgb, var(--paname-primary) 35%, var(--color-background-border)); }
+body article[role="main"] table thead th { color: var(--paname-primary); }
+body article[role="main"] table tbody tr:hover { background: color-mix(in srgb, var(--paname-secondary) 10%, transparent); }
+
+/* ---- Code blocks: subtle brand border ---- */
+body article[role="main"] .highlight { border-color: color-mix(in srgb, var(--paname-primary) 30%, var(--color-foreground-border)); }
+
+/* ---- Blockquotes: orange bar, horizontal rules: brand gradient ---- */
+body article[role="main"] blockquote { border-left: 3px solid var(--paname-accent); }
+body article[role="main"] hr {
+  border: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--paname-primary), var(--paname-accent), var(--paname-secondary));
+}
+
+/* ---- Text selection ---- */
+::selection { background: color-mix(in srgb, var(--paname-primary) 30%, transparent); }
+
+/* ---- Prev / next page links: orange hover ---- */
+body .related-pages a:hover { color: var(--paname-accent); }
+
+/* ---- Admonitions: brand-colored border, icon and title bar.
+     note/seealso/hint -> primary, tip/important -> secondary,
+     warning/caution/attention/danger/error -> accent. ---- */
+body .admonition.note,
+body .admonition.seealso,
+body .admonition.hint {
+  --color-admonition-title: var(--paname-primary);
+  --color-admonition-title--note: var(--paname-primary);
+  --color-admonition-title--seealso: var(--paname-primary);
+  --color-admonition-title--hint: var(--paname-primary);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--note: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--seealso: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+  --color-admonition-title-background--hint: color-mix(in srgb, var(--paname-primary) 15%, transparent);
+}
+body .admonition.tip,
+body .admonition.important {
+  --color-admonition-title: var(--paname-secondary);
+  --color-admonition-title--tip: var(--paname-secondary);
+  --color-admonition-title--important: var(--paname-secondary);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+  --color-admonition-title-background--tip: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+  --color-admonition-title-background--important: color-mix(in srgb, var(--paname-secondary) 15%, transparent);
+}
+body .admonition.warning,
+body .admonition.caution,
+body .admonition.attention,
+body .admonition.danger,
+body .admonition.error {
+  --color-admonition-title: var(--paname-accent);
+  --color-admonition-title--warning: var(--paname-accent);
+  --color-admonition-title--caution: var(--paname-accent);
+  --color-admonition-title--attention: var(--paname-accent);
+  --color-admonition-title--danger: var(--paname-accent);
+  --color-admonition-title--error: var(--paname-accent);
+  --color-admonition-title-background: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--warning: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--caution: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--attention: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--danger: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+  --color-admonition-title-background--error: color-mix(in srgb, var(--paname-accent) 15%, transparent);
+}
+
+/* Interactive questionnaire. */
+.paname-guidance {
+  --guide-accent: var(--color-brand-primary, #7f47dd);
+  margin: 1.75rem 0 2.5rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--color-background-border, #d9dfe8);
+  border-radius: 1rem;
+  background: var(--color-background-secondary, #f6f8fb);
+}
+.paname-guidance * { box-sizing: border-box; }
+.paname-guidance h2 { margin-top: .5rem; font-size: 1.55rem; }
+.paname-guidance h3 { margin: .4rem 0 .75rem; font-size: 1.15rem; }
+.paname-guidance .guide-result-step { margin-top: 2.5rem; }
+.paname-guidance .guide-step-title {
+  display: flex; align-items: center; gap: .75rem;
+  margin: 0 0 1.25rem; padding-bottom: .75rem;
+  border-bottom: 2px solid var(--guide-accent);
+  color: var(--color-brand-content, var(--guide-accent)); font-size: 1.4rem;
+}
+.paname-guidance .guide-step-number {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--guide-accent); color: var(--paname-on-primary); font-size: 1rem; font-weight: 700;
+}
+.paname-guidance .guide-card h4 { margin: 0 0 .75rem; font-size: 1.1rem; }
+.paname-guidance .guide-progress { color: var(--color-foreground-secondary); font-size: .85rem; }
+.paname-guidance progress { width: 100%; height: .4rem; accent-color: var(--guide-accent); }
+.paname-guidance fieldset { padding: 0; border: 0; margin: 1.25rem 0; min-width: 0; }
+.paname-guidance legend { font-weight: 650; padding: 0 0 .5rem; }
+.paname-guidance legend small { font-weight: 400; }
+.paname-guidance .guide-options { display: grid; gap: .6rem; }
+.paname-guidance .guide-option {
+  display: flex; align-items: flex-start; gap: .75rem; cursor: pointer;
+  background: var(--color-background-primary, white);
+  border: 1px solid var(--color-background-border, #d9dfe8); border-radius: .6rem;
+  padding: .85rem 1rem; line-height: 1.5;
+}
+.paname-guidance .guide-option:has(input:checked) { border-color: var(--guide-accent); outline: 1px solid var(--guide-accent); }
+.paname-guidance .guide-option:is(:hover, :has(input:focus-visible)) {
+  border-color: var(--paname-primary);
+  background: color-mix(in srgb, var(--paname-primary) 12%, var(--color-background-primary, white));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paname-primary) 20%, transparent);
+}
+.paname-guidance .guide-option:has(input:checked):is(:hover, :has(input:focus-visible)) {
+  background: color-mix(in srgb, var(--paname-secondary) 15%, var(--color-background-primary, white));
+}
+.paname-guidance input { margin: .3rem 0 0; accent-color: var(--guide-accent); flex-shrink: 0; }
+.paname-guidance small { display: block; color: var(--color-foreground-secondary); font-size: .85rem; }
+.paname-guidance button, .paname-guidance .guide-download {
+  font: inherit; cursor: pointer; border-radius: .4rem; padding: .55rem .9rem;
+  border: 1px solid var(--color-background-border, #d9dfe8);
+  background: var(--color-background-primary, white); color: var(--color-foreground-primary);
+}
+.paname-guidance button:focus-visible, .paname-guidance a:focus-visible { outline: 3px solid var(--guide-accent); outline-offset: 3px; }
+.paname-guidance .guide-primary { color: var(--paname-on-primary); background: var(--guide-accent); border-color: var(--guide-accent); }
+.paname-guidance button:enabled:is(:hover, :focus-visible),
+.paname-guidance .guide-download:is(:hover, :focus-visible) {
+  background: var(--paname-primary); border-color: var(--paname-primary); color: var(--paname-on-primary);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-primary) 30%, transparent);
+}
+.paname-guidance .guide-primary:enabled:is(:hover, :focus-visible) {
+  background: var(--paname-accent); border-color: var(--paname-accent); color: #1a1a1a;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-accent) 30%, transparent);
+}
+.paname-guidance .guide-restart:enabled:is(:hover, :focus-visible) {
+  background: var(--paname-secondary); border-color: var(--paname-secondary); color: #1a1a1a;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paname-secondary) 30%, transparent);
+}
+.paname-guidance button, .paname-guidance .guide-download, .paname-guidance .guide-option {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paname-guidance button, .paname-guidance .guide-download, .paname-guidance .guide-option {
+    transition: none;
+  }
+}
+.paname-guidance button:disabled { opacity: .5; cursor: default; }
+.paname-guidance .guide-nav { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+.paname-guidance .guide-nav .guide-restart { margin-left: auto; }
+.paname-guidance .guide-card {
+  background: var(--color-background-primary, white); border-radius: .6rem;
+  padding: 1.15rem; margin: 1rem 0; border: 1px solid var(--color-background-border, #d9dfe8);
+}
+.paname-guidance .guide-card p:last-child { margin-bottom: 0; }
+.paname-guidance .guide-requirements { list-style: none; padding: 0; margin: 1rem 0; }
+.paname-guidance .guide-requirement { display: flex; align-items: baseline; gap: .6rem; margin: .5rem 0; }
+.paname-guidance .guide-requirement-icon {
+  flex: 0 0 1.25rem; text-align: center; font-weight: 700;
+  color: var(--guide-status-color);
+}
+.paname-guidance .guide-requirement-validated { --guide-status-color: var(--paname-secondary); }
+.paname-guidance .guide-requirement-to_check { --guide-status-color: var(--paname-accent); }
+.paname-guidance .guide-requirement-not_validated { --guide-status-color: var(--paname-primary); }
+.paname-guidance .guide-tag { font-size: .78rem; font-weight: 650; color: var(--color-brand-content); }
+.paname-guidance .guide-download { display: inline-block; font-size: .9rem; margin-top: .5rem; text-decoration: none; }
+.paname-guidance details { margin-top: 1.25rem; }
+.paname-guidance summary { cursor: pointer; font-weight: 600; }
+.paname-guidance .guide-facts .guide-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.paname-guidance .guide-facts .guide-option { padding: .65rem; gap: .4rem; font-size: .9rem; }
+@media (max-width: 420px) {
+  .paname-guidance .guide-facts .guide-options { grid-template-columns: 1fr; }
+  .paname-guidance .guide-nav .guide-restart { margin-left: 0; }
+}

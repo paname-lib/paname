@@ -27,7 +27,7 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     This MIA assumes that members of the training set have lower loss values
     than non-members. Therefore, the negated loss is used as the MIA score.
 
-        **Overview**
+    **Overview**
 
     The extraction technique computes the loss of the target model on a given sample and uses the
     negative loss as a membership score. A high score (close to zero) indicates a
@@ -46,11 +46,6 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
 
     .. math::
        S(x, y) = -\mathcal{L}(f(x), y)
-
-    The decision rule is a simple threshold :math:`\tau`:
-
-    .. math::
-       x \in D_{train} \iff S(x, y) > \tau
 
     **Threat Model**
 
