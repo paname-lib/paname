@@ -4,11 +4,16 @@
 # SPDX-License-Identifier: MIT
 -->
 
-<h1>Contributing</h1>
+# Contributing
+
+> [!IMPORTANT]
+> **Public contributions are not open yet.** PANAME is currently developed and maintained by the
+> PANAME Consortium (ANSSI, CNIL, Inria and PEReN) and is made public through this repository. 
+> The contribution process described in this guide
 
 Welcome! This page is a guide for all contributors to the PANAME library.
 
-<h2>Summary</h2>
+## Summary
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
 2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every MR needs one.

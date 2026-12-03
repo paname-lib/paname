@@ -165,6 +165,12 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > Utilisez `uv run paname --help` pour les découvrir (les anciennes commandes
 > `run-mia` / `list-mias` / `list-use-cases` restent disponibles).
 
+# Contribution
+
+Les contributions publiques ne sont pas encore ouvertes. PANAME est actuellement développé et
+maintenu par le Consortium PANAME (ANSSI, CNIL, Inria et PEReN), et rendu public via ce dépôt. Le
+processus de contribution est décrit dans [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 # Consortium
 
 PANAME est un projet conjoint de l'ANSSI, la CNIL, l'INRIA et du PEReN.
