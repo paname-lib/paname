@@ -82,10 +82,12 @@ solely responsible for the interpretation and use of its outputs.
 You can easily install the most recent release using [PyPI](https://pypi.org/project/paname/) with,
 
 ```bash
-$ pip install paname             # base
-$ pip install 'paname[onnx-cpu]' # ONNX support
-$ pip install 'paname[diffusion]'# diffusion attacks
-$ pip install 'paname[gguf-llm]'
+pip install paname              # base
+pip install 'paname[onnx-cpu]'  # ONNX support (CPU)
+pip install 'paname[onnx-gpu]'  # ONNX support (GPU)
+pip install 'paname[diffusion]' # diffusion attacks
+pip install 'paname[gguf-llm]'  # GGUF LLM support
+pip install 'paname[vllm-llm]'  # vLLM support (CUDA)
 ```
 
 ## Install by source
