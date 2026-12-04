@@ -115,22 +115,6 @@ body .sidebar-search-container:focus-within {
 body .sidebar-tree .reference:hover { color: var(--paname-accent); }
 body .toc-tree a.reference:hover { color: var(--paname-accent); }
 
-/* Consortium logos on the contact page. */
-.contact-logos {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: center;
-  gap: clamp(.25rem, 2vw, 1rem);
-  margin: 1.5rem 0;
-  padding: .5rem;
-  background: white;
-}
-.contact-logos img {
-  width: 100%;
-  height: clamp(3rem, 15vw, 7rem);
-  object-fit: contain;
-}
-
 /* ---- Tables: purple borders/headers, green row hover ---- */
 body article[role="main"] table { border-color: color-mix(in srgb, var(--paname-primary) 35%, var(--color-background-border)); }
 body article[role="main"] table thead th { color: var(--paname-primary); }
