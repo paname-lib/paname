@@ -55,6 +55,8 @@ Table of Contents
    reproducibility
    theory
    adding_attack
+   contributors
+   contact
 
 .. toctree::
    :maxdepth: 1
