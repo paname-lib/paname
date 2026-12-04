@@ -18,7 +18,11 @@
 </p>
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
-
+<p align="center">
+    <a href="https://github.com/paname-lib/paname/actions/workflows/ci.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/paname-lib/paname/actions/workflows/linting.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/linting.yml/badge.svg"></a>
+    <a href="https://pypi.org/project/paname/"><img src="https://img.shields.io/pypi/v/paname.svg"></a>
+</p>
 
 <p align="right"><strong><a href="README.md">Read in English</a></strong></p>
 
