@@ -50,15 +50,3 @@ Thanks to the following contributors for their work :
 * César Pichon
 * Tom Seimandi
 * Lucas Serrano
-
-Citing PANAME
--------------
-
-Please add citations to the following paper if you use Paname in a scientific project :
-
-> CITATION
-
-Bibtex entry :
-
-> Bibtext
-
