@@ -19,7 +19,7 @@ msgstr ""
 
 #: ../../source/objects/data.rst:7
 msgid "Dataset & Dataloader"
-msgstr "Jeu de données & dataloader"
+msgstr "Dataset & Dataloader"
 
 #: ../../source/objects/data.rst:9
 msgid ""
