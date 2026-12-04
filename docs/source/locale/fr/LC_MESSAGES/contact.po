@@ -1,0 +1,41 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:57+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/contact.rst:7
+msgid "Contact"
+msgstr "Contact"
+
+#: ../../source/contact.rst:9
+msgid "To reach the PANAME development team, please send an email to:"
+msgstr "Pour joindre l'équipe de développement de PANAME, veuillez envoyer un e-mail à :"
+
+#: ../../source/contact.rst:11
+msgid "paname@inria.fr"
+msgstr "paname@inria.fr"
+
+#: ../../source/contact.rst:13
+msgid ""
+"For bug reports or feature requests, you can also open an issue on the "
+"`GitHub issue tracker <https://github.com/paname-lib/paname/issues>`_."
+msgstr ""
+"Pour signaler un bug ou proposer une fonctionnalité, vous pouvez également "
+"ouvrir un issue sur le `tableau de suivi des problèmes GitHub "
+"<https://github.com/paname-lib/paname/issues>`_."

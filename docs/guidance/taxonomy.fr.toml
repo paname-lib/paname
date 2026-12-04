@@ -1,0 +1,637 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+
+# Catalogue de documentation (version française). Seuls les textes affichés sont traduits ;
+# les clés et les champs structurels doivent rester identiques à taxonomy.toml, ce que
+# vérifie docs/source/_ext/guidance_catalogue.py (parité validée et testée).
+# Coûts : 0 très faible, 1 faible, 2 moyen, 3 moyen-élevé, 4 élevé, 5 très élevé.
+
+repositoryBlobUrl = "https://github.com/paname-lib/paname/blob/main/"
+customNotebook = "examples/cookbook/4.mia_w_custom_wrapper.ipynb"
+orientationNote = "Ces réponses pointent vers des approches à explorer."
+
+[tasks]
+"causal_lm" = "Texte — modélisation de langage causale"
+"text_classification" = "Texte — classification de séquences"
+"token_classification" = "Texte — classification de jetons"
+"image_classification" = "Images — classification"
+"tabular_classification" = "Données tabulaires — classification"
+"tabular_regression" = "Données tabulaires — régression"
+"diffusion" = "Images — génération par diffusion"
+
+[backends]
+"huggingface" = "Hugging Face / Transformers"
+"torch" = "PyTorch"
+"sklearn" = "scikit-learn"
+"onnx" = "ONNX"
+"gguf" = "GGUF / llama.cpp"
+"vllm" = "vLLM offline"
+"api" = "API distante"
+"diffusers" = "Hugging Face Diffusers"
+"other" = "Autre / je ne sais pas"
+
+[taskLabels]
+"causal_lm" = ["Générer du texte", "Par exemple, un modèle de langage qui complète une phrase."]
+"text_classification" = ["Classifier un texte", "Par exemple, décider si un message est du spam."]
+"token_classification" = ["Étiqueter les mots d'un texte", "Par exemple, repérer des noms ou des lieux."]
+"image_classification" = ["Classifier une image", "Par exemple, reconnaître ce qu'il y a sur une photographie."]
+"tabular_classification" = ["Classifier des lignes de valeurs numériques d'un tableau", "Par exemple, prédire un label à partir de colonnes."]
+"tabular_regression" = ["Prédire un nombre à partir d'un tableau", "Par exemple, estimer un prix."]
+"diffusion" = ["Générer des images", "Un modèle de génération d'images par diffusion."]
+
+[facts."loss"]
+wrapperMethods = ["get_loss"]
+label = "Mesurer une erreur (une perte) pour chaque exemple"
+help = "Il faut une valeur d'erreur distincte pour chaque exemple, en utilisant sa réponse correcte si nécessaire. Une moyenne sur un groupe d'exemples ne suffit pas."
+group = "signals"
+related = []
+
+[facts."logprobs"]
+wrapperMethods = ["get_causal_logprobs"]
+label = "Obtenir une probabilité pour chaque mot ou partie de mot (jeton) d'un texte fourni"
+help = "Il faut pouvoir soumettre son propre texte et obtenir la probabilité de chaque jeton qui le compose. Des probabilités uniquement pour le texte généré ou pour les prochains jetons les plus probables ne suffisent pas."
+group = "signals"
+related = []
+
+[facts."predicted_labels"]
+wrapperMethods = ["get_predicted_labels"]
+label = "Obtenir le label prédit par le modèle"
+help = "Par exemple, le modèle répond « chat » ou « chien ». Il n'est pas nécessaire de connaître le degré de confiance."
+group = "signals"
+related = []
+
+[facts."true_labels"]
+wrapperMethods = ["get_true_labels"]
+label = "Connaître les bons labels de vos exemples"
+help = "Ce sont les réponses correctes de la tâche, par exemple « chat ». Elles n'indiquent pas si un exemple a été utilisé pour l'entraînement."
+group = "resources"
+related = []
+
+[facts."text_generation"]
+wrapperMethods = ["generate_text"]
+label = "Demander au modèle de générer du texte"
+help = "On peut soumettre un prompt et recevoir du texte généré."
+group = "signals"
+related = ["reconstruction_text"]
+
+[facts."sampling"]
+wrapperMethods = ["check_sampling_parameters", "generate_text"]
+label = "Contrôler la façon dont le modèle génère du texte"
+help = "Par exemple, ajuster le degré d'aléa de la sortie (température) et le nombre de prochains jetons candidats proposés par le modèle (top-k)."
+group = "signals"
+related = []
+
+[facts."image_generation"]
+wrapperMethods = ["generate_images"]
+label = "Générer des images et choisir les réglages de génération"
+help = "Par exemple, choisir le nombre d'images, le nombre d'étapes de génération, la taille des images et la graine aléatoire."
+group = "signals"
+related = []
+
+[facts."reconstruction_text"]
+label = "Avez-vous du texte pour initier une reconstruction de texte ou d'image ?"
+help = "Par exemple, des préfixes de texte à continuer ou des légendes décrivant des images que vous souhaitez retrouver. Ce texte auxiliaire peut guider la reconstruction de texte et est requis par le flux de reconstruction par diffusion suggéré ici."
+group = "resources"
+related = []
+
+[facts."image_pool"]
+label = "Disposer de plusieurs images générées à comparer"
+help = "Utiliser des générations répétées effectuées avec des réglages comparables, regroupées par prompt si pertinent."
+group = "resources"
+related = []
+
+[facts."logits"]
+wrapperMethods = ["get_logits"]
+label = "Obtenir des scores de taille fixe (logits) pour chaque exemple"
+help = "Ce sont les scores bruts du modèle avant conversion en probabilités, par exemple un score par label possible. Chaque exemple doit avoir le même nombre de scores. Les modèles de langage peuvent au contraire renvoyer des scores par jeton ; ceux-ci nécessitent une préparation supplémentaire."
+group = "signals"
+related = []
+
+[facts."embeddings"]
+wrapperMethods = ["get_embeddings"]
+label = "Extraire une représentation numérique de taille fixe pour chaque exemple"
+help = "Un embedding représente un exemple sous forme d'une liste de nombres. Chaque exemple doit être représenté par le même nombre de valeurs."
+group = "signals"
+related = []
+
+[facts."gradients"]
+wrapperMethods = ["get_loss_gradient_wrt_last_layer"]
+label = "Extraire les gradients de perte de la dernière couche pour chaque exemple"
+help = "Un gradient décrit comment l'erreur du modèle évoluerait si l'on modifiait ses paramètres. Cette information est nécessaire pour la dernière couche, séparément pour chaque exemple ; les seules prédictions ne suffisent pas."
+group = "signals"
+related = []
+
+[facts."calibration"]
+label = "Disposer d'exemples dont on sait s'ils ont servi ou non à entraîner le modèle"
+help = "Il faut à la fois des exemples dont on sait qu'ils ont servi à l'entraînement du modèle et des exemples dont on sait qu'ils n'y ont pas servi. Les garder séparés des exemples utilisés pour évaluer les résultats de l'audit."
+group = "resources"
+related = []
+
+[facts."population_data"]
+label = "Obtenir des exemples étiquetés similaires à ceux ayant servi à entraîner le modèle"
+help = "Les exemples doivent refléter le même type de données que les données d'entraînement du modèle, avec de bons labels. Certaines techniques les utilisent pour entraîner des modèles de comparaison ou comparer les réponses du modèle."
+group = "resources"
+related = []
+
+[facts."shadow_models"]
+label = "Disposer de modèles de comparaison (shadow models), ou pouvoir les entraîner"
+help = "Certaines techniques comparent votre modèle à des modèles supplémentaires entraînés sur des données similaires. Choisir oui si vous disposez déjà de ces modèles ou si vous pouvez les entraîner."
+group = "resources"
+related = []
+
+[facts."shadow_training"]
+showIf = "shadow_models"
+label = "Entraîner des modèles supplémentaires sur des données similaires aux données d'entraînement de votre modèle"
+help = "Certaines techniques comparent votre modèle à des modèles supplémentaires, dits modèles fantômes. Choisir oui si vous pouvez les entraîner, même si vous ne l'avez pas encore fait."
+group = "resources"
+related = []
+
+[facts."shadow_pool"]
+showIf = "shadow_models"
+label = "Disposer déjà de modèles de comparaison (shadow models) entraînés"
+help = "Pour chaque modèle, il faut savoir quels exemples ont servi à l'entraîner. Il faut pouvoir obtenir le même type de sorties de ces modèles et du vôtre. Préparer ces modèles avant de les utiliser dans PANAME."
+group = "resources"
+related = ["shadow_training", "population_data"]
+
+[facts."shadow_data"]
+showIf = "shadow_models"
+label = "Disposer des exemples ayant servi à entraîner et tester ces modèles de comparaison"
+help = "Pour chaque modèle de comparaison, il faut des exemples qui ont servi à l'entraîner et des exemples qui n'y ont pas servi, en sachant lesquels sont lesquels."
+group = "resources"
+related = []
+
+[facts."reference"]
+label = "Disposer d'un autre modèle entraîné sur des données similaires, à utiliser comme référence"
+help = "Idéalement, les deux modèles sont entraînés sur des exemples distincts. Il faut pouvoir mesurer l'erreur de chaque modèle sur les mêmes exemples, avec une préparation des entrées cohérente."
+group = "resources"
+related = []
+
+[facts."numeric_perturbations"]
+label = "Interroger le modèle de façon répétée sur des entrées numériques légèrement modifiées"
+help = "Par exemple, modifier légèrement certains nombres et resoumettre les exemples modifiés. Garder les valeurs dans la plage acceptée par le modèle et prévoir de nombreux appels répétés."
+group = "resources"
+related = []
+
+[facts."class_seeds"]
+label = "Disposer d'au moins un exemple pour chaque label prédit possible"
+help = "Il faut savoir combien de labels le modèle peut prédire. Pour chaque label, fournir au moins un exemple auquel le modèle assigne ce label."
+group = "resources"
+related = []
+
+[facts."neighbors"]
+label = "Générer des variantes proches des textes à tester"
+help = "Par exemple, utiliser un autre modèle pour remplacer quelques mots tout en gardant le texte proche de l'original."
+group = "resources"
+related = []
+
+[facts."topk_logprobs"]
+wrapperMethods = ["get_causal_logprobs_topk"]
+label = "Obtenir les prochains jetons les plus probables et leurs probabilités à chaque position"
+help = "Pour chaque position d'un texte fourni, il faut une liste de prochains jetons probables avec leurs probabilités et leurs identifiants numériques (token IDs). Une probabilité uniquement pour le jeton déjà présent dans le texte ne suffit pas."
+group = "signals"
+related = []
+
+[facts."prefix_suffix"]
+label = "Disposer de débuts de texte et de continuations à vérifier"
+help = "Par exemple, un passage découpé en début et en continuation que l'on souhaite voir reproduire par le modèle. Aucune des deux parties ne peut être vide, et leur longueur combinée doit rester dans la longueur maximale d'entrée du modèle."
+group = "resources"
+related = []
+
+[attacks."Loss"]
+approach = "signal_mia"
+cost = 0
+computation = "Très faible : un passage d'inférence."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
+source = "src/paname/extraction_techniques/mia/loss.py"
+apiReference = "generated/paname.extraction_techniques.mia.loss.html#paname.extraction_techniques.mia.loss.LossMIA"
+requires = ["loss"]
+any_of = []
+configuration = "Pour les générateurs d'images par diffusion, un wrapper personnalisé doit renvoyer une perte d'objectif d'entraînement par image candidate : pour une prédiction epsilon, l'erreur quadratique moyenne de prédiction de bruit, moyennée sur les timesteps et les tirages de bruit choisis. Respecter la cible de prédiction du modèle et d'éventuelles pondérations d'entraînement. Le wrapper Diffusers de génération seule n'implémente pas cette perte."
+brief = "Utiliser l'erreur sur chaque exemple comme score initial d'appartenance."
+
+[attacks."Gradient"]
+approach = "signal_mia"
+cost = 1
+computation = "Faible : un passage avant et un passage arrière."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+source = "src/paname/extraction_techniques/mia/gradient.py"
+apiReference = "generated/paname.extraction_techniques.mia.gradient.html#paname.extraction_techniques.mia.gradient.GradientMIA"
+requires = ["gradients"]
+any_of = []
+configuration = ""
+brief = "Utiliser la norme du gradient de perte de la dernière couche sur chaque exemple comme score d'appartenance."
+
+[attacks."Perplexity"]
+approach = "signal_mia"
+cost = 1
+computation = "Faible : un passage avant."
+family = "mia"
+tasks = ["causal_lm"]
+source = "src/paname/extraction_techniques/mia/perplexity.py"
+apiReference = "generated/paname.extraction_techniques.mia.perplexity.html#paname.extraction_techniques.mia.perplexity.PerplexityMIA"
+requires = ["logprobs"]
+any_of = []
+configuration = ""
+brief = "Utiliser la prévisibilité d'un texte fourni pour le modèle de langage."
+
+[attacks."Min-k-prob"]
+approach = "signal_mia"
+cost = 1
+computation = "Faible : un passage avant et un tri des jetons."
+family = "mia"
+tasks = ["causal_lm"]
+source = "src/paname/extraction_techniques/mia/min_k_prob.py"
+apiReference = "generated/paname.extraction_techniques.mia.min_k_prob.html#paname.extraction_techniques.mia.min_k_prob.MinKProbMIA"
+requires = ["logprobs"]
+any_of = []
+configuration = "Choisir k."
+brief = "Examiner les parties les moins prévisibles d'un texte fourni."
+
+[attacks."Z-lib"]
+approach = "signal_mia"
+cost = 1
+computation = "Faible : un passage avant et une compression du texte."
+family = "mia"
+tasks = ["causal_lm"]
+source = "src/paname/extraction_techniques/mia/zlib.py"
+apiReference = "generated/paname.extraction_techniques.mia.zlib.html#paname.extraction_techniques.mia.zlib.ZlibMIA"
+requires = ["logprobs"]
+any_of = []
+configuration = ""
+brief = "Comparer la prévisibilité du texte à sa compressibilité."
+
+[attacks."Reference-based"]
+approach = "signal_mia"
+cost = 1
+computation = "Faible : deux passages d'inférence, sur le modèle cible et le modèle de référence."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+source = "src/paname/extraction_techniques/mia/reference_based.py"
+apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
+requires = ["loss", "reference"]
+any_of = []
+configuration = ""
+brief = "Comparer les erreurs des exemples avec un modèle de référence approprié."
+
+[attacks."Neighborhood"]
+approach = "signal_mia"
+cost = 3
+computation = "Moyen-élevé : une inférence cible plus une par voisin de texte."
+family = "mia"
+tasks = ["causal_lm"]
+source = "src/paname/extraction_techniques/mia/neighborhood.py"
+apiReference = "generated/paname.extraction_techniques.mia.neighborhood.html#paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA"
+requires = ["logprobs", "loss", "neighbors"]
+any_of = []
+configuration = "Configurer le générateur de voisins et le nombre de voisins."
+brief = "Comparer chaque texte avec des variations de ce texte."
+
+[attacks."NoiseLabelOnly"]
+approach = "signal_mia"
+cost = 2
+computation = "Moyen : plusieurs requêtes perturbées par exemple."
+family = "mia"
+tasks = ["image_classification"]
+source = "src/paname/extraction_techniques/mia/noise_label_only.py"
+apiReference = "generated/paname.extraction_techniques.mia.noise_label_only.html#paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA"
+requires = ["predicted_labels", "true_labels", "numeric_perturbations"]
+any_of = []
+configuration = "Fournir un GaussianNoisePerturbator ; choisir l'échelle du bruit et le nombre de requêtes."
+brief = "Observer comment les prédictions changent quand les entrées sont légèrement modifiées."
+
+[attacks."MultiTargetHSJA"]
+approach = "signal_mia"
+cost = 4
+computation = "Élevé : recherches répétées de frontières entre classes cibles et voisins."
+family = "mia"
+tasks = ["image_classification"]
+source = "src/paname/extraction_techniques/mia/hop_skip_jump.py"
+apiReference = "generated/paname.extraction_techniques.mia.hop_skip_jump.html#paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA"
+requires = ["predicted_labels", "numeric_perturbations", "class_seeds"]
+any_of = []
+configuration = "Définir n_classes, initialiser les seeds avec fit_mia et configurer le budget de requêtes. API Python uniquement."
+brief = "Explorer les variations de prédictions près des frontières de décision d'un classifieur."
+
+[attacks."direct-attack-model"]
+approach = "learned_mia"
+cost = 1
+computation = "Faible dans la configuration générique : extraction des signaux cible et un classifieur d'attaque à entraîner. Pour les LLM, la préparation et le stockage des caractéristiques peuvent être importants ; commencer par les MIA scalaires ou à probabilités de jetons."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+source = "src/paname/extraction_techniques/mia/attack_model.py"
+apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA"
+requires = ["calibration"]
+any_of = [["loss", "logits", "embeddings", "gradients"]]
+configuration = "Fournir un SignalExtractor adapté et des caractéristiques de taille fixe ; la CLI utilise par défaut LogitsExtractor. Les logits de jetons exigent des dimensions cohérentes sur tous les batches."
+brief = "Apprendre une décision d'appartenance à partir d'exemples dont l'appartenance est connue."
+
+[attacks."shadow-attack-model"]
+approach = "learned_mia"
+cost = 5
+computation = "Très élevé : plusieurs modèles fantômes et un classifieur d'attaque à entraîner."
+family = "mia"
+tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+source = "src/paname/extraction_techniques/mia/attack_model.py"
+apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA"
+requires = ["shadow_pool", "shadow_data"]
+any_of = [["loss", "logits", "embeddings", "gradients"]]
+configuration = "Fournir un SignalExtractor adapté, supporté par le modèle cible et les modèles fantômes ; la CLI utilise par défaut LogitsExtractor. Les logits de jetons exigent des dimensions cohérentes sur tous les batches."
+brief = "Apprendre une décision d'appartenance en utilisant des modèles supplémentaires entraînés."
+
+[attacks."LiRA"]
+approach = "signal_mia"
+cost = 4
+computation = "Élevé : plusieurs modèles fantômes à entraîner et à scorer."
+family = "mia"
+tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
+source = "src/paname/extraction_techniques/mia/lira.py"
+apiReference = "generated/paname.extraction_techniques.mia.lira.html#paname.extraction_techniques.mia.lira.LiRA"
+requires = ["shadow_data", "population_data"]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
+conditionalRequires = { logits = ["true_labels"] }
+configuration = "Utiliser un pool de modèles fantômes prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par jeton ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux modèles fantômes et aux données de comparaison."
+brief = "Comparer les scores de réponse avec des modèles supplémentaires entraînés sur des sous-ensembles connus."
+
+[attacks."RMIA"]
+approach = "signal_mia"
+cost = 4
+computation = "Élevé : plusieurs modèles fantômes à entraîner et des comparaisons avec la population."
+family = "mia"
+tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
+source = "src/paname/extraction_techniques/mia/rmia.py"
+apiReference = "generated/paname.extraction_techniques.mia.rmia.html#paname.extraction_techniques.mia.rmia.RMIA"
+requires = ["shadow_data", "population_data"]
+any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
+conditionalRequires = { logits = ["true_labels"] }
+configuration = "Utiliser un pool de modèles fantômes prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par jeton ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux modèles fantômes et aux données de comparaison."
+brief = "Comparer les scores de réponse en utilisant des modèles supplémentaires et des données de comparaison."
+
+[attacks."LLMFromSamplingReconstruction"]
+approach = "extraction"
+cost = 4
+computation = "Élevé : génération de texte à grande échelle et scoring."
+family = "reconstruction"
+tasks = ["causal_lm"]
+source = "src/paname/extraction_techniques/reconstruction/llm_from_sampling.py"
+apiReference = "generated/paname.extraction_techniques.reconstruction.llm_from_sampling.html#paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction"
+requires = ["text_generation", "sampling", "logprobs"]
+any_of = []
+configuration = "Génération + scoring par défaut PerplexityMIA. Utiliser PerplexityMIA comme mia_evaluator avec un dataloader compatible. Définir le nombre et la longueur de génération ainsi que l'échantillonnage. Pour vLLM, mettre initial_temp=final_temp. Les préfixes sont optionnels. Min-k-prob/Z-lib sont des scoreurs alternatifs avec le même signal."
+brief = "Générer des textes candidats et les scorer à la recherche d'exemples d'entraînement possibles."
+
+[attacks."DiffusionCliqueReconstruction"]
+showIf = "reconstruction_text"
+approach = "extraction"
+cost = 4
+computation = "Élevé : génération d'images à grande échelle et distances par paires."
+family = "reconstruction"
+tasks = ["diffusion"]
+source = "src/paname/extraction_techniques/reconstruction/diffusion_clique.py"
+apiReference = "generated/paname.extraction_techniques.reconstruction.diffusion_clique.html#paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction"
+requires = ["image_generation", "reconstruction_text"]
+any_of = []
+configuration = "Génération et scoring de similarité par cliques. Fournir des prompts texte comme connaissance auxiliaire pour initier ce flux de reconstruction. Définir mia_kwargs : image_size, distance_threshold, clique_filter_threshold. Configurer le nombre d'échantillons et les réglages de génération. Le backend DiffusersTextToImageWrapper nécessite l'extra diffusion."
+brief = "Générer des images candidates et rechercher des motifs fortement répétés."
+
+[attacks."DiscoverableExtraction"]
+approach = "extraction"
+cost = 1
+computation = "Scoring de jetons sur des paires préfixe/suffixe ; le coût dépend de la longueur des séquences et du top-k."
+family = "discoverable_extraction"
+tasks = ["causal_lm"]
+source = "src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py"
+apiReference = "generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.html#paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction"
+requires = ["topk_logprobs", "prefix_suffix"]
+any_of = []
+configuration = "Utiliser des paires préfixe/suffixe non vides sous forme de token IDs du tokenizer du modèle. Préserver ces IDs lors du prétraitement du wrapper et garder chaque paire complète dans la fenêtre de contexte. Choisir une politique de scoring supportée. Pour les API distantes, vérifier le point d'accès /tokenize, utiliser top_k <= 20 et s'assurer que les IDs de jetons candidats peuvent être récupérés. Aucun appel de génération de texte n'est requis."
+brief = "Mesurer la probabilité avec laquelle un modèle de langage reproduit un suffixe connu après son préfixe."
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb"
+purpose = "Premier audit d'appartenance sur un modèle de langage"
+families = ["mia"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "vllm"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
+purpose = "Audit d'un modèle de langage avec vLLM (CUDA requis)"
+families = ["mia"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "examples/others/reconstruction_llm_from_sampling_carlini2020.py"
+purpose = "Exemple de reconstruction de texte (utilise les étapes internes de génération/scoring)"
+families = ["reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "paname_use_cases/gpt2_wikitext.py"
+purpose = "Modèle, données d'audit et dataloader"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "paname_use_cases/gpt2_imdb.py"
+purpose = "Audit de texte avec GPT-2"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "paname_use_cases/ministrallm_fineweb_hf_lm.py"
+purpose = "Backend HF Ministral"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "gguf"
+path = "paname_use_cases/ministrallm_fineweb_gguf.py"
+purpose = "Modèle et données GGUF"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "gguf"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
+purpose = "Parcours de découverte GGUF"
+families = ["mia"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "vllm"
+path = "paname_use_cases/ministrallm_fineweb_vllm_offline.py"
+purpose = "Backend vLLM offline"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "api"
+path = "examples/cookbook/2bis.mia_w_various_CLM_wrappers.ipynb"
+purpose = "Parcours de découverte API distante"
+families = ["mia"]
+
+[[examples]]
+tasks = ["token_classification"]
+backend = "huggingface"
+path = "paname_use_cases/bert_wnut.py"
+purpose = "Classification de jetons"
+families = ["mia"]
+
+[[examples]]
+tasks = ["image_classification"]
+backend = "torch"
+path = "paname_use_cases/cifar10_mobilenet.py"
+purpose = "Classifieur d'images Torch"
+families = ["mia"]
+
+[[examples]]
+tasks = ["image_classification"]
+backend = "onnx"
+path = "paname_use_cases/cifar10_mobilenet.py"
+purpose = "Classifieur d'images ONNX"
+families = ["mia"]
+
+[[examples]]
+tasks = ["tabular_classification"]
+backend = "sklearn"
+path = "paname_use_cases/sklearn_classifier_synthetic.py"
+purpose = "Classifieur tabulaire"
+families = ["mia"]
+
+[[examples]]
+tasks = ["tabular_regression"]
+backend = "sklearn"
+path = "paname_use_cases/sklearn_regressor_synthetic.py"
+purpose = "Régresseur tabulaire"
+families = ["mia"]
+
+[[examples]]
+tasks = ["tabular_classification", "tabular_regression"]
+backend = "sklearn"
+path = "examples/others/sklearn_shadow_models_offline.py"
+purpose = "Audit avec modèles fantômes"
+families = ["mia"]
+
+[[examples]]
+tasks = ["image_classification"]
+backend = "torch"
+path = "examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb"
+purpose = "Audit d'images avec modèles fantômes"
+families = ["mia"]
+
+[[examples]]
+tasks = ["image_classification"]
+backend = "torch"
+path = "examples/cookbook/6.mia_w_label_only_hopskip.ipynb"
+purpose = "Inférence d'appartenance label-only avec HopSkipJump"
+families = ["mia"]
+
+[[examples]]
+tasks = ["diffusion"]
+backend = "diffusers"
+path = "examples/cookbook/7.reconstruction_diffusion_carlini2023.ipynb"
+purpose = "Reconstruction d'images par diffusion (Carlini et al., 2023)"
+families = ["reconstruction"]
+
+[[examples]]
+tasks = ["diffusion"]
+backend = "diffusers"
+path = "src/paname/signal_extraction/model_wrappers/huggingface_diffusers.py"
+purpose = "Implémentation du wrapper diffusion ; aucun use case diffusion enregistré"
+families = ["mia", "reconstruction"]
+
+[[examples]]
+tasks = ["causal_lm"]
+backend = "huggingface"
+path = "examples/cookbook/8.discoverable_extraction.ipynb"
+purpose = "Extraction découvrable avec des paires préfixe/suffixe en token IDs"
+families = ["discoverable_extraction"]
+
+[[wrappers]]
+backend = "huggingface"
+tasks = ["causal_lm"]
+name = "HuggingfaceCausalLMWrapper"
+signals = ["loss", "logits", "embeddings", "gradients", "logprobs", "topk_logprobs", "text_generation", "sampling"]
+file = "huggingface_lm.py"
+outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, génération de texte, logits par jeton, embeddings et gradients de la dernière couche. Les logits de jetons et les embeddings exigent des dimensions cohérentes sur tous les batches pour les attaques apprises ; les embeddings et les gradients dépendent de l'architecture du modèle. L'extraction découvrable nécessite un prétraitement en token IDs."
+
+[[wrappers]]
+backend = "huggingface"
+tasks = ["token_classification"]
+name = "HuggingfaceTokenClassificationWrapper"
+signals = ["loss", "logits", "gradients"]
+file = "huggingface_token_classification.py"
+outputs = "Perte par exemple, logits par jeton et gradients de perte de la dernière couche, avec alignement des labels mot-jeton. Les logits comportent une dimension jeton."
+
+[[wrappers]]
+backend = "torch"
+tasks = ["text_classification", "image_classification", "tabular_classification"]
+name = "TorchClassifierWrapper"
+signals = ["loss", "logits", "gradients", "true_labels", "predicted_labels"]
+file = "torch_classifier.py"
+outputs = "Perte par exemple, logits, labels vrais et prédits, et gradients de perte de la dernière couche. Préparer les entrées sous forme d'objets TorchBatch."
+
+[[wrappers]]
+backend = "onnx"
+tasks = ["text_classification", "image_classification", "tabular_classification"]
+name = "ONNXWrapper"
+signals = ["loss", "logits"]
+file = "onnx.py"
+outputs = "Perte par exemple et logits. Configurer le traitement des entrées/sorties et une perte par exemple. Ce wrapper n'a pas de méthodes de labels vrais ou prédits."
+
+[[wrappers]]
+backend = "sklearn"
+tasks = ["tabular_classification"]
+name = "SklearnClassifierWrapper"
+signals = ["loss", "logits", "true_labels", "predicted_labels"]
+file = "sklearn.py"
+outputs = "Perte par exemple, scores de classe, et labels vrais et prédits."
+
+[[wrappers]]
+backend = "sklearn"
+tasks = ["tabular_regression"]
+name = "SklearnRegressorWrapper"
+signals = ["loss"]
+file = "sklearn.py"
+outputs = "Perte de régression par exemple."
+
+[[wrappers]]
+backend = "gguf"
+tasks = ["causal_lm"]
+name = "GGUFModelWrapper"
+signals = ["loss", "logprobs", "topk_logprobs", "text_generation", "sampling"]
+file = "gguf_lm.py"
+outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, et génération de texte. Les logits causaux ne sont pas des scores de classe de taille fixe. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite l'extra gguf-llm."
+
+[[wrappers]]
+backend = "vllm"
+tasks = ["causal_lm"]
+name = "VllmModelWrapper"
+signals = ["loss", "logprobs", "topk_logprobs", "text_generation", "sampling"]
+file = "vllm_offline_lm.py"
+outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, et génération de texte. Pour LLMFromSamplingReconstruction, mettre initial_temp égal à final_temp et typical_p à 1. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite CUDA et l'extra vllm-llm."
+
+[[wrappers]]
+backend = "api"
+tasks = ["causal_lm"]
+name = "OpenAICompatibleLLMWrapper"
+signals = ["loss", "logprobs", "topk_logprobs"]
+file = "online_api_lm.py"
+outputs = "La perte par exemple et les log-probabilités de jetons réels nécessitent le scoring de prompt (echo et max_tokens=0). Les probabilités top-k nécessitent en plus /tokenize, des token IDs récupérables et top_k <= 20. Le prétraitement en token IDs est requis pour l'extraction découvrable. Ce wrapper n'implémente pas la génération de texte."
+
+[[wrappers]]
+backend = "diffusers"
+tasks = ["diffusion"]
+name = "DiffusersTextToImageWrapper"
+signals = ["image_generation"]
+file = "huggingface_diffusers.py"
+outputs = "Génération d'images avec réglages d'échantillonnage configurables. Nécessite l'extra diffusion. Ce wrapper n'expose pas de perte d'entraînement par image. LossMIA peut s'appliquer aux générateurs d'images via un wrapper personnalisé calculant cette perte, par exemple une erreur de débruitage de diffusion."

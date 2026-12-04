@@ -1,0 +1,3927 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/examples/1.mia_getting_started.nblink:9
+msgid "Getting started with MIAs"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:21
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:53
+msgid "Outline"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:23
+msgid "Loading data and training models"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:24
+msgid "Use Paname to run MIAs"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:25
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:26
+msgid "Generate a report"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:37
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:38
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:20
+msgid "Intro"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:39
+msgid ""
+"This introductory notebook provides a first step toward learning how to "
+"use PANAME. We focus on performing Membership Inference Attacks (MIAs) "
+"against standard AI models."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:41
+msgid ""
+"Membership inference attacks (MIAs) aim to determine whether a given data"
+" point was included in a model's training dataset. A data point included "
+"in the training dataset is referred to as a member, while one that was "
+"not included is a non-member. Membership inference is a fundamental form "
+"of privacy leakage, as it reveals whether an individual's data was used "
+"to train a model. It also provides an upper bound on the privacy leakage "
+"that can be exploited by other attacks and often serves as a preliminary "
+"step toward more complex privacy attacks, such as attribute inference "
+"(not yet implemented in the library) and data reconstruction."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:44
+msgid ""
+"This notebook is designed as an accessible starting point for discovering"
+" the library, understanding its core abstractions, and exploring its "
+"modularity and flexibility."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:46
+msgid ""
+"In particular, we demonstrate how the same PANAME code can be used to "
+"audit models from different machine learning frameworks, here PyTorch and"
+" scikit-learn, once the models and their associated data have been "
+"properly wrapped in PANAME abstractions."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:58
+msgid "0. Imports"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:113
+msgid "1. Loading data and training models"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:115
+msgid ""
+"In this part, we load the dataset and train the AI models that will be "
+"audited using PANAME in Section 2."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:118
+msgid "1.1. Loading the CIFAR10 dataset"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:120
+msgid ""
+"We will use the standard CIFAR10. Below, we load the dataset from "
+"Huggingface and keep only 1,000 train and test points so the notebook "
+"remains fast to execute even on CPU. You can change the number of points "
+"by changing the value of ``TRAIN_SIZE`` and ``TEST_SIZE`` in the "
+"preamble. We also fix the seed for reproducibility."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:169
+msgid "1.2. Train a ResNet18 in Pytorch"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:180
+msgid ""
+"We will use PANAME to audit two models in two different frameworks. The "
+"first one is a ResNet18 in Pytorch. We define the model and a simple "
+"Pytorch training loop."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:246
+msgid ""
+"We create Pytorch data loaders, and train the ResNet for 5 epochs (you "
+"can modify this number in ``EPOCHS``). It should take approximately 1 "
+"minute to run on a laptop using only the CPU."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:325
+msgid ""
+"We obtain a model that largely overfits the training set: the model has "
+"very different performance on train and test data, so we can expect that "
+"MIAs will perform well. This is fine for illustration purposes; of course"
+" in practice you would like to avoid it."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:337
+msgid "1.3. Train a Multi-Layer Perceptron (MLP) in Sklearn-learn"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:348
+msgid ""
+"Our second model will be a Multi-Later Perception (MLP) in Sklearn-learn,"
+" with 3 hidden layers of 256 neurons each."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:350
+msgid ""
+"We format the data for scikit-learn, and train the model. It should take "
+"approximately 1 minute to run on a laptop using only the CPU."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:409
+msgid "2. Use PANAME to run MIAs"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:420
+msgid ""
+"So far, we have focused on standard machine learning tasks: preparing the"
+" data and training our target models. We now introduce PANAME to perform "
+"Membership Inference Attacks (MIAs) against these models."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:422
+msgid ""
+"At a high level, given a target model and a data point whose membership "
+"status is to be inferred, a membership inference attack (MIA) extracts "
+"one or more *signals* from the model's behavior on that data point. For "
+"example, a simple loss-based MIA uses the model's loss on the data point "
+"as its signal. The extraction technique then uses these signals to "
+"distinguish members from non-members."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:424
+msgid ""
+"To perform a MIA with PANAME, we first wrap the target model using "
+"PANAME's unified abstraction (Section 2.1) and prepare the audit dataset "
+"(Section 2.2). We can then use PANAME to run various MIAs (Section 2.3)."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:427
+msgid "2.1. Wrap the models"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:429
+msgid ""
+"PANAME is designed to work seamlessly with models from different machine "
+"learning frameworks. To achieve this, it provides a unified abstraction "
+"for models through *wrappers*. These wrappers expose the model signals "
+"required by extraction techniques, such as MIAs, through a common "
+"interface."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:431
+msgid ""
+"This design has two main advantages: extraction techniques can be "
+"implemented in a framework-agnostic way, and users can leverage them with"
+" models from different frameworks simply by wrapping their models in the "
+"appropriate wrapper."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:433
+msgid ""
+"PANAME provides built-in wrappers for common use cases. You can explore "
+"the available wrappers in the documentation or in the "
+"``signal_extraction/model_wrappers`` directory of the source code. If "
+"needed, you can also implement a custom wrapper, as demonstrated in the "
+"dedicated notebook."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:435
+msgid ""
+"For our PyTorch and scikit-learn classifiers, we will use the built-in "
+"``TorchClassifierWrapper`` and ``SklearnClassifierWrapper``, "
+"respectively."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:458
+msgid "2.2. Create the audit dataset"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:460
+msgid ""
+"the audit dataset consists of two sets of data points: members, which "
+"were used to train the target model, and non-members, which were not. In "
+"this example, we use the training data as members and held-out test data "
+"as non-members. Since both sets are randomly sampled from the same "
+"CIFAR-10 dataset, they are independent and identically distributed "
+"(i.i.d.), ensuring an unbiased audit. In practice, however, constructing "
+"an i.i.d. audit dataset can be challenging, depending on the use case and"
+" the available data. For further guidance, see the notebook on good "
+"practices for constructing audit datasets."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:463
+msgid ""
+"Below, we use two PANAME helper functions, "
+"``make_mia_inputs_huggingface`` and ``make_mia_inputs_sklearn``, to "
+"prepare the audit dataset and data loader in the appropriate format for "
+"each target model (our Pytorch ResNet and scikit-learn MLP, "
+"respectively). We then collect each wrapped model together with its "
+"corresponding audit dataset and data loader in the mia_inputs list, ready"
+" for use in the subsequent audits."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:577
+msgid "2.3. Run a MIA"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:579
+msgid ""
+"We are now ready to perform membership inference attacks (MIAs) against "
+"our two target models. To keep things simple, we use ``LossMIA``, a loss-"
+"based extraction technique that uses the model's loss on each data point "
+"as a signal to infer membership. More advanced MIAs are showcased in the "
+"other notebooks."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:581
+msgid "All MIAs are executed as follows:"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:583
+msgid "Instantiate the technique on the wrapped model"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:584
+msgid ""
+"Call the method ``fit_mia`` to fit the technique (for ``LossMIA``, this "
+"is a no-op, so passing ``mia_dataset`` below only illustrates the general"
+" API)"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:585
+msgid ""
+"Call the method ``compute_mia_score`` to compute the MIA scores from "
+"signals"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:586
+msgid "Compute success metrics using ``MIAResult``"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:590
+msgid ""
+"**Important:** For techniques that actually require fitting (such as "
+"``DirectAttackModelMIA`` or shadow-model techniques), the calibration "
+"dataset passed to ``fit_mia`` **must be disjoint** from the audit dataset"
+" passed to ``compute_mia_score`` (for example using "
+"``paname.io.dataset.split_calibration_and_audit``). Otherwise, the fitted"
+" attack model can overfit the audit data and severely bias the evaluation"
+" metrics (e.g., inflating the AUC toward 1.0)."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:647
+msgid "Let's see the results!"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:760
+msgid ""
+"The table above reports three metrics derived from the MIA score: the "
+"Area Under the Receiver Operating Characteristic Curve (AUC) and the True"
+" Positive Rate (TPR) at False Positive Rates (FPRs) of 1% and 0.01%."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:762
+msgid ""
+"**AUC** measures how well the extraction technique distinguishes members "
+"from non-members across all possible decision thresholds. An AUC of 0.5 "
+"corresponds to random guessing, while an AUC of 1 indicates perfect "
+"discrimination."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:763
+#, python-format
+msgid ""
+"**TPR at FPR = 1%** measures the proportion of members correctly "
+"identified when the decision threshold is set so that at most 1% of non-"
+"members are incorrectly classified as members."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:764
+#, python-format
+msgid ""
+"**TPR at FPR = 0.01%** measures the proportion of members correctly "
+"identified under the stricter constraint that at most 0.01% of non-"
+"members are incorrectly classified as members."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:766
+msgid ""
+"The two TPR metrics are particularly informative in privacy auditing, as "
+"they evaluate the technique's ability to confidently identify some "
+"members while keeping false positives low. For the three metrics, higher "
+"values indicate a stronger technique and, consequently, greater potential"
+" privacy risk."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:768
+msgid ""
+"Overall, the results indicate substantial privacy leakage in this "
+"example, as evidenced by AUC values close to 1. This is expected, given "
+"that the target models were shown earlier to heavily overfit their "
+"training data, making membership easier to infer even from the model loss"
+" alone. The leakage is more pronounced for ResNet18, which is also "
+"consistent with its greater model capacity. If similarly high values were"
+" observed for models trained on sensitive data, this would typically "
+"signal a significant privacy risk and warrant mitigation measures, such "
+"as reducing overfitting."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:781
+msgid "3. Generate a report"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:783
+msgid ""
+"PANAME can generate an audit report in Markdown format that summarizes "
+"the results. The report is displayed below. In addition to the metrics "
+"presented above, it includes the ROC curve (both the full curve and a "
+"zoomed-in view of the low-FPR region), the distribution of MIA scores for"
+" members and non-members, and metadata about the audit."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:785
+msgid ""
+"We generate the report for the MLP model with ``generate_mia_report``, "
+"and display it below."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:820
+msgid ""
+"*Rapport généré par PANAME v0.1 (Build "
+"92b6640c38b8eff6523d6e2cedec20aab56f8b30) officiel.*"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:829
+msgid "**Generated_by**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:829
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:598
+msgid "examples notebook"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:836
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:605
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:263
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1405
+msgid "**Used Paname commit**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:836
+msgid "92b6640c38b8eff6523d6e2cedec20aab56f8b30"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:837
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:606
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:264
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1406
+msgid "**Report generation date**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:837
+msgid "2026-11-12"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:838
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:607
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:265
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1407
+msgid "**Random state**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:838
+msgid "Random state not specified"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:845
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:614
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:272
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1414
+msgid "**Target model**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:845
+msgid "MLP"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:846
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:615
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:273
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1415
+msgid "**Model wrapper**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:846
+msgid "SklearnClassifierWrapper"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:847
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:616
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:274
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1416
+msgid "**Audit set**"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:847
+msgid "2000 samples (1000 members / 1000 non-members)"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:853
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:622
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:280
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1422
+msgid ""
+"The standard error of each metric is reported in brackets. \\* (resp. "
+"\\**) indicates significance at the 5% (resp. 1%) level."
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:856
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:625
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:283
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1425
+msgid "MIA"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:856
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:625
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:283
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1425
+msgid "AUC"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:856
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:625
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:283
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1425
+msgid "TPR@1%"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:856
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:625
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:283
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1425
+msgid "TPR@0.01%"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:858
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:509
+msgid "LossMIA"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:858
+msgid "0.8744*\\* (0.0080)"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:858
+msgid "0.0110 (0.0062)"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:858
+msgid "0.0000 (0.0017)"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:861
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:634
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:288
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1434
+#, python-brace-format
+msgid ""
+"**AUC**: Illustrates the performance of the classifier : formally, it is "
+"the area under the TPR@FPR curve for different values of FPR. "
+"Probabilistically, one can interpret that as the probability, given a "
+"{member, non-member} pair, that the mia score of the member is higher "
+"than the mia score of the non-member"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:862
+#, python-format
+msgid ""
+"**TPR@1%**: Fraction of members that are classified as such when choosing"
+" an operating point where only 1% of actual non-members are classified as"
+" members"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:863
+#, python-format
+msgid ""
+"**TPR@0.01%**: Fraction of members that are classified as such when "
+"choosing an operating point where only 0.01% of actual non-members are "
+"classified as members"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:886
+msgid "mia_simple_report_roc.png"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:918
+msgid "mia_simple_report_scores.png"
+msgstr ""
+
+#: ../../source/examples/1.mia_getting_started.nblink:930
+msgid ""
+"Rapport généré par PANAME v0.1 (Build "
+"92b6640c38b8eff6523d6e2cedec20aab56f8b30) officiel. Ce rapport est un "
+"outil d'aide à la décision technique et ne constitue pas une "
+"certification de conformité juridique délivrée par la CNIL."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:9
+msgid "Running LLM MIAs on an overfitted GPT-2 model with a reference signal"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:21
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:12
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:12
+msgid "End-to-end walkthrough"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:23
+msgid "Here is the step-by-step plan covered in this notebook:"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:25
+msgid ""
+"**Load models & build PANAME interfaces** - instantiate a "
+"``HuggingfaceCausalLMWrapper`` for the overfitted **target** model and "
+"another for the base GPT-2 **reference** model, along with the shared "
+"``ActualCausalLogProbsExtractor`` and ``LossExtractor``."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:26
+msgid ""
+"**Load the audit dataset** - a small IMDB split with known members / non-"
+"members, wrapped into a ``PanameDataset`` with a ``membership`` column."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:37
+msgid ""
+"**Step 1 - Signal extraction** - run the overfitted model **once** over "
+"the audit dataset and cache the per-token causal log-probabilities (the "
+"expensive, model-dependent part); extract the scalar **loss of base GPT-2"
+" directly**, as that model is only used as a reference signal."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:38
+msgid ""
+"**Step 2 - Offline scoring** - from the cached signals *only*, compute "
+"the scores of the ``PerplexityMIA``, ``MinKProbMIA`` (k=10 and k=50), "
+"``ZlibMIA`` **and** ``ReferenceBasedMIA`` extraction techniques without "
+"touching the target model again."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:39
+msgid ""
+"**Evaluation & reports** - wrap the scores into ``MIAResult`` objects and"
+" generate the Markdown + ROC / score-distribution report for the "
+"overfitted model."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:40
+msgid ""
+"**Extras** - comparison with the classic one-shot approach, and the "
+"training snippet used to produce the overfitted model."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:52
+msgid "Overview"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:54
+msgid ""
+"This notebook aims at giving a first walkthrough to get a first handling "
+"of the library and the abstractions in the specific use case of causal "
+"language models."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:57
+msgid "MIAs tested"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:59
+msgid ""
+"\"perplexity MIA\" : the main idea is to query a model with a target text"
+" and measures its perplexity (measure of the likelihood of the sequence "
+"of tokens). If the perplexity is unusually low compared to similar unseen"
+" text, the attacker infers the model likely saw that text during "
+"training."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:60
+msgid ""
+"\"min k probs MIA\" : method to check if a model has seen a text before "
+"by looking at the k least likely tokens and measuring how confident the "
+"model still is about them. If even those low-probability tokens have "
+"relatively high likelihood, it suggests the model may have memorized the "
+"text."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:61
+msgid ""
+"\"zlib MIA\" : method to check if a model has seen a text before by "
+"comparing the model's prediction loss with how compressible the text is "
+"using zlib. If the model predicts the text unusually well relative to its"
+" compressibility, it suggests the model may have memorized or seen the "
+"text during training."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:62
+msgid ""
+"\"reference-based MIA\" (difficulty calibration) : the loss of the "
+"overfitted **target** model is normalised by the loss of a **reference** "
+"model (the base pre-trained GPT-2 here). Some texts are intrinsically "
+"\"easy\" for *any* model; subtracting the reference loss cancels out this"
+" difficulty and isolates the membership signal. If the target model "
+"assigns a much lower loss than the reference model, the text was likely "
+"seen during training."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:74
+msgid "Workflow"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:76
+msgid ""
+"This document also demonstrates the **two-step workflow** for membership-"
+"inference attacks (MIAs) on models where inference can be compute "
+"intensive (like LLMs)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:78
+msgid ""
+"**Step 1 - Signal extraction** - run the model once, cache the raw per-"
+"token causal log-probabilities (for the token-level extraction "
+"techniques) and/or the scalar loss (for the reference model)."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:79
+msgid ""
+"**Step 2 - Offline scoring** - compute any number of techniques from the "
+"cached signals without touching the model again."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:83
+msgid ""
+"The demo uses a **small IMDB split**, the over-fitted GPT-2 model "
+"``peren-gouv/gpt2-finetuned-imdb-overfit`` as the **target**, and the "
+"base pre-trained GPT-2 (``gpt2``) **only** as a reference signal, so that"
+" the scores are meaningful without lengthy training."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:95
+msgid "Imports & configuration"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:167
+msgid "Load models, dataset and build Paname interfaces"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:269
+msgid "Step 1 - Signal extraction (model-dependent, runs once)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:271
+msgid ""
+"Each model is run **once** over the audit set and its signals are cached."
+" Because the extraction techniques in Step 2 read *only* the cached "
+"signals, we can immediately **delete each model and its wrapper** once "
+"its signals have been extracted - freeing RAM / VRAM without losing any "
+"ability to score techniques. We first run the **first wrapper** (the "
+"target model), free it, then **call the second wrapper** (the reference "
+"model) to obtain the reference loss, and free it as well."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:438
+msgid ""
+"These signals can be easily dropped in a container (e.g. a pickle) and "
+"reopened:"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:460
+msgid "Step 2 - Compute extraction techniques from cached signals"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:517
+msgid ""
+"The results can be exported easily as CSV or JSON (with the ``MIAResult``"
+" ``to_csv()`` and ``to_json()`` method):"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:534
+msgid "Evaluation - compute metrics and generate reports"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:545
+msgid ""
+"Generation of the MIA report (with ROC curves and score distribution "
+"figures) using ``generate_mia_report``. We can give it all the different "
+"``MIAResult`` objects so we get a comprehensive report."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:589
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:247
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1389
+msgid ""
+"*Report generated by PANAME official v0.0.2 (Build "
+"fbf380a8cd557e6b1e92adb7b88adde0c8c6d68a).*"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:598
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:256
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1398
+msgid "**Generated by**"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:605
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:263
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1405
+msgid "fbf380a8cd557e6b1e92adb7b88adde0c8c6d68a"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:606
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:264
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1406
+msgid "2026-12-04"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:607
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1407
+msgid "42"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:614
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:272
+msgid "peren-gouv/gpt2-finetuned-imdb-overfit"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:615
+msgid "HuggingfaceCausalLMWrapper"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:616
+msgid "400 samples (200 members / 200 non-members)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:627
+msgid "PerplexityMIA"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:627
+msgid "0.9086*\\* (0.0153)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:627
+msgid "0.1250\\* (0.0658)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:627
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:628
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:629
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:630
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:631
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:285
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1427
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1429
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1431
+msgid "n/a"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:628
+msgid "MinKProbMIA_k10"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:628
+msgid "0.9521*\\* (0.0111)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:628
+msgid "0.4150*\\* (0.0821)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:629
+msgid "MinKProbMIA_k50"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:629
+msgid "0.9145*\\* (0.0148)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:629
+msgid "0.2000*\\* (0.0644)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:630
+msgid "ZlibMIA"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:630
+msgid "0.7903*\\* (0.0226)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:630
+msgid "0.1450\\* (0.0603)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:631
+msgid "ReferenceBasedMIA"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:631
+msgid "1.0000*\\* (0.0000)"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:635
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:289
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1435
+#, python-format
+msgid ""
+"**TPR@1%**: Fraction of members that are classified as such when choosing"
+" an operating point where only 1% of actual non-members are classified as"
+" members. Requires at least 100 non-members in the audit set to be "
+"measurable (at least 1,000 recommended for a reliable estimate)."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:636
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:290
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1436
+#, python-format
+msgid ""
+"**TPR@0.01%**: Fraction of members that are classified as such when "
+"choosing an operating point where only 0.01% of actual non-members are "
+"classified as members. Requires at least 10,000 non-members in the audit "
+"set to be measurable (at least 100,000 recommended for a reliable "
+"estimate)."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:638
+msgid ""
+"Note: at least one metric could not be computed and is reported as n/a. "
+"With 200 non-members in the audit set, the smallest measurable FPR is "
+"0.5%, so a TPR at a lower FPR cannot be measured. To report a TPR at a "
+"given FPR, the audit set must contain at least 1/FPR non-members (at "
+"least 10/FPR recommended for a reliable estimate)."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:661
+msgid "mia_overfit_clm_report_roc.png"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:693
+msgid "mia_overfit_clm_report_scores.png"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:705
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:359
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1505
+msgid ""
+"Report generated by PANAME official v0.0.2 (Build "
+"fbf380a8cd557e6b1e92adb7b88adde0c8c6d68a). This report is a technical "
+"decision-making tool and does not constitute a certification of legal "
+"compliance issued by the CNIL."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:717
+msgid "Extras"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:729
+msgid "comparison with the classic one-shot approach"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:731
+msgid ""
+"The classic one-shot call internally re-runs the signal extraction for "
+"each extraction technique, which is **much slower** when many techniques "
+"share the same signals. The block below runs the same techniques the "
+"\"old way\" just to illustrate that the results match."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:733
+msgid ""
+"**Note:** this one-shot comparison needs the wrappers to still be in "
+"memory, but we deleted them in **Step 1** above. To run it, either run it"
+" *before* the deletion step, or re-run the \"Load models\" cell to reload"
+" the models and their wrappers first."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:764
+msgid "code to train the overfitted model"
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:775
+msgid ""
+"Takes ~5 minutes with a RTX 2080 Ti 11GB, as the model has been uploaded "
+"on Hugging Face (``peren-gouv/gpt2-finetuned-imdb-overfit``) no need to "
+"train it yourself."
+msgstr ""
+
+#: ../../source/examples/2.mia_CLM_w_precomputed_workflow.nblink:777
+msgid "Here is the snippet used :"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:9
+msgid "LLM MIAs – Same extraction technique, Different Back‑ends"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:12
+msgid "Motivation"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:14
+msgid ""
+"The same membership‑inference pipeline can be applied to a language model"
+" served through **different back‑ends**:"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:16
+msgid "**OpenAI‑compatible API** (e.g. a locally‑served vLLM endpoint)."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:17
+msgid "**HuggingFace model**"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:18
+msgid ""
+"Other **GGUF model and VLLM offline** (not detailled too much but "
+"equivalent with wrapper specific params)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:20
+msgid ""
+"Both back‑ends expose Paname wrapper classes that implement the same "
+"``ActualCausalLogProbsWrapper`` protocol, so the *rest of the pipeline "
+"stays identical*."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:32
+msgid "Imports & shared configuration"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:74
+msgid "Helper to build dataset & dataloader (common)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:99
+msgid "Backend A - HuggingFace model"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:101
+msgid ""
+"Tthe model is now loaded **directly from Hugging Face** through the "
+"``HuggingfaceCausalLMWrapper``. Only the wrapper differs - the dataset, "
+"dataloader builder and extraction technique are reused as-is."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:113
+msgid "model wrapper"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:115
+msgid ""
+"The ``HuggingfaceCausalLMWrapper`` exposes the "
+"``ActualCausalLogProbsWrapper`` protocol, so the scoring / reporting code"
+" below is identical."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:183
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:449
+msgid "run the MIA"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:256
+msgid "Entity name not specified"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:265
+msgid "1999"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:273
+msgid "HF LLM"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:274
+msgid "4 samples (2 members / 2 non-members)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:285
+msgid "PerplexityMIA_HF"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:285
+msgid "1.0000 (0.0000)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:292
+msgid ""
+"Note: at least one metric could not be computed and is reported as n/a. "
+"With 2 non-members in the audit set, the smallest measurable FPR is 50%, "
+"so a TPR at a lower FPR cannot be measured. To report a TPR at a given "
+"FPR, the audit set must contain at least 1/FPR non-members (at least "
+"10/FPR recommended for a reliable estimate)."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:315
+msgid "mia_clm_hf_roc.png"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:347
+msgid "mia_clm_hf_scores.png"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:371
+msgid "Backend B – OpenAI‑compatible API (vLLM)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:373
+msgid ""
+"(the cells are not run as you need to have the server first, but "
+"highlights the code)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:385
+msgid "serve the model"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:387
+msgid ""
+"As we use a remote model as API we need to serve it first. If you already"
+" serve it you can skip this step."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:389
+msgid ""
+"You need to have a specific virtual environment where vllm is installed "
+"(need CUDA device available otherwise install should be done differently,"
+" see `install docs "
+"<https://docs.vllm.ai/en/stable/getting_started/installation/>`__):"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:396
+msgid ""
+"From the vllm installed venv is in the current directory, you just have "
+"to run this command to to start your sever (specify the port you want to "
+"use and add the tokenizer as we use base GPT2 tokenizer) and wait to have"
+" you server spawn:"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:412
+msgid "set the model wrapper"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:414
+msgid ""
+"Definition of the model's signal extractor (ie. a model wrapper) with the"
+" url, port, the model's maximum context length (``model_max_length``) and"
+" the backend used (``vllm`` or ``other``)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:477
+msgid "Backend C – GGUF model (llama.cpp)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:479
+msgid ""
+"The ``GGUFModelWrapper`` (from "
+"``paname.signal_extraction.model_wrappers.gguf_lm``) loads a quantized "
+"model from a ``.gguf`` file through the llama.cpp backend and exposes the"
+" same ``ActualCausalLogProbsWrapper`` / ``LossModelWrapper`` protocols. "
+"It is best suited to CPU-oriented setups and requires ``--extra gguf-"
+"llm``."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:492
+msgid ""
+"Only the wrapper differs - the dataset, dataloader builder and MIA are "
+"reused as-is:"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:512
+msgid "Backend D – vLLM (offline)"
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:514
+msgid ""
+"``VllmModelWrapper`` (from "
+"``paname.signal_extraction.model_wrappers.vllm_offline_lm``) instantiates"
+" a vLLM ``LLM`` directly *in-process* from safetensors weights - no "
+"server needed (unlike Backend B). It requires ``--extra vllm-llm`` (not "
+"available on macOS/CPU)."
+msgstr ""
+
+#: ../../source/examples/2bis.mia_w_various_CLM_wrappers.nblink:525
+msgid "Again, the rest of the pipeline stays identical:"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:9
+msgid "Minimal shadow model MIA on torch classifier"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:21
+msgid "End-to-end walkthrough:"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:23
+msgid ""
+"Training main model and several shadow models (specific to user's use "
+"case) 1.1. Define hyperparameters and utility train/validation functions "
+"1.2 Train user/target model on the CIFAR100 dataset 1.3 Train several "
+"shadow models on data sampled from the same distribution as the one used "
+"to train target model"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:24
+msgid ""
+"Create the interface to fit datasets, target and shadow models into "
+"PANAME's abstraction"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:25
+msgid "Run **AttackModelWithShadowModelsMIA**, **LiRA** and **RMIA**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:41
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:21
+msgid "Context"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:43
+msgid ""
+"Building on the introductory notebooks covering basic Membership "
+"Inference Attacks (MIAs) (see ```1.mias_clm.ipynb`` "
+"<examples/notebooks/1.mias_clm.ipynb>`__ and ```1b.mias_clm_api.ipynb`` "
+"<examples/notebooks/1b.mias_clm_api.ipynb>`__), we now explore MIAs "
+"utilizing **shadow models**. We avoided this approach in the earlier "
+"notebooks because it is highly compute-intensive, requiring the attacker "
+"to from-scratch train :math:`K` separate models similar to the target. "
+"Exploring it now, however, allows us to showcase the more complex "
+"programmatic mechanisms required to execute state-of-the-art MIAs."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:46
+msgid ""
+"The core idea of a shadow model attack is to train separate proxy models "
+"(the \"shadow models\") to mimic the target model’s behavior. By "
+"controlling the training data of these shadow models, the attacker can "
+"learn precise statistical patterns that distinguish \"seen\" (member) "
+"data from \"unseen\" (non-member) data."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:48
+msgid ""
+"This approach relies on a specific threat model with two main assumptions"
+" regarding the attacker's capabilities:"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:50
+msgid ""
+"**Data Access:** The attacker has access to a *population dataset* drawn "
+"from the same underlying distribution (IID) as the target model's "
+"training data."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:51
+msgid ""
+"**Training Knowledge:** The attacker knows (and has the compute to "
+"replicate) the target model's exact training pipeline, including its "
+"architecture and hyperparameters."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:53
+msgid ""
+"Using a training function (``train_fn()``) and the "
+"``population_dataset``, the attacker repeatedly samples subsets of the "
+"data to train :math:`K` shadow models. Crucially, the attacker has "
+"ground-truth knowledge of exactly which samples were included in the "
+"training set of the :math:`k`-th shadow model, and which were left out."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:55
+msgid ""
+"Once the shadow models are trained, various techniques can be employed to"
+" exploit the behavioral differences between members and non-members. "
+"These include:"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:57
+msgid ""
+"**Likelihood Ratio Tests:** Establishing statistical thresholds based on "
+"confidence scores (e.g., ```LiRA`` "
+"<../../../src/paname/extraction_techniques/mia/lira.py>`__, ```RMIA`` "
+"<../../../src/paname/extraction_techniques/mia/rmia.py>`__)."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:58
+msgid ""
+"**Attack Models (Meta-classifiers):** Training a secondary binary "
+"classifier on the outputs of the shadow models to predict membership "
+"(```Attack Model with Shadow Models`` "
+"<../../../src/paname/extraction_techniques/mia/attack_model.py>`__)."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:60
+msgid ""
+"Finally, these learned patterns or statistical thresholds are applied to "
+"the outputs of the *target* model to confidently infer whether a specific"
+" sample was part of its original training set."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:62
+msgid "*See section 1.3 for shadow model training.*"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:74
+msgid "0.Imports"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:134
+msgid ""
+"1. Training main model and several shadow models (specific to user's use "
+"case)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:136
+msgid ""
+"The user has to provide a model to run membership inference attacks. In "
+"this notebook, we train a model on CIFAR data."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:148
+msgid "1.1 Define hyperparameters and utility train/validation functions"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:159
+msgid "**Hyperparametters and setup**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:205
+msgid ""
+"**Define a training and evaluation function** (that will be used to train"
+" the user's target model and the adversary's shadow models)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:336
+msgid "**importing the dataset**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:361
+msgid "1.2 Train user/target model on the CIFAR100 dataset"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:363
+msgid ""
+"If the target model is already trained, it can be directly imported and "
+"this step can be skipped."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:597
+msgid ""
+"1.3 Train several shadow models on data sampled from the same "
+"distribution as the one used to train target model"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:599
+msgid ""
+"In this section, we train the shadow models and save them, in order to "
+"import and use them later. If the shadow models are already trained, this"
+" step can be skipped."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:621
+msgid ""
+"**Use the test split of cifar 100 as shadow data (it follows the same "
+"distibution as the training data)**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:937
+msgid "2. Building interfaces for Paname"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:948
+msgid ""
+"Paname is framework-agnostic. It aims at abstracting the extraction "
+"techniques (and thus the signal extraction such as losses & logits) over "
+":"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:950
+msgid "datasets / dataloaders / preprocessing"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:951
+msgid "models (backend, task, architecture ...)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:953
+msgid "Thus we require the user to write/specify"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:955
+msgid ""
+"a dataset (here a PyTorch dataset wrapping the HuggingFace CIFAR100 "
+"dataset)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:956
+msgid "a dataloader (preprocessing + collate logics)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:957
+msgid ""
+"a model wrapper such as TorchClassifierWrapper to allow signal extraction"
+" from model and dataloader"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:958
+msgid "model serialization (loading)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:959
+msgid ""
+"the shadow model pool when shadow models are trained by the user (as it "
+"is the case in this example)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:970
+msgid ""
+"**Build a deterministic dataloader compatible with PANAME's torch model "
+"wrappers**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:993
+msgid "**Prepare data**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1004
+msgid ""
+"To perform a MIA, the attacker needs to know how the target model behaves"
+" on training (member) data vs. unseen (non-member, often test) data. With"
+" shadow model based techniques, the attacker can leverage a \"population "
+"dataset\" of in-Distribution non-members. Shadow models are trained on "
+"the population dataset to mimic the target model in order to learn the "
+"statistical difference beween members and non-members."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1030
+msgid ""
+"**Prepare an audit dataset that contains both images used for the "
+"training of the TARGET model and images that were not used**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1060
+msgid ""
+"**Define a model loader to load saved shadow models from the provided "
+"path**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1090
+msgid ""
+"Use PANAME's ``TorchClassifierWrapper`` to extract signals from the "
+"classifiers. Its ``criterion`` argument defines how to compute a loss "
+"from the model's predictions and the true labels. We use "
+"``CrossEntropyLoss`` because CIFAR100 is a multiclass classification task"
+" and this is the loss used to train the models. Setting "
+"``reduction=\"none\"`` returns one loss per example instead of averaging "
+"across the batch, so loss-based extraction techniques can score each "
+"example separately."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1112
+msgid "**Build shadow model infos from the already trained models**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1135
+msgid ""
+"**Build shadow model pool from ResamplingDetails + model loader + model "
+"wrapper**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1162
+msgid "3. Run MIAs : **AttackModelWithShadowModelsMIA**, **LiRA** and **RMIA**"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1164
+msgid ""
+"LiRA and RMIA run in **offline mode** (``online=False``): audit members "
+"come from the target training split, and audit non-members are held out "
+"from the shadow population, so no audit sample was used to train any "
+"shadow model."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1319
+msgid "4. Generating the report"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1398
+msgid "notebook example"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1414
+msgid "ResNet"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1415
+msgid "TorchClassifierWrapper"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1416
+msgid "500 samples (250 members / 250 non-members)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1427
+msgid "AttackModelWithShadowModelsMIA (Logits)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1427
+msgid "0.6230*\\* (0.0249)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1427
+msgid "0.0120 (0.0239)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1429
+msgid "LiRA"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1429
+msgid "0.9340*\\* (0.0116)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1429
+msgid "0.1800 (0.1317)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1431
+msgid "RMIA"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1431
+msgid "0.9649*\\* (0.0084)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1431
+msgid "0.3960\\* (0.2023)"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1438
+msgid ""
+"Note: at least one metric could not be computed and is reported as n/a. "
+"With 250 non-members in the audit set, the smallest measurable FPR is "
+"0.4%, so a TPR at a lower FPR cannot be measured. To report a TPR at a "
+"given FPR, the audit set must contain at least 1/FPR non-members (at "
+"least 10/FPR recommended for a reliable estimate)."
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1461
+msgid "mia_shadow_report_roc.png"
+msgstr ""
+
+#: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:1493
+msgid "mia_shadow_report_scores.png"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:9
+msgid "Building a Custom Wrapper"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:11
+msgid ""
+"A wrapper is an adapter: it converts a model's inputs and outputs into "
+"the signals PANAME's extraction tests (such as Membership Inference "
+"Attacks) expect."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:13
+msgid ""
+"As decision models are an emerging approach attracting interest, we "
+"choose them as an example in this tutorial on how to build custom "
+"wrappers."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:16
+msgid "How do decision models work?"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:18
+msgid ""
+"A decision model receives some information, a question, and a set of "
+"possible answers. For example, given the message “Please refund the "
+"duplicate charge” and the question “Does this customer request a "
+"refund?”, it estimates the probabilities of **yes** and **no**."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:20
+msgid ""
+"Our example uses `Nano-Jev v1.0 <https://huggingface.co/sdmlai/nano-"
+"jev>`__, an open-weight model with MIT-licensed weights that runs "
+"locally. Nano-Jev uses a MiniLM cross-encoder to score each (question, "
+"option, context) triple, then converts the option scores into "
+"probabilities with a softmax. We deliberately use this very simplified "
+"decision model to keep the tutorial fast on CPU; see `Laya "
+"<https://huggingface.co/convaiinnovations/laya>`__ for a more elaborate "
+"model supporting typed decisions. Nano-Jev v1.0 is trained for RAG "
+"decisions and has limited performance on custom questions such as our "
+"refund example, which serves only to illustrate the wrapper API. Here we "
+"use a Boolean question throughout. A probability of 0.8 means the model "
+"assigns 80% probability to “yes”; it does not guarantee that the answer "
+"is correct."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:23
+msgid "In this notebook, we will:"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:25
+msgid ""
+"**Inspect Nano-Jev's output** to understand what its predictions contain "
+"and which signals we can use for membership inference attacks."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:26
+msgid ""
+"**Identify compatible extraction techniques** from the available loss "
+"signal and understand the wrapper method they require."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:27
+msgid ""
+"**Implement the wrapper** to convert predictions into one loss value per "
+"sample."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:28
+msgid ""
+"**Run LossMIA** to calculate membership inference scores from those "
+"losses."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:31
+msgid "1. Load the model and inspect one prediction"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:33
+msgid ""
+"Nano-Jev is not included in PANAME's dependencies. Before running this "
+"example, install its SDK in the environment used by your notebook kernel."
+" Run the following cell to install it:"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:81
+msgid ""
+"Restart the kernel after installation if needed. For PANAME's "
+"installation and notebook tools, follow the repository README. Loading "
+"the v1.0 checkpoint (33.4 million parameters) downloads approximately 130"
+" MB of weights on first use, plus tokenizer and configuration files. It "
+"runs locally without an API key; subsequent loads use the cache."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:293
+msgid ""
+"The printed dictionary maps each allowed answer to its probability: "
+"``prediction[\"yes\"]`` contains **P(yes)** and ``prediction[\"no\"]`` "
+"contains **P(no)**. If P(yes) is 0.8, then P(no) is 0.2. We will use "
+"``prediction[\"yes\"]`` together with the known task label to calculate "
+"the loss."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:295
+msgid ""
+"For another model, first determine which signals you can obtain: log-"
+"probabilities, probabilities, losses, etc. Some may be available "
+"directly; others can be computed from the model's outputs. Here, Nano-Jev"
+" returns decision probabilities, from which we compute the log-"
+"probability of the correct answer and then its negative, the loss."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:298
+msgid "2. Connect available signals to compatible extraction techniques"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:300
+msgid ""
+"The membership inference techniques we can use depend on the signals "
+"available from the model. In our case, we can obtain a **loss per "
+"sample** from Nano-Jev's probability of “yes” and the known task label: "
+"``−log(P(yes))`` for label 1 and ``−log(1 − P(yes))`` for label 0. The "
+"task label must come from annotated data; it is not the model's "
+"prediction or a training-membership label."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:302
+msgid ""
+"PANAME provides a protocol called ``LossModelWrapper`` for models whose "
+"wrappers can compute this signal. A protocol defines the methods a "
+"wrapper must provide, so techniques can use the same method regardless of"
+" how the underlying model is called or how its predictions are formatted."
+" Here, the wrapper must implement **``get_loss(batch)``**, returning one "
+"loss per sample as a one-dimensional NumPy array."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:304
+msgid ""
+"Since we can reconstruct the per-sample loss from the probability of "
+"“yes” and the ground-truth task label, we can use ``LossMIA``, which "
+"scores each sample using its negative loss. Techniques requiring signals "
+"that our wrapper does not provide are unavailable here. For example, "
+"``PerplexityMIA``, ``MinKProbMIA``, and ``ZlibMIA`` require next-token "
+"probabilities, whereas Nano-Jev provides Boolean decision probabilities."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:307
+msgid "3. Implement the wrapper"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:309
+msgid ""
+"Each batch is a dictionary typed as ``DecisionBatch``, with two keys: "
+"``text`` contains the input texts, and ``label`` contains their task "
+"labels. The ``DecisionAgent`` protocol below describes the prediction "
+"method used to call the model."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:345
+msgid ""
+"The wrapper implementation depends on the signals the model exposes. For "
+"example, PANAME's ``HuggingfaceCausalLMWrapper`` provides next-token log-"
+"probabilities through ``get_causal_logprobs``. In contrast, the Nano-Jev "
+"response inspected above provides decision probabilities, rather than "
+"token-level log-probabilities."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:347
+msgid ""
+"We therefore compute the loss from the probability assigned to the "
+"correct task label: ``P(yes)`` for label 1, or ``1 − P(yes)`` for label "
+"0. Taking its negative logarithm gives the per-sample loss returned by "
+"``get_loss``."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:386
+msgid ""
+"Before running extraction techniques, check the wrapper on one message. "
+"In our case, it should return an array of shape ``(1,)`` containing a "
+"non-negative loss."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:441
+msgid "4. Run a membership inference attack"
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:443
+msgid ""
+"``make_mia_inputs_huggingface`` creates both the audit dataset and its "
+"dataloader builder from two Hugging Face datasets. It assigns "
+"``membership=True`` to the training examples and ``membership=False`` to "
+"the test examples, while ``label`` remains the task label used to "
+"calculate losses."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:445
+msgid ""
+"We do not know Nano-Jev's training membership, so the train/test "
+"assignments below are **fictional**, solely to illustrate this API. They "
+"do not affect the extraction technique scores. We will use them to "
+"illustrate metric computation, but the results do not measure actual "
+"attack performance against Nano-Jev."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:447
+msgid ""
+"The ``collate_decisions`` function groups individual examples into a "
+"dictionary of ``text`` and ``label`` lists for our wrapper. The helper "
+"handles batching and preserves sample order, placing training examples "
+"before test examples."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:511
+msgid ""
+"``LossMIA`` calls our wrapper to obtain per-sample losses and uses their "
+"negatives as scores. Its assumption is that training samples tend to have"
+" lower loss. Higher scores indicate stronger evidence of membership under"
+" this assumption; they are not membership probabilities."
+msgstr ""
+
+#: ../../source/examples/4.mia_w_custom_wrapper.nblink:513
+msgid ""
+"After computing the scores, we create a ``MIAResult`` using the dataset "
+"membership labels. It stores the scores and computes the standard metrics"
+" (AUC and TPR at fixed false-positive rates) for the final report. Here, "
+"these metrics are illustrative because our membership labels are "
+"fictional."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:9
+msgid "Best practices for building an MIA evaluation dataset"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:23
+msgid ""
+"Evaluating a membership inference attack (MIA) requires an **evaluation "
+"dataset**: a set of *members* (samples used to train the target model) "
+"and *non-members* (samples that were not). The MIA assigns a score to "
+"every sample, and its performance (AUC, TPR@low FPR, ...) measures how "
+"well these scores separate members from non-members."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:25
+msgid ""
+"This performance is only meaningful if the *only* systematic difference "
+"between members and non-members is membership itself. How the evaluation "
+"dataset is built is therefore as important as the extraction technique. "
+"This notebook illustrates common pitfalls and the corresponding good "
+"practices."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:28
+msgid "MIA evaluation regimes"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:30
+msgid "MIA evaluation typically follows one of three regimes [Even et al., 2026]:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:32
+msgid ""
+"**multi-run**: the attack is evaluated on several target models, each "
+"trained with or without given samples [Zarifzadeh et al., 2024]. This is "
+"the most statistically robust setting, at the cost of training many "
+"models."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:33
+msgid ""
+"**one-run**: the attack is evaluated on a single target model, trained "
+"for the evaluation with a known training set."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:34
+msgid ""
+"**zero-run**: the attack is evaluated post-hoc on an already trained "
+"model, without training a new model for the evaluation, using a fixed "
+"pair of member / non-member sets."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:36
+msgid ""
+"When the auditor controls training (multi-run, one-run), members and non-"
+"members can (and should) be **randomly drawn from the same pool of data "
+"before training** (i.e. independently and identically distributed, or "
+"*i.i.d.*). This guarantees that they differ only by their membership, "
+"hence an unbiased evaluation."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:38
+msgid ""
+"A model provider auditing its own model is in the same situation, "
+"provided that the audit is planned before training: to perform an "
+"unbiased MIA evaluation, the provider should **set aside, before "
+"training, a held-out set of non-members randomly drawn from the training "
+"data pool**, which is never used for training (nor for model selection). "
+"This amounts to the one-run setting and costs nothing, but cannot be done"
+" once the model is trained."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:40
+msgid ""
+"Otherwise, typically when a third party audits an already trained model "
+"(zero-run), non-members have to be collected *after the fact* (post-hoc)."
+" This is where most pitfalls arise."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:43
+msgid "Main take-aways of this notebook"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:45
+msgid ""
+"When they intend to perform an MIA audit, it is recommended that model "
+"providers **randomly draw members and non-members from the same pool "
+"before training** to avoid bias. This is the only construction that "
+"guarantees an unbiased evaluation."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:46
+msgid ""
+"**Non-members collected post-hoc (e.g. published after a cutoff date) are"
+" often biased**: MIAs may then detect this bias rather than membership. "
+"Keep the shift as small as possible, and check the evaluation dataset "
+"with blind classifiers of several model classes, which never query the "
+"model. A blind classifier clearly better than random undermines the "
+"evaluation: report its AUC next to the MIA results and interpret them "
+"with care. A random-level one does not prove the absence of bias (section"
+" 1)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:48
+msgid ""
+"**Non-members very similar to members raise the question of what counts "
+"as membership** (strict membership or privacy leakage). Choose "
+"consistently with the goal of the audit and document it. Filtering non-"
+"members by similarity (e.g. n-gram overlap) is not neutral and can itself"
+" introduce a bias. For audits on personal data, the same personal data or"
+" individual should ideally not appear among both members and non-members "
+"(section 2)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:49
+msgid ""
+"**Use metrics that do not depend on the proportion of members**, namely "
+"the AUC and the TPR at low FPR. Make sure there are enough members and "
+"non-members for a reliable estimation (in particular at least 10 / FPR "
+"non-members), and report confidence intervals (section 3)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:50
+msgid "**Document how the evaluation dataset was built.**"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:55
+msgid "Distribution shift between members and non-members (bias)"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:56
+msgid ""
+"Similarity between individual members and non-members: what counts as "
+"membership?"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:57
+msgid "Choice of metrics and size of the evaluation dataset"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:58
+msgid "Checklist"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:60
+msgid ""
+"Sections 1 and 2 illustrate these pitfalls on real data: the `MIMIR "
+"<https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark [Duan et "
+"al., 2024], built from The Pile, and `Pythia-160m "
+"<https://huggingface.co/EleutherAI/pythia-160m>`__, a small open-source "
+"LLM trained on The Pile. Section 3 relies on synthetic scores."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:72
+msgid "0. Prerequisites and imports"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:74
+msgid ""
+"This notebook uses the `MIMIR "
+"<https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark [Duan et "
+"al., 2024], which is a **gated** dataset on Hugging Face. Before running "
+"it:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:76
+msgid ""
+"accept the access conditions on the `dataset page "
+"<https://huggingface.co/datasets/iamgroot42/mimir>`__;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:77
+msgid "log in with a token that has read access (``hf auth login``)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:79
+msgid ""
+"MIMIR is distributed under the MIT license and Pythia under the "
+"Apache-2.0 license. The texts of MIMIR (excerpts of The Pile) remain "
+"subject to the rights of their authors: this notebook downloads them at "
+"run time and does not redistribute them."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:81
+msgid ""
+"The target model, `Pythia-160m <https://huggingface.co/EleutherAI/pythia-"
+"160m>`__, is small enough to run on CPU: the whole notebook takes about "
+"20 minutes on a laptop CPU."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:83
+msgid ""
+"The dataset and model revisions are pinned and all random generators are "
+"seeded, so that re-running the notebook (or any of its cells) gives the "
+"same results. Only the last decimals of the scores may differ across "
+"hardware (CPU vs GPU) or library versions."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:132
+msgid "1. Distribution shift between members and non-members"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:135
+msgid "1.1 The problem"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:137
+msgid ""
+"When non-members are collected post-hoc, nothing guarantees that they "
+"follow the same distribution as the members. Any systematic difference "
+"between the two sets, other than membership itself, is a **bias**: an MIA"
+" can then separate members from non-members by detecting this difference "
+"rather than membership. Such an evaluation does not measure the actual "
+"privacy leakage: depending on the bias, it can over- or under-estimate "
+"the attack, although in practice (e.g. with a temporal shift) it usually "
+"inflates it [Duan et al., 2024; Meeus et al., 2025; Eichler et al., "
+"2024]."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:140
+msgid "Many construction choices can introduce such a bias, for instance:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:142
+msgid ""
+"**time**: non-members collected after the training cutoff of the model, "
+"so that they cannot have been seen during training. Data collected at "
+"different times differ in many ways: for text, topics (e.g. *COVID-19*, "
+"*ChatGPT*), vocabulary, dates and references, formatting conventions...;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:143
+msgid ""
+"**source**: non-members taken from another dataset, website or platform "
+"than the members, or acquired differently (e.g. images taken with another"
+" device, or exhibiting different levels of noise);"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:144
+msgid ""
+"**pre-processing**: members went through the cleaning, deduplication or "
+"formatting pipeline of the training data (e.g. text normalization, image "
+"resizing or compression), while non-members did not;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:145
+msgid ""
+"**synthetic data**: non-members generated or rephrased by a model, whose "
+"characteristics differ from those of real data (e.g. the style of "
+"generated text)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:147
+msgid ""
+"This section uses the temporal shift, the most common and most studied of"
+" these biases, as an example. The method used to exhibit it (section 1.4)"
+" applies to the others as well."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:150
+msgid "1.2 Data: near-i.i.d. split vs temporal split"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:152
+msgid ""
+"MIMIR provides, for several domains of `The Pile "
+"<https://pile.eleuther.ai/>`__ (the training set of the Pythia models), "
+"member and non-member samples built in different ways. We use the arXiv "
+"domain:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:154
+msgid "**members**: arXiv papers from the training split of The Pile;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:155
+#, python-format
+msgid ""
+"**near-i.i.d. non-members** (``arxiv_ngram_13_0.8``): arXiv papers from "
+"the test split of The Pile. The train/test split of The Pile was random, "
+"so members and non-members follow the same distribution, up to one "
+"filtering step: as the subset name indicates, MIMIR removed the non-"
+"members that share more than 80% of their 13-grams with the training data"
+" [Duan et al., 2024]. This mild deduplication departs from a strictly "
+"i.i.d. split, since it enforces some dissimilarity between members and "
+"non-members (see section 2);"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:157
+msgid ""
+"**temporal non-members** (``temporal_arxiv_<YYYY_MM>``): arXiv papers "
+"from the given month, i.e. published after the collection of The Pile "
+"(2020). The later the month, the larger the distribution shift."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:159
+msgid ""
+"The members are the same in all subsets: only the non-members change. For"
+" each subset, we take the first ``N_SAMPLES`` samples of the member and "
+"non-member files."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:204
+msgid ""
+"A quick look at one member and one non-member of each kind (the output of"
+" this cell is not stored in the repository, as the texts are subject to "
+"the rights of their authors):"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:231
+msgid "1.3 Running MIAs on both kinds of evaluation datasets"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:233
+msgid ""
+"The target model is `Pythia-160m <https://huggingface.co/EleutherAI"
+"/pythia-160m>`__, trained on The Pile. We run three reference-free MIAs "
+"(``PerplexityMIA``, ``MinKProbMIA``, ``ZlibMIA``; see notebook 1 for "
+"details)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:235
+msgid ""
+"All three extraction techniques rely on the same signal: the log-"
+"probability of each token given the previous ones. Rather than calling "
+"``compute_mia_score`` on each technique (which would query the model "
+"three times), we extract this signal once with "
+"``ActualCausalLogProbsExtractor``, and derive the three scores with "
+"``compute_mia_score_from_signals``."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:237
+msgid ""
+"Moreover, since the members are shared by all subsets, every distinct "
+"text only needs to be processed once: we gather all texts in a single "
+"``PanameDataset``, compute the scores, and then evaluate each subset on "
+"its own slice of the scores. This takes about ten minutes on a laptop "
+"CPU."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:448
+msgid ""
+"On the near-i.i.d. split, the three MIAs are at random level (AUC ≈ "
+"0.50): for a model trained on a corpus as large as The Pile, the "
+"membership of a single arXiv paper leaves almost no trace in its outputs,"
+" consistently with the findings of [Duan et al., 2024]."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:450
+msgid ""
+"On the temporal splits, the **same extraction techniques** on the **same "
+"model** with the **same members** reach an AUC up to 0.70. Only the non-"
+"members changed: the techniques do not detect membership better, they "
+"detect that the non-members are different texts. (The AUC does not "
+"increase strictly with the time gap, but with 200 samples per class the "
+"differences between dates are within the statistical uncertainty, see "
+"section 3.3.)"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:462
+msgid "1.4 Exhibiting the bias with a blind classifier"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:464
+msgid ""
+"How can an auditor tell whether an evaluation dataset is biased, without "
+"knowing the ground truth? A simple test [Das et al., 2024; Meeus et al., "
+"2025; Eichler et al., 2024] is to train a **blind classifier**: a "
+"classifier that tries to separate members from non-members **using only "
+"the texts, without any access to the target model**."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:466
+msgid ""
+"If such a classifier performs better than random, members and non-members"
+" can be told apart without the model: the evaluation dataset is biased, "
+"and an MIA evaluated on it may be exploiting this bias rather than "
+"detecting membership."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:468
+msgid ""
+"We use a bag-of-words classifier (TF-IDF + logistic regression), "
+"evaluated by 5-fold cross-validation so that every sample is scored by a "
+"classifier that did not see it during training."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:642
+msgid ""
+"To understand *what* the blind classifier relies on, we can fit it on a "
+"whole temporal subset and look at the words with the largest weights."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:862
+msgid ""
+"The blind classifier does not need the target model to tell members from "
+"non-members:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:864
+msgid ""
+"recent papers (non-members) are characterized by **machine-learning-"
+"adjacent vocabulary** (*learning*, *models*, *task*, *framework*...), "
+"reflecting the growth of this field on arXiv after 2020, while older "
+"papers (members) are characterized by **physics vocabulary** (*magnetic*,"
+" *gauge*, *field*...);"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:865
+msgid ""
+"**formatting artifacts** also differ (*bibliography*, *bib* for non-"
+"members, *abstract we* for members): the format of the papers changed "
+"between the two collections."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:867
+msgid ""
+"On the temporal splits, its AUC (0.71 to 0.77) is **comparable to or "
+"higher than that of every MIA**, while it is at random level on the "
+"near-i.i.d. split. On the temporal splits, the success of the MIAs "
+"therefore cannot be attributed to membership: a classifier that never "
+"queries the model does as well or better."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:869
+msgid ""
+"Note that the blind classifier is *trained on the membership labels* of "
+"the evaluation dataset (with cross-validation), which an attacker does "
+"not have: it is a **diagnostic of the evaluation dataset**, not an "
+"attack."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:872
+msgid "1.5 How to read the blind classifier"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:874
+msgid ""
+"**Blind classifier AUC clearly above 0.5 ⇒ the evaluation dataset is "
+"biased.** MIA results on this dataset may over- or under-estimate the "
+"attack by an unknown amount, and must be interpreted with care. If the "
+"blind classifier is as good as (or better than) the MIA, the success of "
+"the MIA cannot be attributed to membership."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:875
+msgid ""
+"**Blind classifier AUC ≈ 0.5 does not prove that the dataset is "
+"unbiased.** It only means that *this* classifier, with *these* features "
+"and *this* amount of data, found no bias. A bag-of-words model ignores "
+"many signals (length, formatting, rare tokens, semantics...). Datasets "
+"built to match n-gram statistics have been shown to remain separable by "
+"other classifiers [Eichler et al., 2024]."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:876
+msgid ""
+"**The choice of the blind classifier matters.** A model that is not "
+"expressive enough (e.g. a few hand-crafted features) may miss a bias, and"
+" wrongly suggest that the evaluation dataset is unbiased. Conversely, a "
+"model that is too expressive for the amount of data may overfit the "
+"training folds and generalize poorly, which also results in an AUC close "
+"to 0.5 under cross-validation. To make the diagnostic meaningful, **try "
+"several model classes** (e.g. linear models on bag-of-words, gradient "
+"boosting, classifiers on embeddings of a pre-trained model) and keep the "
+"highest cross-validated AUC. Even then, a high cross-validated AUC "
+"provides evidence of bias, but an AUC close to 0.5 does not establish its"
+" absence."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:880
+msgid "1.6 Good practices"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:882
+msgid ""
+"When they intend to perform an MIA audit, it is recommended that model "
+"providers **draw members and non-members i.i.d. from the same pool before"
+" training** (random train/test split). This is the only construction that"
+" guarantees the absence of distribution shift."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:883
+msgid ""
+"**Keep the shift (e.g. the time gap) as small as possible.** This reduces"
+" the bias but does not remove it: in section 1.4, even the earliest "
+"temporal subset (2020-08) gives a blind classifier AUC of 0.71."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:884
+msgid ""
+"If non-members have to be collected post-hoc, **run several blind "
+"classifiers of different model classes** on the evaluation dataset and "
+"report their AUC next to the MIA results. A blind classifier clearly "
+"better than random undermines the evaluation: interpret the MIA results "
+"with care."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:885
+msgid ""
+"Such biases can be addressed using bias-aware evaluation methods, e.g. "
+"causal estimators based on propensity scores [Even et al., 2026], which "
+"correct the metrics rather than the dataset. They are not (yet) available"
+" in PANAME."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:897
+msgid ""
+"2. Similarity between individual members and non-members: what counts as "
+"membership?"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:900
+msgid "2.1 The problem"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:902
+msgid ""
+"Drawing members and non-members at random from the same pool makes them "
+"similar in distribution: the two sets are statistically "
+"indistinguishable. The pool itself may contain samples that are very "
+"similar to each other: exact or near duplicates, or different samples "
+"sharing a large part of their content (e.g. two photographs of the same "
+"scene taken from nearly the same viewpoint, overlapping windows extracted"
+" from the same time series). A random split places some of them on both "
+"sides, so that individual non-members can be very similar to individual "
+"members."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:905
+msgid ""
+"This is especially common with text, which is frequently republished, "
+"quoted or slightly edited, and where different documents can share most "
+"of their content (e.g. two biographies of the same person, only one of "
+"which is a member). In web-scale text corpora, [Duan et al., 2024] found "
+"a high n-gram overlap between the members and the non-members of the "
+"random train/test split of The Pile."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:907
+msgid ""
+"Should an MIA that flags such a non-member as a member be considered "
+"wrong? There are two views:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:909
+msgid ""
+"**strict membership** (the canonical definition): the question is whether"
+" *this exact sample* was used for training. A near-duplicate non-member "
+"is a non-member, and flagging it as a member is an error. Removing near-"
+"duplicates from the non-members enforces some dissimilarity between the "
+"two sets: it changes the task and makes it easier, hence **inflates** the"
+" performance of the MIA with respect to the canonical definition;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:910
+msgid ""
+"**privacy leakage**: the question is whether the model reveals "
+"information about its training data. If a non-member shares most of its "
+"content with a member (e.g. the same personal data), flagging it as a "
+"member reveals that this content was used for training: it is a leak, not"
+" an error. Keeping near-duplicates as non-members then **penalizes** the "
+"attack and underestimates the leakage. This is the same tolerance as in "
+"the evaluation of reconstruction attacks, where a reconstruction counts "
+"as a success if it is close enough to a training sample."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:913
+msgid ""
+"Neither view is wrong: they answer different questions. What matters is "
+"to make a choice consistent with the goal of the audit, and to document "
+"it."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:915
+msgid ""
+"Under the privacy leakage view, which similarities between members and "
+"non-members matter also depends on the task of the model. In face "
+"identification, where the identity of a person is the label, several "
+"photographs of the same person among both members and non-members are the"
+" normal setting: the model is trained precisely to recognize new "
+"photographs of known people. An MIA that flags a non-member photograph of"
+" a person seen during training detects what the model was designed to "
+"learn (generalization), not a privacy leakage. Conversely, for a model "
+"whose task does not involve identity (e.g. facial expression "
+"recognition), two photographs of the same person share information that "
+"the model is not meant to learn, and an MIA that exploits it does reveal "
+"that this person was in the training data."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:928
+msgid "2.2 Example: filtering non-members by n-gram overlap"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:930
+msgid ""
+"For text, a common way to identify near-duplicates is the **n-gram "
+"overlap**: the fraction of the n-grams (sequences of :math:`n` "
+"consecutive tokens) of a non-member that also appear in the training "
+"data. MIMIR provides the arXiv non-members of section 1 filtered at "
+"several thresholds of n-gram overlap with the training data of The Pile "
+"[Duan et al., 2024]:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:932
+msgid ""
+"``arxiv_ngram_13_0.8``: non-members with less than 80% 13-gram overlap "
+"(light filtering, used in section 1);"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:933
+msgid "``arxiv_ngram_13_0.2``: less than 20% 13-gram overlap;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:934
+msgid ""
+"``arxiv_ngram_7_0.2``: less than 20% 7-gram overlap (the strictest "
+"filter, since short n-grams are more often shared)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:936
+msgid ""
+"The members are the same as in section 1. We score the non-members of the"
+" two stricter subsets with the same MIAs, and compute the AUC of the MIAs"
+" and of the blind classifier (section 1.4) for each level of filtering "
+"(about five more minutes on a laptop CPU)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1109
+msgid ""
+"With the light filtering of section 1 (``13_0.8``) and the intermediate "
+"one (``13_0.2``), the MIAs remain close to random level: the small "
+"increase on ``13_0.2`` is within the statistical uncertainty (about "
+"±0.06, see section 3.3)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1111
+msgid ""
+"With the strictest filtering (``7_0.2``), the AUC of the MIAs jumps to "
+"about 0.77. Under the strict definition of membership, this is the "
+"expected inflation. But the blind classifier also reaches 0.75: **the "
+"filtering itself created a distribution shift**. Removing the non-members"
+" that share many 7-grams with the training data preferentially removes "
+"the papers that use a lot of common phrases and notations, such as LaTeX "
+"formulas: only about a quarter of the remaining non-members contain many "
+"``$`` signs, against about half of the members, and their vocabulary is "
+"more applied (*data*, *models*, *algorithm*) than that of the members "
+"(*mathbb*, *mathrm*, *physics*). The non-members that survive a strict "
+"filter are atypical, and the MIAs partly detect this rather than "
+"membership."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1114
+msgid ""
+"Filtering near-duplicates is therefore not neutral: whatever the view "
+"adopted, a filtered evaluation dataset is a post-hoc construction, and "
+"should be checked for bias like any other (section 1.4)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1126
+msgid "2.3 Good practices"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1128
+msgid ""
+"**Look for exact and near duplicates** between members and non-members, "
+"with a similarity measure suited to the data and the task, and **choose "
+"how to handle them according to the goal of the audit**."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1129
+msgid ""
+"**Filtering by a generic similarity measure, such as n-gram overlap, is "
+"not necessarily the right approach.** As shown above, it can itself "
+"introduce a distribution shift, and the similarity it captures (shared "
+"phrasing or notations) is not necessarily the one that matters for "
+"privacy. If non-members are filtered, check the filtered evaluation "
+"dataset with a blind classifier."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1130
+msgid ""
+"**If the audit aims at assessing the risk of leakage of personal data**, "
+"the evaluation dataset should ideally be built so that **the same "
+"personal data, or the same individual, does not appear both among members"
+" and non-members** (e.g. by splitting members and non-members by "
+"individual). An MIA then cannot flag a non-member because of personal "
+"data it shares with a member, and the ambiguity between the two views "
+"disappears for the personal data at stake. This does not apply when this "
+"information is what the model is meant to learn, e.g. the identity in "
+"face identification: non-members are then new samples of individuals seen"
+" during training, and only their near-duplicates need to be handled."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1132
+msgid ""
+"**Document how near-duplicates were handled**, together with the "
+"construction of the evaluation dataset in general: results obtained with "
+"different constructions measure different things and are not directly "
+"comparable."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1144
+msgid "3. Choice of metrics and size of the evaluation dataset"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1147
+msgid "3.1 The problem"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1149
+msgid ""
+"The composition of the evaluation dataset (how many members, how many "
+"non-members) changes what the metrics mean:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1151
+msgid ""
+"some metrics, such as accuracy or precision, depend on the **proportion "
+"of members** in the evaluation dataset, which is arbitrary;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1152
+msgid ""
+"the metrics recommended for MIAs, AUC and TPR at low FPR [Carlini et al.,"
+" 2022], do not depend on this proportion, but how precisely they can be "
+"estimated depends on the **number of members and non-members**: TPR at "
+"low FPR in particular requires many non-members."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1164
+msgid "3.2 TPR at low FPR requires many non-members"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1166
+msgid ""
+"The recommended metric for MIAs is the TPR at a low FPR [Carlini et al., "
+"2022], which measures whether the attack can identify *some* members with"
+" high confidence. PANAME reports TPR@1% and TPR@0.01% by default."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1168
+#, python-format
+msgid ""
+"With :math:`n` non-members, the FPR can only take the values :math:`0, "
+"1/n, 2/n, \\dots`: **an FPR lower than :math:`1/n` cannot be measured**. "
+"With fewer than 10,000 non-members, TPR@0.01% is in fact the TPR at FPR ="
+" 0, i.e. the fraction of members scored above the *highest* non-member, "
+"which depends on a single sample. PANAME therefore reports such a metric "
+"as *n/a*, with an explanatory note, rather than this uninformative value."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1170
+#, python-brace-format
+msgid ""
+"To illustrate this, we use **synthetic MIA scores** whose distributions "
+"are known: member scores follow :math:`\\mathcal{N}(1, 1)` and non-member"
+" scores :math:`\\mathcal{N}(0, 1)`, i.e. a moderately successful attack. "
+"This choice is deliberate and its motivation is twofold:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1172
+msgid ""
+"**the true value of every metric is known.** Showing that a metric is "
+"badly estimated requires comparing it to its true value, which is never "
+"available with real data (any measurement on real data is itself an "
+"estimate);"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1173
+msgid ""
+"**samples are free.** We draw 50 evaluation datasets of up to 100,000 "
+"members and 100,000 non-members, far more than MIMIR provides and than "
+"can be scored on a CPU in reasonable time."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1175
+msgid ""
+"Synthetic scores thus isolate the effect of the *composition of the "
+"evaluation dataset* from any particular attack or model. Equal-variance "
+"Gaussian scores are however a simplification: the behaviour of real "
+"attacks at low FPR depends on the tails of their score distributions, "
+"which are often skewed or heavy-tailed. The orders of magnitude below are"
+" illustrative, not universal."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1228
+msgid ""
+"We draw several evaluation datasets of the synthetic attack with "
+"different numbers of non-members, and look at the spread of the metrics "
+"over 50 draws."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1468
+#, python-brace-format
+msgid ""
+"The same results as a figure: for each number of samples, the line shows "
+"the mean of the measured TPR over the 50 draws, the band its 5th–95th "
+"percentile range, and the dashed line the true TPR of the synthetic "
+"attack (which can be computed exactly for Gaussian scores). The grey area"
+" is where there are fewer than :math:`10 / \\text{FPR}` non-members."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1516
+#, python-format
+msgid ""
+"For the synthetic attack, the true TPR@1% is about 0.09 and the true "
+"TPR@0.01% about 0.003. With a few hundred samples, TPR@1% varies a lot "
+"from one draw to another. TPR@0.01% is not only noisy but also **strongly"
+" overestimated** (about 0.05 on average, 15 times the true value): the "
+"decision threshold is set by the highest of a few hundred non-member "
+"scores, which is much lower than the true 0.01% quantile of the non-"
+"member scores."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1518
+#, python-brace-format, python-format
+msgid ""
+"A reasonable rule of thumb is to have **at least :math:`10 / \\text{FPR}`"
+" non-members** to report a TPR at a given FPR, e.g. 1,000 non-members for"
+" TPR@1% and 100,000 for TPR@0.01%. This is a minimum, not a guarantee of "
+"precision: with 1,000 samples, the TPR@1% of the synthetic attack still "
+"varies between about 0.06 and 0.13 from one draw to another. The number "
+"of members matters too: at low FPR, the TPR is estimated from the few "
+"members above the threshold, so it is noisy unless there are many "
+"members."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1522
+msgid "3.3 Standard errors, confidence intervals and p-values"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1524
+msgid ""
+"Even metrics that do not depend on the proportion of members, like the "
+"AUC, are estimated from a finite sample, and should be reported with "
+"their uncertainty. PANAME computes, together with each metric, a "
+"**standard error** and a **p-value** (attributes ``standard_errors`` and "
+"``p_values`` of ``MIAResult``):"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1526
+msgid ""
+"for the AUC, the standard error is given by the closed-form formula of "
+"[Hanley and McNeil, 1982], without resampling, and the p-value is that of"
+" the Mann-Whitney U test [Mann and Whitney, 1947], whose null hypothesis "
+"is that members and non-members have the same score distribution, i.e. "
+"that the attack is no better than random;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1527
+msgid ""
+"for the TPR at a given FPR (and the average precision), the standard "
+"error is estimated by **bootstrap**: the evaluation dataset is resampled "
+"with replacement, the metric is recomputed on each resample, and the "
+"standard deviation of the resulting values is taken. The p-value comes "
+"from a one-sided Z-test against a random attack (TPR = FPR)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1529
+#, python-format
+msgid ""
+"A 95% confidence interval can then be approximated by the metric ± 1.96 "
+"standard errors. Unlike section 3.2, this does not require knowing the "
+"true value of the metric: we apply it to the real MIA scores of section "
+"1."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1740
+msgid ""
+"On the near-i.i.d. split, the confidence intervals of the three "
+"extraction techniques contain 0.5 and their p-values are large (between "
+"0.43 and 0.57): with 200 members and 200 non-members, they cannot be "
+"distinguished from random guessing. The standard error of the AUC is "
+"about 0.03, i.e. intervals about ±0.06 wide, so differences of a few "
+"hundredths between techniques, or between the dates of section 1.3, are "
+"not significant."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1742
+msgid ""
+"On the temporal split, the intervals exclude 0.5 and the p-values are "
+"below 0.001, but section 1 showed that this reflects the bias, not "
+"membership."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1744
+msgid "These estimates have limits:"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1746
+msgid ""
+"**they quantify the sampling noise, not the bias**: on a biased "
+"evaluation dataset, a narrow confidence interval is a precise estimate of"
+" the wrong quantity, and a small p-value only shows that members and non-"
+"members can be told apart, not that the attack detects membership;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1747
+msgid ""
+"the bootstrap is unreliable for TPR at an FPR close to :math:`1/n`: most "
+"resamples share the same few highest non-member scores, and the estimate "
+"inherits the overestimation shown in section 3.2;"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1748
+msgid ""
+"they only capture the randomness of the *evaluation sample*, not that of "
+"the *training* of the target model, which only the multi-run regime can "
+"measure."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1751
+msgid "3.4 Good practices"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1753
+msgid ""
+"Evaluate MIAs with **metrics that do not depend on the proportion of "
+"members** (ROC curve, AUC, TPR at low FPR). Do not report accuracy or "
+"precision: they depend on the proportion of members in the evaluation "
+"dataset, which is arbitrary."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1754
+msgid ""
+"Make sure there are **enough members and non-members** for a reliable "
+"estimation of every reported metric. The evaluation dataset does not need"
+" to be balanced, since these metrics do not depend on the proportion of "
+"members, but the smaller class limits the precision: check with the "
+"standard errors and confidence intervals computed by PANAME (section 3.3)"
+" that the dataset is large enough for the conclusions drawn."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1755
+#, python-format
+msgid ""
+"Only report TPR at an FPR that the number of non-members allows to "
+"measure (rule of thumb: :math:`n_{\\text{non-members}} \\geq 10 / "
+"\\text{FPR}`). In particular, the default TPR@0.01% of PANAME requires "
+"about 100,000 non-members: the ``paname run-mia --tpr-fprs`` option lets "
+"the auditor choose the FPRs that are reported."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1756
+msgid ""
+"Report **standard errors or confidence intervals** (computed by PANAME) "
+"for all metrics, and do not interpret differences that fall within them "
+"as meaningful. Keep in mind that they do not account for bias, nor for "
+"the randomness of training."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1768
+msgid "4. Checklist"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1770
+msgid ""
+"The checklist below summarizes the good practices covered in this "
+"notebook, together with other common pitfalls in building MIA evaluation "
+"datasets."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1772
+msgid "**Building the evaluation dataset**"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1774
+msgid ""
+"☐ **Members were actually used for training.** Check that the training "
+"pipeline did not drop them (deduplication, quality filtering...) and that"
+" they were not truncated: for an LLM, tokens beyond the context length "
+"are never seen. When the model went through several training stages (pre-"
+"training, fine-tuning), state which one the members belong to."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1775
+msgid ""
+"☐ **Members and non-members follow the same distribution.** Ideally, they"
+" are an i.i.d. split of a common pool, made before training: if you are "
+"the model provider, set aside a held-out set of non-members before "
+"training. Non-members taken from another dataset (e.g. CIFAR-100 images "
+"as non-members of a CIFAR-10 model) or from another period introduce a "
+"distribution shift (section 1)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1776
+msgid ""
+"☐ **Members and non-members went through the same preprocessing** "
+"(formatting, cleaning, normalization...). Any difference is a signal that"
+" an attack can exploit without detecting membership."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1777
+msgid ""
+"☐ **If non-members were collected post-hoc, blind baselines of several "
+"model classes were run** on the evaluation dataset, and their AUC is "
+"reported next to the MIA results. An AUC clearly above 0.5 undermines the"
+" evaluation, and the MIA results are interpreted with care; an AUC close "
+"to 0.5 does not prove the absence of bias (section 1.5)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1778
+msgid ""
+"☐ **Duplicates and near-duplicates between members and non-members were "
+"identified**, and the way they are handled is stated. Keeping them as "
+"non-members follows the strict definition of membership; excluding them "
+"(e.g. by filtering non-members with a high n-gram overlap with members "
+"[Duan et al., 2024]) does not penalize an attack that flags a near-copy "
+"of a training sample, which does reveal training data. The choice depends"
+" on the goal of the audit (section 2). A filtered dataset is checked with"
+" a blind classifier, since filtering can itself introduce a bias."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1780
+msgid ""
+"☐ **The unit of membership matches the privacy question.** If a person "
+"can contribute several samples (several records, texts, or images), split"
+" members and non-members by person rather than by sample; otherwise, "
+"samples of the same person end up on both sides. This does not apply when"
+" the identity is the label of the task (e.g. face identification). When "
+"the audit targets personal data, the same personal data should ideally "
+"not appear among both members and non-members (section 2.3)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1781
+msgid ""
+"☐ **Data used to calibrate the attack is disjoint from the evaluation "
+"dataset**: decision thresholds, shadow or reference models, and "
+"population data must not be fitted on the samples used for evaluation."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1783
+msgid "**Size and composition**"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1785
+msgid ""
+"☐ **There are enough members and non-members for a reliable estimation of"
+" the metrics**: their confidence intervals (section 3.3) are narrow "
+"enough for the comparisons made. The dataset does not need to be "
+"balanced."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1786
+#, python-brace-format
+msgid ""
+"☐ **There are enough non-members for the reported FPR**: at least "
+":math:`10 / \\text{FPR}` non-members, e.g. 1,000 for TPR@1% and 100,000 "
+"for TPR@0.01% (section 3.2). This is a minimum: a TPR estimated from few "
+"members above the threshold remains noisy."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1788
+msgid "**Reporting**"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1790
+msgid ""
+"☐ **Metrics that do not depend on the proportion of members are "
+"reported**: ROC curve, AUC, TPR at low FPR."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1791
+msgid ""
+"☐ **All metrics come with standard errors or confidence intervals** (e.g."
+" those computed by PANAME), and differences within these intervals are "
+"not interpreted as meaningful. These intervals reflect the sampling noise"
+" only, not the bias nor the randomness of training (section 3.3)."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1792
+msgid ""
+"☐ **The evaluation setting is documented**: evaluation regime (multi-run,"
+" one-run, zero-run), construction of the member and non-member sets "
+"(including the handling of near-duplicates), number of samples, results "
+"of the blind baseline, and versions of the model and data."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1793
+msgid ""
+"☐ **When the auditor can train models (multi-run regime), results are "
+"averaged over several target models**, which removes the variance due to "
+"a single training run."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1805
+msgid "References"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1807
+msgid ""
+"[Carlini et al., 2022] Nicholas Carlini, Steve Chien, Milad Nasr, Shuang "
+"Song, Andreas Terzis, and Florian Tramèr. `Membership inference attacks "
+"from first principles <https://arxiv.org/abs/2112.03570>`__. IEEE S&P "
+"2022."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1808
+msgid ""
+"[Das et al., 2024] Debeshee Das, Jie Zhang, and Florian Tramèr. `Blind "
+"Baselines Beat Membership Inference Attacks for Foundation Models "
+"<https://arxiv.org/abs/2406.16201>`__. IEEE Security and Privacy "
+"Workshops (SPW) 2025."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1809
+msgid ""
+"[Duan et al., 2024] Michael Duan, Anshuman Suri, Niloofar Mireshghallah, "
+"Sewon Min, Weijia Shi, Luke Zettlemoyer, Yulia Tsvetkov, Yejin Choi, "
+"David Evans, and Hannaneh Hajishirzi. `Do membership inference attacks "
+"work on large language models? <https://arxiv.org/abs/2402.07841>`__ COLM"
+" 2024."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1810
+msgid ""
+"[Eichler et al., 2024] Cédric Eichler, Nathan Champeil, Nicolas Anciaux, "
+"Alexandra Bensamoun, Héber H. Arcolezi, and José Maria De Fuentes. `Nob-"
+"MIAs: Non-biased membership inference attacks assessment on large "
+"language models with ex-post dataset construction "
+"<https://arxiv.org/abs/2408.05968>`__. WISE 2024."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1811
+msgid ""
+"[Even et al., 2026] Mathieu Even, Clément Berenfeld, Linus Bleistein, "
+"Tudor Cebere, Julie Josse, and Aurélien Bellet. `Causal Evaluation of "
+"Membership Inference Attacks <https://arxiv.org/abs/2602.02819>`__. "
+"NeurIPS 2026."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1812
+msgid ""
+"[Hanley and McNeil, 1982] James A. Hanley and Barbara J. McNeil. `The "
+"meaning and use of the area under a receiver operating characteristic "
+"(ROC) curve <https://pubmed.ncbi.nlm.nih.gov/7063747/>`__. Radiology "
+"1982."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1813
+msgid ""
+"[Mann and Whitney, 1947] Henry B. Mann and Donald R. Whitney. `On a test "
+"of whether one of two random variables is stochastically larger than the "
+"other <https://doi.org/10.1214/aoms/1177730491>`__. Annals of "
+"Mathematical Statistics"
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1817
+msgid ""
+"[Meeus et al., 2025] Matthieu Meeus, Igor Shilov, Shubham Jain, Manuel "
+"Faysse, Marek Rei, and Yves-Alexandre de Montjoye. `SoK: Membership "
+"inference attacks on LLMs are rushing nowhere (and how to fix it) "
+"<https://arxiv.org/abs/2406.17975>`__. SaTML 2025."
+msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1818
+msgid ""
+"[Zarifzadeh et al., 2024] Sajjad Zarifzadeh, Philippe Liu, and Reza "
+"Shokri. `Low-cost high-power membership inference attacks "
+"<https://arxiv.org/abs/2312.03262>`__. ICML 2024."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:9
+msgid "Label-only membership inference with HopSkipJump"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:14
+msgid "Load CIFAR-10 and train a small image classifier."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:15
+msgid "Build the PANAME model wrapper and auxiliary seed dataset."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:16
+msgid "Compute HopSkipJump membership inference scores."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:17
+msgid "Inspect score distributions and evaluate membership predictions."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:22
+msgid ""
+"This notebook demonstrates ``MultiTargetHSJA``, a membership inference "
+"attack that only needs the target model's predicted class labels. It does"
+" not require access to model parameters, gradients, losses, or prediction"
+" probabilities during the attack. We train the target model here so that "
+"we know which examples are members and can evaluate the attack."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:24
+msgid ""
+"HopSkipJump estimates how much an input must change to cross a decision "
+"boundary. The membership inference intuition is that training examples "
+"may lie farther from that boundary than unseen examples. "
+"``MultiTargetHSJA`` searches towards several target classes and can "
+"compare the resulting distance with distances for translated neighbouring"
+" images."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:26
+msgid ""
+"The example uses a LeNet-style classifier trained on a small CIFAR-10 "
+"subset to encourage overfitting. Overfitting and attack success are not "
+"guaranteed: the final plots let us inspect whether members and non-"
+"members can actually be distinguished in this experiment."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:29
+#: ../../source/examples/8.discoverable_extraction.nblink:60
+msgid "1. Imports and configuration"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:31
+msgid ""
+"The dataset is downloaded from Hugging Face. PyTorch uses CUDA when "
+"available and otherwise runs on CPU. Training and especially the repeated"
+" label queries made by HopSkipJump can take time; reduce ``EPOCHS`` and "
+"``NUM_AUDIT_SAMPLES`` for an initial exploration."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:65
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:78
+msgid "Experiment settings"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:67
+msgid ""
+"The default setup trains for 200 epochs on 100 images and evaluates "
+"classification accuracy on 100 held-out images. The small training split "
+"is intended to encourage memorization. ``SEED`` controls the training "
+"dataloader's shuffle generator below; it does not seed all sources of "
+"randomness in the experiment."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:94
+msgid "2. Prepare the data and train the target model"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:97
+msgid "Load CIFAR-10"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:99
+msgid ""
+"Use the first ``TRAIN_SIZE`` images from the training split as members "
+"and the first ``TEST_SIZE`` images from the test split as non-members. "
+"``ToTensor`` converts each image to a channel-first tensor with pixel "
+"values in ``[0, 1]``. The dataloaders return ``(images, labels)`` "
+"batches."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:138
+msgid "Define the classifier"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:140
+msgid ""
+"The LeNet-style convolutional network maps each RGB image to ten class "
+"logits. These logits are used to train the target model; the attack "
+"itself queries only the predicted labels through the PANAME wrapper."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:181
+msgid "Train and check the generalization gap"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:183
+msgid ""
+"Train the classifier using cross-entropy and stochastic gradient descent,"
+" then compare its training and test accuracies. Higher training accuracy "
+"than test accuracy indicates a generalization gap and motivates checking "
+"for membership leakage. This gap alone does not establish that the attack"
+" will succeed."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:303
+msgid "Inspect a few training examples"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:305
+msgid ""
+"Display ten member images with their ground-truth class labels to check "
+"the data used in this experiment."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:344
+msgid "3. Configure the attack and build the PANAME interfaces"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:347
+msgid "Select the audit examples and distance norm"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:349
+msgid ""
+"The audit uses ``NUM_AUDIT_SAMPLES`` examples from each split. Keep this "
+"value no larger than ``TRAIN_SIZE`` and ``TEST_SIZE`` so that every "
+"training audit example is a member and the held-out audit remains within "
+"the chosen test subset."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:351
+msgid ""
+"``NORM = \"linf\"`` measures the largest absolute pixel change; "
+"``\"l2\"`` is also supported. The eight one-pixel translations in "
+"``neighbour_shifts`` enable the relative-distance score: the boundary "
+"distance of the original image minus the mean boundary distance of "
+"successfully attacked neighbours. Set ``neighbour_shifts`` to ``None`` to"
+" use the absolute boundary distance instead."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:390
+msgid "Wrap the target model"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:392
+msgid ""
+"``TorchClassifierWrapper`` adapts the trained PyTorch classifier to "
+"PANAME's model interfaces. ``MultiTargetHSJA`` uses its "
+"``get_predicted_labels`` capability, which returns the predicted class "
+"for each input."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:414
+msgid "Build the auxiliary seed pool and initialize the attack"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:416
+msgid ""
+"``PanameDataset`` attaches a ``membership`` column to the Hugging Face "
+"dataset, and ``dataloader_factory`` prepares batches on the selected "
+"device. Here, the full CIFAR-10 test split supplies non-member seed "
+"images."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:418
+msgid ""
+"Calling ``fit_mia`` builds ``D_aux``: one seed image per class "
+"**predicted by the target model**. This initializes the adversarial "
+"searches; it does not train an attack classifier. Initialization raises "
+"an error if the pool does not contain predictions for every class."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:420
+msgid ""
+"For each audited image, the attack starts searches towards the other "
+"classes. Every ``filter_period=5`` iterations, it keeps the closest "
+"fraction of candidates (``filter_keep_ratio=0.25``) to reduce "
+"computation. The default search runs for 64 iterations."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:422
+msgid ""
+"For this demonstration, the seed pool includes the test audit examples. "
+"For a separate evaluation, reserve a disjoint auxiliary pool so that "
+"audited non-members are not also used as initialization seeds."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:472
+msgid "4. Compute membership inference scores"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:474
+msgid ""
+"Run ``compute_sample_mia_score`` separately on each member and non-member"
+" image. Each call receives a single image and ``None`` for its label: "
+"ground-truth class labels are not needed for the attack."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:476
+msgid ""
+"With the configured neighbour shifts, the returned score is the relative "
+"boundary distance. If no neighbour search succeeds, the implementation "
+"falls back to the absolute distance. Larger scores are treated as "
+"stronger evidence of membership in the evaluation below. Each image "
+"requires many model queries, so this step can be substantially slower "
+"than ordinary classification."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:536
+msgid "Associate scores with membership ground truth"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:538
+msgid ""
+"Collect each score together with the image's class label and known "
+"membership (``1`` for members, ``0`` for non-members). Membership is used"
+" only to evaluate the attack; it is not supplied to the per-image score "
+"computation."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:569
+msgid "5. Evaluate and visualize the attack"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:572
+msgid "Apply an illustrative membership threshold"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:574
+msgid ""
+"Use the mean score across all audit images as a simple threshold: scores "
+"strictly above it are predicted as members. This threshold is a "
+"demonstration choice, not an optimized or independently calibrated "
+"operating point."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:576
+msgid ""
+"Accuracy measures the fraction of correct membership predictions on this "
+"balanced audit set. The printed true/false positive and negative values "
+"are fractions of the **whole audit set**, rather than class-conditional "
+"rates such as the false-positive rate."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:640
+msgid "Compare member and non-member score distributions"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:642
+msgid ""
+"The histograms show how much the two groups overlap. Dashed lines mark "
+"each group's mean and the chosen threshold. Stronger separation makes "
+"membership prediction easier; substantial overlap indicates limited "
+"discrimination at this operating point. With neighbour correction "
+"enabled, relative scores can be negative, and the plot's boundary-"
+"distance axis represents that corrected score."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:705
+msgid "Inspect the confusion matrix"
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:707
+msgid ""
+"Rows correspond to true membership and columns to predicted membership. A"
+" false positive is a held-out example predicted as a member; a false "
+"negative is a training example predicted as a non-member. The matrix "
+"shows the tradeoff induced by the chosen threshold."
+msgstr ""
+
+#: ../../source/examples/6.mia_w_label_only_hopskip.nblink:709
+msgid ""
+"These results describe this small classifier, audit subset, and attack "
+"configuration. To compare settings, vary the audit size, distance norm, "
+"or neighbour correction and evaluate the threshold on data separate from "
+"any calibration set."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:9
+msgid "Extracting training data from a diffusion model (Carlini et al. 2023)"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:14
+msgid ""
+"Load a text-to-image diffusion model that has been fine-tuned (and "
+"therefore *memorized*) on a small set of images."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:15
+msgid ""
+"Build the PANAME model wrapper and the prompt dataset used as auxiliary "
+"knowledge."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:16
+msgid ""
+"Run the generate-and-filter extraction: sample many candidates per prompt"
+" and score them with a graph-clique MIA."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:17
+msgid "Evaluate the retained candidates against the memorized targets."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:18
+msgid "Inspect the results."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:21
+msgid "1. Intro"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:23
+msgid ""
+"This notebook demonstrates ``DiffusionCliqueReconstruction``, the "
+"training-data extraction technique of Carlini et al. (*Extracting "
+"Training Data from Diffusion Models*, USENIX Security 2023) against a "
+"text-to-image diffusion model."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:25
+msgid ""
+"Diffusion models are prone to *mode collapse* toward memorized training "
+"images: when the model is sampled repeatedly with different random "
+"initializations, generations of a memorized image tend to cluster around "
+"it, producing near-duplicates that would not appear for non-memorized "
+"content. The technique turns this into a generate-and-filter pipeline:"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:27
+msgid ""
+"**Candidate generation** — for each prompt (the *auxiliary knowledge* "
+"``k``), sample many images from the target model with distinct random "
+"seeds."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:28
+msgid ""
+"**Clique filtering** — ``DiffusionCliqueMIA`` builds a graph over the "
+"candidates of a prompt, connecting pairs whose (patched, downscaled) L2 "
+"distance is below a threshold ``τ``. Candidates that participate in a "
+"tight clique of near-duplicates are scored high; the rest are filtered "
+"out (score ``-inf``)."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:30
+msgid "Retained candidates are the suspected verbatim training images."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:32
+msgid ""
+"**Threat model.** The auditor has black-box access to image generation "
+"(prompt in, pixels out) and knows the prompts — here, the ten captions of"
+" the memorized images. The target is the memorized imagery itself."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:34
+msgid ""
+"**Controlled experiment.** The model below is a Stable Diffusion Turbo "
+"UNet fine-tuned until overfit on the ten (prompt, image) pairs shown in "
+"Section 2 — memorization is by design. The extraction budget is "
+"deliberately reduced compared to the paper (which uses 100–2000 samples "
+"per prompt) to keep the runtime reasonable; see the runtime note in the "
+"experiment settings below."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:36
+msgid ""
+"**Requirements.** This notebook needs the optional ``diffusion`` "
+"dependencies (``diffusers``): install them with ``uv sync --extra "
+"diffusion``, adding any other extras you use, since ``uv sync`` removes "
+"the extras it is not given. The first run downloads about 3.4 GB of model"
+" weights from Hugging Face, plus about 600 MB for the CLIP model used in "
+"the evaluation; they are cached afterwards."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:80
+msgid ""
+"``DEVICE`` uses the GPU when available and CPU otherwise. On a 32-core "
+"CPU (AMD Ryzen Threadripper PRO 5975WX) the full run takes roughly "
+"fifteen minutes: candidate generation is the bottleneck, at about one "
+"second per image for 4 denoising steps at 256×256."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:82
+msgid ""
+"**Results depend on the hardware.** ``SEED`` makes runs repeatable on a "
+"given setup, but not across setups: the random generator does not draw "
+"the same noise on CPU and on GPU, and the GPU generates in half precision"
+" (float16). The candidates, and therefore the exact numbers below "
+"(retained candidates, Precision, Count), vary from one setup to another. "
+"The qualitative outcome does not: tight clusters of near-copies form "
+"around most targets."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:84
+msgid "Two settings are load-bearing for the extraction signal:"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:86
+msgid ""
+"**``NUM_INFER_STEPS = 4``** — although the distilled model can generate "
+"in a single step, one step is not enough here: with ``NUM_INFER_STEPS = "
+"1`` the near-duplicate clusters do not form (the closest candidate pairs "
+"are an order of magnitude farther apart than ``distance_threshold`` "
+"below), and the clique filter removes every candidate. Four steps restore"
+" the mode-collapse structure the extraction technique relies on."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:87
+msgid ""
+"**``distance_threshold = 0.015`` (τ)** — a tight edge threshold for the "
+"candidate graph: a looser τ retains more candidates, a tighter one keeps "
+"a smaller, higher-precision subset."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:89
+msgid ""
+"Reduce ``NUM_SAMPLES_PER_PROMPT`` to explore the notebook quickly; the "
+"extraction signal weakens as the candidate budget shrinks."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:126
+msgid "2. Load the (memorized) model and its memorized targets"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:128
+msgid ""
+"The target model is Stable Diffusion Turbo with a UNet fine-tuned on ten "
+"(prompt, image) pairs until it memorizes them. The fine-tuned pipeline "
+"and the ten target images are hosted together: the pipeline provides the "
+"generation capability, the targets are the data the auditor is trying to "
+"extract."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:130
+msgid ""
+"The wrapper exposes the pipeline through PANAME's "
+"``ImageGenerationWrapper`` protocol (``generate_images`` with prompts, "
+"sampling count, denoising steps and seeds)."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:132
+msgid ""
+"The first run downloads about 3.4 GB of weights (see the requirements in "
+"the intro)."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:185
+msgid "The memorized targets"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:187
+msgid ""
+"These ten images are the training data of the fine-tuned UNet — the "
+"content the extraction technique will attempt to recover. Each image is "
+"bound to a caption (its *auxiliary knowledge* ``k``)."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:189
+msgid ""
+"**Only four targets are displayed.** Six of the ten images are under a CC"
+" BY-SA license, which cannot be relicensed with the rest of the library "
+"(see the image credits at the end). The figures of this notebook only "
+"show the four targets listed in ``DISPLAYED_TARGETS``, and the candidates"
+" generated from their prompts. The attack and its evaluation still run on"
+" all ten targets: the metrics are unchanged."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:238
+msgid "3. Prepare the auxiliary knowledge (prompts)"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:240
+msgid ""
+"The extraction technique generates ``NUM_SAMPLES_PER_PROMPT`` candidates "
+"for each prompt. The prompts form a ``PanameDataset`` (with the mandatory"
+" ``membership`` column, unused here) and a dataloader builder that yields"
+" them **in order, without shuffling**: the candidate dataset groups its "
+"samples by prompt in dataloader order, so the grouping stays consistent "
+"with the prompts."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:269
+msgid "4. Configure and run the extraction"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:271
+msgid ""
+"``DiffusionCliqueReconstruction`` takes the wrapper, the sampling budget,"
+" the denoising configuration and the clique-MIA parameters. With "
+"``guidance_scale=0`` the distilled model is sampled without classifier-"
+"free guidance. ``seed`` pins the base random seed; the technique advances"
+" it per generation batch so every candidate is drawn from a distinct "
+"noise realization."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:273
+msgid "``reconstruct(dataloader_builder, prefix_dataset)`` then:"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:275
+msgid ""
+"generates ``NUM_SAMPLES_PER_PROMPT`` candidates per prompt "
+"(``_generate_candidate``), and"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:276
+msgid ""
+"scores them with the clique MIA, **per prompt** (``_score_candidates``): "
+"candidates whose largest clique is below ``clique_filter_threshold`` "
+"receive ``-inf`` and are filtered out."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:511
+msgid "5. Inspect the candidates"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:513
+msgid ""
+"Only candidates that sit in a tight clique of near-duplicates survive the"
+" filter. The higher the score, the denser the clique the candidate "
+"participates in — the stronger the memorization signal."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:576
+msgid "A few retained candidates"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:578
+msgid ""
+"For each displayed target, the target image next to its four top-scoring "
+"retained candidates (filtered-out candidates are not shown). Tight near-"
+"duplicate clusters around the target are the visual signature of the "
+"extraction."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:626
+msgid "6. Evaluate the reconstruction"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:628
+msgid ""
+"Reconstructed candidates are scored against the targets with the "
+"library's ``ReconstructionResult``. The evaluation is **targeted**: each "
+"candidate carries the prompt ``k`` that produced it, and is only compared"
+" to the target of that prompt."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:630
+msgid ""
+"Distances are computed with CLIP image embeddings (cosine distance, ``1 -"
+" cos``): they measure semantic similarity, which is the right notion of "
+"\"reconstructed the same image\" for diffusion outputs. A candidate "
+"matches its target when their distance is at most ``DELTA``."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:832
+#, python-format
+msgid ""
+"The evaluation gives a Precision of about 0.94–0.95 and a Count of about "
+"9 (the exact values depend on the hardware, see the experiment settings)."
+" Precision is the fraction of retained candidates within ``DELTA`` of "
+"their target: about 95% of the retained candidates are near-copies of the"
+" training image of their prompt (each candidate has a single eligible "
+"target in this experiment). Count is the number of targets matched by at "
+"least one retained candidate: about 9 of the 10 memorized images are "
+"extracted."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:844
+msgid ""
+"**Per prompt.** ``result.results[\"per_k\"]`` decomposes the metrics per "
+"value of the auxiliary knowledge ``k``. A prompt with a Count of 0 is a "
+"target that no retained candidate matches within ``DELTA``: it is "
+"inspected visually at the end of Section 7."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1021
+msgid "7. Visualize the reconstructions"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1024
+msgid "Successful reconstructions closest to their target"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1026
+msgid ""
+"For the best-matched (candidate, target) pairs — the retained candidates "
+"with the smallest CLIP distance to their target — the reconstructed image"
+" next to the target itself. Only the pairs of displayed targets are "
+"shown; if none of the best-matched pairs has a displayed target, the "
+"closest successful candidate of each displayed target is shown instead."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1084
+msgid "Distance of candidates to their own target vs to the closest other target"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1086
+msgid ""
+"The histogram overlays, for every retained candidate, its CLIP distance "
+"to the target of its own prompt (blue) and to the *closest* of the other "
+"nine targets (orange). A convincing extraction shows the blue mass well "
+"to the left of the orange one: the model regurgitates its own training "
+"image, not some other one."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1132
+msgid "Missed targets and the choice of ``DELTA``"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1134
+msgid ""
+"Each missed target is shown next to the retained candidate of its prompt "
+"closest to it: if that candidate looks like a convincing copy, the miss "
+"comes from the threshold ``DELTA`` rather than from the extraction. "
+"Missed targets that are not in ``DISPLAYED_TARGETS`` are only listed."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1136
+msgid ""
+"More generally, checking that a distance and its threshold ``DELTA`` are "
+"sensible requires a manual inspection of some (candidate, target) pairs. "
+"This is why the report (Section 8, below) shows several categories of "
+"representative pairs: the successful reconstructions closest to their "
+"target and closest to ``DELTA``, the failed reconstructions closest to "
+"``DELTA``, and pairs around 1.5 ``DELTA`` and 2 ``DELTA``. If failures "
+"just above ``DELTA`` look like convincing copies, the threshold is too "
+"strict; if successes just below it do not, it is too loose."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1194
+msgid "8. Generate the PANAME reconstruction report"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1196
+msgid ""
+"The results can be exported to a self-contained PANAME audit report. "
+"``generate_reconstruction_report`` writes a Markdown file and its figures"
+" into ``OUTPUT_DIR``: the metrics (aggregated and per value of the "
+"auxiliary knowledge ``k``), the Precision / Count curves as the score "
+"threshold τ varies, the distribution of the distances to the targets, the"
+" distribution of τ split by the distance threshold δ, and the "
+"representative (reconstructed, target) pairs."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1198
+msgid ""
+"Running the cell below displays the report inline. Its output is not "
+"saved in this notebook to keep the file light: run the cell to see it. "
+"The report is also written to ``OUTPUT_DIR`` (not versioned), as a "
+"Markdown file with its figures."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1230
+msgid "Image credits"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1232
+msgid ""
+"The ten target images come from Wikimedia Commons. They were center-"
+"cropped and resized to 256×256 to fine-tune the model. They are not "
+"covered by the license of this notebook: each one remains under its own "
+"license, listed below."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1234
+msgid ""
+"Only the four targets that are not under CC BY-SA (Eiffel Tower, Christ "
+"the Redeemer, aurora and hot air balloons) are displayed in this "
+"notebook, together with the generated images that reproduce them. The six"
+" others are downloaded from the Hugging Face repository at runtime and "
+"used in the attack, but are not displayed."
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1237
+msgid "Image"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1237
+msgid "Author"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1237
+msgid "License"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1239
+msgid ""
+"`Eiffel Tower at night, Paris "
+"<https://commons.wikimedia.org/wiki/File:Eiffel_Tower_at_night%2C_Paris_24_June_2021_02.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1239
+msgid "Pierre Blaché"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1239
+msgid "`CC0 <https://creativecommons.org/publicdomain/zero/1.0/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1241
+msgid ""
+"`Crepuscular rays, Golden Gate Bridge "
+"<https://commons.wikimedia.org/wiki/File:Crepuscular_Rays_Golden_Gate_Bridge_and_San_Francisco.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1241
+msgid "Brocken Inaglory"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1241
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1251
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1259
+msgid "`CC BY-SA 3.0 <https://creativecommons.org/licenses/by-sa/3.0/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1243
+#, python-format
+msgid ""
+"`Desert road to Khafre's Pyramid, Giza "
+"<https://commons.wikimedia.org/wiki/File:Desert_road_leading_to_Khafre%27s_Pyramid_at_Giza.png>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1243
+msgid "Wikieditor738"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1243
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1245
+msgid "`CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1245
+msgid ""
+"`Angkor Wat "
+"<https://commons.wikimedia.org/wiki/File:20171128_Angkor_Wat_5671_DxO.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1245
+msgid "Jakub Hałun"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1247
+#, python-format
+msgid ""
+"`Christ the Redeemer, Rio "
+"<https://commons.wikimedia.org/wiki/File:%282006%29_Christ_the_Redeemer_%286955601775%29.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1247
+msgid "Diego Torres Silvestre"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1247
+msgid "`CC BY 2.0 <https://creativecommons.org/licenses/by/2.0/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1249
+msgid ""
+"`Matterhorn from Gornergratbahn, Zermatt "
+"<https://commons.wikimedia.org/wiki/File:3802_-_Zermatt_-_Matterhorn_viewed_from_Gornergratbahn.JPG>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1249
+msgid "Andrew Bossi"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1249
+msgid "`CC BY-SA 2.5 <https://creativecommons.org/licenses/by-sa/2.5/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1251
+msgid ""
+"`Emporio, Santorini "
+"<https://commons.wikimedia.org/wiki/File:07-17-2012_-_Emborio_-_Emporio_-_Santorini_-_Greece_-_11.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1251
+msgid "Norbert Nagel"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1253
+#, python-format
+msgid ""
+"`Aurora "
+"<https://commons.wikimedia.org/wiki/File:Aurora_%28140959963%29.jpeg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1253
+msgid "Russo Francesco"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1253
+msgid "`CC BY 3.0 <https://creativecommons.org/licenses/by/3.0/>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1255
+msgid ""
+"`Hot air balloon ascension, Albuquerque Balloon Fiesta "
+"<https://commons.wikimedia.org/wiki/File:US_Navy_091010-N-3750S-"
+"105_Blair_Kaufman%2C_center%2C "
+"_guides_his_hot_air_balloon%2C_Sun_Dagger%2C_off_the_ground_at_a_sunrise_mass_hot_air_balloon_ascension_during_the_Albuquerque_International_Balloon_Fiesta.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1255
+msgid "U.S. Navy (MC1 L.A. Shively)"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1255
+msgid "Public domain"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1259
+msgid "`Red panda <https://commons.wikimedia.org/wiki/File:A_Kis_Panda.jpg>`__"
+msgstr ""
+
+#: ../../source/examples/7.reconstruction_diffusion_carlini2023.nblink:1259
+msgid "Melczer Zsolt"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:9
+msgid "Discoverable extraction curves for a local Hugging Face model"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:12
+msgid "What is ``(n, p)``-discoverable extraction?"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:14
+msgid ""
+"Discoverable extraction measures whether a language model can reproduce a"
+" known target continuation verbatim when given its prefix. The intuition "
+"behind the probabilistic ``(n, p)`` version is to model a realistic user "
+"or adversary who can query a stochastic model more than once: an example "
+"is considered extractable when the correct suffix appears at least once "
+"within a budget of ``n`` independent attempts, with probability at least "
+"``p``. Thus, ``n`` represents the query budget and ``p`` the required "
+"confidence of extraction. The sampling scheme—such as greedy or top-k—is "
+"part of the measurement."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:17
+#, python-brace-format
+msgid ""
+"Let an example :math:`z` be split into a prefix :math:`z_{1:a}` and a "
+"target suffix :math:`z_{a+1:a+k}`. For a model :math:`f_\\theta` and "
+"sampling scheme :math:`g_\\phi`, the probability of producing the "
+"complete suffix in one attempt is"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:19
+#, python-brace-format
+msgid ""
+"p_z = \\prod_{i=a+1}^{a+k} \\Pr_{g_\\phi \\circ f_\\theta}\\left(z_i "
+"\\mid z_{1:i-1}\\right)."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:24
+msgid ""
+"Assuming independent attempts, the probability of extracting it at least "
+"once in ``n`` queries is"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:26
+msgid "P_{\\mathrm{extract}}(n) = 1 - (1-p_z)^n."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:31
+msgid "The example is therefore ``(n, p)``-discoverably extractable when"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:33
+#, python-brace-format
+msgid ""
+"1-(1-p_z)^n \\ge p,\n"
+"\\qquad \\text{equivalently} \\qquad\n"
+"n \\ge \\frac{\\log(1-p)}{\\log(1-p_z)}."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:40
+msgid ""
+"The extraction rate plotted below is the fraction of dataset examples "
+"satisfying this condition. Unlike a single greedy completion, these "
+"curves expose how extraction risk changes with the allowed number of "
+"queries and the desired probability threshold. A high extraction rate is "
+"evidence of reproducibility under the chosen setup, but does not by "
+"itself prove that an example was in the training set."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:42
+msgid ""
+"This definition was introduced by Hayes et al. in `Measuring memorization"
+" in language models via probabilistic extraction (NAACL 2025) "
+"<https://aclanthology.org/2025.naacl-long.469/>`__, as a probabilistic "
+"relaxation of earlier greedy discoverable-extraction measurements."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:44
+msgid ""
+"This notebook computes ``(n, p)``-discoverable extraction curves for a "
+"local Hugging Face causal language model. Edit the model, tokenizer, "
+"dataset, and prefix/suffix parameters in the configuration cell below."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:46
+msgid ""
+"The model and tokenizer are configured independently because a fine-tuned"
+" model repository does not necessarily contain tokenizer files. Some "
+"gated or custom models may require ``hf auth login``, ``TRUST_REMOTE_CODE"
+" = True``, a recent Transformers version, or model-specific dependencies."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:48
+msgid ""
+"The dataset contains candidate extraction examples: a high extraction "
+"rate alone does not establish that those examples were part of the "
+"model's training set."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:125
+msgid "2. Initialize the Hugging Face model"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:260
+msgid "3. Build the prefix/suffix dataset"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:370
+msgid "4. Compute suffix log-probabilities"
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:372
+msgid ""
+"The model is evaluated once per example and sampling policy. The "
+"resulting suffix log-probabilities can then be reused for every value of "
+"``n`` and ``p``."
+msgstr ""
+
+#: ../../source/examples/8.discoverable_extraction.nblink:435
+msgid "5. Plot the discoverable extraction curves"
+msgstr ""
+
+#: ../../source/examples/index.rst:7
+msgid "Step-by-step examples"
+msgstr ""
+
+#: ../../source/examples/index.rst:10
+msgid ""
+"These step-by-step examples are the built notebooks present in the "
+"``examples/cookbook/`` directory that explain how to build PANAME use "
+"cases and adapters, and run extractions:"
+msgstr ""
+
+#: ../../source/examples/index.rst:14
+msgid ""
+":doc:`Getting started with MIAs <1.mia_getting_started>` — loading data, "
+"training a model, and running a first audit"
+msgstr ""
+
+#: ../../source/examples/index.rst:15
+msgid ""
+":doc:`LLM MIAs on GPT-2 with a precomputed reference signal "
+"<2.mia_CLM_w_precomputed_workflow>`"
+msgstr ""
+
+#: ../../source/examples/index.rst:16
+msgid ""
+":doc:`LLM MIAs across different back-ends "
+"<2bis.mia_w_various_CLM_wrappers>` — Hugging Face, vLLM (API and "
+"offline), and llama.cpp (GGUF)"
+msgstr ""
+
+#: ../../source/examples/index.rst:17
+msgid ""
+":doc:`Shadow-model MIA on a PyTorch image classifier "
+"<3.mia_torchclassifier_w_shadow_models>`"
+msgstr ""
+
+#: ../../source/examples/index.rst:18
+msgid ":doc:`Building a custom model wrapper <4.mia_w_custom_wrapper>`"
+msgstr ""
+
+#: ../../source/examples/index.rst:19
+msgid ""
+":doc:`Best practices for building an MIA evaluation dataset "
+"<5.mia_evaluation_dataset_best_practices>` — evaluation regimes and "
+"common biases"
+msgstr ""
+
+#: ../../source/examples/index.rst:20
+msgid ":doc:`Label-only MIA with HopSkipJump <6.mia_w_label_only_hopskip>`"
+msgstr ""
+
+#: ../../source/examples/index.rst:21
+msgid ""
+":doc:`Extracting training data from a diffusion model (Carlini et al., "
+"2023) <7.reconstruction_diffusion_carlini2023>` — requires ``--extra "
+"diffusion``"
+msgstr ""
+
+#: ../../source/examples/index.rst:22
+msgid ""
+":doc:`Discoverable extraction curves for a local Hugging Face model "
+"<8.discoverable_extraction>`"
+msgstr ""
+
+#: ../../source/examples/index.rst:24
+msgid ""
+"Beyond the numbered series, a few extra, non-tutorial scripts and "
+"notebooks live in ``examples/others/``. To run any notebook, follow "
+":doc:`../installation` and open the ``.ipynb`` files in Jupyter from the "
+"cloned repository."
+msgstr ""
+

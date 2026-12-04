@@ -1,0 +1,216 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/logging.rst:7
+msgid "Logging and failure diagnostics"
+msgstr "Journalisation et diagnostics de panne"
+
+#: ../../source/logging.rst:9
+msgid ""
+"PANAME uses Python's standard ``logging`` package. Library imports "
+"install only an inert ``NullHandler`` on the ``paname`` logger: they do "
+"not configure output, open log files, or change third-party logging "
+"levels. Records propagate to the application's handlers by default."
+msgstr ""
+"PANAME utilise le paquet standard ``logging`` de Python. Les imports de la"
+" bibliothèque n'installent qu'un ``NullHandler`` inerte sur le logger "
+"``paname`` : ils ne configurent pas de sortie, n'ouvrent pas de fichiers "
+"de journal et ne modifient pas les niveaux de journalisation des tiers. "
+"Les enregistrements se propagent par défaut aux handlers de "
+"l'application."
+
+#: ../../source/logging.rst:15
+msgid "Command line"
+msgstr "Ligne de commande"
+
+#: ../../source/logging.rst:17
+msgid ""
+"The CLI configures logging before executing commands. By default, PANAME "
+"messages at ``INFO`` and above go to stderr, with timestamps, levels and "
+"module names. Command results, such as ``mia list``, remain on stdout."
+msgstr ""
+"La CLI configure la journalisation avant d'exécuter les commandes. Par "
+"défaut, les messages PANAME au niveau ``INFO`` et au-dessus vont sur "
+"stderr, avec horodatage, niveaux et noms de modules. Les résultats de "
+"commande, tels que ``mia list``, restent sur stdout."
+
+#: ../../source/logging.rst:21
+msgid "Logging flags can appear before or after the subcommand::"
+msgstr "Les drapeaux de journalisation peuvent apparaître avant ou après la sous-commande ::"
+
+#: ../../source/logging.rst:26
+msgid ""
+"``--log-file`` additionally appends the same records to a UTF-8 file, "
+"creating parent directories as needed. No log file is created by default."
+" Supported levels are ``DEBUG``, ``INFO``, ``WARNING``, ``ERROR`` and "
+"``CRITICAL``. Audit messages identify loading, fitting, scoring and "
+"reporting stages, with extraction technique names and completion timings."
+" Expected configuration/file errors produce one error message and exit "
+"status 1; unexpected failures include a traceback. Argument parsing "
+"errors retain exit status 2."
+msgstr ""
+"``--log-file`` ajoute en plus les mêmes enregistrements à un fichier "
+"UTF-8, en créant les répertoires parents au besoin. Aucun fichier de "
+"journal n'est créé par défaut. Les niveaux pris en charge sont "
+"``DEBUG``, ``INFO``, ``WARNING``, ``ERROR`` et ``CRITICAL``. Les messages "
+"d'audit identifient les étapes de chargement, d'entraînement, de scoring "
+"et de rapport, avec les noms des techniques d'extraction et les durées de "
+"complétion. Les erreurs de configuration/fichier attendues produisent un "
+"message d'erreur et un code de sortie 1 ; les pannes inattendues "
+"incluent un traceback. Les erreurs d'analyse des arguments conservent le "
+"code de sortie 2."
+
+#: ../../source/logging.rst:35
+msgid "Scripts and notebooks"
+msgstr "Scripts et notebooks"
+
+#: ../../source/logging.rst:37
+msgid "For standalone use, explicitly configure PANAME output::"
+msgstr "Pour un usage autonome, configurez explicitement la sortie de PANAME ::"
+
+#: ../../source/logging.rst:44
+msgid ""
+"Repeated calls replace only the handlers installed by this helper. Root "
+"handlers and third-party logging levels are preserved. Explicit setup "
+"sets the ``paname`` logger's level and stops propagation to root, "
+"avoiding duplicate console output. Existing handlers attached directly to"
+" ``paname`` remain installed."
+msgstr ""
+"Les appels répétés ne remplacent que les handlers installés par cette "
+"fonction d'aide. Les handlers racine et les niveaux de journalisation des"
+" tiers sont préservés. La configuration explicite fixe le niveau du "
+"logger ``paname`` et arrête la propagation vers la racine, évitant une "
+"sortie console dupliquée. Les handlers existants attachés directement à "
+"``paname`` restent installés."
+
+#: ../../source/logging.rst:49
+msgid ""
+"An application that already manages logging can use its existing "
+"configuration without calling the helper. For example::"
+msgstr ""
+"Une application qui gère déjà la journalisation peut utiliser sa "
+"configuration existante sans appeler la fonction d'aide. Par exemple ::"
+
+#: ../../source/logging.rst:58
+msgid "Migration from import-time configuration"
+msgstr "Migration depuis la configuration au moment de l'import"
+
+#: ../../source/logging.rst:60
+msgid ""
+"Importing ``paname.config`` no longer applies "
+"``env_config.logging_conf_str``. The default ``logs/paname.log`` and "
+"``logs/scripts.log`` files are no longer created automatically. Call "
+"``configure_logging()`` explicitly in scripts that previously relied on "
+"that behavior, or configure logging in the host application."
+msgstr ""
+"Importer ``paname.config`` n'applique plus "
+"``env_config.logging_conf_str``. Les fichiers ``logs/paname.log`` et "
+"``logs/scripts.log`` par défaut ne sont plus créés automatiquement. "
+"Appelez ``configure_logging()`` explicitement dans les scripts qui "
+"comptaient auparavant sur ce comportement, ou configurez la "
+"journalisation dans l'application hôte."
+
+#: ../../source/logging.rst:65
+msgid ""
+"The existing ``LOGGING_CONF_STR`` environment variable remains available "
+"as an advanced opt-in JSON ``dictConfig``. When set, "
+"``configure_logging()`` applies it instead of its built-in configuration;"
+" it takes precedence over ``--log-level`` and ``--log-file``. Custom "
+"dictionaries can change application and third-party logging settings, so "
+"their handlers and propagation rules are caller-owned. The legacy "
+"``DEFAULT_LOGGING_CONF`` constant now describes stderr-only output."
+msgstr ""
+"La variable d'environnement existante ``LOGGING_CONF_STR`` reste "
+"disponible comme ``dictConfig`` JSON avancé opt-in. Lorsqu'elle est "
+"définie, ``configure_logging()`` l'applique à la place de sa "
+"configuration intégrée ; elle a la priorité sur ``--log-level`` et "
+"``--log-file``. Des dictionnaires personnalisés peuvent modifier les "
+"réglages de journalisation de l'application et des tiers, de sorte que "
+"leurs handlers et règles de propagation sont sous la responsabilité de "
+"l'appelant. La constante historique ``DEFAULT_LOGGING_CONF`` décrit "
+"désormais une sortie stderr uniquement."
+
+#: ../../source/logging.rst:73
+msgid "Contributor conventions"
+msgstr "Conventions pour les contributeurs"
+
+#: ../../source/logging.rst:75
+#, python-brace-format
+msgid ""
+"In library modules, use ``logger = logging.getLogger(__name__)``. Root-"
+"level use cases use ``logging.getLogger(f\"paname.{__name__}\")`` so the "
+"same configuration controls their diagnostics."
+msgstr ""
+"Dans les modules de la bibliothèque, utilisez ``logger = "
+"logging.getLogger(__name__)``. Les cas d'usage de niveau racine utilisent "
+"``logging.getLogger(f\"paname.{__name__}\")`` pour que la même "
+"configuration contrôle leurs diagnostics."
+
+#: ../../source/logging.rst:78
+#, python-format
+msgid "Use deferred formatting: ``logger.info(\"Loaded model %s\", model_name)``."
+msgstr "Utilisez le formatage différé : ``logger.info(\"Loaded model %s\", model_name)``."
+
+#: ../../source/logging.rst:79
+msgid ""
+"Use ``DEBUG`` for batch details, shapes, cache decisions and detailed "
+"timings; ``INFO`` for normal lifecycle events; ``WARNING`` for "
+"recoverable degradation; and ``ERROR`` for failed operations."
+msgstr ""
+"Utilisez ``DEBUG`` pour les détails de batches, les formes, les décisions de"
+" cache et les chronométrages détaillés ; ``INFO`` pour les événements "
+"normaux du cycle de vie ; ``WARNING`` pour les dégradations "
+"récupérables ; et ``ERROR`` pour les opérations échouées."
+
+#: ../../source/logging.rst:82
+msgid ""
+"Preserve actual command results on stdout. Send diagnostic messages "
+"through logging. Keep progress bars separate from diagnostic records."
+msgstr ""
+"Conservez les résultats réels des commandes sur stdout. Envoyez les "
+"messages de diagnostic via la journalisation. Gardez les barres de "
+"progression séparées des enregistrements de diagnostic."
+
+#: ../../source/logging.rst:84
+msgid ""
+"Raise meaningful exceptions and preserve causes with ``raise ... from "
+"...``. The CLI logs terminal failures once. Avoid logging and reraising "
+"the same failure at each layer. Log handled failures where recovery "
+"happens."
+msgstr ""
+"Levez des exceptions significatives et préservez les causes avec "
+"``raise ... from ...``. La CLI journalise une seule fois les pannes "
+"terminales. Évitez de journaliser et de relancer la même panne à chaque "
+"couche. Journalisez les pannes gérées là où la récupération a lieu."
+
+#: ../../source/logging.rst:87
+msgid ""
+"Include model/use-case identifiers, extraction technique names, stages "
+"and sample indices where helpful. Do not include prompts, dataset samples"
+" or credentials in messages or exception text. Third-party exception "
+"messages are not redacted automatically."
+msgstr ""
+"Incluez les identifiants de modèle/de cas d'usage, les noms des "
+"techniques d'extraction, les étapes et les indices d'échantillons "
+"lorsqu'ils sont utiles. N'incluez pas de prompts, d'échantillons de jeu "
+"de données ou d'identifiants de connexion dans les messages ou le texte "
+"des exceptions. Les messages d'exception des tiers ne sont pas censurés "
+"automatiquement."

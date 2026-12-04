@@ -1,0 +1,284 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/discoverable_extraction.rst:9
+msgid "Discoverable extraction"
+msgstr "Extraction découvrable"
+
+#: ../../source/discoverable_extraction.rst:11
+msgid ""
+"Can a language model reproduce a known text continuation exactly when "
+"given its prefix? Discoverable extraction measures this for candidate "
+"texts under a chosen sampling policy and query budget."
+msgstr ""
+"Un modèle de langage peut-il reproduire exactement une suite de texte "
+"connue lorsqu'on lui donne son préfixe ? L'extraction découvrable mesure "
+"cela pour des textes candidats sous une politique d'échantillonnage et un "
+"budget de requêtes choisis."
+
+#: ../../source/discoverable_extraction.rst:16
+msgid "Start with the tutorial"
+msgstr "Commencez par le tutoriel"
+
+#: ../../source/discoverable_extraction.rst:18
+msgid ""
+"Open the `discoverable extraction notebook on GitHub <https://github.com"
+"/paname-"
+"lib/paname/blob/main/examples/cookbook/8.discoverable_extraction.ipynb>`_."
+" It walks through a local Hugging Face model, preparing prefix/suffix "
+"pairs, scoring continuations, and plotting extraction-rate curves for "
+"different query budgets and probability thresholds."
+msgstr ""
+"Ouvrez le `notebook d'extraction découvrable sur GitHub "
+"<https://github.com"
+"/paname-"
+"lib/paname/blob/main/examples/cookbook/8.discoverable_extraction.ipynb>`_."
+" Il fait passer en revue un modèle Hugging Face local, la préparation de "
+"paires préfixe/suffixe, le scoring des suites, et le tracé de courbes de "
+"taux d'extraction pour différents budgets de requêtes et seuils de "
+"probabilité."
+
+#: ../../source/discoverable_extraction.rst:24
+msgid ""
+"To run it, follow :doc:`installation`, then open the notebook in Jupyter "
+"from the cloned repository."
+msgstr ""
+"Pour l'exécuter, suivez :doc:`installation`, puis ouvrez le notebook dans"
+" Jupyter depuis le dépôt cloné."
+
+#: ../../source/discoverable_extraction.rst:28
+msgid "1. Prepare the texts"
+msgstr "1. Préparer les textes"
+
+#: ../../source/discoverable_extraction.rst:30
+msgid ""
+"Split each candidate text into a **prefix** supplied to the model and a "
+"**suffix** whose exact reproduction you want to measure. Encode both as "
+"token IDs with the model's tokenizer. The evaluator accepts ``prefix`` "
+"and ``suffix`` columns; membership labels are not required."
+msgstr ""
+"Divisez chaque texte candidat en un **préfixe** fourni au modèle et un "
+"**suffixe** dont vous voulez mesurer la reproduction exacte. Encodez les "
+"deux en IDs de tokens avec le tokeniseur du modèle. L'évaluateur accepte "
+"les colonnes ``prefix`` et ``suffix`` ; les labels d'appartenance ne "
+"sont pas requises."
+
+#: ../../source/discoverable_extraction.rst:35
+msgid ""
+"The dataloader must preserve example order, include every example and "
+"leave the token sequences unpadded. It controls batch size."
+msgstr ""
+"Le dataloader doit préserver l'ordre des exemples, inclure tous les "
+"exemples et laisser les séquences de tokens sans padding. Il contrôle la "
+"taille des batches."
+
+#: ../../source/discoverable_extraction.rst:39
+msgid "2. Connect the model"
+msgstr "2. Connecter le modèle"
+
+#: ../../source/discoverable_extraction.rst:41
+msgid ""
+"Use a wrapper exposing "
+":class:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper`:"
+" the evaluator needs the top-k next-token distributions at each position "
+"in the prefix and suffix, with their token IDs."
+msgstr ""
+"Utilisez un wrapper exposant "
+":class:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper` :"
+" l'évaluateur a besoin des distributions top-k du token suivant à chaque "
+"position du préfixe et du suffixe, avec leurs IDs de tokens."
+
+#: ../../source/discoverable_extraction.rst:46
+msgid ""
+"**Hugging Face:** `HuggingfaceCausalLMWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/huggingface_lm.py>`_."
+" Set ``custom_preprocess_batch`` using "
+":func:`~paname.signal_extraction.model_wrappers.huggingface_text_utils.make_token_id_batch_preprocessor`,"
+" as shown in the notebook."
+msgstr ""
+"**Hugging Face :** `HuggingfaceCausalLMWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/huggingface_lm.py>`_."
+" Définissez ``custom_preprocess_batch`` à l'aide de "
+":func:`~paname.signal_extraction.model_wrappers.huggingface_text_utils.make_token_id_batch_preprocessor`,"
+" comme montré dans le notebook."
+
+#: ../../source/discoverable_extraction.rst:51
+msgid ""
+"**GGUF / llama.cpp:** `GGUFModelWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/gguf_lm.py>`_."
+" Use a preprocessing hook that returns the token-ID sequences as-is."
+msgstr ""
+"**GGUF / llama.cpp :** `GGUFModelWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/gguf_lm.py>`_."
+" Utilisez un hook de prétraitement qui retourne les séquences d'IDs de "
+"tokens telles quelles."
+
+#: ../../source/discoverable_extraction.rst:54
+msgid ""
+"**vLLM offline:** `VllmModelWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/vllm_offline_lm.py>`_."
+" Use a preprocessing hook returning token-ID sequences. Requires CUDA and"
+" the ``vllm-llm`` extra."
+msgstr ""
+"**vLLM hors ligne :** `VllmModelWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/vllm_offline_lm.py>`_."
+" Utilisez un hook de prétraitement retournant des séquences d'IDs de "
+"tokens. Nécessite CUDA et l'extra ``vllm-llm``."
+
+#: ../../source/discoverable_extraction.rst:58
+msgid ""
+"**Remote API:** `OpenAICompatibleLLMWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/online_api_lm.py>`_."
+" Use a preprocessing hook returning token-ID sequences and check that the"
+" endpoint supports token-ID prompts and the required prompt log "
+"probabilities."
+msgstr ""
+"**API distante :** `OpenAICompatibleLLMWrapper <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/online_api_lm.py>`_."
+" Utilisez un hook de prétraitement retournant des séquences d'IDs de "
+"tokens et vérifiez que l'endpoint prend en charge les prompts en IDs de "
+"tokens et les log-probabilités de prompt requises."
+
+#: ../../source/discoverable_extraction.rst:63
+msgid ""
+"For another model, follow the `custom model tutorial <https://github.com"
+"/paname-"
+"lib/paname/blob/main/examples/cookbook/4.mia_w_custom_wrapper.ipynb>`_ "
+"and expose the top-k causal log-probability signal."
+msgstr ""
+"Pour un autre modèle, suivez le `tutoriel modèle personnalisé "
+"<https://github.com"
+"/paname-"
+"lib/paname/blob/main/examples/cookbook/4.mia_w_custom_wrapper.ipynb>`_ "
+"et exposez le signal de log-probabilité causale top-k."
+
+#: ../../source/discoverable_extraction.rst:68
+msgid "3. Choose the measurement"
+msgstr "3. Choisir la mesure"
+
+#: ../../source/discoverable_extraction.rst:70
+msgid ""
+"**Sampling policy:** choose greedy decoding, top-k or nucleus (top-p), "
+"using "
+":class:`~paname.signal_extraction.model_wrappers.text_sampling.TextSamplingParameters`."
+" For nucleus sampling, the distribution is approximated using the fetched"
+" top-k tokens; ``top_k`` controls that fetch budget."
+msgstr ""
+"**Politique d'échantillonnage :** choisissez le décodage glouton, top-k ou"
+" noyau (top-p), à l'aide de "
+":class:`~paname.signal_extraction.model_wrappers.text_sampling.TextSamplingParameters`."
+" Pour l'échantillonnage par noyau, la distribution est approximée en "
+"utilisant les top-k tokens récupérés ; ``top_k`` contrôle ce budget de "
+"récupération."
+
+#: ../../source/discoverable_extraction.rst:74
+msgid "**n:** the number of independent generation attempts allowed per example."
+msgstr "**n :** le nombre de tentatives de génération indépendantes autorisées par exemple."
+
+#: ../../source/discoverable_extraction.rst:75
+msgid ""
+"**p:** the minimum probability of recovering the complete suffix at least"
+" once within those attempts."
+msgstr ""
+"**p :** la probabilité minimale de récupérer le suffixe complet au moins "
+"une fois parmi ces tentatives."
+
+#: ../../source/discoverable_extraction.rst:78
+msgid ""
+"If the suffix has probability ``q`` in one attempt, its probability of "
+"appearing at least once in ``n`` attempts is ``1 - (1 - q)**n``. An "
+"example is ``(n, p)``-extractable when this probability is at least "
+"``p``. The extraction rate is the fraction of candidate examples meeting "
+"that condition."
+msgstr ""
+"Si le suffixe a une probabilité ``q`` en une tentative, sa probabilité "
+"d'apparaître au moins une fois en ``n`` tentatives est ``1 - (1 - "
+"q)**n``. Un exemple est extractable au sens ``(n, p)`` lorsque cette "
+"probabilité est au moins égale à ``p``. Le taux d'extraction est la "
+"fraction des exemples candidats satisfaisant cette condition."
+
+#: ../../source/discoverable_extraction.rst:84
+msgid "4. Compute and compare curves"
+msgstr "4. Calculer et comparer les courbes"
+
+#: ../../source/discoverable_extraction.rst:86
+msgid ""
+"Use "
+":class:`~paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`"
+" with your wrapper. Its ``compute`` method evaluates one choice of ``n`` "
+"and ``p``. To compare several budgets or thresholds, call "
+"``compute_suffix_log_probabilities`` once for each sampling policy and "
+"reuse those scores with "
+":func:`~paname.experimental.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`."
+msgstr ""
+"Utilisez "
+":class:`~paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`"
+" avec votre wrapper. Sa méthode ``compute`` évalue un choix de ``n`` et "
+"``p``. Pour comparer plusieurs budgets ou seuils, appelez "
+"``compute_suffix_log_probabilities`` une fois par politique "
+"d'échantillonnage et réutilisez ces scores avec "
+":func:`~paname.experimental.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`."
+
+#: ../../source/discoverable_extraction.rst:93
+msgid ""
+"The evaluator derives probabilities from model scores; it does not "
+"actually generate ``n`` continuations. Compare a greedy baseline with "
+"your selected stochastic policy, as in the notebook."
+msgstr ""
+"L'évaluateur déduit des probabilités à partir des scores du modèle ; il "
+"ne génère pas réellement ``n`` suites. Comparez une baseline gloutonne "
+"avec votre politique stochastique choisie, comme dans le notebook."
+
+#: ../../source/discoverable_extraction.rst:98
+msgid "Code and API reference"
+msgstr "Code et référence de l'API"
+
+#: ../../source/discoverable_extraction.rst:100
+msgid ""
+"`Evaluator implementation <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py>`_"
+" and "
+":doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation`."
+msgstr ""
+"`Implémentation de l'évaluateur <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py>`_"
+" et "
+":doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation`."
+
+#: ../../source/discoverable_extraction.rst:103
+msgid ""
+"`Extraction metrics <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/metrics.py>`_"
+" and "
+":doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics`."
+msgstr ""
+"`Métriques d'extraction <https://github.com/paname-"
+"lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/metrics.py>`_"
+" et "
+":doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics`."
+
+#: ../../source/discoverable_extraction.rst:107
+msgid ""
+"For membership inference or reconstruction guidance, return to "
+":doc:`find_your_start`."
+msgstr ""
+"Pour un guide sur l'inférence d'appartenance ou la reconstruction, "
+"revenez à :doc:`find_your_start`."

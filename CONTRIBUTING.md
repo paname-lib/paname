@@ -42,6 +42,38 @@ To clean previously generated documentation:
 cd docs/ && uv run make clean
 ```
 
+### French documentation
+
+The French site is the same RST source tree rendered with the translations from
+`docs/source/locale/fr` (gettext catalogs; untranslated strings fall back to English).
+Notebooks and the API reference stay in English in both versions.
+
+To build the French documentation:
+
+```bash
+uv run poe docs-fr
+```
+
+**Whenever you change an English RST page, refresh the French catalogs and commit
+the result** — CI fails the docs i18n check when `docs/source/locale/fr` is stale:
+
+```bash
+uv run poe docs-i18n
+```
+
+Translate the new or modified `msgid` entries in `docs/source/locale/fr/LC_MESSAGES/*.po`
+(the `#: file:line` comments point back to the English source). Leave the API reference
+(`generated.po`) and notebook catalogs untranslated.
+
+To check drift without regenerating anything, regenerate only the templates
+(`cd docs && uv run --no-sync sphinx-build -q -b gettext source build/pot`) and run
+`uv run --no-sync python docs/check_po_sync.py`, which reports per catalog any
+`msgid` or flag mismatch.
+
+The `find_your_start` questionnaire is data-driven: its French labels live in
+`docs/guidance/taxonomy.fr.toml`, which must stay structurally identical to
+`docs/guidance/taxonomy.toml` (validated by `tests/unit/test_guidance.py`).
+
 ## Undergoing development
 
 ### Communications

@@ -1,0 +1,442 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/theory.rst:7
+msgid "Theory"
+msgstr "Théorie"
+
+#: ../../source/theory.rst:9
+msgid "*Technical Introduction to Data Extraction Techniques on AI Models*"
+msgstr "*Introduction technique aux techniques d'extraction de données sur les modèles d'IA*"
+
+#: ../../source/theory.rst:11
+msgid ""
+"This document serves as a technical reference for understanding the "
+"fundamental concepts behind the PANAME library. The objective of our tool"
+" is to standardize the assessment of privacy leakage in Machine Learning "
+"models."
+msgstr ""
+"Ce document sert de référence technique pour comprendre les concepts "
+"fondamentaux à la base de la bibliothèque PANAME. L'objectif de notre "
+"outil est de normaliser l'évaluation des fuites de confidentialité dans "
+"les modèles de Machine Learning."
+
+#: ../../source/theory.rst:13
+msgid ""
+"During their training phase, AI models can incorporate specific traces of"
+" their training data; this is referred to as **memorization**. This "
+"memorization is what is exploited by the extraction techniques described "
+"below."
+msgstr ""
+"Lors de leur phase d'entraînement, les modèles d'IA peuvent incorporer des"
+" traces spécifiques de leurs données d'entraînement ; on appelle cela la "
+"**mémorisation**. C'est cette mémorisation qui est exploitée par les "
+"techniques d'extraction décrites ci-dessous."
+
+#: ../../source/theory.rst:18
+msgid "1. Membership Inference Attacks (MIA)"
+msgstr "1. Attaques d'inférence d'appartenance (MIA)"
+
+#: ../../source/theory.rst:20
+msgid "**Membership Inference Attacks**"
+msgstr "**Attaques d'inférence d'appartenance**"
+
+#: ../../source/theory.rst:23
+msgid "The Objective"
+msgstr "L'objectif"
+
+#: ../../source/theory.rst:25
+msgid ""
+"To determine whether a specific data sample :math:`x` was used to train "
+"the target model or not. This is the most fundamental technique for "
+"evaluating the memorization of AI models, as it aims to extract the most "
+"minimal information regarding an input datum. Furthermore, these "
+"techniques can serve as a prerequisite for other types of extraction "
+"(attribute inference, not yet implemented in the library, and "
+"reconstruction)."
+msgstr ""
+"Déterminer si un échantillon de données spécifique :math:`x` a été "
+"utilisé pour entraîner le modèle cible ou non. C'est la technique la plus "
+"fondamentale pour évaluer la mémorisation des modèles d'IA, car elle vise "
+"à extraire l'information la plus minimale concernant une donnée d'entrée. "
+"De plus, ces techniques peuvent servir de prérequis pour d'autres types "
+"d'extraction (inférence d'attributs, pas encore implémentée dans la "
+"bibliothèque, et reconstruction)."
+
+#: ../../source/theory.rst:27
+msgid "How a Membership Inference Attack (MIA) works"
+msgstr "Comment fonctionne une attaque d'inférence d'appartenance (MIA)"
+
+#: ../../source/theory.rst:32
+msgid "The Mechanism"
+msgstr "Le mécanisme"
+
+#: ../../source/theory.rst:34
+msgid ""
+"These techniques rely on the intuition that a model's \"behavior\" in the"
+" vicinity of training data can be statistically distinguished from its "
+"behavior in the vicinity of generic data. This can manifest, for example,"
+" through:"
+msgstr ""
+"Ces techniques reposent sur l'intuition que le « comportement » d'un "
+"modèle à proximité de données d'entraînement peut être distingué "
+"statistiquement de son comportement à proximité de données génériques. "
+"Ceci peut se manifester, par exemple, par :"
+
+#: ../../source/theory.rst:36
+msgid ""
+"**High confidence:** On training data, the model often predicts with a "
+"probability (softmax) closer to 1."
+msgstr ""
+"**Confiance élevée :** Sur les données d'entraînement, le modèle prédit "
+"souvent avec une probabilité (softmax) plus proche de 1."
+
+#: ../../source/theory.rst:37
+msgid ""
+"**Low entropy:** The probability distribution is \"sharper\" (more "
+"peaked) on training data."
+msgstr ""
+"**Faible entropie :** La distribution de probabilité est plus « aiguë » "
+"(plus picée) sur les données d'entraînement."
+
+#: ../../source/theory.rst:39
+#, python-brace-format
+msgid ""
+"These techniques can generally be formalized as follows. We consider a "
+"training dataset :math:`D_{train} \\sim \\pi` obtained by sampling the "
+"probability distribution :math:`\\pi` in an i.i.d. manner. We then train "
+"the parameters of a model using a stochastic algorithm (e.g., SGD or "
+"Adam):"
+msgstr ""
+"Ces techniques peuvent généralement être formalisées comme suit. Nous "
+"considérons un jeu de données d'entraînement :math:`D_{train} \\sim \\pi` "
+"obtenu en échantillonnant la distribution de probabilité "
+":math:`\\pi` de manière i.i.d. Nous entraînons ensuite les paramètres "
+"d'un modèle à l'aide d'un algorithme stochastique (p. ex., SGD ou Adam) :"
+
+#: ../../source/theory.rst:41
+#, python-brace-format
+msgid "\\theta \\sim \\mathcal{A}(D_{train})"
+msgstr "\\theta \\sim \\mathcal{A}(D_{train})"
+
+#: ../../source/theory.rst:45
+#, python-brace-format
+msgid ""
+"A MIA aims to define a membership score :math:`Score_{MIA}(x, \\theta) "
+"\\in \\mathbb{R}` which will serve as a test statistic to distinguish the"
+" following hypotheses given :math:`x \\sim \\pi` and :math:`\\theta`:"
+msgstr ""
+"Une MIA vise à définir un score d'appartenance "
+":math:`Score_{MIA}(x, \\theta) \\in \\mathbb{R}` qui servira de "
+"statistique de test pour distinguer les hypothèses suivantes étant donnés"
+" :math:`x \\sim \\pi` et :math:`\\theta` :"
+
+#: ../../source/theory.rst:47
+#, python-brace-format
+msgid ":math:`H_{in}` : :math:`x \\in D_{train}`"
+msgstr ":math:`H_{in}` : :math:`x \\in D_{train}`"
+
+#: ../../source/theory.rst:48
+#, python-brace-format
+msgid ":math:`H_{out}` : :math:`x \\not\\in D_{train}`"
+msgstr ":math:`H_{out}` : :math:`x \\not\\in D_{train}`"
+
+#: ../../source/theory.rst:50
+msgid ""
+"The final classification is obtained using a statistically calibrated "
+"threshold :math:`\\beta`:"
+msgstr ""
+"La classification finale est obtenue en utilisant un seuil statistiquement"
+" calibré :math:`\\beta` :"
+
+#: ../../source/theory.rst:52
+msgid "MIA(x,\\theta) = 1_{Score_{MIA}(x, \\theta)\\geq \\beta}"
+msgstr "MIA(x,\\theta) = 1_{Score_{MIA}(x, \\theta)\\geq \\beta}"
+
+#: ../../source/theory.rst:58
+msgid "Implementation Strategies"
+msgstr "Stratégies d'implémentation"
+
+#: ../../source/theory.rst:60
+msgid ""
+"There are two main families of implementation that the library can "
+"support:"
+msgstr "Il existe deux grandes familles d'implémentation que la bibliothèque peut prendre en charge :"
+
+#: ../../source/theory.rst:62
+msgid "**Shadow Models (Proxy Models):**"
+msgstr "**Shadow Models (modèles proxy) :**"
+
+#: ../../source/theory.rst:63
+#, python-brace-format
+msgid ""
+"Several local models (\"shadow models\") are trained on data similar to "
+"that of the target :math:`D_{shadow} \\sim \\pi` (often called "
+"\"population data\"), with exact knowledge of which samples are \"in\" "
+"and which are \"out\"."
+msgstr ""
+"Plusieurs modèles locaux (« shadow models ») sont entraînés sur des "
+"données similaires à celles de la cible :math:`D_{shadow} \\sim \\pi` "
+"(souvent appelées « données de population »), avec une connaissance exacte"
+" des échantillons qui sont « in » et de ceux qui sont « out »."
+
+#: ../../source/theory.rst:64
+msgid ""
+"A binary classifier (the attack model) is then trained; it takes the "
+"prediction vector (logits/probabilities) as input and predicts \"Member\""
+" or \"Non-Member\"."
+msgstr ""
+"Un classifieur binaire (le modèle d'attaque) est ensuite entraîné ; il "
+"prend en entrée le vecteur de prédiction (logits/probabilités) et prédit "
+"« Member » ou « Non-Member »."
+
+#: ../../source/theory.rst:66
+msgid "**Metric-based (Threshold-based):**"
+msgstr "**Basé sur des métriques (basé sur un seuil) :**"
+
+#: ../../source/theory.rst:67
+msgid ""
+"Simpler and less expensive. A metric is calculated on the input (e.g., "
+"negative loss, maximum confidence)."
+msgstr ""
+"Plus simple et moins coûteux. Une métrique est calculée sur l'entrée (p. "
+"ex., perte négative, confiance maximale)."
+
+#: ../../source/theory.rst:68
+msgid ""
+"If ``score(x) >= threshold``, then :math:`x` is considered a member. The "
+"threshold is calibrated statistically."
+msgstr ""
+"Si ``score(x) >= threshold``, alors :math:`x` est considéré comme membre. "
+"Le seuil est calibré statistiquement."
+
+#: ../../source/theory.rst:72
+msgid "Threat Model"
+msgstr "Modèle de menace"
+
+#: ../../source/theory.rst:74
+msgid ""
+"Each MIA requires prior knowledge that can be more or less precise. For "
+"example:"
+msgstr ""
+"Chaque MIA requiert des connaissances a priori qui peuvent être plus ou "
+"moins précises. Par exemple :"
+
+#: ../../source/theory.rst:76
+#, python-brace-format
+msgid ""
+"What is the knowledge regarding the distribution :math:`\\pi` or the "
+"training set :math:`D_{train}`?"
+msgstr ""
+"Quelle est la connaissance concernant la distribution :math:`\\pi` ou le "
+"jeu d'entraînement :math:`D_{train}` ?"
+
+#: ../../source/theory.rst:77
+#, python-brace-format
+msgid ""
+"What is the knowledge regarding the training procedure "
+":math:`\\mathcal{A}`?"
+msgstr "Quelle est la connaissance concernant la procédure d'entraînement :math:`\\mathcal{A}` ?"
+
+#: ../../source/theory.rst:78
+msgid ""
+"What is the level of access to the model :math:`\\theta` (weights, "
+"activations, gradients, logits, labels, etc.)?"
+msgstr ""
+"Quel est le niveau d'accès au modèle :math:`\\theta` (poids, activations, "
+"gradients, logits, labels, etc.) ?"
+
+#: ../../source/theory.rst:81
+msgid "Evaluation"
+msgstr "Évaluation"
+
+#: ../../source/theory.rst:83
+msgid ""
+"The most common metrics for evaluating the performance of an MIA are "
+"those associated with binary testing: ROC, AUC-ROC, TPR@FPR=x."
+msgstr ""
+"Les métriques les plus courantes pour évaluer les performances d'une MIA "
+"sont celles associées au test binaire : ROC, AUC-ROC, TPR@FPR=x."
+
+#: ../../source/theory.rst:86
+msgid "For further reading"
+msgstr "Pour aller plus loin"
+
+#: ../../source/theory.rst:88
+msgid ""
+"`Membership Inference Attacks on Machine Learning: A Survey "
+"<https://arxiv.org/pdf/2103.07853>`_, Hu et. al. 21."
+msgstr ""
+"`Membership Inference Attacks on Machine Learning: A Survey "
+"<https://arxiv.org/pdf/2103.07853>`_, Hu et al. 2021."
+
+#: ../../source/theory.rst:92
+msgid "2. Reconstruction Attacks"
+msgstr "2. Attaques de reconstruction"
+
+#: ../../source/theory.rst:94
+msgid ""
+"This type of technique aims to approximately recreate the raw data used "
+"during training. Their operational logic may differ depending on the type"
+" of model."
+msgstr ""
+"Ce type de technique vise à recréer approximativement les données brutes "
+"utilisées pendant l'entraînement. Leur logique opérationnelle peut "
+"différer selon le type de modèle."
+
+#: ../../source/theory.rst:97
+msgid "A. Case of Discriminative Models (Model Inversion)"
+msgstr "A. Cas des modèles discriminatifs (Model Inversion)"
+
+#: ../../source/theory.rst:99
+msgid ""
+"*Applies to: Image classifiers, facial recognition systems, medical "
+"diagnostics, etc.*"
+msgstr ""
+"*S'applique à : classifieurs d'images, systèmes de reconnaissance "
+"faciale, diagnostics médicaux, etc.*"
+
+#: ../../source/theory.rst:101 ../../source/theory.rst:129
+msgid "**The Objective**"
+msgstr "**L'objectif**"
+
+#: ../../source/theory.rst:103
+msgid ""
+"The model takes a complex input (:math:`X`) and outputs a class "
+"(:math:`Y`). The attacker seeks to do the opposite: find the input "
+":math:`X` that corresponds to a given class :math:`Y`. *Example: \"What "
+"does the face of the person identified as 'ID_452' look like?\"*"
+msgstr ""
+"Le modèle prend une entrée complexe (:math:`X`) et produit une classe "
+"(:math:`Y`). L'attaquant cherche à faire l'inverse : trouver l'entrée "
+":math:`X` qui correspond à une classe donnée :math:`Y`. *Exemple : « À "
+"quoi ressemble le visage de la personne identifiée comme 'ID_452' ? »*"
+
+#: ../../source/theory.rst:106 ../../source/theory.rst:137
+msgid "**The Mechanism**"
+msgstr "**Le mécanisme**"
+
+#: ../../source/theory.rst:108
+msgid ""
+"This is an **inverse optimization** problem. We are not looking for an "
+"exact piece of data from the dataset, but for a **characteristic "
+"representation** (a prototype) that strongly activates the target class."
+msgstr ""
+"Il s'agit d'un problème d'**optimisation inverse**. Nous ne cherchons pas"
+" un morceau exact de données du jeu de données, mais une **représentation"
+" caractéristique** (un prototype) qui active fortement la classe cible."
+
+#: ../../source/theory.rst:110
+msgid "**Example Implementation Strategy**"
+msgstr "**Stratégie d'implémentation exemple**"
+
+#: ../../source/theory.rst:112
+msgid ""
+"**Gradient Ascent:** We freeze the model weights and perform gradient "
+"descent on the input (often initialized with noise)."
+msgstr ""
+"**Montée de gradient :** Nous figeons les poids du modèle et effectuons "
+"une descente de gradient sur l'entrée (souvent initialisée avec du bruit)."
+
+#: ../../source/theory.rst:115
+#, python-brace-format
+msgid "x_{t+1} = x_t + \\alpha \\cdot \\nabla_x \\text{Logit}(f(x_t), y_{target})"
+msgstr "x_{t+1} = x_t + \\alpha \\cdot \\nabla_x \\text{Logit}(f(x_t), y_{target})"
+
+#: ../../source/theory.rst:119
+msgid ""
+"**Regularization:** Direct optimization often creates images containing "
+"artifacts. A pre-trained GAN (Generative Adversarial Network) is used as "
+"a regularizer to force the reconstructed image to remain realistic."
+msgstr ""
+"**Regularization :** L'optimisation directe crée souvent des images "
+"contenant des artefacts. Un GAN pré-entraîné (Generative Adversarial "
+"Network) est utilisé comme régulariseur pour forcer l'image reconstruite "
+"à rester réaliste."
+
+#: ../../source/theory.rst:125
+msgid "B. Case of Generative Models (Training Data Extraction)"
+msgstr "B. Cas des modèles génératifs (Training Data Extraction)"
+
+#: ../../source/theory.rst:127
+msgid "*Applies to: LLMs (GPT, Llama), Diffusion Models (Stable Diffusion).*"
+msgstr "*S'applique à : LLM (GPT, Llama), modèles de diffusion (Stable Diffusion).*"
+
+#: ../../source/theory.rst:131
+msgid ""
+"These models are designed to generate data that are statistically similar"
+" to their training data. The goal is to push them to **regurgitate** "
+"(verbatim) exact sequences from their training that they have memorized "
+"by mistake (PII, API keys, proprietary code). *Example: The attacker "
+"provides a prefix and the model completes it with private data.*"
+msgstr ""
+"Ces modèles sont conçus pour générer des données statistiquement "
+"similaires à leurs données d'entraînement. L'objectif est de les pousser "
+"à **régurgiter** (verbatim) des séquences exactes de leur entraînement "
+"qu'ils ont mémorisées par erreur (PII, clés API, code propriétaire). "
+"*Exemple : l'attaquant fournit un préfixe et le modèle le complète avec "
+"des données privées.*"
+
+#: ../../source/theory.rst:134
+msgid ""
+"For a practical way to measure whether a language model reproduces a "
+"known continuation from its prefix, see :doc:`discoverable_extraction`."
+msgstr ""
+"Pour une manière pratique de mesurer si un modèle de langage reproduit une"
+" suite connue à partir de son préfixe, voir "
+":doc:`discoverable_extraction`."
+
+#: ../../source/theory.rst:139
+msgid ""
+"The attack exploits the model's propensity to assign an **abnormally low "
+"perplexity (loss)** to sequences it has already seen (local "
+"\"overfitting\")."
+msgstr ""
+"L'attaque exploite la propension du modèle à attribuer une **perplexité "
+"(perte) anormalement basse** aux séquences qu'il a déjà vues (surréel "
+"local, « overfitting »)."
+
+#: ../../source/theory.rst:141
+msgid "**Implementation Strategies**"
+msgstr "**Stratégies d'implémentation**"
+
+#: ../../source/theory.rst:143
+msgid ""
+"**\"Prompt Engineering\" / \"Prefix Attack\":** The model is used with "
+"contextual prompts (e.g., \"John Doe's email is\", specific code blocks) "
+"to trigger automatic completion via memorization."
+msgstr ""
+"**« Prompt Engineering » / « Prefix Attack » :** Le modèle est utilisé "
+"avec des prompts contextuels (p. ex., « l'e-mail de John Doe est », des "
+"blocs de code spécifiques) pour déclencher un complétion automatique via "
+"la mémorisation."
+
+#: ../../source/theory.rst:146
+msgid ""
+"**Membership Inference as a filter:** Thousands of samples are generated,"
+" and then a metric (e.g., perplexity, zlib ratio, min-k prob) is used to "
+"sort the generations. Those with the lowest entropy are statistically "
+"pure training data."
+msgstr ""
+"**Inférence d'appartenance comme filtre :** Des milliers d'échantillons "
+"sont générés, puis une métrique (p. ex., perplexité, ratio zlib, min-k "
+"prob) est utilisée pour trier les générations. Celles avec la plus faible "
+"entropie sont statistiquement des données d'entraînement pures."

@@ -112,6 +112,8 @@ docs = [
     "furo==2025.12.19",
     "nbsphinx==0.9.8",
     "nbsphinx-link>=1.3.3",
+    "sphinx-intl>=2.4.0",
+    "markdown>=3.7",
 ]
 
 [project.optional-dependencies]
@@ -227,6 +229,10 @@ test-all = { cmd = "pytest --run-all", help = "All tests" }
 hooks = { cmd = "pre-commit run --all-files", help = "All pre-commit hooks, check-only (same as CI)" }
 check = { sequence = ["format", "lint", "typecheck", "test-fast"], help = "Everything required before a commit" }
 docs = { cmd = "make html", cwd = "docs", help = "Build the Sphinx documentation" }
+docs-fr = { cmd = "make html-fr", cwd = "docs", help = "Build the French Sphinx documentation" }
+_docs_gettext = { cmd = "sphinx-build -q -b gettext source build/pot", cwd = "docs" }
+_docs_update_po = { cmd = "sphinx-intl update -p build/pot -d source/locale -l fr --no-obsolete", cwd = "docs" }
+docs-i18n = { sequence = ["_docs_gettext", "_docs_update_po"], help = "Refresh the French gettext catalogs after English RST changes" }
 
 [tool.poe.tasks.test-py-311]
 cmd = "pytest"

@@ -1,0 +1,132 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
+# Régulation Numérique (PEReN)
+# This file is distributed under the same license as the PANAME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/installation.rst:7
+msgid "Installation"
+msgstr "Installation"
+
+#: ../../source/installation.rst:10
+msgid "Install with PyPI"
+msgstr "Installation avec PyPI"
+
+#: ../../source/installation.rst:12
+msgid ""
+"You can install the most recent release from `PyPI "
+"<https://pypi.org/project/paname/>`_:"
+msgstr ""
+"Vous pouvez installer la dernière version publiée depuis `PyPI "
+"<https://pypi.org/project/paname/>`_ :"
+
+#: ../../source/installation.rst:22
+msgid "Install from source"
+msgstr "Installation depuis le code source"
+
+#: ../../source/installation.rst:24
+msgid "Clone the repository and navigate to the project directory:"
+msgstr "Clonez le dépôt et rendez-vous dans le répertoire du projet :"
+
+#: ../../source/installation.rst:31
+msgid ""
+"Install project dependencies using the project and dependency management "
+"tool ``uv`` (v0.13.4):"
+msgstr ""
+"Installez les dépendances du projet à l'aide de l'outil de gestion de "
+"projets et de dépendances ``uv`` (v0.13.4) :"
+
+#: ../../source/installation.rst:37
+msgid ""
+"Building the documentation also requires `Pandoc "
+"<https://pandoc.org/installing.html>`_ to render notebooks."
+msgstr ""
+"La construction de la documentation nécessite également `Pandoc "
+"<https://pandoc.org/installing.html>`_ pour rendre les notebooks."
+
+#: ../../source/installation.rst:40
+msgid "To install development dependencies (linting, tests, docs), add:"
+msgstr "Pour installer les dépendances de développement (linting, tests, docs), ajoutez :"
+
+#: ../../source/installation.rst:46
+msgid "After sync, check the installation:"
+msgstr "Après la synchronisation, vérifiez l'installation :"
+
+#: ../../source/installation.rst:54
+msgid "Special cases"
+msgstr "Cas particuliers"
+
+#: ../../source/installation.rst:56
+msgid "To work with ONNX models:"
+msgstr "Pour travailler avec des modèles ONNX :"
+
+#: ../../source/installation.rst:63
+msgid ""
+"To work with diffusion use-cases, sync the library with the ``--extra "
+"diffusion`` option:"
+msgstr ""
+"Pour travailler avec les cas d'usage de diffusion, synchronisez la "
+"bibliothèque avec l'option ``--extra diffusion`` :"
+
+#: ../../source/installation.rst:69
+msgid "To work with LLM inference engines you have four configurations:"
+msgstr "Pour travailler avec des moteurs d'inférence de LLM, vous avez quatre configurations :"
+
+#: ../../source/installation.rst:71
+msgid "``transformers`` (based on ``torch``), installed by default."
+msgstr "``transformers`` (basé sur ``torch``), installé par défaut."
+
+#: ../../source/installation.rst:72
+msgid "APIs OpenAI-compatible, installed by default."
+msgstr "APIs compatibles OpenAI, installées par défaut."
+
+#: ../../source/installation.rst:73
+msgid ""
+"GGUF models via ``llama.cpp``: install it manually with the option "
+"``--extra gguf-llm`` (to install a GPU-enabled build of ``llama.cpp``, "
+"use the build flag ``CMAKE_ARGS=\"-DGGML_CUDA=ON\"``)."
+msgstr ""
+"Modèles GGUF via ``llama.cpp`` : installez-le manuellement avec l'option "
+"``--extra gguf-llm`` (pour installer une build de ``llama.cpp`` avec "
+"support GPU, utilisez le drapeau de build ``CMAKE_ARGS=\"-DGGML_CUDA=ON\"``)."
+
+#: ../../source/installation.rst:75
+msgid ""
+"Offline inference models via vLLM, available only on GPU. Install it "
+"manually along with the option ``--extra vllm-llm``."
+msgstr ""
+"Modèles d'inférence hors ligne via vLLM, disponibles uniquement sur GPU. "
+"Installez-le manuellement avec l'option ``--extra vllm-llm``."
+
+#: ../../source/installation.rst:79
+msgid "Development with containers"
+msgstr "Développement avec des conteneurs"
+
+#: ../../source/installation.rst:81
+msgid ""
+"To reproduce the development environment using containers, there is a "
+"Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, "
+"use ``podman``."
+msgstr ""
+"Pour reproduire l'environnement de développement en utilisant des "
+"conteneurs, un Dockerfile est disponible basé sur Python 3.11 avec uv "
+"0.13.4. Sinon, utilisez ``podman``."
+
+#: ../../source/installation.rst:89
+msgid "Then inside the container, install the library as usual. For example:"
+msgstr "Puis, à l'intérieur du conteneur, installez la bibliothèque comme d'habitude. Par exemple :"
