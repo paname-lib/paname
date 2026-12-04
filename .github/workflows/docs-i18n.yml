@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+# French documentation sync check. The English RST files are the single source
+# of truth; the French translations live in docs/source/locale/fr. This job
+# regenerates the gettext catalogs from the current RST and fails when the
+# committed .po files are stale, so a docs change cannot land without the
+# French side being refreshed (`uv run poe docs-i18n` locally). The check is
+# skipped while docs/source/locale/fr does not exist yet, so this workflow can
+# land ahead of the French documentation itself.
+
+name: Docs i18n
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/docs-i18n.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/docs-i18n.yml"
+  # Manual "Run docs i18n now" button (like linting.yml); paths filters do not apply here.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-i18n-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  UV_VERSION: "0.13.4"
+  # torch wheels exceed the 30s uv default on the CI network
+  UV_HTTP_TIMEOUT: "600"
+
+jobs:
+  docs-i18n:
+    name: Docs i18n (French catalogs in sync)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-python: true
+          prune-cache: true
+      - name: Sync environment (docs)
+        run: uv sync --frozen --group docs
+      - name: Detect the French catalogs
+        id: fr-catalogs
+        run: |
+          if [ -d docs/source/locale/fr/LC_MESSAGES ]; then
+            echo present=true >> "$GITHUB_OUTPUT"
+          else
+            echo present=false >> "$GITHUB_OUTPUT"
+            echo "::notice::docs/source/locale/fr does not exist yet; skipping the French catalog sync check."
+          fi
+      - name: Install pandoc
+        if: steps.fr-catalogs.outputs.present == 'true'
+        run: sudo apt update && sudo apt install pandoc
+      - name: Refresh gettext catalogs from the current RST
+        if: steps.fr-catalogs.outputs.present == 'true'
+        working-directory: docs
+        run: |
+          uv run --no-sync sphinx-build -q -b gettext source build/pot
+          uv run --no-sync sphinx-intl update -p build/pot -d source/locale -l fr --no-obsolete
+      - name: Check the committed French catalogs are in sync
+        if: steps.fr-catalogs.outputs.present == 'true'
+        run: git diff --exit-code -- docs/source/locale
