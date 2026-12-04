@@ -19,6 +19,7 @@
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
 <p align="center">
+    <a href="https://github.com/paname-lib/paname/actions/workflows/documentation.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/documentation.yml/badge.svg"></a>
     <a href="https://github.com/paname-lib/paname/actions/workflows/ci.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/ci.yml/badge.svg"></a>
     <a href="https://github.com/paname-lib/paname/actions/workflows/linting.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/linting.yml/badge.svg"></a>
     <a href="https://pypi.org/project/paname/"><img src="https://img.shields.io/pypi/v/paname.svg"></a>
@@ -137,6 +138,15 @@ A Dockerfile is provided to reproduce the development environment (Python 3.11, 
 ```bash
 docker build -t paname . # or podman
 docker container run -it --rm paname:latest
+```
+
+# Documentation
+
+Documentation is available on [paname-lib.github.io/docs](https://paname-lib.github.io/docs/). You can also build it locally using :
+
+```bash
+uv run poe docs # for english version
+uv run poe docs-fr # for french version
 ```
 
 # Tests
