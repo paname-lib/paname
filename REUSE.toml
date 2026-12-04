@@ -34,8 +34,3 @@ SPDX-License-Identifier = "MIT"
 path = ["docs/source/_templates/page.html"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["docs/source/anssi.png", "docs/source/cnil.svg", "docs/source/inria.png", "docs/source/peren.png"]
-SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
-SPDX-License-Identifier = "MIT"

@@ -6,20 +6,6 @@
 Contributors
 ============
 
-.. container:: contact-logos
-
-   .. image:: anssi.png
-      :alt: ANSSI
-
-   .. image:: cnil.svg
-      :alt: CNIL
-
-   .. image:: inria.png
-      :alt: Inria
-
-   .. image:: peren.png
-      :alt: PEReN
-
 PANAME project is a joint effort among researchers and engineers from ANSSI, CNIL, Inria and PEReN.
 Thanks to the following contributors for their work :
 
