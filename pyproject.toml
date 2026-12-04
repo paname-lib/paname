@@ -164,7 +164,7 @@ Documentation = "https://paname-lib.github.io/docs/"
 Issues = "https://github.com/paname-lib/paname/issues"
 
 [project.scripts]
-paname = "paname.scripts:main"
+paname = "paname.cli:main"
 
 [build-system]
 requires = ["hatchling", "hatch-fancy-pypi-readme"]

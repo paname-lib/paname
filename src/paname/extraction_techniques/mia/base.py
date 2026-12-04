@@ -29,6 +29,12 @@ class AbstractMIA(Configurable, ABC, Generic[ModelWrapperT, DataT]):
 
     @property
     def is_fitted(self) -> bool:
+        """Whether the MIA has been fitted.
+
+        Returns ``False`` in the legacy base class; subclasses override it to
+        report whether :meth:`fit_mia` has been called (and, for attacks that
+        require calibration, that the calibration succeeded).
+        """
         return False
 
     @abstractmethod

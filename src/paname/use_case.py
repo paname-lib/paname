@@ -2,6 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Use case definition bundling a model, datasets and dataloader.
+
+This module provides :class:`PanameUseCase`, the dataclass that groups
+everything needed to run an audit on a target model — its wrapper factory, the
+audit (and optional calibration / shadow / reference) dataset factories, and
+the dataloader builder — plus :class:`ShadowModelPoolFactory` for building
+shadow model pools.
+"""
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path

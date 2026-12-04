@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Neighborhood-based Membership Inference Attack.
+
+This module provides :class:`NeighborhoodMIA`, a reference-free MIA for large
+language models that compares the loss of a sequence to the average loss of
+synthetic neighbors (token-swapped variants generated with a masked language
+model) to detect membership.
+"""
+
 import gc
 from itertools import chain, islice
 from typing import NamedTuple
@@ -73,7 +81,7 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Loss Gap (Relative to neighbors)                      |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Medium-High (:math:`1 + n` inferences per sample)     |
+    | **Computation**       | Medium (:math:`1 + n` inferences per sample)          |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (Requires a pre-trained MLM for perturbations)   |
     +-----------------------+-------------------------------------------------------+
@@ -122,7 +130,8 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         self._neighbors_batch_size = neighbors_batch_size
         self._loss_extractor = LossExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None:
+        """No-op: :class:`NeighborhoodMIA` is reference-free and requires no calibration."""
 
     def _acquire_signals(
         self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]
@@ -240,6 +249,27 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
     def compute_mia_score(
         self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextBatch]
     ) -> MIAScore:
+        """Compute the membership scores, releasing cached memory before scoring.
+
+        Clears the Python garbage-collection cache and, when a CUDA device is
+        available, the CUDA cache to free the memory accumulated while acquiring
+        the (potentially many) neighbor signals. The actual scoring is then
+        delegated to the base
+        :meth:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA.compute_mia_score`,
+        which runs :meth:`compute_mia_score_from_signals` over the audited dataset.
+
+        Parameters
+        ----------
+        mia_dataset : PanameDataset
+            The dataset to compute the membership scores on.
+        dataloader_builder : DataloaderBuilder[TextBatch]
+            A callable that returns an iterable dataloader over the dataset.
+
+        Returns
+        -------
+        mia_scores : MIAScore
+            A 1D array of MIA scores, one per sample. Higher = more likely a member.
+        """
         # Clean cache
         gc.collect()
         if torch.cuda.is_available():

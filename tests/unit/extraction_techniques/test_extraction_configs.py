@@ -128,7 +128,7 @@ def test_reconstruction_configs_bundle_technique_configs():
     # registered techniques' derived Configs (--configs.<group>.*).
     from dataclasses import asdict
 
-    from paname.scripts import reconstruction
+    from paname.cli import reconstruction
 
     assert set(asdict(reconstruction.ReconstructionConfigs())) == {
         "llm_from_sampling_reconstruction",

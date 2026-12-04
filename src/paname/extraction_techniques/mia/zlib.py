@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Zlib-normalized Perplexity Membership Inference Attack.
+
+This module provides :class:`ZlibMIA`, a reference-free MIA for language models
+that normalizes the sequence perplexity by the text's intrinsic (algorithmic)
+complexity, estimated through zlib compression, so that naturally simple
+sequences do not dominate the membership score.
+"""
+
 import zlib
 from itertools import chain
 from typing import NamedTuple
@@ -92,7 +100,8 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
         super().__init__(model_wrapper)
         self._actual_causal_logprobs_extractor = ActualCausalLogProbsExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
+        """No-op: :class:`ZlibMIA` is reference-free and requires no calibration."""
 
     @staticmethod
     def compute_zlib_entropy(mia_dataset: PanameDataset) -> ScalarSignal:

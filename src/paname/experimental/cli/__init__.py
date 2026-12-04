@@ -4,7 +4,7 @@
 
 from tyro.extras import SubcommandApp
 
-from paname.experimental.scripts import discoverable_extraction
+from paname.experimental.cli import discoverable_extraction
 
 
 def build_app():

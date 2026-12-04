@@ -94,7 +94,7 @@ def test_shadow_training_accepts_estimator_without_random_state(tmp_path):
 
 @pytest.mark.parametrize("seed,expected", [(None, 73), (0, 0), (1234, 1234)])
 def test_cli_seed_reaches_attack_shadow_factory_and_report(monkeypatch, tmp_path, seed, expected):
-    from paname.scripts import mia
+    from paname.cli import mia
 
     use_case = Mock(seed=73, target_model_name="tiny")
     monkeypatch.setattr(mia, "FILTERED_PANAME_USE_CASE_REGISTRY", {"SKLEARN_CLASSIFIER_SYNTHETIC": use_case})

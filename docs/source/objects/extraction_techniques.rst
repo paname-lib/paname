@@ -56,7 +56,7 @@ training data. The example requires a network connection to download the model.
 
 Some attacks also require a reference model or a :ref:`shadow model pool
 <shadow-model-pools>`. See :doc:`../adding_attack` for how to implement a
-signal-based attack and :doc:`../quickstart` for complete examples.
+signal-based attack and :doc:`../examples/index` for complete examples.
 
 Reconstruction attacks implement
 :class:`~paname.extraction_techniques.reconstruction.base.AbstractReconstruction`:
@@ -224,6 +224,6 @@ top-k log-probabilities rather than generating samples.
 DiscoverableExtraction
 ~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.discoverable_extraction.DiscoverableExtraction
+.. autoclass:: paname.experimental.extraction_techniques.discoverable_extraction.DiscoverableExtraction
    :no-members:
    :no-index:

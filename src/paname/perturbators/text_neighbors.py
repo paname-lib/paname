@@ -2,6 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Text-neighbor perturbator based on a Masked Language Model.
+
+This module provides :class:`TextNeighborPerturbator`, which generates synthetic
+"neighbors" of text sequences by masking random token positions and filling them
+with the nearest tokens predicted by a masked language model. It is used by
+neighborhood-based attacks (e.g. :class:`~paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA`)
+to perturb their inputs.
+"""
+
 import numpy as np
 import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer

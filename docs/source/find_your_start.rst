@@ -3,17 +3,19 @@
 ..
    SPDX-License-Identifier: MIT
 
-Guide to using PANAME on your use case
-======================================
+Find your starting point
+========================
 
-Already have a model and a use case in mind? Start with your wrapper or tool,
-then describe your task, model access
-and available resources to find suitable extraction techniques and examples
-to adapt to your own model and data. You can always choose **I don't know**.
+Already have a model and a use case in mind? This page is an interactive
+**questionnaire**: start with your wrapper or tool, then answer the questions
+about your task, model access and available resources to find suitable
+extraction techniques and examples to adapt to your own model and data.
+You can always choose **I don't know**.
 
-If you are new to PANAME, begin with :doc:`installation` and :doc:`quickstart`
-to learn the library through a worked example, then return to this guide
-when you are ready to apply it to your own use case.
+If you are new to PANAME, begin with :doc:`installation` and the
+:doc:`step-by-step examples <examples/index>` to learn the library through
+worked examples, then return to this guide when you are ready to apply it to
+your own use case.
 
 No model is loaded, no audit is run, and your answers stay in this page.
 Your tool determines the available tasks and wrappers. The selected wrapper's
@@ -44,15 +46,16 @@ or a ranking of attack effectiveness.
 Prefer to browse?
 -----------------
 
-* **Try a text model:** `language model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/2.mia_CLM_w_precomputed_workflow.ipynb?ref_type=heads>`_.
-* **Try an image classifier:** `classifier notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb?ref_type=heads>`_.
-* **Connect your own model:** `custom model notebook <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/4.mia_w_custom_wrapper.ipynb?ref_type=heads>`_.
+* **Step-by-step tutorials:** the :doc:`examples <examples/index>` section
+  lists notebooks for text models, image classifiers, custom wrappers, shadow
+  models, reconstruction and discoverable extraction.
 * **Understand the ideas first:** :doc:`theory`.
 
-The links open the notebooks on GitLab. To run them, clone the repository
-and open the ``.ipynb`` files in Jupyter after installing PANAME. Use cases are Python examples combining a model, its data
-and the way inputs are prepared. Adapt them to your own model and data.
-See :doc:`quickstart` for running a registered example.
+To run the notebooks, clone the repository and open the ``.ipynb`` files in
+Jupyter after installing PANAME (see :doc:`installation`). Use cases are Python
+examples combining a model, its data and the way inputs are prepared. Adapt
+them to your own model and data. See :doc:`quickstart` for running a registered
+example.
 
 For a membership audit, you will eventually need examples known to have been
 used for training and examples known not to have been used. Example results

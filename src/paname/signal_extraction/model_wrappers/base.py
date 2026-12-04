@@ -37,6 +37,8 @@ from paname.typing import (
 
 
 class TrueLabelModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers that can return the ground-truth labels of a batch."""
+
     def get_true_labels(self, batch: BatchT_contra) -> LabelSignalBatch:
         """Extract true labels per sample of the batch.
 
@@ -58,6 +60,8 @@ class TrueLabelModelWrapper(Protocol[BatchT_contra]):
 
 
 class PredictedLabelModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers that can return the predicted labels of a batch."""
+
     def get_predicted_labels(self, batch: BatchT_contra) -> LabelSignalBatch:
         """Extract predicted labels per sample of the batch.
 
@@ -167,6 +171,8 @@ class AllParametersGradientModelWrapper(Protocol[BatchT_contra]):
 
 
 class AllParametersGradientReconstructionErrorModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for wrappers exposing the gradient-reconstruction error w.r.t. all parameters."""
+
     def get_loss_gradient_reconstruction_error(
         self,
         batch: BatchT_contra,
@@ -240,6 +246,8 @@ class ParameterModelWrapper(Protocol):
 
 
 class InputShapeModelWrapper(Protocol[BatchT_contra]):
+    """Protocol for model wrappers that can report the shape of their input samples."""
+
     def get_input_shape(self, batch: BatchT_contra) -> tuple[int, ...]:
         """Returns the shape of each input sample in a batch.
 
@@ -458,6 +466,8 @@ class FinishReasons(Enum):
 
 
 class TextGenerationWrapper(Protocol):
+    """Protocol for model wrappers that can generate text, conditionally or unconditionally."""
+
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
         """Raise ``NotImplementedError`` if the backend is not consistent with parameters.
 
@@ -524,6 +534,8 @@ class TextGenerationWrapper(Protocol):
 
 
 class ImageGenerationWrapper(Protocol[BatchT_contra, ImageBatchT]):
+    """Protocol for model wrappers that can generate images, from text or unconditionally."""
+
     def generate_images(
         self,
         batch: BatchT_contra | None,

@@ -3,6 +3,13 @@
 # SPDX-License-Identifier: MIT
 
 
+"""Multi-Target HopSkipJump label-only Membership Inference Attack.
+
+This module provides :class:`MultiTargetHSJA`, a label-only (black-box) MIA that
+infers membership from the distance of an input to the model's decision
+boundaries, estimated with the HopSkipJump adversarial attack.
+"""
+
 import logging
 import math
 from typing import Literal

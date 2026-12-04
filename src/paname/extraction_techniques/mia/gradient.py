@@ -58,7 +58,7 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Gradient norm                                         |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Very Low (1 forward + backward pass)                  |
+    | **Computation**       | Low (1 forward + backward pass)                       |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (No shadow models or population data)            |
     +-----------------------+-------------------------------------------------------+
@@ -74,7 +74,8 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
 
     _gradient_extractor = LastLayerGradientExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]) -> None:
+        """No-op: :class:`GradientMIA` is reference-free and requires no calibration."""
 
     def _acquire_signals(
         self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[DataT]

@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Robust Membership Inference Attack (RMIA).
+
+This module provides :class:`RMIA`, a high-power statistical MIA that compares
+the likelihood ratio of a target sample against a reference population, making
+it robust to distribution shifts. A pool of shadow models is used to estimate
+the marginal probability of each sample.
+"""
+
 import logging
 import warnings
 from dataclasses import dataclass

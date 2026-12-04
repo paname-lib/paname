@@ -34,6 +34,13 @@ logger = logging.getLogger(__name__)
 
 
 class LikelihoodRatioAttackSignals(NamedTuple):
+    """Signals extracted by :meth:`AbstractLikelihoodRatioMIA._acquire_signals`.
+
+    Holds the raw logits from the target model and from each shadow model, plus
+    the true labels, for a dataset. Attack-specific transforms (LiRA rescaling,
+    RMIA confidences) are applied downstream of these signals.
+    """
+
     target_logits: ArraySignal
     shadow_logits: tuple[ArraySignal, ...]
     labels: LabelSignal

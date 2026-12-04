@@ -18,15 +18,25 @@
 </p>
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
+<p align="center">
+    <a href="https://github.com/paname-lib/paname/actions/workflows/ci.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/paname-lib/paname/actions/workflows/linting.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/linting.yml/badge.svg"></a>
+    <a href="https://pypi.org/project/paname/"><img src="https://img.shields.io/pypi/v/paname.svg"></a>
+</p>
 
 
 <p align="right"><strong><a href="README_FR.md">Lire en français</a></strong></p>
 
 # Overview
 
-PANAME aims to facilitate the assessment of AI models' compliance with the GDPR by aggregating and standardizing the implementation of extraction techniques used to evaluate the memorization of personal data.
+PANAME aims at facilitating the evaluation of AI models' memorization of their
+training data, by aggregating and standardizing data extraction techniques.
+This standardization will help researchers investigate new methods and unify
+reporting on them. For data controllers, this evaluation can be mandatory in certain situations under
+[personal data protection laws such as
+GDPR](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en). PANAME aims to help them implementing some of these techniques at a lower cost.
 
-To this end, the library is designed to:
+To these ends, the library is designed to:
 
 - define and implement abstractions that factor out the implementation of the various extraction techniques;
 - make it easier and cheaper to run extraction techniques on production AI models;
@@ -55,6 +65,15 @@ An introductory note on the theory of extraction testing is available in the [do
     *   Attribute Inference Attacks;
     *   Reconstruction Attacks.
 *   The level of testing to consider may depend on the context in which the AI model is developed and deployed.
+
+## Legal notice
+
+PANAME is a technical decision-making tool that aims to help assess whether AI models memorize personal data.
+Neither PANAME itself, nor its use cases, nor any output it generates (including audit reports and scores)
+constitute a legal opinion, an endorsement, or a certification of compliance with the GDPR or any other legal
+obligation. In particular, no output of PANAME is issued or validated by the PANAME Consortium (ANSSI, CNIL,
+Inria and PEReN) or by any of its members. PANAME is provided "as is" under the MIT license; the user remains
+solely responsible for the interpretation and use of its outputs.
 
 # Installation
 
@@ -193,7 +212,7 @@ PEReN), and is made public through this repository. The contribution process is 
 # Consortium
 
 PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
-
+Inria
 # Acknowledgment
 
 This work was (partially) funded by the National Research Agency under the France 2030 program, with the reference ANR-25-APEV-0001.

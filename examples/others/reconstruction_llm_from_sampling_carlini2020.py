@@ -30,13 +30,13 @@ from typing import cast
 
 from datasets import Dataset
 
+from paname.cli.reconstruction import DISTANCE_THRESHOLD, PREFIX_LEN, tail_levenshtein_distance
 from paname.config import _OUTPUT_PATH
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
-from paname.scripts.reconstruction import DISTANCE_THRESHOLD, PREFIX_LEN, tail_levenshtein_distance
 from paname_use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 

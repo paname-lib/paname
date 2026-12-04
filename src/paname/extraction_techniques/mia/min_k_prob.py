@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Min-K% Prob Membership Inference Attack.
+
+This module provides :class:`MinKProbMIA`, an efficient reference-free MIA for
+causal language models that scores membership using the mean log-probability of
+the lowest-probability (Min-K%) tokens of each sequence.
+"""
+
 from itertools import chain
 from typing import Any, NamedTuple
 

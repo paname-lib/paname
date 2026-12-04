@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""LLM training data extraction from sampling (generate-and-rank).
+
+This module provides :class:`LLMFromSamplingReconstruction`, which extracts
+memorized training data from a large language model by generating candidate
+sequences (unconditionally or conditioned on prefixes) and ranking them with a
+membership inference metric such as perplexity.
+"""
+
 from dataclasses import replace
 from typing import cast
 

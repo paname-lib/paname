@@ -2,6 +2,13 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Likelihood Ratio Attack (LiRA) for Membership Inference.
+
+This module provides :class:`LiRA`, a state-of-the-art parametric MIA that runs
+a statistical test on the target model's rescaled logits, calibrated against a
+pool of shadow models, to decide whether a sample was part of the training set.
+"""
+
 import logging
 from dataclasses import dataclass
 

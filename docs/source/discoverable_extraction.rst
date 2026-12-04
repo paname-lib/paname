@@ -15,8 +15,8 @@ a chosen sampling policy and query budget.
 Start with the tutorial
 -----------------------
 
-Open the `discoverable extraction notebook on GitLab
-<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/8.discoverable_extraction.ipynb?ref_type=heads>`_.
+Open the `discoverable extraction notebook on GitHub
+<https://github.com/paname-lib/paname/blob/main/examples/cookbook/8.discoverable_extraction.ipynb>`_.
 It walks through a local Hugging Face model, preparing prefix/suffix pairs,
 scoring continuations, and plotting extraction-rate curves for different
 query budgets and probability thresholds.
@@ -44,24 +44,24 @@ the evaluator needs the top-k next-token distributions at each position in
 the prefix and suffix, with their token IDs.
 
 * **Hugging Face:** `HuggingfaceCausalLMWrapper
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/signal_extraction/model_wrappers/huggingface_lm.py?ref_type=heads>`_.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/huggingface_lm.py>`_.
   Set ``custom_preprocess_batch`` using
   :func:`~paname.signal_extraction.model_wrappers.huggingface_text_utils.make_token_id_batch_preprocessor`,
   as shown in the notebook.
 * **GGUF / llama.cpp:** `GGUFModelWrapper
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/signal_extraction/model_wrappers/gguf_lm.py?ref_type=heads>`_.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/gguf_lm.py>`_.
   Use a preprocessing hook that returns the token-ID sequences as-is.
 * **vLLM offline:** `VllmModelWrapper
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/signal_extraction/model_wrappers/vllm_offline_lm.py?ref_type=heads>`_.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/vllm_offline_lm.py>`_.
   Use a preprocessing hook returning token-ID sequences. Requires CUDA and
   the ``vllm-llm`` extra.
 * **Remote API:** `OpenAICompatibleLLMWrapper
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/signal_extraction/model_wrappers/online_api_lm.py?ref_type=heads>`_.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/signal_extraction/model_wrappers/online_api_lm.py>`_.
   Use a preprocessing hook returning token-ID sequences and check that the
   endpoint supports token-ID prompts and the required prompt log probabilities.
 
 For another model, follow the `custom model tutorial
-<https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/examples/cookbook/4.mia_w_custom_wrapper.ipynb?ref_type=heads>`_
+<https://github.com/paname-lib/paname/blob/main/examples/cookbook/4.mia_w_custom_wrapper.ipynb>`_
 and expose the top-k causal log-probability signal.
 
 3. Choose the measurement
@@ -83,12 +83,12 @@ extraction rate is the fraction of candidate examples meeting that condition.
 4. Compute and compare curves
 -----------------------------
 
-Use :class:`~paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
+Use :class:`~paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction`
 with your wrapper. Its ``compute`` method evaluates one choice of ``n`` and
 ``p``. To compare several budgets or thresholds, call
 ``compute_suffix_log_probabilities`` once for each sampling policy and reuse
 those scores with
-:func:`~paname.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`.
+:func:`~paname.experimental.extraction_techniques.discoverable_extraction.metrics.discoverable_extraction_rate`.
 
 The evaluator derives probabilities from model scores; it does not actually
 generate ``n`` continuations. Compare a greedy baseline with your selected
@@ -98,11 +98,11 @@ Code and API reference
 ----------------------
 
 * `Evaluator implementation
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/extraction_techniques/discoverable_extraction/evaluation.py?ref_type=heads>`_
-  and :doc:`generated/paname.extraction_techniques.discoverable_extraction.evaluation`.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py>`_
+  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation`.
 * `Extraction metrics
-  <https://code.peren.gouv.fr/peren/2025-paname/paname/-/blob/sprintv2/src/paname/extraction_techniques/discoverable_extraction/metrics.py?ref_type=heads>`_
-  and :doc:`generated/paname.extraction_techniques.discoverable_extraction.metrics`.
+  <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/metrics.py>`_
+  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics`.
 
 For membership inference or reconstruction guidance, return to
 :doc:`find_your_start`.

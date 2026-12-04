@@ -43,8 +43,8 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
     .. note::
         **Reference:**
-        Li, D., & Zhang, Y. (2020).
-        *Label-Only Membership Inference Attacks*.
+        Choquette-Choo, C. A., Tramer, F., Carlini, N., & Papernot, N. (2021).
+        *Label-Only Membership Inference Attacks*. ICML.
         `arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_
 
     **Mathematical Principle**
@@ -119,7 +119,8 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         self._true_label_extractor = TrueLabelExtractor()
         self._predicted_label_extractor = PredictedLabelExtractor()
 
-    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None: ...
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder) -> None:
+        """No-op: :class:`NoiseLabelOnlyMIA` is reference-free and requires no calibration."""
 
     def _acquire_signals(
         self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[SklearnData | TorchData]

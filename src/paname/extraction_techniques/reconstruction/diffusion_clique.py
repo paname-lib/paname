@@ -2,6 +2,15 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Diffusion-model training data extraction and the clique MIA.
+
+This module provides a reconstruction attack for text-to-image diffusion models
+that generates candidate images and ranks them with :class:`DiffusionCliqueMIA`,
+a membership inference attack scoring each candidate by the density of the clique
+it belongs to in a pairwise distance graph (memorized images cluster into dense
+near-duplicate cliques).
+"""
+
 import logging
 from itertools import combinations
 from typing import Any, cast

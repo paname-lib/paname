@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Base classes for data perturbation : DataT -> PerturbationResult[DataT]."""
+"""Base classes for data perturbation"""
 
 import random
 from abc import ABC, abstractmethod

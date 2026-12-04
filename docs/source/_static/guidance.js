@@ -174,7 +174,7 @@
     root.querySelector(`[name="${key}"]:checked`).focus();
   }
   function repositoryLink(path, text) {
-    const node = link(text, catalogue.repositoryBlobUrl + path + "?ref_type=heads");
+    const node = link(text, catalogue.repositoryBlobUrl + path);
     node.className = "guide-download";
     return node;
   }
@@ -189,7 +189,7 @@
       card.append(element("p", "This example uses " + catalogue.backends[example.backend] + "; adapt its model-loading part to your setup."));
     }
     card.append(element("small", example.path));
-    card.append(repositoryLink(example.path, notebook ? "View notebook on GitLab" : adapter ? "View adapter source on GitLab" : "View Python example on GitLab"));
+    card.append(repositoryLink(example.path, notebook ? "View notebook on GitHub" : adapter ? "View adapter source on GitHub" : "View Python example on GitHub"));
     return card;
   }
   function attackCard(result) {
@@ -233,7 +233,7 @@
       const card = element("article", undefined, "guide-card");
       card.append(element("h4", wrapper.name));
       card.append(element("p", wrapper.outputs));
-      card.append(repositoryLink("src/paname/signal_extraction/model_wrappers/" + wrapper.file, "View wrapper on GitLab"));
+      card.append(repositoryLink("src/paname/signal_extraction/model_wrappers/" + wrapper.file, "View wrapper on GitHub"));
       target.append(card);
       target.append(element("p", "Check that the wrapper exposes the signals required by your chosen extraction technique with your model and data."));
     } else {
@@ -256,7 +256,7 @@
     for (const example of selected) target.append(resourceCard(example));
     if (!selected.length) {
       target.append(element("p", "There is no matching walkthrough in this catalogue. The custom model notebook explains how to connect a new model to PANAME."));
-      target.append(repositoryLink(catalogue.customNotebook, "View the custom model notebook on GitLab"));
+      target.append(repositoryLink(catalogue.customNotebook, "View the custom model notebook on GitHub"));
     }
     target.append(element("p", "Start with the example's model and small dataset, then adapt it to your model and data. Read its first cells for any additional packages or model downloads."));
     target.append(link("Installation instructions", "installation.html"));

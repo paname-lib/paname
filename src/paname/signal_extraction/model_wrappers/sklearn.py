@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+"""Model wrappers for scikit-learn regressors and classifiers.
+
+This module provides :class:`SklearnRegressorWrapper` and
+:class:`SklearnClassifierWrapper`, which adapt scikit-learn estimators to the
+PANAME model-wrapper protocols (loss, logits, true / predicted labels) so that
+sklearn-based use cases can be audited.
+"""
+
 from typing import Protocol, Self, runtime_checkable
 
 import numpy as np
@@ -18,15 +26,32 @@ from paname.typing import ArraySignalBatch, LabelSignalBatch, ScalarSignalBatch,
 
 @runtime_checkable
 class SklearnRegressor(Protocol):
-    def fit(self, X: np.ndarray, y: np.ndarray) -> Self: ...
-    def predict(self, X: np.ndarray) -> np.ndarray: ...
+    """Structural type for scikit-learn regressors (``fit`` / ``predict``)."""
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> Self:
+        """Fit the regressor on the training features and targets."""
+        ...
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        """Predict a target value for each feature vector in ``X``."""
+        ...
 
 
 @runtime_checkable
 class SklearnClassifier(Protocol):
-    def fit(self, X: np.ndarray, y: np.ndarray) -> Self: ...
-    def predict_proba(self, X: np.ndarray) -> np.ndarray | list[np.ndarray]: ...
-    def predict(self, X: np.ndarray) -> np.ndarray: ...
+    """Structural type for scikit-learn classifiers (``fit`` / ``predict`` / ``predict_proba``)."""
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> Self:
+        """Fit the classifier on the training features and labels."""
+        ...
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray | list[np.ndarray]:
+        """Predict class membership probabilities for each vector in ``X``."""
+        ...
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        """Predict a class label for each feature vector in ``X``."""
+        ...
 
 
 ## ---------------------------------------------------------
@@ -35,6 +60,8 @@ class SklearnClassifier(Protocol):
 
 
 class SklearnRegressorWrapper(LossModelWrapper[SklearnBatch]):
+    """Wraps a scikit-learn regressor to expose its per-sample squared-error loss."""
+
     def __init__(self, model: SklearnRegressor):
         self.model = model
 
@@ -71,6 +98,8 @@ class SklearnClassifierWrapper(
     PredictedLabelModelWrapper[SklearnBatch],
     TrueLabelModelWrapper[SklearnBatch],
 ):
+    """Wraps a scikit-learn classifier to expose loss, logits and true / predicted labels."""
+
     def __init__(self, model: SklearnClassifier):
         self.model = model
 
@@ -89,15 +118,51 @@ class SklearnClassifierWrapper(
         return batch_loss
 
     def get_logits(self, batch: SklearnBatch) -> ArraySignalBatch:
+        """Return the (pseudo-)logits of the batch as the log class probabilities.
+
+        Parameters
+        ----------
+        batch : SklearnBatch
+            The features (first element) are used to obtain the class probabilities.
+
+        Returns
+        -------
+        ArraySignalBatch
+            Log of the clipped class probabilities. Shape ``(batch_size, n_classes)``.
+        """
         x, _ = batch
         proba = self.model.predict_proba(x)
         logits = np.log(np.clip(proba, EPSILON, 1.0))
         return logits
 
     def get_true_labels(self, batch: SklearnBatch) -> LabelSignalBatch:
+        """Return the true labels carried in the batch.
+
+        Parameters
+        ----------
+        batch : SklearnBatch
+            The labels are the second element of the batch.
+
+        Returns
+        -------
+        LabelSignalBatch
+            One true label per sample. Shape ``(batch_size,)``.
+        """
         _, y = batch
         return y
 
     def get_predicted_labels(self, batch: SklearnBatch) -> LabelSignalBatch:
+        """Return the labels predicted by the classifier for the batch.
+
+        Parameters
+        ----------
+        batch : SklearnBatch
+            The features (first element) are used to obtain the predictions.
+
+        Returns
+        -------
+        LabelSignalBatch
+            One predicted label per sample. Shape ``(batch_size,)``.
+        """
         x, _ = batch
         return self.model.predict(x)
