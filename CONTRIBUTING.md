@@ -18,13 +18,13 @@ Welcome! This page is a guide for all contributors to the PANAME library.
 ## Summary
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
-2. Pick or open an issue (templates: `Bug`, `Feature`, `Refactoring`) — every PR needs one.
+2. Pick or open an issue (templates: `Bug`, `Feature`) — every PR needs one.
 3. Branch from `origin/main` as `<issue_number>-<summary>`.
 4. Add your code contribution.
 5. Add tests.
 6. Run `uv run poe check` (format, lint, typecheck, fast tests) before committing.
 7. Commit with a purpose line, a description, `Fix #<issue_number>`, and `Assisted-by:` if AI-assisted.
-8. Open an PR using a template, then request a reviewer once CI is green.
+8. Open a PR using a template, then request a reviewer once CI is green.
 
 Details for each step are below.
 
@@ -56,7 +56,7 @@ cd docs/ && uv run make clean
 
 ### Creating an issue
 
-To create an issue, use one of the existing templates : `Bug`, `Feature` (Default) or `Refactoring`.
+To create an issue, use one of the existing templates: `Bug` or `Feature` (Default).
 
 
 ### Issue labels
@@ -157,7 +157,7 @@ For a pull request to be accepted, it must pass all continuous integration tests
 
 Code review ensures that the code written works correctly, is understandable to a third party, and complies with the library's code standards. At the end of a code review, the reviewer may request changes to the code. Once the changes have been made, the contributor must request another review from the same reviewer.
 
-When reviewing code, make sure to use the "Start Review" functionality of github, as opposed to giving one-off comments. This way, once all comments are taken care of, these is a clear approval of the code to make merging easy.
+When reviewing code, make sure to use the "Start Review" functionality of github, as opposed to giving one-off comments. This way, once all comments are taken care of, there is a clear approval of the code to make merging easy.
 
 ### AI-assisted contributions
 
@@ -251,7 +251,7 @@ uv run pytest -m "notebook"                       # run only notebooks exported 
 There is also an extensive option to execute tests on different versions of Python by mimicking `tox`. Run it as follows:
 
 ```bash
-uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 secuentially
+uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 sequentially
 ```
 
 
@@ -261,7 +261,7 @@ uv run poe test-py-all      # isolated tests for py311, py312, py313, and py314 
 
 > [!NOTE]
 > The `pre-commit` hooks are configured to run in **check-only** mode. They will not modify your code automatically. You must run the formatters manually (`uv run poe format`, see above) if the hooks fail.
-> Also note that `pylint` and `reuse` (license check) are configured to run only on `pre-push` to save time during local development.
+> Also note that `pylint`, `reuse`, and `licensecheck` are configured to run only on `pre-push` to save time during local development.
 
 To initialize pre-commit, please run:
 

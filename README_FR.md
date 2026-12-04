@@ -76,10 +76,12 @@ l'interprétation et l'utilisation de ses résultats demeurent de la seule respo
 Vous pouvez facilement installer la version la plus récente via [PyPI](https://pypi.org/project/paname/) en exécutant :
 
 ```bash
-$ pip install paname              # base
-$ pip install 'paname[onnx-cpu]'  # prise en charge ONNX
-$ pip install 'paname[diffusion]' # attaques de diffusion
-$ pip install 'paname[gguf-llm]'
+pip install paname              # base
+pip install 'paname[onnx-cpu]'  # prise en charge ONNX (CPU)
+pip install 'paname[onnx-gpu]'  # prise en charge ONNX (GPU)
+pip install 'paname[diffusion]' # attaques de diffusion
+pip install 'paname[gguf-llm]'  # prise en charge des LLM GGUF
+pip install 'paname[vllm-llm]'  # prise en charge vLLM (CUDA)
 ```
 
 ## Installer depuis les sources
