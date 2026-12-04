@@ -93,7 +93,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
+    :class:`paname.extraction_techniques.mia.loss.LossMIA`
         A simpler technique for when loss values are available.
     """
 
