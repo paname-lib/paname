@@ -1,8 +1,6 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
-# Régulation Numérique (PEReN)
-# This file is distributed under the same license as the PANAME package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
 #
 #, fuzzy
 msgid ""

@@ -1,8 +1,6 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
-# Régulation Numérique (PEReN)
-# This file is distributed under the same license as the PANAME package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
 #
 msgid ""
 msgstr ""
@@ -10,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-04 12:29+0100\n"
 "PO-Revision-Date: 2026-12-04 14:00+0100\n"
-"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -145,7 +143,7 @@ msgid ""
 "Hugging Face-backed ``PanameDataset``."
 msgstr ""
 "Certaines attaques ont besoin d'un jeu de données de calibration en plus "
-"d'un jeu de données d'audit. L'aide suivante découpe chaque groupe "
+"d'un jeu de données d'audit. Le helper suivant découpe chaque groupe "
 "d'appartenance, dans l'ordre et sans mélange, en ensembles de calibration "
 "et d'audit séparés. Elle exige un ``PanameDataset`` adossé à Hugging "
 "Face."
@@ -258,7 +256,7 @@ msgid ""
 " PyTorch dataloader. It cannot verify custom dataset, transform, or "
 "collation behaviour, and rejects non-PyTorch dataloaders."
 msgstr ""
-"L'aide suivante vérifie la présence d'un échantillonneur aléatoire et de "
+"Le helper suivant vérifie la présence d'un échantillonneur aléatoire et de "
 "batches supprimés sur un dataloader PyTorch. Elle ne peut pas vérifier le "
 "comportement de jeux de données, de transformations ou de collation "
 "personnalisés, et rejette les dataloaders non PyTorch."
@@ -289,7 +287,7 @@ msgstr ""
 
 #: ../../source/objects/data.rst:70
 msgid "Backend helpers"
-msgstr "Aides par backend"
+msgstr "Helpers par backend"
 
 #: ../../source/objects/data.rst:72
 msgid ""
@@ -297,7 +295,7 @@ msgid ""
 "or both. Their train inputs must contain actual target-model members and "
 "their test inputs must contain actual non-members."
 msgstr ""
-"Ces aides créent des jeux de données étiquetés en appartenance, des "
+"Ces helpers créent des jeux de données étiquetés en appartenance, des "
 "constructeurs de dataloaders, ou les deux. Leurs entrées "
 "d'entraînement doivent contenir de vrais membres du modèle cible et leurs "
 "entrées de test doivent contenir de vrais non-membres."
@@ -479,7 +477,7 @@ msgid ""
 "datasets can also be adapted to this format by specifying their input and"
 " target columns."
 msgstr ""
-"Les aides PyTorch acceptent des jeux de données supervisés ``(x, y)``. "
+"Les helpers PyTorch acceptent des jeux de données supervisés ``(x, y)``. "
 "Les jeux de données Hugging Face peuvent aussi être adaptés à ce format "
 "en précisant leurs colonnes d'entrée et de cible."
 
@@ -4441,7 +4439,7 @@ msgid ""
 msgstr ""
 "Les rapports sont disponibles en anglais et en français. Ils incluent les"
 " métadonnées de l'expérience et un avertissement ainsi que des métriques "
-"et des figures. Un rapport est un aide à l'évaluation technique, pas une "
+"et des figures. Un rapport est une aide à l'évaluation technique, pas une "
 "conclusion en soi."
 
 #: ../../source/objects/reporting.rst:19

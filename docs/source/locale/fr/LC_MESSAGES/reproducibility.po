@@ -1,8 +1,6 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
-# Régulation Numérique (PEReN)
-# This file is distributed under the same license as the PANAME package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
 #
 msgid ""
 msgstr ""
@@ -10,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-04 12:29+0100\n"
 "PO-Revision-Date: 2026-12-04 14:00+0100\n"
-"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -210,6 +208,6 @@ msgstr ""
 " bibliothèque à l'autre, entre backends ou dispositifs différents, ou avec "
 "des noyaux GPU non déterministes. L'isolation locale des générateurs "
 "aléatoires utilisée par les perturbateurs et les data loaders évite de "
-"réinitialiser l'aléatoire ailleurs dans l'application ; les aides "
+"réinitialiser l'aléatoire ailleurs dans l'application ; les helpers "
 "d'entraînement peuvent intentionnellement fixer le seed de leur "
 "framework."

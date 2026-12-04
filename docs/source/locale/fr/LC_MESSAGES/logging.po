@@ -1,8 +1,6 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) 2025-2026, ANSSI, CNIL, Inria, Pôle d'Expertise de la
-# Régulation Numérique (PEReN)
-# This file is distributed under the same license as the PANAME package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
 #
 msgid ""
 msgstr ""
@@ -10,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-04 12:29+0100\n"
 "PO-Revision-Date: 2026-12-04 14:00+0100\n"
-"Last-Translator: PANAME Consortium <contact@peren.gouv.fr>\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -95,7 +93,7 @@ msgid ""
 " ``paname`` remain installed."
 msgstr ""
 "Les appels répétés ne remplacent que les handlers installés par cette "
-"fonction d'aide. Les handlers racine et les niveaux de journalisation des"
+"fonction helper. Les handlers racine et les niveaux de journalisation des"
 " tiers sont préservés. La configuration explicite fixe le niveau du "
 "logger ``paname`` et arrête la propagation vers la racine, évitant une "
 "sortie console dupliquée. Les handlers existants attachés directement à "
@@ -107,7 +105,7 @@ msgid ""
 "configuration without calling the helper. For example::"
 msgstr ""
 "Une application qui gère déjà la journalisation peut utiliser sa "
-"configuration existante sans appeler la fonction d'aide. Par exemple ::"
+"configuration existante sans appeler la fonction helper. Par exemple ::"
 
 #: ../../source/logging.rst:58
 msgid "Migration from import-time configuration"
