@@ -17,9 +17,9 @@ from pathlib import Path
 
 from tyro.extras import SubcommandApp
 
-import paname.experimental.scripts as experimental_scripts
+import paname.experimental.cli as experimental_cli
+from paname.cli import mia, reconstruction
 from paname.config import configure_logging
-from paname.scripts import mia, reconstruction
 
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def build_app():
     app = SubcommandApp()
     app.command(mia.build_app(), name="mia")
     app.command(reconstruction.build_app(), name="reconstruction")
-    app.command(experimental_scripts.build_app(), name="experimental")
+    app.command(experimental_cli.build_app(), name="experimental")
     return app
 
 

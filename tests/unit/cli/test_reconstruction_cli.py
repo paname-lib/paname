@@ -11,10 +11,10 @@ import datasets
 import numpy as np
 import pytest
 
+from paname.cli import reconstruction
+from paname.cli.reconstruction import tail_levenshtein_distance
 from paname.io.dataset import PanameDataset
 from paname.io.huggingface import make_dataloader_builder_huggingface
-from paname.scripts import reconstruction
-from paname.scripts.reconstruction import tail_levenshtein_distance
 
 
 PREFIX = "a" * 100

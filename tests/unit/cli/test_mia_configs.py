@@ -16,13 +16,13 @@ import numpy as np
 import pytest
 import tyro
 
+from paname.cli import mia
 from paname.extraction_techniques.mia import neighborhood, noise_label_only
 from paname.extraction_techniques.mia.lira import LiRA
 from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.rmia import RMIA
-from paname.scripts import mia
 
 
 def _config(cls: type) -> Any:

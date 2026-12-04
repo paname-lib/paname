@@ -137,7 +137,7 @@ def fake_use_cases(monkeypatch):
         for export in exports:
             setattr(module, export, Mock())
         monkeypatch.setitem(sys.modules, module.__name__, module)
-    import paname.scripts as cli_module
+    import paname.cli as cli_module
 
     return cli_module
 
@@ -159,7 +159,7 @@ def test_cli_configures_before_dispatch_and_separates_output(
 ):
     def dispatch(*, args):
         assert args == ["list-mias"]
-        logging.getLogger("paname.scripts").debug("Startup diagnostic")
+        logging.getLogger("paname.cli").debug("Startup diagnostic")
         print("Loss")
 
     command_dispatch.side_effect = dispatch
@@ -181,7 +181,7 @@ def test_cli_logs_failure_once_and_exits(cli_module, command_dispatch, capsys, u
     assert raised.value.code == 1
     output = capsys.readouterr()
     assert output.out == ""
-    assert output.err.count("ERROR [paname.scripts]") == 1
+    assert output.err.count("ERROR [paname.cli]") == 1
     assert ("Traceback" in output.err) is unexpected
     assert str(error) in output.err
 
