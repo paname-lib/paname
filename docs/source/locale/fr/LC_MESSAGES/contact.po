@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PANAME \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:57+0100\n"
-"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"PO-Revision-Date: 2026-12-04 17:00+0100\n"
 "Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
@@ -18,22 +18,50 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #: ../../source/contact.rst:7
-msgid "Contact"
-msgstr "Contact"
+msgid "Contact & Support"
+msgstr "Contact et assistance"
 
 #: ../../source/contact.rst:9
-msgid "To reach the PANAME development team, please send an email to:"
-msgstr "Pour joindre l'équipe de développement de PANAME, veuillez envoyer un e-mail à :"
+msgid ""
+"If you have any questions or requests, you can contact us by email at "
+"`paname[at]inria.fr <mailto:paname@inria.fr>`_."
+msgstr ""
+"Pour toute question ou demande, vous pouvez nous contacter par e-mail à "
+"`paname[at]inria.fr <mailto:paname@inria.fr>`_."
 
 #: ../../source/contact.rst:11
-msgid "paname@inria.fr"
-msgstr "paname@inria.fr"
+msgid ""
+"We also run a user group through `a mailing list "
+"<https://sympa.inria.fr/sympa/info/paname-user-group>`_."
+msgstr ""
+"Nous tenons également un groupe d'utilisateurs via `une liste de diffusion "
+"<https://sympa.inria.fr/sympa/info/paname-user-group>`_."
 
 #: ../../source/contact.rst:13
 msgid ""
-"For bug reports or feature requests, you can also open an issue on the "
-"`GitHub issue tracker <https://github.com/paname-lib/paname/issues>`_."
+"In case you encounter a bug, please report it on our `issue tracker "
+"<https://github.com/paname-lib/paname/issues>`_. Include in your report :"
 msgstr ""
-"Pour signaler un bug ou proposer une fonctionnalité, vous pouvez également "
-"ouvrir un issue sur le `tableau de suivi des problèmes GitHub "
-"<https://github.com/paname-lib/paname/issues>`_."
+"En cas de bug, veuillez le signaler sur notre `issue tracker "
+"<https://github.com/paname-lib/paname/issues>`_. Incluez dans votre rapport "
+":"
+
+#: ../../source/contact.rst:15
+msgid "a detailed description of the bug"
+msgstr "une description détaillée du bug"
+
+#: ../../source/contact.rst:16
+msgid "the outcome of the error (i.e. stack trace)"
+msgstr "la sortie de l'erreur (c'est-à-dire la stack trace)"
+
+#: ../../source/contact.rst:17
+msgid "the steps needed to reproduce it"
+msgstr "les étapes nécessaires pour le reproduire"
+
+#: ../../source/contact.rst:18
+msgid "propositions to fix it, if you can"
+msgstr "des propositions de correction, si possible"
+
+#: ../../source/contact.rst:19
+msgid "any other contextual informations"
+msgstr "toute autre information contextuelle"

@@ -1,0 +1,160 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"PO-Revision-Date: 2026-12-04 17:00+0100\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/contributors.rst:7
+msgid "Contributors"
+msgstr "Contributeurs"
+
+#: ../../source/contributors.rst:9
+msgid ""
+"PANAME project is a joint effort among researchers and engineers from "
+"ANSSI, CNIL, Inria and PEReN. Thanks to the following contributors for "
+"their work :"
+msgstr ""
+"Le projet PANAME est le fruit d'un effort commun de chercheurs et "
+"d'ingénieurs d'ANSSI, de CNIL, d'Inria et de PEReN. Merci aux contributeurs "
+"suivants pour leur travail :"
+
+#: ../../source/contributors.rst:12
+msgid "**Steering Committee**"
+msgstr "**Comité de pilotage**"
+
+#: ../../source/contributors.rst:14
+msgid "Aurélien Bellet (Inria)"
+msgstr "Aurélien Bellet (Inria)"
+
+#: ../../source/contributors.rst:15
+msgid "Nicolas Berkouk (CNIL)"
+msgstr "Nicolas Berkouk (CNIL)"
+
+#: ../../source/contributors.rst:16
+msgid "Antoine Boutet (Inria)"
+msgstr "Antoine Boutet (Inria)"
+
+#: ../../source/contributors.rst:17
+msgid "Nicolas Charbonnier (ANSSI)"
+msgstr "Nicolas Charbonnier (ANSSI)"
+
+#: ../../source/contributors.rst:18
+msgid "Gohar Dashyan (PEReN)"
+msgstr "Gohar Dashyan (PEReN)"
+
+#: ../../source/contributors.rst:19
+msgid "Hugo Mania (ANSSI)"
+msgstr "Hugo Mania (ANSSI)"
+
+#: ../../source/contributors.rst:21
+msgid "**Dev leads**"
+msgstr "**Responsables du développement**"
+
+#: ../../source/contributors.rst:23 ../../source/contributors.rst:30
+msgid "Raphaël Couronné"
+msgstr "Raphaël Couronné"
+
+#: ../../source/contributors.rst:24 ../../source/contributors.rst:44
+msgid "Micha Gorelick"
+msgstr "Micha Gorelick"
+
+#: ../../source/contributors.rst:25 ../../source/contributors.rst:32
+msgid "Benoît Marion"
+msgstr "Benoît Marion"
+
+#: ../../source/contributors.rst:26 ../../source/contributors.rst:50
+msgid "César Pichon"
+msgstr "César Pichon"
+
+#: ../../source/contributors.rst:28
+msgid "**Contributors**"
+msgstr "**Contributeurs**"
+
+#: ../../source/contributors.rst:31
+msgid "Nicolas Berkouk"
+msgstr "Nicolas Berkouk"
+
+#: ../../source/contributors.rst:33
+msgid "Javier Rojas Balderrama"
+msgstr "Javier Rojas Balderrama"
+
+#: ../../source/contributors.rst:34
+msgid "Aurélien Bellet"
+msgstr "Aurélien Bellet"
+
+#: ../../source/contributors.rst:35
+msgid "Antoine Boutet"
+msgstr "Antoine Boutet"
+
+#: ../../source/contributors.rst:36
+msgid "Patrick Bordes"
+msgstr "Patrick Bordes"
+
+#: ../../source/contributors.rst:37
+msgid "Tudor Cebere"
+msgstr "Tudor Cebere"
+
+#: ../../source/contributors.rst:38
+msgid "Nicolas Charbonnier"
+msgstr "Nicolas Charbonnier"
+
+#: ../../source/contributors.rst:39
+msgid "Mathieu Dagréou"
+msgstr "Mathieu Dagréou"
+
+#: ../../source/contributors.rst:40
+msgid "Gohar Dashyan"
+msgstr "Gohar Dashyan"
+
+#: ../../source/contributors.rst:41
+msgid "Romain Darous"
+msgstr "Romain Darous"
+
+#: ../../source/contributors.rst:42
+msgid "Gaspard Defréville"
+msgstr "Gaspard Defréville"
+
+#: ../../source/contributors.rst:43
+msgid "Cédric Eichler"
+msgstr "Cédric Eichler"
+
+#: ../../source/contributors.rst:45
+msgid "Corentin Larroche"
+msgstr "Corentin Larroche"
+
+#: ../../source/contributors.rst:46
+msgid "Lucas Magnana"
+msgstr "Lucas Magnana"
+
+#: ../../source/contributors.rst:47
+msgid "Hugo Mania"
+msgstr "Hugo Mania"
+
+#: ../../source/contributors.rst:48
+msgid "Mohamed Maouche"
+msgstr "Mohamed Maouche"
+
+#: ../../source/contributors.rst:49
+msgid "Hanene Brachemi Meftah"
+msgstr "Hanene Brachemi Meftah"
+
+#: ../../source/contributors.rst:51
+msgid "Tom Seimandi"
+msgstr "Tom Seimandi"
+
+#: ../../source/contributors.rst:52
+msgid "Lucas Serrano"
+msgstr "Lucas Serrano"

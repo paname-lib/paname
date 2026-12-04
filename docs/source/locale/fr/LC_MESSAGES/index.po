@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PANAME \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:29+0100\n"
-"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"PO-Revision-Date: 2026-12-04 17:00+0100\n"
 "Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
@@ -17,27 +17,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ../../source/index.rst:80
+#: ../../source/index.rst:86
 msgid "Getting started"
 msgstr "Premiers pas"
 
-#: ../../source/index.rst:90
+#: ../../source/index.rst:98
 msgid "Core concepts"
 msgstr "Concepts fondamentaux"
 
-#: ../../source/index.rst:101
+#: ../../source/index.rst:109
 msgid "Examples"
 msgstr "Exemples"
 
-#: ../../source/index.rst:108
+#: ../../source/index.rst:116
 msgid "Advanced topics"
 msgstr "Sujets avancés"
 
-#: ../../source/index.rst:117
+#: ../../source/index.rst:125
 msgid "API reference"
 msgstr "Référence de l'API"
 
-#: ../../source/index.rst:124
+#: ../../source/index.rst:132
 msgid "Other information"
 msgstr "Autres informations"
 
@@ -45,22 +45,31 @@ msgstr "Autres informations"
 msgid ""
 "PANAME aims at facilitating the evaluation of AI models' memorization of "
 "their training data, by aggregating and standardizing data extraction "
-"techniques. This evaluation can be mandatory in certain situations under "
-"`personal data protection laws such as GDPR "
-"<https://www.edpb.europa.eu/documents/opinion-of-the-board-"
-"art-64/opinion-282024-on-certain-data-protection-aspects-related-"
-"to_en>`_. To this end the library is meant to"
+"techniques. This standardization will help researchers investigate new "
+"methods and unify reporting on them. For data controllers, this "
+"evaluation can be mandatory in certain situations under `personal data "
+"protection laws such as GDPR <https://www.edpb.europa.eu/documents"
+"/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-"
+"aspects-related-to_en>`_. PANAME aims to help them implementing some of "
+"these techniques at a lower cost."
 msgstr ""
 "PANAME a pour objectif de faciliter l'évaluation de la mémorisation des "
-"données d'entraînement par les modèles d'IA, en agrégeant et en normalisant "
-"les techniques d'extraction de données. Cette évaluation peut être "
-"obligatoire dans certaines situations au titre des `lois de protection des "
-"données personnelles telles que le RGPD "
+"données d'entraînement par les modèles d'IA, en agrégeant et en "
+"normalisant les techniques d'extraction de données. Cette normalisation "
+"aidera les chercheurs à étudier de nouvelles méthodes et à harmoniser les "
+"rapports qui y sont associés. Pour les responsables de traitement, cette "
+"évaluation peut être obligatoire dans certaines situations au titre des "
+"`lois de protection des données personnelles telles que le RGPD "
 "<https://www.edpb.europa.eu/documents/opinion-of-the-board-"
 "art-64/opinion-282024-on-certain-data-protection-aspects-related-"
-"to_en>`_. À cet effet, la bibliothèque est conçue pour"
+"to_en>`_. PANAME vise à les aider à mettre en œuvre certaines de ces "
+"techniques à moindre coût."
 
-#: ../../source/index.rst:21
+#: ../../source/index.rst:25
+msgid "To these ends the library is meant to"
+msgstr "À cet effet, la bibliothèque est conçue pour"
+
+#: ../../source/index.rst:27
 msgid ""
 "define and implement abstractions for the different data extraction "
 "techniques"
@@ -68,7 +77,7 @@ msgstr ""
 "définir et implémenter des abstractions pour les différentes techniques "
 "d'extraction de données"
 
-#: ../../source/index.rst:22
+#: ../../source/index.rst:28
 msgid ""
 "facilitate running extraction technique on production AI models at lower "
 "cost"
@@ -76,7 +85,7 @@ msgstr ""
 "faciliter l'exécution de techniques d'extraction sur des modèles d'IA de "
 "production à moindre coût"
 
-#: ../../source/index.rst:23
+#: ../../source/index.rst:29
 msgid ""
 "allow contribution and standardization of new extraction technique from "
 "the academic community"
@@ -84,7 +93,7 @@ msgstr ""
 "permettre la contribution et la normalisation de nouvelles techniques "
 "d'extraction par la communauté académique"
 
-#: ../../source/index.rst:27
+#: ../../source/index.rst:33
 msgid ""
 "PANAME is a technical decision-making tool that aims to help assess "
 "whether AI models memorize personal data. Neither PANAME itself, nor its "
@@ -101,41 +110,43 @@ msgid ""
 "documentation."
 msgstr ""
 "PANAME est un outil d'aide à la décision technique qui vise à aider à "
-"évaluer si des modèles d'IA mémorisent des données personnelles. Ni PANAME "
-"lui-même, ni ses cas d'usage, ni aucune sortie qu'il génère (y compris les "
-"rapports d'audit et les scores) ne constituent un avis juridique, une "
-"approbation ou une certification de conformité au RGPD ou à toute autre "
-"obligation légale. En particulier, aucune sortie de PANAME n'est émise ou "
-"validée par le consortium PANAME (ANSSI, CNIL, Inria et PEReN) ni par "
-"aucun de ses membres. PANAME est fourni « en l'état » sous licence MIT ; "
-"l'utilisateur demeure seul responsable de l'interprétation et de "
-"l'utilisation de ses sorties. L'utilisation de PANAME ne peut, à elle "
-"seule, démontrer la conformité aux réglementations applicables en matière "
-"de protection des données (en particulier le RGPD) ; une telle évaluation "
-"nécessite une analyse au cas par cas par un responsable de traitement, "
-"accompagnée de sa documentation de support."
+"évaluer si des modèles d'IA mémorisent des données personnelles. Ni "
+"PANAME lui-même, ni ses cas d'usage, ni aucune sortie qu'il génère (y "
+"compris les rapports d'audit et les scores) ne constituent un avis "
+"juridique, une approbation ou une certification de conformité au RGPD ou "
+"à toute autre obligation légale. En particulier, aucune sortie de PANAME "
+"n'est émise ou validée par le consortium PANAME (ANSSI, CNIL, Inria et "
+"PEReN) ni par aucun de ses membres. PANAME est fourni « en l'état » sous "
+"licence MIT ; l'utilisateur demeure seul responsable de l'interprétation "
+"et de l'utilisation de ses sorties. L'utilisation de PANAME ne peut, à "
+"elle seule, démontrer la conformité aux réglementations applicables en "
+"matière de protection des données (en particulier le RGPD) ; une telle "
+"évaluation nécessite une analyse au cas par cas par un responsable de "
+"traitement, accompagnée de sa documentation de support."
 
-#: ../../source/index.rst:37
+#: ../../source/index.rst:43
 msgid "Extraction techniques"
 msgstr "Techniques d'extraction"
 
-#: ../../source/index.rst:39
+#: ../../source/index.rst:45
 msgid "In practice, extraction techniques are segmented in 2 types:"
 msgstr "En pratique, les techniques d'extraction sont découpées en 2 types :"
 
-#: ../../source/index.rst:41
+#: ../../source/index.rst:47
 msgid ""
 "**Membership Inference Attacks (MIA)**: guess if a sample was present in "
 "the training data (binary classification)."
 msgstr ""
-"**Attaques d'inférence d'appartenance (MIA)** : deviner si un échantillon "
-"était présent dans les données d'entraînement (classification binaire)."
+"**Attaques d'inférence d'appartenance (MIA)** : deviner si un échantillon"
+" était présent dans les données d'entraînement (classification binaire)."
 
-#: ../../source/index.rst:42
+#: ../../source/index.rst:48
 msgid "**Reconstruction Attacks (RA)**: reconstruct training samples."
-msgstr "**Attaques de reconstruction (RA)** : reconstruire des échantillons d'entraînement."
+msgstr ""
+"**Attaques de reconstruction (RA)** : reconstruire des échantillons "
+"d'entraînement."
 
-#: ../../source/index.rst:46
+#: ../../source/index.rst:52
 msgid ""
 "**Attribute Inference Attacks**, which infer information about a "
 "potentially sensitive data column, are not yet implemented in the "
@@ -145,7 +156,7 @@ msgstr ""
 "une colonne de données potentiellement sensible, ne sont pas encore "
 "implémentées dans la bibliothèque."
 
-#: ../../source/index.rst:48
+#: ../../source/index.rst:54
 msgid ""
 "These extraction techniques require more or less priors and access on "
 "training data and the AI model, denoted as the Threat Model. Performance "
@@ -155,14 +166,14 @@ msgstr ""
 "Ces techniques d'extraction exigent plus ou moins de connaissances a "
 "priori et d'accès aux données d'entraînement et au modèle d'IA, ce qu'on "
 "appelle le Threat Model (modèle de menace). Les performances des "
-"techniques d'extraction peuvent varier selon le Threat Model, ce qui peut "
-"aider à orienter les mécanismes de défense dans les systèmes d'IA."
+"techniques d'extraction peuvent varier selon le Threat Model, ce qui peut"
+" aider à orienter les mécanismes de défense dans les systèmes d'IA."
 
-#: ../../source/index.rst:52
+#: ../../source/index.rst:58
 msgid "Context"
 msgstr "Contexte"
 
-#: ../../source/index.rst:54
+#: ../../source/index.rst:60
 msgid ""
 "According to `EDPB Opinion 28/2024 of 17/12/2024 "
 "<https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-"
@@ -172,11 +183,11 @@ msgid ""
 msgstr ""
 "Conformément à l'`avis 28/2024 de l'EDPB du 17/12/2024 "
 "<https://www.edpb.europa.eu/our-work-tools/our-documents/opinion-board-"
-"art-64/opinion-282024-certain-data-protection-aspects_en>`_ et aux `fiches "
-"de mise en œuvre pratiques de la CNIL <https://www.cnil.fr/fr/ia-analyser-"
-"le-statut-dun-modele-dia-au-regard-du-rgpd>`_ :"
+"art-64/opinion-282024-certain-data-protection-aspects_en>`_ et aux "
+"`fiches de mise en œuvre pratiques de la CNIL <https://www.cnil.fr/fr/ia-"
+"analyser-le-statut-dun-modele-dia-au-regard-du-rgpd>`_ :"
 
-#: ../../source/index.rst:56
+#: ../../source/index.rst:62
 msgid ""
 "AI models trained on personal data cannot, in all cases, be considered "
 "anonymous."
@@ -184,7 +195,7 @@ msgstr ""
 "Les modèles d'IA entraînés sur des données personnelles ne peuvent pas, "
 "dans tous les cas, être considérés comme anonymisés."
 
-#: ../../source/index.rst:57
+#: ../../source/index.rst:63
 msgid ""
 "In most cases, an assessment must be carried out if the controller wishes"
 " to conclude that its model is anonymous."
@@ -192,7 +203,7 @@ msgstr ""
 "Dans la plupart des cas, une évaluation doit être réalisée si le "
 "responsable du traitement souhaite conclure que son modèle est anonymisé."
 
-#: ../../source/index.rst:58
+#: ../../source/index.rst:64
 msgid ""
 "In practice, this assessment must take into account the means reasonably "
 "likely to be used to re-identify personal data, which may include "
@@ -203,19 +214,19 @@ msgstr ""
 "données personnelles, qui peuvent inclure des techniques d'extraction "
 "telles que :"
 
-#: ../../source/index.rst:60
+#: ../../source/index.rst:66
 msgid "Membership Inference Attacks;"
 msgstr "les attaques d'inférence d'appartenance ;"
 
-#: ../../source/index.rst:61
+#: ../../source/index.rst:67
 msgid "Attribute Inference Attacks;"
 msgstr "les attaques d'inférence d'attributs ;"
 
-#: ../../source/index.rst:62
+#: ../../source/index.rst:68
 msgid "Reconstruction Attacks."
 msgstr "les attaques de reconstruction."
 
-#: ../../source/index.rst:63
+#: ../../source/index.rst:69
 msgid ""
 "The level of testing to consider may depend on the context in which the "
 "AI model is developed and deployed."
@@ -223,11 +234,11 @@ msgstr ""
 "Le niveau de tests à considérer peut dépendre du contexte dans lequel le "
 "modèle d'IA est développé et déployé."
 
-#: ../../source/index.rst:68
+#: ../../source/index.rst:74
 msgid "Where to start"
 msgstr "Par où commencer"
 
-#: ../../source/index.rst:70
+#: ../../source/index.rst:76
 msgid ""
 "New to PANAME? Start with :doc:`installation`, then follow the :doc"
 ":`step-by-step examples <examples/index>`. If you already have a model "
@@ -236,16 +247,17 @@ msgid ""
 msgstr ""
 "Nouveau sur PANAME ? Commencez par :doc:`installation`, puis suivez les "
 ":doc:`exemples pas à pas <examples/index>`. Si vous avez déjà un modèle "
-"et un cas d'usage en tête, utilisez le questionnaire :doc:"
-"`find_your_start` pour trouver des techniques adaptées et connecter votre "
-"modèle."
+"et un cas d'usage en tête, utilisez le questionnaire "
+":doc:`find_your_start` pour trouver des techniques adaptées et connecter "
+"votre modèle."
 
-#: ../../source/index.rst:76
+#: ../../source/index.rst:82
 msgid ""
 "The source code, issue tracker, and contribution guidelines are available"
 " on the `PANAME GitHub repository <https://github.com/paname-"
 "lib/paname>`_."
 msgstr ""
 "Le code source, le suivi des problèmes et les directives de contribution "
-"sont disponibles sur le `dépôt GitHub de PANAME <https://github.com/paname-"
-"lib/paname>`_."
+"sont disponibles sur le `dépôt GitHub de PANAME <https://github.com"
+"/paname-lib/paname>`_."
+

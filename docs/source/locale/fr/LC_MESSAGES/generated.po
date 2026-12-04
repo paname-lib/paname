@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PANAME \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -26,10 +26,11 @@ msgstr ""
 msgid "Main module."
 msgstr ""
 
+#: ../../source/generated/paname.cli.rst:21
+#: ../../source/generated/paname.experimental.cli.rst:20
 #: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.rst:14
 #: ../../source/generated/paname.experimental.extraction_techniques.rst:14
 #: ../../source/generated/paname.experimental.rst:14
-#: ../../source/generated/paname.experimental.scripts.rst:20
 #: ../../source/generated/paname.extraction_techniques.mia.rst:14
 #: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.rst:14
 #: ../../source/generated/paname.extraction_techniques.reconstruction.rst:14
@@ -39,12 +40,19 @@ msgstr ""
 #: ../../source/generated/paname.perturbators.rst:14
 #: ../../source/generated/paname.reporting.rst:14
 #: ../../source/generated/paname.rst:14
-#: ../../source/generated/paname.scripts.rst:21
 #: ../../source/generated/paname.signal_extraction.model_wrappers.rst:14
 #: ../../source/generated/paname.signal_extraction.rst:14
 #: ../../source/generated/paname.signal_extraction.utils.rst:14
 #: ../../source/generated/paname.utils.rst:14
 msgid "Modules"
+msgstr ""
+
+#: ../../source/generated/paname.rst:31:<autosummary>:1
+msgid ":py:obj:`cli <paname.cli>`"
+msgstr ""
+
+#: ../../source/generated/paname.rst:31:<autosummary>:1 of paname.cli:1
+msgid "Command-line interface of PANAME."
 msgstr ""
 
 #: ../../source/generated/paname.rst:31:<autosummary>:1
@@ -117,14 +125,6 @@ msgid "Report generation for PANAME audits."
 msgstr ""
 
 #: ../../source/generated/paname.rst:31:<autosummary>:1
-msgid ":py:obj:`scripts <paname.scripts>`"
-msgstr ""
-
-#: ../../source/generated/paname.rst:31:<autosummary>:1 of paname.scripts:1
-msgid "Command-line interface of PANAME."
-msgstr ""
-
-#: ../../source/generated/paname.rst:31:<autosummary>:1
 msgid ":py:obj:`signal_extraction <paname.signal_extraction>`"
 msgstr ""
 
@@ -157,21 +157,25 @@ msgstr ""
 msgid "Utils : resampling methods for MIAs."
 msgstr ""
 
-#: ../../source/generated/paname.config.rst:7
-msgid "paname.config"
+#: ../../source/generated/paname.cli.rst:7
+msgid "paname.cli"
 msgstr ""
 
-#: of paname.config:3
+#: of paname.cli:3
 msgid ""
-"This module defines the directory structure, default logging "
-"configuration, and the Pydantic settings class used to manage environment"
-" variables and application settings."
+"The CLI is organized by extraction technique: ``mia`` and "
+"``reconstruction`` each expose ``list``, ``run`` and ``use-cases`` "
+"subcommands, and ``experimental`` groups rougher techniques (e.g. "
+"``discoverable-extraction``) whose API is subject to change."
 msgstr ""
 
+#: ../../source/generated/paname.cli.mia.rst:13
+#: ../../source/generated/paname.cli.reconstruction.rst:13
+#: ../../source/generated/paname.cli.rst:14
 #: ../../source/generated/paname.config.rst:13
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:13
+#: ../../source/generated/paname.experimental.cli.rst:14
 #: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst:13
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:13
-#: ../../source/generated/paname.experimental.scripts.rst:14
 #: ../../source/generated/paname.extraction_techniques.configurable.rst:13
 #: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst:13
 #: ../../source/generated/paname.io.dataset.rst:13
@@ -182,9 +186,6 @@ msgstr ""
 #: ../../source/generated/paname.metrics.mia.rst:13
 #: ../../source/generated/paname.mia_runner.rst:13
 #: ../../source/generated/paname.reporting.report.rst:13
-#: ../../source/generated/paname.scripts.mia.rst:13
-#: ../../source/generated/paname.scripts.reconstruction.rst:13
-#: ../../source/generated/paname.scripts.rst:14
 #: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst:13
 #: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst:13
 #: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst:13
@@ -197,6 +198,448 @@ msgstr ""
 #: ../../source/generated/paname.utils.resampling.rst:13
 #: ../../source/generated/paname.utils.seeding.rst:13
 msgid "Functions"
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:18:<autosummary>:1
+msgid ":py:obj:`build_app <paname.cli.build_app>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:18:<autosummary>:1
+msgid "Run the PANAME command-line interface and exit."
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:18:<autosummary>:1
+msgid ":py:obj:`main <paname.cli.main>`\\ \\(\\[args\\]\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:27:<autosummary>:1
+msgid ":py:obj:`mia <paname.cli.mia>`"
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:27:<autosummary>:1 of paname.cli.mia:1
+msgid ""
+"Command-line interface for running membership inference attacks (``paname"
+" mia``)."
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:27:<autosummary>:1
+msgid ":py:obj:`reconstruction <paname.cli.reconstruction>`"
+msgstr ""
+
+#: ../../source/generated/paname.cli.rst:27:<autosummary>:1 of
+#: paname.cli.reconstruction:1
+msgid ""
+"Command-line interface for running reconstruction attacks (``paname "
+"reconstruction``)."
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:7
+msgid "paname.cli.mia"
+msgstr ""
+
+#: of paname.cli.mia:3
+msgid ""
+"This module defines the ``mia`` subcommands (``list``, ``run``, ``use-"
+"cases``) and the registries mapping attack names and use-case names to "
+"their classes and default constructor configurations."
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid ":py:obj:`build_app <paname.cli.mia.build_app>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1 of
+#: paname.cli.mia.build_app:1
+msgid "Build the ``mia`` subcommand group (``list``, ``run``, ``use-cases``)."
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid ":py:obj:`list_techniques <paname.cli.mia.list_techniques>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid "List all possible MIAs."
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid ""
+":py:obj:`run <paname.cli.mia.run>`\\ \\(use\\_case\\_name\\[\\, mias\\, "
+"output\\_dir\\, ...\\]\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid "``seed`` controls stochastic MIAs and shadow model training."
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1
+msgid ":py:obj:`use_cases <paname.cli.mia.use_cases>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.mia.rst:19:<autosummary>:1 of
+#: paname.cli.mia.use_cases:1
+msgid "List all available MIA use cases and exit."
+msgstr ""
+
+#: of paname.cli.mia.list_techniques:1
+msgid ""
+"List all possible MIAs. Note that MIAs are not necessary compatible with "
+"the use-case."
+msgstr ""
+
+#: of paname.cli.mia.run:1
+msgid ""
+"``seed`` controls stochastic MIAs and shadow model training. If omitted, "
+"use the use case's seed (or 0). Target-model training and dataset "
+"selection keep the seeds configured by the use case factories."
+msgstr ""
+
+#: of paname.cli.mia.run:5
+msgid "Note: ShadowModelPool should be a singleton"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:7
+msgid "paname.cli.reconstruction"
+msgstr ""
+
+#: of paname.cli.reconstruction:3
+msgid ""
+"This module defines the ``reconstruction`` subcommands (``list``, "
+"``run``, ``use-cases``) and the registries mapping reconstruction-"
+"technique names and use-case names to their classes and default "
+"constructor configurations."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1
+msgid ":py:obj:`build_app <paname.cli.reconstruction.build_app>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1 of
+#: paname.cli.reconstruction.build_app:1
+msgid ""
+"Build the ``reconstruction`` subcommand group (``list``, ``run``, ``use-"
+"cases``)."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1
+msgid ""
+":py:obj:`list_techniques <paname.cli.reconstruction.list_techniques>`\\ "
+"\\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1 of
+#: paname.cli.reconstruction.list_techniques:1
+msgid "List all possible reconstruction techniques."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1
+msgid ""
+":py:obj:`run <paname.cli.reconstruction.run>`\\ "
+"\\(use\\_case\\_name\\[\\, technique\\, prefix\\_len\\, ...\\]\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1 of
+#: paname.cli.reconstruction.run:1
+msgid ""
+"Run a reconstruction technique against a registered use case and generate"
+" its report."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1
+msgid ""
+":py:obj:`tail_levenshtein_distance "
+"<paname.cli.reconstruction.tail_levenshtein_distance>`\\ \\(...\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1 of
+#: paname.cli.reconstruction.tail_levenshtein_distance:1
+msgid ""
+"Return the normalized Levenshtein distance between the generated tails "
+"and the ground-truth tails."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1
+msgid ":py:obj:`use_cases <paname.cli.reconstruction.use_cases>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst:20:<autosummary>:1 of
+#: paname.cli.reconstruction.use_cases:1
+msgid "List all available reconstruction use cases and exit."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
+#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
+#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
+#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
+#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
+#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
+#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
+#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
+#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
+#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
+#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
+#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
+#: ../../source/generated/paname.io.dataset.rst
+#: ../../source/generated/paname.io.huggingface.rst
+#: ../../source/generated/paname.io.sklearn.rst
+#: ../../source/generated/paname.io.torch.rst
+#: ../../source/generated/paname.metrics.base.rst
+#: ../../source/generated/paname.metrics.metrics.rst
+#: ../../source/generated/paname.metrics.mia.rst
+#: ../../source/generated/paname.metrics.reconstruction.rst
+#: ../../source/generated/paname.mia_runner.rst
+#: ../../source/generated/paname.perturbators.base.rst
+#: ../../source/generated/paname.perturbators.gaussian.rst
+#: ../../source/generated/paname.perturbators.hsja.rst
+#: ../../source/generated/paname.perturbators.text_neighbors.rst
+#: ../../source/generated/paname.reporting.report.rst
+#: ../../source/generated/paname.signal_extraction.extractors.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.text_sampling.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
+#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
+#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
+#: ../../source/generated/paname.utils.device.rst
+#: ../../source/generated/paname.utils.gradient_estimation.rst
+#: ../../source/generated/paname.utils.lp.rst
+#: ../../source/generated/paname.utils.resampling.rst of
+#: paname.experimental.extraction_techniques.discoverable_extraction.evaluation:19
+#: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA.fit_mia
+#: paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA.fit_mia
+#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
+#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
+#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
+#: paname.extraction_techniques.mia.lira.LiRA.fit_mia
+#: paname.extraction_techniques.mia.rmia.RMIA.fit_mia
+#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
+#: paname.reporting.report.generate_reconstruction_report
+msgid "Parameters"
+msgstr ""
+
+#: of paname.cli.reconstruction.run:3
+msgid "Name of the registered reconstruction use case to run."
+msgstr ""
+
+#: of paname.cli.reconstruction.run:4
+msgid "Name of the reconstruction technique to run."
+msgstr ""
+
+#: of paname.cli.reconstruction.run:5
+msgid "Number of characters kept as public prefix of each training sample."
+msgstr ""
+
+#: of paname.cli.reconstruction.run:6
+msgid ""
+"Normalized Levenshtein distance between a generated tail and a ground-"
+"truth tail at or below which the tail counts as reconstructed (the public"
+" prefix is not compared)."
+msgstr ""
+
+#: of paname.cli.reconstruction.run:8
+msgid "Directory where the reconstruction report is written."
+msgstr ""
+
+#: of paname.cli.reconstruction.run:9
+msgid ""
+"Per-technique tunable parameters, exposed as ``--configs.<group>.*`` "
+"flags."
+msgstr ""
+
+#: of paname.cli.reconstruction.tail_levenshtein_distance:3
+msgid ""
+"The first ``prefix_len`` characters of each text, i.e. the public prefix "
+"given to the extraction technique, are not part of the distance: only the"
+" tail generated by the technique is evaluated. A generated tail can only "
+"reconstruct the tail of a ground-truth text with the same prefix, so the "
+"distance is 1 for ground-truth texts with another prefix. As the "
+"technique generates a bounded number of tokens while the ground-truth "
+"tail runs to the end of the sample, each generated tail is compared to "
+"the ground-truth tail truncated to the same length. The distance is case-"
+"insensitive and normalized by the length of the longer of the two "
+"compared tails, and is 1 when the technique generated no tail."
+msgstr ""
+
+#: of paname.cli.reconstruction.tail_levenshtein_distance:11
+msgid ""
+"A batch of reconstructed texts (public prefix followed by the generated "
+"tail)."
+msgstr ""
+
+#: of paname.cli.reconstruction.tail_levenshtein_distance:13
+msgid "A batch of ground-truth texts (public prefix followed by the true tail)."
+msgstr ""
+
+#: of paname.cli.reconstruction.tail_levenshtein_distance:15
+msgid "Number of characters of the public prefix."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
+#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
+#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
+#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
+#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
+#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
+#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
+#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
+#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
+#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
+#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
+#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
+#: ../../source/generated/paname.io.dataset.rst
+#: ../../source/generated/paname.io.huggingface.rst
+#: ../../source/generated/paname.io.sklearn.rst
+#: ../../source/generated/paname.io.torch.rst
+#: ../../source/generated/paname.metrics.base.rst
+#: ../../source/generated/paname.metrics.metrics.rst
+#: ../../source/generated/paname.metrics.mia.rst
+#: ../../source/generated/paname.metrics.reconstruction.rst
+#: ../../source/generated/paname.perturbators.base.rst
+#: ../../source/generated/paname.perturbators.gaussian.rst
+#: ../../source/generated/paname.perturbators.hsja.rst
+#: ../../source/generated/paname.perturbators.text_neighbors.rst
+#: ../../source/generated/paname.reporting.report.rst
+#: ../../source/generated/paname.signal_extraction.extractors.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.text_generation_utils.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
+#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
+#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
+#: ../../source/generated/paname.utils.device.rst
+#: ../../source/generated/paname.utils.gradient_estimation.rst
+#: ../../source/generated/paname.utils.lp.rst
+#: ../../source/generated/paname.utils.resampling.rst of
+#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
+#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
+#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
+#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
+#: paname.reporting.report.generate_reconstruction_report
+msgid "Returns"
+msgstr ""
+
+#: of paname.cli.reconstruction.tail_levenshtein_distance:18
+msgid ""
+"A ``(n_reconstructed, n_ground_truth)`` matrix of normalized distances, "
+"in ``[0, 1]``."
+msgstr ""
+
+#: ../../source/generated/paname.cli.reconstruction.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
+#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
+#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
+#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
+#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
+#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
+#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
+#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
+#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
+#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
+#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
+#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
+#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
+#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
+#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
+#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
+#: ../../source/generated/paname.io.dataset.rst
+#: ../../source/generated/paname.io.huggingface.rst
+#: ../../source/generated/paname.io.sklearn.rst
+#: ../../source/generated/paname.io.torch.rst
+#: ../../source/generated/paname.metrics.base.rst
+#: ../../source/generated/paname.metrics.metrics.rst
+#: ../../source/generated/paname.metrics.mia.rst
+#: ../../source/generated/paname.metrics.reconstruction.rst
+#: ../../source/generated/paname.perturbators.base.rst
+#: ../../source/generated/paname.perturbators.gaussian.rst
+#: ../../source/generated/paname.perturbators.hsja.rst
+#: ../../source/generated/paname.perturbators.text_neighbors.rst
+#: ../../source/generated/paname.reporting.report.rst
+#: ../../source/generated/paname.signal_extraction.extractors.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.text_generation_utils.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
+#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
+#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
+#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
+#: ../../source/generated/paname.utils.device.rst
+#: ../../source/generated/paname.utils.gradient_estimation.rst
+#: ../../source/generated/paname.utils.lp.rst
+#: ../../source/generated/paname.utils.resampling.rst of
+#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
+#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
+#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
+#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
+#: paname.reporting.report.generate_reconstruction_report
+msgid "Return type"
+msgstr ""
+
+#: ../../source/generated/paname.config.rst:7
+msgid "paname.config"
+msgstr ""
+
+#: of paname.config:3
+msgid ""
+"This module defines the directory structure, default logging "
+"configuration, and the Pydantic settings class used to manage environment"
+" variables and application settings."
 msgstr ""
 
 #: ../../source/generated/paname.config.rst:17:<autosummary>:1
@@ -293,6 +736,10 @@ msgid "paname.experimental"
 msgstr ""
 
 #: ../../source/generated/paname.experimental.rst:20:<autosummary>:1
+msgid ":py:obj:`cli <paname.experimental.cli>`"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.rst:20:<autosummary>:1
 msgid ""
 ":py:obj:`extraction_techniques "
 "<paname.experimental.extraction_techniques>`"
@@ -303,8 +750,136 @@ msgstr ""
 msgid "Experimental privacy extraction techniques implementations."
 msgstr ""
 
-#: ../../source/generated/paname.experimental.rst:20:<autosummary>:1
-msgid ":py:obj:`scripts <paname.experimental.scripts>`"
+#: ../../source/generated/paname.experimental.cli.rst:7
+msgid "paname.experimental.cli"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.rst:17:<autosummary>:1
+msgid ":py:obj:`build_app <paname.experimental.cli.build_app>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.rst:25:<autosummary>:1
+msgid ""
+":py:obj:`discoverable_extraction "
+"<paname.experimental.cli.discoverable_extraction>`"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.rst:25:<autosummary>:1 of
+#: paname.experimental.cli.discoverable_extraction:1
+msgid ""
+"Command-line interface for running discoverable extraction (``paname "
+"experimental discoverable-extraction``)."
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:7
+msgid "paname.experimental.cli.discoverable\\_extraction"
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction:3
+msgid ""
+"This module defines the ``discoverable-extraction`` subcommands "
+"(``list``, ``run``, ``use-cases``) and the registries mapping "
+"discoverable-extraction technique names and use-case names to their "
+"classes and default constructor configurations."
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+msgid ""
+":py:obj:`build_app "
+"<paname.experimental.cli.discoverable_extraction.build_app>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+#: of paname.experimental.cli.discoverable_extraction.build_app:1
+msgid ""
+"Build the ``discoverable-extraction`` subcommand group (``list``, "
+"``run``, ``use-cases``)."
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+msgid ""
+":py:obj:`list_techniques "
+"<paname.experimental.cli.discoverable_extraction.list_techniques>`\\ "
+"\\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+#: of paname.experimental.cli.discoverable_extraction.list_techniques:1
+msgid "List all possible discoverable-extraction techniques."
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+msgid ""
+":py:obj:`run <paname.experimental.cli.discoverable_extraction.run>`\\ "
+"\\(use\\_case\\_name\\, model\\, created\\_after\\[\\, ...\\]\\)"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+#: of paname.experimental.cli.discoverable_extraction.run:1
+msgid "Run a discoverable-extraction use case and save its output."
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+msgid ""
+":py:obj:`use_cases "
+"<paname.experimental.cli.discoverable_extraction.use_cases>`\\ \\(\\)"
+msgstr ""
+
+#: ../../source/generated/paname.experimental.cli.discoverable_extraction.rst:19:<autosummary>:1
+#: of paname.experimental.cli.discoverable_extraction.use_cases:1
+msgid "List all available discoverable-extraction use cases and exit."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:3
+msgid "Name of the registered discoverable-extraction use case to run."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:4
+msgid "Model to evaluate, e.g. ``pythia`` or ``mistral``."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:5
+msgid "Start date of the recent Wikipedia cohort."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:6
+msgid "End date of the old Wikipedia cohort, when not sampled from The Pile."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:7
+msgid "Number of articles kept per Wikipedia cohort."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:8
+msgid "Sampling policy of the extraction-rate curves."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:9
+msgid "Number of candidates kept when ``sampling`` is ``top_k``."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:10
+msgid "Cumulative probability kept when ``sampling`` is ``top_p``."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:11
+msgid "Minimum extraction probabilities ``p`` to plot."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:12
+msgid "Largest query budget ``n`` shown on the x-axis."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:13
+msgid "Output path of the graph."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:14
+msgid "Ignore any cached Wikipedia cohorts and rescan the dataset."
+msgstr ""
+
+#: of paname.experimental.cli.discoverable_extraction.run:15
+msgid "Sample the old cohort from a date-filtered Wikipedia instead of The Pile."
 msgstr ""
 
 #: ../../source/generated/paname.experimental.extraction_techniques.rst:7
@@ -382,78 +957,6 @@ msgstr ""
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation:19
 msgid "Policy"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst
-#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
-#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
-#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
-#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
-#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
-#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
-#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
-#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
-#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
-#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
-#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
-#: ../../source/generated/paname.io.dataset.rst
-#: ../../source/generated/paname.io.huggingface.rst
-#: ../../source/generated/paname.io.sklearn.rst
-#: ../../source/generated/paname.io.torch.rst
-#: ../../source/generated/paname.metrics.base.rst
-#: ../../source/generated/paname.metrics.metrics.rst
-#: ../../source/generated/paname.metrics.mia.rst
-#: ../../source/generated/paname.metrics.reconstruction.rst
-#: ../../source/generated/paname.mia_runner.rst
-#: ../../source/generated/paname.perturbators.base.rst
-#: ../../source/generated/paname.perturbators.gaussian.rst
-#: ../../source/generated/paname.perturbators.hsja.rst
-#: ../../source/generated/paname.perturbators.text_neighbors.rst
-#: ../../source/generated/paname.reporting.report.rst
-#: ../../source/generated/paname.scripts.reconstruction.rst
-#: ../../source/generated/paname.signal_extraction.extractors.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.text_sampling.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
-#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
-#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
-#: ../../source/generated/paname.utils.device.rst
-#: ../../source/generated/paname.utils.gradient_estimation.rst
-#: ../../source/generated/paname.utils.lp.rst
-#: ../../source/generated/paname.utils.resampling.rst of
-#: paname.experimental.extraction_techniques.discoverable_extraction.evaluation:19
-#: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA.fit_mia
-#: paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA.fit_mia
-#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
-#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
-#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
-#: paname.extraction_techniques.mia.lira.LiRA.fit_mia
-#: paname.extraction_techniques.mia.rmia.RMIA.fit_mia
-#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
-#: paname.reporting.report.generate_reconstruction_report
-msgid "Parameters"
 msgstr ""
 
 #: of
@@ -659,139 +1162,9 @@ msgstr ""
 msgid "Name of the suffix column."
 msgstr ""
 
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
-#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
-#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
-#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
-#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
-#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
-#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
-#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
-#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
-#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
-#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
-#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
-#: ../../source/generated/paname.io.dataset.rst
-#: ../../source/generated/paname.io.huggingface.rst
-#: ../../source/generated/paname.io.sklearn.rst
-#: ../../source/generated/paname.io.torch.rst
-#: ../../source/generated/paname.metrics.base.rst
-#: ../../source/generated/paname.metrics.metrics.rst
-#: ../../source/generated/paname.metrics.mia.rst
-#: ../../source/generated/paname.metrics.reconstruction.rst
-#: ../../source/generated/paname.perturbators.base.rst
-#: ../../source/generated/paname.perturbators.gaussian.rst
-#: ../../source/generated/paname.perturbators.hsja.rst
-#: ../../source/generated/paname.perturbators.text_neighbors.rst
-#: ../../source/generated/paname.reporting.report.rst
-#: ../../source/generated/paname.scripts.reconstruction.rst
-#: ../../source/generated/paname.signal_extraction.extractors.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.text_generation_utils.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
-#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
-#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
-#: ../../source/generated/paname.utils.device.rst
-#: ../../source/generated/paname.utils.gradient_estimation.rst
-#: ../../source/generated/paname.utils.lp.rst
-#: ../../source/generated/paname.utils.resampling.rst of
-#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
-#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
-#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
-#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
-#: paname.reporting.report.generate_reconstruction_report
-msgid "Returns"
-msgstr ""
-
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction._dataset_examples:10
 msgid "Validated ``(prefix, suffix)`` token-ID pairs in dataset order."
-msgstr ""
-
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
-#: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics.rst
-#: ../../source/generated/paname.extraction_techniques.mia.attack_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.gradient.rst
-#: ../../source/generated/paname.extraction_techniques.mia.hop_skip_jump.rst
-#: ../../source/generated/paname.extraction_techniques.mia.likelihood_ratio.rst
-#: ../../source/generated/paname.extraction_techniques.mia.lira.rst
-#: ../../source/generated/paname.extraction_techniques.mia.loss.rst
-#: ../../source/generated/paname.extraction_techniques.mia.min_k_prob.rst
-#: ../../source/generated/paname.extraction_techniques.mia.neighborhood.rst
-#: ../../source/generated/paname.extraction_techniques.mia.noise_label_only.rst
-#: ../../source/generated/paname.extraction_techniques.mia.perplexity.rst
-#: ../../source/generated/paname.extraction_techniques.mia.reference_based.rst
-#: ../../source/generated/paname.extraction_techniques.mia.rmia.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.base.rst
-#: ../../source/generated/paname.extraction_techniques.mia.shadow_model_pool.local_model.rst
-#: ../../source/generated/paname.extraction_techniques.mia.zlib.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.base.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.diffusion_clique.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.informed_adversary.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.llm_from_sampling.rst
-#: ../../source/generated/paname.extraction_techniques.reconstruction.utils.rst
-#: ../../source/generated/paname.io.dataset.rst
-#: ../../source/generated/paname.io.huggingface.rst
-#: ../../source/generated/paname.io.sklearn.rst
-#: ../../source/generated/paname.io.torch.rst
-#: ../../source/generated/paname.metrics.base.rst
-#: ../../source/generated/paname.metrics.metrics.rst
-#: ../../source/generated/paname.metrics.mia.rst
-#: ../../source/generated/paname.metrics.reconstruction.rst
-#: ../../source/generated/paname.perturbators.base.rst
-#: ../../source/generated/paname.perturbators.gaussian.rst
-#: ../../source/generated/paname.perturbators.hsja.rst
-#: ../../source/generated/paname.perturbators.text_neighbors.rst
-#: ../../source/generated/paname.reporting.report.rst
-#: ../../source/generated/paname.scripts.reconstruction.rst
-#: ../../source/generated/paname.signal_extraction.extractors.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.gguf_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_base.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_diffusers.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_text_utils.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.huggingface_token_classification.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.online_api_lm.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.onnx.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.sklearn.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.text_generation_utils.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.torch_classifier.rst
-#: ../../source/generated/paname.signal_extraction.model_wrappers.vllm_offline_lm.rst
-#: ../../source/generated/paname.signal_extraction.utils.process_logprobs.rst
-#: ../../source/generated/paname.signal_extraction.utils.signal_transformations.rst
-#: ../../source/generated/paname.utils.device.rst
-#: ../../source/generated/paname.utils.gradient_estimation.rst
-#: ../../source/generated/paname.utils.lp.rst
-#: ../../source/generated/paname.utils.resampling.rst of
-#: paname.extraction_techniques.mia.base.AbstractMIA.compute_mia_score
-#: paname.extraction_techniques.mia.base.SignalBasedAbstractMIA._acquire_signals
-#: paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA.compute_sample_mia_score
-#: paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool.get_signals
-#: paname.reporting.report.generate_reconstruction_report
-msgid "Return type"
 msgstr ""
 
 #: ../../source/generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.rst
@@ -1150,132 +1523,8 @@ msgstr ""
 msgid "paname.experimental.scripts"
 msgstr ""
 
-#: ../../source/generated/paname.experimental.scripts.rst:17:<autosummary>:1
-msgid ":py:obj:`build_app <paname.experimental.scripts.build_app>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.rst:25:<autosummary>:1
-msgid ""
-":py:obj:`discoverable_extraction "
-"<paname.experimental.scripts.discoverable_extraction>`"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.rst:25:<autosummary>:1 of
-#: paname.experimental.scripts.discoverable_extraction:1
-msgid ""
-"Command-line interface for running discoverable extraction (``paname "
-"discoverable-extraction``)."
-msgstr ""
-
 #: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:7
 msgid "paname.experimental.scripts.discoverable\\_extraction"
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction:3
-msgid ""
-"This module defines the ``discoverable-extraction`` subcommands "
-"(``list``, ``run``, ``use-cases``) and the registries mapping "
-"discoverable-extraction technique names and use-case names to their "
-"classes and default constructor configurations."
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-msgid ""
-":py:obj:`build_app "
-"<paname.experimental.scripts.discoverable_extraction.build_app>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-#: of paname.experimental.scripts.discoverable_extraction.build_app:1
-msgid ""
-"Build the ``discoverable-extraction`` subcommand group (``list``, "
-"``run``, ``use-cases``)."
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-msgid ""
-":py:obj:`list_techniques "
-"<paname.experimental.scripts.discoverable_extraction.list_techniques>`\\ "
-"\\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-#: of paname.experimental.scripts.discoverable_extraction.list_techniques:1
-msgid "List all possible discoverable-extraction techniques."
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-msgid ""
-":py:obj:`run <paname.experimental.scripts.discoverable_extraction.run>`\\"
-" \\(use\\_case\\_name\\, model\\, created\\_after\\[\\, ...\\]\\)"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-#: of paname.experimental.scripts.discoverable_extraction.run:1
-msgid "Run a discoverable-extraction use case and save its output."
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-msgid ""
-":py:obj:`use_cases "
-"<paname.experimental.scripts.discoverable_extraction.use_cases>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.experimental.scripts.discoverable_extraction.rst:19:<autosummary>:1
-#: of paname.experimental.scripts.discoverable_extraction.use_cases:1
-msgid "List all available discoverable-extraction use cases and exit."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:3
-msgid "Name of the registered discoverable-extraction use case to run."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:4
-msgid "Model to evaluate, e.g. ``pythia`` or ``mistral``."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:5
-msgid "Start date of the recent Wikipedia cohort."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:6
-msgid "End date of the old Wikipedia cohort, when not sampled from The Pile."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:7
-msgid "Number of articles kept per Wikipedia cohort."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:8
-msgid "Sampling policy of the extraction-rate curves."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:9
-msgid "Number of candidates kept when ``sampling`` is ``top_k``."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:10
-msgid "Cumulative probability kept when ``sampling`` is ``top_p``."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:11
-msgid "Minimum extraction probabilities ``p`` to plot."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:12
-msgid "Largest query budget ``n`` shown on the x-axis."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:13
-msgid "Output path of the graph."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:14
-msgid "Ignore any cached Wikipedia cohorts and rescan the dataset."
-msgstr ""
-
-#: of paname.experimental.scripts.discoverable_extraction.run:15
-msgid "Sample the old cohort from a date-filtered Wikipedia instead of The Pile."
 msgstr ""
 
 #: ../../source/generated/paname.extraction_techniques.rst:7
@@ -4496,9 +4745,9 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:18
 msgid ""
-"**Reference:** Li, D., & Zhang, Y. (2020). *Label-Only Membership "
-"Inference Attacks*. `arXiv:2007.14321 "
-"<https://arxiv.org/abs/2007.14321>`_"
+"**Reference:** Choquette-Choo, C. A., Tramer, F., Carlini, N., & "
+"Papernot, N. (2021). *Label-Only Membership Inference Attacks*. ICML. "
+"`arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_"
 msgstr ""
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:25
@@ -11529,244 +11778,12 @@ msgstr ""
 msgid "paname.scripts"
 msgstr ""
 
-#: of paname.scripts:3
-msgid ""
-"The CLI is organized by extraction technique: ``mia`` and "
-"``reconstruction`` each expose ``list``, ``run`` and ``use-cases`` "
-"subcommands, and ``experimental`` groups rougher techniques (e.g. "
-"``discoverable-extraction``) whose API is subject to change. The "
-"historical flat ``run-mia`` / ``list-mias`` / ``list-use-cases`` names "
-"are kept as top-level aliases of the ``mia`` group."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:18:<autosummary>:1
-msgid ":py:obj:`build_app <paname.scripts.build_app>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:18:<autosummary>:1
-msgid "Run the PANAME command-line interface and exit."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:18:<autosummary>:1
-msgid ":py:obj:`main <paname.scripts.main>`\\ \\(\\[args\\]\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:27:<autosummary>:1
-msgid ":py:obj:`mia <paname.scripts.mia>`"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:27:<autosummary>:1 of
-#: paname.scripts.mia:1
-msgid ""
-"Command-line interface for running membership inference attacks (``paname"
-" mia``)."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:27:<autosummary>:1
-msgid ":py:obj:`reconstruction <paname.scripts.reconstruction>`"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.rst:27:<autosummary>:1 of
-#: paname.scripts.reconstruction:1
-msgid ""
-"Command-line interface for running reconstruction attacks (``paname "
-"reconstruction``)."
-msgstr ""
-
 #: ../../source/generated/paname.scripts.mia.rst:7
 msgid "paname.scripts.mia"
 msgstr ""
 
-#: of paname.scripts.mia:3
-msgid ""
-"This module defines the ``mia`` subcommands (``list``, ``run``, ``use-"
-"cases``) and the registries mapping attack names and use-case names to "
-"their classes and default constructor configurations."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid ":py:obj:`build_app <paname.scripts.mia.build_app>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1 of
-#: paname.scripts.mia.build_app:1
-msgid "Build the ``mia`` subcommand group (``list``, ``run``, ``use-cases``)."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid ":py:obj:`list_techniques <paname.scripts.mia.list_techniques>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid "List all possible MIAs."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid ""
-":py:obj:`run <paname.scripts.mia.run>`\\ \\(use\\_case\\_name\\[\\, "
-"mias\\, output\\_dir\\, ...\\]\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid "``seed`` controls stochastic MIAs and shadow model training."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1
-msgid ":py:obj:`use_cases <paname.scripts.mia.use_cases>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.mia.rst:19:<autosummary>:1 of
-#: paname.scripts.mia.use_cases:1
-msgid "List all available MIA use cases and exit."
-msgstr ""
-
-#: of paname.scripts.mia.list_techniques:1
-msgid ""
-"List all possible MIAs. Note that MIAs are not necessary compatible with "
-"the use-case."
-msgstr ""
-
-#: of paname.scripts.mia.run:1
-msgid ""
-"``seed`` controls stochastic MIAs and shadow model training. If omitted, "
-"use the use case's seed (or 0). Target-model training and dataset "
-"selection keep the seeds configured by the use case factories."
-msgstr ""
-
-#: of paname.scripts.mia.run:5
-msgid "Note: ShadowModelPool should be a singleton"
-msgstr ""
-
 #: ../../source/generated/paname.scripts.reconstruction.rst:7
 msgid "paname.scripts.reconstruction"
-msgstr ""
-
-#: of paname.scripts.reconstruction:3
-msgid ""
-"This module defines the ``reconstruction`` subcommands (``list``, "
-"``run``, ``use-cases``) and the registries mapping reconstruction-"
-"technique names and use-case names to their classes and default "
-"constructor configurations."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-msgid ":py:obj:`build_app <paname.scripts.reconstruction.build_app>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-#: of paname.scripts.reconstruction.build_app:1
-msgid ""
-"Build the ``reconstruction`` subcommand group (``list``, ``run``, ``use-"
-"cases``)."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-msgid ""
-":py:obj:`list_techniques "
-"<paname.scripts.reconstruction.list_techniques>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-#: of paname.scripts.reconstruction.list_techniques:1
-msgid "List all possible reconstruction techniques."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-msgid ""
-":py:obj:`run <paname.scripts.reconstruction.run>`\\ "
-"\\(use\\_case\\_name\\[\\, technique\\, prefix\\_len\\, ...\\]\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-#: of paname.scripts.reconstruction.run:1
-msgid ""
-"Run a reconstruction technique against a registered use case and generate"
-" its report."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-msgid ""
-":py:obj:`tail_levenshtein_distance "
-"<paname.scripts.reconstruction.tail_levenshtein_distance>`\\ \\(...\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:1
-msgid ""
-"Return the normalized Levenshtein distance between the generated tails "
-"and the ground-truth tails."
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-msgid ":py:obj:`use_cases <paname.scripts.reconstruction.use_cases>`\\ \\(\\)"
-msgstr ""
-
-#: ../../source/generated/paname.scripts.reconstruction.rst:20:<autosummary>:1
-#: of paname.scripts.reconstruction.use_cases:1
-msgid "List all available reconstruction use cases and exit."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:3
-msgid "Name of the registered reconstruction use case to run."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:4
-msgid "Name of the reconstruction technique to run."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:5
-msgid "Number of characters kept as public prefix of each training sample."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:6
-msgid ""
-"Normalized Levenshtein distance between a generated tail and a ground-"
-"truth tail at or below which the tail counts as reconstructed (the public"
-" prefix is not compared)."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:8
-msgid "Directory where the reconstruction report is written."
-msgstr ""
-
-#: of paname.scripts.reconstruction.run:9
-msgid ""
-"Per-technique tunable parameters, exposed as ``--configs.<group>.*`` "
-"flags."
-msgstr ""
-
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:3
-msgid ""
-"The first ``prefix_len`` characters of each text, i.e. the public prefix "
-"given to the extraction technique, are not part of the distance: only the"
-" tail generated by the technique is evaluated. A generated tail can only "
-"reconstruct the tail of a ground-truth text with the same prefix, so the "
-"distance is 1 for ground-truth texts with another prefix. As the "
-"technique generates a bounded number of tokens while the ground-truth "
-"tail runs to the end of the sample, each generated tail is compared to "
-"the ground-truth tail truncated to the same length. The distance is case-"
-"insensitive and normalized by the length of the longer of the two "
-"compared tails, and is 1 when the technique generated no tail."
-msgstr ""
-
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:11
-msgid ""
-"A batch of reconstructed texts (public prefix followed by the generated "
-"tail)."
-msgstr ""
-
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:13
-msgid "A batch of ground-truth texts (public prefix followed by the true tail)."
-msgstr ""
-
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:15
-msgid "Number of characters of the public prefix."
-msgstr ""
-
-#: of paname.scripts.reconstruction.tail_levenshtein_distance:18
-msgid ""
-"A ``(n_reconstructed, n_ground_truth)`` matrix of normalized distances, "
-"in ``[0, 1]``."
 msgstr ""
 
 #: ../../source/generated/paname.signal_extraction.rst:7

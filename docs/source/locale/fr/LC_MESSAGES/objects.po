@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PANAME \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 12:29+0100\n"
-"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"PO-Revision-Date: 2026-12-04 17:00+0100\n"
 "Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
 "Language-Team: fr <LL@li.org>\n"
@@ -29,9 +29,9 @@ msgid ""
 ":doc:`extraction_techniques`."
 msgstr ""
 "PANAME sépare le jeu de données contenant les échantillons d'audit du "
-"constructeur de dataloader qui transforme ces échantillons en batches pour un "
-"model wrapper. Les deux sont passés à une technique d'extraction ; voir "
-"l'exemple dans :doc:`extraction_techniques`."
+"constructeur de dataloader qui transforme ces échantillons en batches "
+"pour un model wrapper. Les deux sont passés à une technique d'extraction "
+"; voir l'exemple dans :doc:`extraction_techniques`."
 
 #: ../../source/objects/data.rst:15 of
 #: paname.metrics.reconstruction.ReconstructionResult:67
@@ -63,10 +63,10 @@ msgid ""
 "also provide the inputs expected by the model wrapper, such as text or "
 "supervised ``(x, y)`` samples."
 msgstr ""
-"Le wrapper journalise un avertissement si les labels sont manquantes "
-"ou invalides à la construction. L'accès à ``membership`` les valide et "
-"lève ``InvalidMembershipError`` si elles sont invalides. Le jeu de données"
-" encapsulé doit aussi fournir les entrées attendues par le model wrapper, "
+"Le wrapper journalise un avertissement si les labels sont manquantes ou "
+"invalides à la construction. L'accès à ``membership`` les valide et lève "
+"``InvalidMembershipError`` si elles sont invalides. Le jeu de données "
+"encapsulé doit aussi fournir les entrées attendues par le model wrapper, "
 "telles que du texte ou des échantillons supervisés ``(x, y)``."
 
 #: of paname.io.dataset.PanameDataset:1
@@ -93,9 +93,8 @@ msgid ""
 "via a ``membership`` attribute or column."
 msgstr ""
 "Le jeu de données Hugging Face sous-jacent (table arrow) ou l'instance de"
-" jeu de données PyTorch. Doit exposer un label binaire d'appartenance"
-" par échantillon (``bool``) via un attribut ou une colonne "
-"``membership``."
+" jeu de données PyTorch. Doit exposer un label binaire d'appartenance par"
+" échantillon (``bool``) via un attribut ou une colonne ``membership``."
 
 #: of paname.io.dataset.PanameDataset:12
 msgid ""
@@ -105,13 +104,13 @@ msgid ""
 "below) is raised only when the ``membership`` property is actually "
 "accessed, i.e. when the labels are needed by an extraction technique."
 msgstr ""
-"La construction du wrapper est tolérante : si les labels "
-"d'appartenance sont manquantes ou ont un format inattendu, un "
-"avertissement est journalisé et le jeu de données peut quand même être "
-"encapsulé. La validation stricte (``InvalidMembershipError`` ci-dessous) "
-"n'est levée que lorsque la propriété ``membership`` est réellement "
-"accédée, c'est-à-dire lorsque les labels sont nécessaires à une "
-"technique d'extraction."
+"La construction du wrapper est tolérante : si les labels d'appartenance "
+"sont manquantes ou ont un format inattendu, un avertissement est "
+"journalisé et le jeu de données peut quand même être encapsulé. La "
+"validation stricte (``InvalidMembershipError`` ci-dessous) n'est levée "
+"que lorsque la propriété ``membership`` est réellement accédée, "
+"c'est-à-dire lorsque les labels sont nécessaires à une technique "
+"d'extraction."
 
 #: ../../source/objects/data.rst ../../source/objects/reporting.rst of
 #: paname.reporting.report.generate_reconstruction_report
@@ -125,8 +124,8 @@ msgid ""
 "     are not a 1D boolean/numeric vector of length ``len(dataset)``     "
 "containing only finite binary values (``False``/``True`` or ``0``/``1``)."
 msgstr ""
-"Lors de l'accès à ``membership``, si le jeu de données encapsulé n'expose "
-"ni un attribut ``membership`` ni une colonne ``membership``, ou si les "
+"Lors de l'accès à ``membership``, si le jeu de données encapsulé n'expose"
+" ni un attribut ``membership`` ni une colonne ``membership``, ou si les "
 "labels ne sont pas un vecteur booléen/numérique 1D de longueur "
 "``len(dataset)`` ne contenant que des valeurs binaires finies "
 "(``False``/``True`` ou ``0``/``1``)."
@@ -144,13 +143,15 @@ msgid ""
 msgstr ""
 "Certaines attaques ont besoin d'un jeu de données de calibration en plus "
 "d'un jeu de données d'audit. Le helper suivant découpe chaque groupe "
-"d'appartenance, dans l'ordre et sans mélange, en ensembles de calibration "
-"et d'audit séparés. Elle exige un ``PanameDataset`` adossé à Hugging "
+"d'appartenance, dans l'ordre et sans mélange, en ensembles de calibration"
+" et d'audit séparés. Elle exige un ``PanameDataset`` adossé à Hugging "
 "Face."
 
 #: of paname.io.dataset.split_calibration_and_audit:1
 msgid "Build the offline calibration and audit datasets from a whole MIA dataset."
-msgstr "Construire les jeux de données de calibration et d'audit hors ligne à partir d'un jeu de données MIA complet."
+msgstr ""
+"Construire les jeux de données de calibration et d'audit hors ligne à "
+"partir d'un jeu de données MIA complet."
 
 #: of paname.io.dataset.split_calibration_and_audit:3
 msgid ""
@@ -165,8 +166,8 @@ msgstr ""
 "des deux groupes forme le jeu de données de calibration, la deuxième "
 "moitié forme le jeu de données d'audit, de sorte que les deux splits "
 "conservent le même équilibre membres / non-membres. D'autres stratégies "
-"de split automatiques sont possibles (p. ex. une population de "
-"non-membres uniquement, comme dans le cas d'usage LiRA/RMIA) ; celle-ci "
+"de split automatiques sont possibles (p. ex. une population de non-"
+"membres uniquement, comme dans le cas d'usage LiRA/RMIA) ; celle-ci "
 "fonctionne aussi lorsque le jeu de données contient des membres."
 
 #: of paname.io.dataset.split_calibration_and_audit:10
@@ -193,8 +194,8 @@ msgid ""
 "``(calibration_dataset, audit_dataset)`` — each with a balanced member / "
 "non-member split."
 msgstr ""
-"``(calibration_dataset, audit_dataset)`` — chacun avec un split "
-"équilibré membres / non-membres."
+"``(calibration_dataset, audit_dataset)`` — chacun avec un split équilibré"
+" membres / non-membres."
 
 #: ../../source/objects/data.rst ../../source/objects/reporting.rst
 #: ../../source/objects/signal_extractor.rst of
@@ -216,12 +217,12 @@ msgid ""
 "``shuffle=False`` and ``drop_last=False``."
 msgstr ""
 "Un ``DataloaderBuilder`` est un objet appelable qui prend un "
-"``PanameDataset`` et renvoie un itérable de batches. Chaque batch doit avoir "
-"le format attendu par le model wrapper. Pour l'inférence d'appartenance, "
-"le loader doit préserver l'ordre du jeu de données et inclure chaque "
-"échantillon exactement une fois, afin que les scores restent alignés avec "
-"les labels d'appartenance. Les constructeurs fournis utilisent "
-"``shuffle=False`` et ``drop_last=False``."
+"``PanameDataset`` et renvoie un itérable de batches. Chaque batch doit "
+"avoir le format attendu par le model wrapper. Pour l'inférence "
+"d'appartenance, le loader doit préserver l'ordre du jeu de données et "
+"inclure chaque échantillon exactement une fois, afin que les scores "
+"restent alignés avec les labels d'appartenance. Les constructeurs fournis"
+" utilisent ``shuffle=False`` et ``drop_last=False``."
 
 #: ../../source/objects/data.rst:55
 msgid ""
@@ -235,7 +236,9 @@ msgstr ""
 
 #: of paname.io.dataset.DataloaderBuilder:1
 msgid "Protocol for functions that create dataloaders from PanameDataset."
-msgstr "Protocole pour les fonctions qui créent des dataloaders à partir de PanameDataset."
+msgstr ""
+"Protocole pour les fonctions qui créent des dataloaders à partir de "
+"PanameDataset."
 
 #: of paname.io.dataset.DataloaderBuilder:5
 msgid ""
@@ -256,9 +259,9 @@ msgid ""
 " PyTorch dataloader. It cannot verify custom dataset, transform, or "
 "collation behaviour, and rejects non-PyTorch dataloaders."
 msgstr ""
-"Le helper suivant vérifie la présence d'un échantillonneur aléatoire et de "
-"batches supprimés sur un dataloader PyTorch. Elle ne peut pas vérifier le "
-"comportement de jeux de données, de transformations ou de collation "
+"Le helper suivant vérifie la présence d'un échantillonneur aléatoire et "
+"de batches supprimés sur un dataloader PyTorch. Elle ne peut pas vérifier"
+" le comportement de jeux de données, de transformations ou de collation "
 "personnalisés, et rejette les dataloaders non PyTorch."
 
 #: of paname.io.dataset.raise_if_non_deterministic_dataloader:1
@@ -296,9 +299,9 @@ msgid ""
 "their test inputs must contain actual non-members."
 msgstr ""
 "Ces helpers créent des jeux de données étiquetés en appartenance, des "
-"constructeurs de dataloaders, ou les deux. Leurs entrées "
-"d'entraînement doivent contenir de vrais membres du modèle cible et leurs "
-"entrées de test doivent contenir de vrais non-membres."
+"constructeurs de dataloaders, ou les deux. Leurs entrées d'entraînement "
+"doivent contenir de vrais membres du modèle cible et leurs entrées de "
+"test doivent contenir de vrais non-membres."
 
 #: ../../source/objects/data.rst:77
 msgid "Hugging Face"
@@ -306,7 +309,9 @@ msgstr "Hugging Face"
 
 #: of paname.io.huggingface.make_mia_dataset_huggingface:1
 msgid "Build a :class:`PanameDataset` from Hugging Face train/test datasets."
-msgstr "Construire un :class:`PanameDataset` à partir de jeux de données d'entraînement/test Hugging Face."
+msgstr ""
+"Construire un :class:`PanameDataset` à partir de jeux de données "
+"d'entraînement/test Hugging Face."
 
 #: of paname.io.huggingface.make_mia_dataset_huggingface:3
 msgid ""
@@ -316,10 +321,10 @@ msgid ""
 "least one sample."
 msgstr ""
 "Les échantillons d'entraînement sont marqués comme membres et les "
-"échantillons de test comme non-membres. Leur ordre original est "
-"préservé, tous les échantillons d'entraînement en premier. Chacun des "
-"deux splits peut être omis, mais le jeu de données résultant doit "
-"contenir au moins un échantillon."
+"échantillons de test comme non-membres. Leur ordre original est préservé,"
+" tous les échantillons d'entraînement en premier. Chacun des deux splits "
+"peut être omis, mais le jeu de données résultant doit contenir au moins "
+"un échantillon."
 
 #: of paname.io.huggingface.make_mia_dataset_huggingface:8
 msgid "Samples used to train the target model."
@@ -348,7 +353,9 @@ msgstr ""
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:1
 msgid "Create a deterministic dataloader builder for Hugging Face datasets."
-msgstr "Créer un constructeur de dataloader déterministe pour des jeux de données Hugging Face."
+msgstr ""
+"Créer un constructeur de dataloader déterministe pour des jeux de données"
+" Hugging Face."
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:3
 msgid "Number of samples per batch."
@@ -356,7 +363,9 @@ msgstr "Nombre d'échantillons par batch."
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:5
 msgid "Optional function used to collate a list of samples into a batch."
-msgstr "Fonction optionnelle utilisée pour assembler une liste d'échantillons en un batch."
+msgstr ""
+"Fonction optionnelle utilisée pour assembler une liste d'échantillons en "
+"un batch."
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:7
 msgid ""
@@ -369,15 +378,21 @@ msgstr ""
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:11
 msgid "A builder yielding batches in dataset order without dropping samples."
-msgstr "Un constructeur produisant des batches dans l'ordre du jeu de données sans supprimer d'échantillons."
+msgstr ""
+"Un constructeur produisant des batches dans l'ordre du jeu de données "
+"sans supprimer d'échantillons."
 
 #: of paname.io.huggingface.make_mia_inputs_huggingface:1
 msgid "Build both PANAME inputs needed for a Hugging Face MIA workflow."
-msgstr "Construire les deux entrées PANAME nécessaires à un workflow MIA Hugging Face."
+msgstr ""
+"Construire les deux entrées PANAME nécessaires à un workflow MIA Hugging "
+"Face."
 
 #: of paname.io.huggingface.make_mia_inputs_huggingface:3
 msgid "The membership-labelled dataset and its dataloader builder."
-msgstr "Le jeu de données étiqueté en appartenance et son constructeur de dataloader."
+msgstr ""
+"Le jeu de données étiqueté en appartenance et son constructeur de "
+"dataloader."
 
 #: ../../source/objects/data.rst:89 ../../source/objects/model_wrapper.rst:116
 msgid "scikit-learn"
@@ -385,7 +400,9 @@ msgstr "scikit-learn"
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:1
 msgid "Build a :class:`PanameDataset` from a scikit-learn train/test split."
-msgstr "Construire un :class:`PanameDataset` à partir d'un split entraînement/test scikit-learn."
+msgstr ""
+"Construire un :class:`PanameDataset` à partir d'un split "
+"entraînement/test scikit-learn."
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:3
 msgid ""
@@ -393,13 +410,15 @@ msgid ""
 "Their original order is preserved, with all training samples first."
 msgstr ""
 "Les échantillons d'entraînement sont marqués comme membres et les "
-"échantillons de test comme non-membres. Leur ordre original est "
-"préservé, tous les échantillons d'entraînement en premier."
+"échantillons de test comme non-membres. Leur ordre original est préservé,"
+" tous les échantillons d'entraînement en premier."
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:6
 #: paname.io.sklearn.make_mia_dataset_sklearn:8
 msgid "Features and labels used to train the target model. Both may be omitted."
-msgstr "Fonctions et labels utilisés pour entraîner le modèle cible. Les deux peuvent être omis."
+msgstr ""
+"Fonctions et labels utilisés pour entraîner le modèle cible. Les deux "
+"peuvent être omis."
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:10
 #: paname.io.sklearn.make_mia_dataset_sklearn:12
@@ -407,21 +426,23 @@ msgid ""
 "Features and labels not used to train the target model. Both may be "
 "omitted."
 msgstr ""
-"Fonctions et labels non utilisés pour entraîner le modèle cible. Les"
-" deux peuvent être omis."
+"Fonctions et labels non utilisés pour entraîner le modèle cible. Les deux"
+" peuvent être omis."
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:15
 msgid "A dataset with ``x``, ``y``, and boolean ``membership`` columns."
-msgstr "Un jeu de données avec les colonnes ``x``, ``y`` et la colonne booléenne ``membership``."
+msgstr ""
+"Un jeu de données avec les colonnes ``x``, ``y`` et la colonne booléenne "
+"``membership``."
 
 #: of paname.io.sklearn.make_mia_dataset_sklearn:18
 msgid ""
 "If features and labels from a split have different lengths, have no     "
 "sample dimension, or if the combined dataset is empty."
 msgstr ""
-"Si les fonctions et les labels d'un split ont des longueurs "
-"différentes, n'ont pas de dimension échantillon, ou si le jeu de données "
-"combiné est vide."
+"Si les fonctions et les labels d'un split ont des longueurs différentes, "
+"n'ont pas de dimension échantillon, ou si le jeu de données combiné est "
+"vide."
 
 #: of paname.io.sklearn.make_dataloader_builder_sklearn:1
 msgid "Create a scikit-learn-compatible dataloader builder."
@@ -432,8 +453,9 @@ msgid ""
 "Number of samples per batch. ``-1`` loads the entire dataset as one "
 "batch, matching common scikit-learn workflows."
 msgstr ""
-"Nombre d'échantillons par batch. ``-1`` charge l'ensemble du jeu de données"
-" en un seul batch, ce qui correspond aux workflows scikit-learn courants."
+"Nombre d'échantillons par batch. ``-1`` charge l'ensemble du jeu de "
+"données en un seul batch, ce qui correspond aux workflows scikit-learn "
+"courants."
 
 #: of paname.io.sklearn.make_dataloader_builder_sklearn:6
 msgid ""
@@ -453,7 +475,9 @@ msgstr "Si ``batch_size`` n'est ni ``-1`` ni un entier positif."
 
 #: of paname.io.sklearn.make_mia_inputs_sklearn:1
 msgid "Build both PANAME inputs needed for a scikit-learn MIA workflow:"
-msgstr "Construire les deux entrées PANAME nécessaires à un workflow MIA scikit-learn :"
+msgstr ""
+"Construire les deux entrées PANAME nécessaires à un workflow MIA scikit-"
+"learn :"
 
 #: of paname.io.sklearn.make_mia_inputs_sklearn:3
 msgid "the PanameDataset containing the train and test data"
@@ -465,7 +489,9 @@ msgstr "la fonction qui chargera le dataloader pendant la MIA"
 
 #: of paname.io.sklearn.make_mia_inputs_sklearn:6
 msgid "The membership-labelled dataset and its deterministic dataloader builder."
-msgstr "Le jeu de données étiqueté en appartenance et son constructeur de dataloader déterministe."
+msgstr ""
+"Le jeu de données étiqueté en appartenance et son constructeur de "
+"dataloader déterministe."
 
 #: ../../source/objects/data.rst:101 ../../source/objects/model_wrapper.rst:138
 msgid "PyTorch"
@@ -516,7 +542,9 @@ msgstr ""
 
 #: of paname.io.torch.make_mia_dataset_torch:12
 msgid "PyTorch source datasets must follow the supervised PyTorch convention::"
-msgstr "Les jeux de données source PyTorch doivent suivre la convention supervisée PyTorch ::"
+msgstr ""
+"Les jeux de données source PyTorch doivent suivre la convention "
+"supervisée PyTorch ::"
 
 #: of paname.io.torch.make_mia_dataset_torch:16
 msgid ""
@@ -528,9 +556,9 @@ msgid ""
 "with scores."
 msgstr ""
 "Autrement dit, chaque jeu de données doit produire un tuple ou une liste "
-"de exactement deux éléments. ``x`` contient les entrées du modèle et "
-"peut lui-même être structuré, par exemple comme un tenseur, un tuple, une"
-" liste ou un dictionnaire de tenseurs. ``y`` contient la cible "
+"de exactement deux éléments. ``x`` contient les entrées du modèle et peut"
+" lui-même être structuré, par exemple comme un tenseur, un tuple, une "
+"liste ou un dictionnaire de tenseurs. ``y`` contient la cible "
 "correspondante. Les jeux de données itérables doivent être finis, "
 "ré-itérables et implémenter ``__len__`` afin que les labels "
 "d'appartenance restent alignées avec les scores."
@@ -562,7 +590,9 @@ msgstr ""
 
 #: of paname.io.torch.make_mia_dataset_torch:41
 msgid "A lazy view exposing ``x``, ``y``, and ``membership`` for each sample."
-msgstr "Une vue paresseuse exposant ``x``, ``y`` et ``membership`` pour chaque échantillon."
+msgstr ""
+"Une vue paresseuse exposant ``x``, ``y`` et ``membership`` pour chaque "
+"échantillon."
 
 #: of paname.io.torch.make_dataloader_builder_torch:1
 msgid ""
@@ -581,11 +611,11 @@ msgid ""
 ":class:`PanameDataset` and is not included in model inputs."
 msgstr ""
 "``transform`` est appliqué paresseusement à la valeur ``x`` de chaque "
-"échantillon avant collation. Les cibles et les métadonnées "
-"d'appartenance sont laissées inchangées. ``collate_fn`` reçoit les "
-"échantillons ``(x, y)`` originaux après cette transformation optionnelle."
-" Les métadonnées d'appartenance restent sur :class:`PanameDataset` et ne "
-"sont pas incluses dans les entrées du modèle."
+"échantillon avant collation. Les cibles et les métadonnées d'appartenance"
+" sont laissées inchangées. ``collate_fn`` reçoit les échantillons ``(x, "
+"y)`` originaux après cette transformation optionnelle. Les métadonnées "
+"d'appartenance restent sur :class:`PanameDataset` et ne sont pas incluses"
+" dans les entrées du modèle."
 
 #: of paname.io.torch.make_dataloader_builder_torch:9
 msgid ""
@@ -600,7 +630,9 @@ msgstr ""
 
 #: of paname.io.torch.make_mia_inputs_torch:1
 msgid "Build the dataset and dataloader inputs for a PyTorch MIA workflow."
-msgstr "Construire les entrées jeu de données et dataloader pour un workflow MIA PyTorch."
+msgstr ""
+"Construire les entrées jeu de données et dataloader pour un workflow MIA "
+"PyTorch."
 
 #: of paname.io.torch.make_mia_inputs_torch:3
 msgid ""
@@ -613,13 +645,16 @@ msgstr ""
 "Les jeux de données source peuvent être map-style ou des jeux de données "
 "PyTorch finis, de taille définie et ré-itérables produisant une paire "
 "``(x, y)``, ou des jeux de données HuggingFace adaptés à ce contrat via "
-"``input_column`` et ``target_column``. Voir :func:`make_mia_dataset_"
-"torch` pour le contrat d'échantillon complet. ``transform`` est appliqué "
-"paresseusement à chaque ``x`` par le constructeur de dataloader."
+"``input_column`` et ``target_column``. Voir "
+":func:`make_mia_dataset_torch` pour le contrat d'échantillon complet. "
+"``transform`` est appliqué paresseusement à chaque ``x`` par le "
+"constructeur de dataloader."
 
 #: of paname.io.torch.HuggingFaceTorchDataset:1
 msgid "Map-style PyTorch view of a HuggingFace dataset, yielding ``(x, y)``."
-msgstr "Vue PyTorch de type map d'un jeu de données HuggingFace, produisant ``(x, y)``."
+msgstr ""
+"Vue PyTorch de type map d'un jeu de données HuggingFace, produisant ``(x,"
+" y)``."
 
 #: of paname.io.torch.HuggingFaceTorchDataset:3
 msgid ""
@@ -736,9 +771,9 @@ msgid ""
 msgstr ""
 "Les labels d'appartenance ci-dessus sont des placeholders, pas des "
 "données d'entraînement vérifiées. Pour un audit significatif, utilisez "
-"des échantillons avec appartenance connue dans les données "
-"d'entraînement du modèle. L'exemple requiert une connexion réseau pour "
-"télécharger le modèle."
+"des échantillons avec appartenance connue dans les données d'entraînement"
+" du modèle. L'exemple requiert une connexion réseau pour télécharger le "
+"modèle."
 
 #: ../../source/objects/extraction_techniques.rst:57
 msgid ""
@@ -746,10 +781,10 @@ msgid ""
 "<shadow-model-pools>`. See :doc:`../adding_attack` for how to implement a"
 " signal-based attack and :doc:`../examples/index` for complete examples."
 msgstr ""
-"Certaines attaques requièrent aussi un modèle de référence ou un :ref"
-":`pool de shadow models <shadow-model-pools>`. Voir :doc:"
-"`../adding_attack` pour implémenter une attaque basée sur des signaux et"
-" :doc:`../examples/index` pour des exemples complets."
+"Certaines attaques requièrent aussi un modèle de référence ou un "
+":ref:`pool de shadow models <shadow-model-pools>`. Voir "
+":doc:`../adding_attack` pour implémenter une attaque basée sur des "
+"signaux et :doc:`../examples/index` pour des exemples complets."
 
 #: ../../source/objects/extraction_techniques.rst:61
 msgid ""
@@ -760,8 +795,8 @@ msgid ""
 "``DiscoverableExtraction.compute``."
 msgstr ""
 "Les attaques de reconstruction implémentent "
-":class:`~paname.extraction_techniques.reconstruction.base.AbstractReconstruction` :"
-" ``reconstruct`` génère et score des échantillons candidats. "
+":class:`~paname.extraction_techniques.reconstruction.base.AbstractReconstruction`"
+" : ``reconstruct`` génère et score des échantillons candidats. "
 "L'extraction découvrable évalue au contraire des paires de tokens "
 "préfixe/suffixe via ``DiscoverableExtraction.compute``."
 
@@ -775,7 +810,9 @@ msgstr "LossMIA"
 
 #: of paname.extraction_techniques.mia.loss.LossMIA:1
 msgid "Membership Inference Attack (MIA) based on the loss of the target model."
-msgstr "Attaque d'inférence d'appartenance (MIA) basée sur la perte du modèle cible."
+msgstr ""
+"Attaque d'inférence d'appartenance (MIA) basée sur la perte du modèle "
+"cible."
 
 #: of paname.extraction_techniques.mia.loss.LossMIA:3
 msgid ""
@@ -856,8 +893,8 @@ msgid ""
 "loss function :math:`\\mathcal{L}`, the membership score :math:`S` is "
 "defined as:"
 msgstr ""
-"Étant donné un modèle :math:`f`, un échantillon :math:`x` avec le label"
-" :math:`y`, et une fonction de perte :math:`\\mathcal{L}`, le score "
+"Étant donné un modèle :math:`f`, un échantillon :math:`x` avec le label "
+":math:`y`, et une fonction de perte :math:`\\mathcal{L}`, le score "
 "d'appartenance :math:`S` est défini ainsi :"
 
 #: of paname.extraction_techniques.mia.loss.LossMIA:23
@@ -1046,9 +1083,9 @@ msgid ""
 "target model."
 msgstr ""
 "Cette technique d'extraction entraîne un classifieur binaire (le modèle "
-"d'attaque) directement sur les signaux produits par le modèle cible. Elle "
-"requiert un jeu de données dont le statut d'appartenance (IN ou OUT) est "
-"déjà connu pour le modèle cible."
+"d'attaque) directement sur les signaux produits par le modèle cible. Elle"
+" requiert un jeu de données dont le statut d'appartenance (IN ou OUT) est"
+" déjà connu pour le modèle cible."
 
 #: of paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA:8
 msgid ""
@@ -1059,8 +1096,8 @@ msgid ""
 msgstr ""
 "Le jeu de données passé à :meth:`fit_mia` doit être disjoint du jeu de "
 "données d'évaluation d'audit passé à :meth:`compute_mia_score` (p. ex. "
-"via :func:`paname.io.dataset.split_calibration_and_audit`) pour éviter le "
-"sursapprentissage et des métriques d'évaluation biaisées (telles qu'une "
+"via :func:`paname.io.dataset.split_calibration_and_audit`) pour éviter le"
+" sursapprentissage et des métriques d'évaluation biaisées (telles qu'une "
 "AUC de 1)."
 
 #: of paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA:15
@@ -1104,9 +1141,9 @@ msgid ""
 " <https://ieeexplore.ieee.org/document/7958568>`_"
 msgstr ""
 "**Référence :** C'est une variante supervisée du framework introduit par:"
-" Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017). "
-"*Membership Inference Attacks Against Machine Learning Models*. `IEEE S&P"
-" <https://ieeexplore.ieee.org/document/7958568>`_"
+" Shokri, R., Stronati, M., Song, C., & Shmatikov, V. (2017). *Membership "
+"Inference Attacks Against Machine Learning Models*. `IEEE S&P "
+"<https://ieeexplore.ieee.org/document/7958568>`_"
 
 #: of paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA:36
 #, python-brace-format
@@ -1118,8 +1155,8 @@ msgid ""
 " signals and membership labels:"
 msgstr ""
 "Soit :math:`f` le modèle cible et :math:`\\phi(f, x)` le signal extrait. "
-"On suppose l'accès à un jeu de données :math:`\\mathcal{D} = "
-"\\{(x_i, m_i)\\}_{i=1}^{n}` où :math:`m_i \\in \\{0, 1\\}` est le bit "
+"On suppose l'accès à un jeu de données :math:`\\mathcal{D} = \\{(x_i, "
+"m_i)\\}_{i=1}^{n}` où :math:`m_i \\in \\{0, 1\\}` est le bit "
 "d'appartenance vrai pour le modèle :math:`f`. Le jeu de données d'attaque"
 " consiste en ces signaux et ces labels d'appartenance :"
 
@@ -1370,7 +1407,9 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:31
 msgid "The MIA score is the average of these values (typically in log-scale):"
-msgstr "Le score de la MIA est la moyenne de ces valeurs (généralement en échelle log) :"
+msgstr ""
+"Le score de la MIA est la moyenne de ces valeurs (généralement en échelle"
+" log) :"
 
 #: of paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:33
 msgid ""
@@ -1403,7 +1442,9 @@ msgstr "Aucune (sans référence de modèle)"
 
 #: of paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:50
 msgid "The model wrapper capable of extracting causal (next-token) probabilities."
-msgstr "Le model wrapper capable d'extraire des probabilités causales (token suivant)."
+msgstr ""
+"Le model wrapper capable d'extraire des probabilités causales (token "
+"suivant)."
 
 #: of paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:52
 msgid ""
@@ -1447,11 +1488,11 @@ msgid ""
 "attack."
 msgstr ""
 "Cette technique d'extraction opère dans un cadre strictement **label-"
-"only** boîte noire : l'adversaire ne peut que requérir le label de "
-"classe prédite par le modèle, sans accès aux paramètres, gradients, "
-"pertes, logits ou probabilités. Elle infère l'appartenance à partir de la"
-" distance d'une entrée aux frontières de décision du modèle, estimées par"
-" l'attaque adversariale HopSkipJump."
+"only** boîte noire : l'adversaire ne peut que requérir le label de classe"
+" prédite par le modèle, sans accès aux paramètres, gradients, pertes, "
+"logits ou probabilités. Elle infère l'appartenance à partir de la "
+"distance d'une entrée aux frontières de décision du modèle, estimées par "
+"l'attaque adversariale HopSkipJump."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:8
 msgid ""
@@ -1474,16 +1515,16 @@ msgid ""
 "distance to the *nearest* wrong-class boundary, the technique turns this "
 "intuition into a membership score while querying only hard labels."
 msgstr ""
-"La technique estime, pour chaque échantillon, la plus petite perturbation "
-"(distance à la frontière) nécessaire pour faire basculer sa prédiction "
+"La technique estime, pour chaque échantillon, la plus petite perturbation"
+" (distance à la frontière) nécessaire pour faire basculer sa prédiction "
 "vers chacune des *autres* classes. L'hypothèse de robustesse sous-jacente"
 " est que les exemples d'entraînement ont tendance à se situer dans des "
 "régions plus « plates », plus robustes, de la frontière de décision, et "
 "requièrent donc une perturbation **plus grande** pour être mal classifiés"
 " que les exemples non vus (non-membres). En mesurant la distance à la "
 "frontière de la *classe erronée la plus proche*, la technique transforme "
-"cette intuition en score d'appartenance en ne requérant que des labels"
-" dûres (hard labels)."
+"cette intuition en score d'appartenance en ne requérant que des labels "
+"dûres (hard labels)."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:21
 msgid ""
@@ -1492,9 +1533,9 @@ msgid ""
 "yielding a relative score that is more robust to samples that are "
 "naturally close to a boundary for everyone."
 msgstr ""
-"Optionnellement, la distance absolue à la frontière peut être *calibrée*"
-" par rapport aux distances de « voisins » légèrement translatés de la "
-"même entrée, produisant un score relatif plus robuste aux échantillons "
+"Optionnellement, la distance absolue à la frontière peut être *calibrée* "
+"par rapport aux distances de « voisins » légèrement translatés de la même"
+" entrée, produisant un score relatif plus robuste aux échantillons "
 "naturellement proches d'une frontière pour tout le monde."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:26
@@ -1531,10 +1572,11 @@ msgstr ""
 "Étant donné un échantillon :math:`x` et une norme :math:`\\|\\cdot\\|` "
 "(:math:`\\ell_2` ou :math:`\\ell_{\\infty}`), la technique lance une "
 "recherche adversariale ciblée vers chaque classe :math:`c \\neq "
-"\\hat{f}(x)` (où :math:`\\hat{f}(x)` est le label prédit par le "
-"modèle), amorcée par un exemple adversarial par classe collecté pendant "
+"\\hat{f}(x)` (où :math:`\\hat{f}(x)` est le label prédit par le modèle), "
+"amorcée par un exemple adversarial par classe collecté pendant "
 ":meth:`fit_mia` (:math:`D_{aux}`). La **distance absolue à la frontière**"
-" est la plus petite perturbation trouvée parmi toutes les classes cibles :"
+" est la plus petite perturbation trouvée parmi toutes les classes cibles "
+":"
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:44
 msgid ""
@@ -1591,18 +1633,21 @@ msgstr ""
 msgid "Label-Only (hard predicted labels only)"
 msgstr "Label-Only (labels prédits durs (hard labels) uniquement)"
 
-
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:70
 msgid "Decision-boundary distance (absolute or relative)"
 msgstr "Distance à la frontière de décision (absolue ou relative)"
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:72
 msgid "High (many label queries: HSJA iterations × target classes × neighbours)"
-msgstr "Élevée (nombreuses requêtes de labels : itérations HSJA × classes cibles × voisins)"
+msgstr ""
+"Élevée (nombreuses requêtes de labels : itérations HSJA × classes cibles "
+"× voisins)"
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:75
 msgid "Auxiliary seed pool covering every class (`fit_mia` must be called)"
-msgstr "Pool de seeds auxiliaire couvrant chaque classe (`fit_mia` doit être appelé)"
+msgstr ""
+"Pool de seeds auxiliaire couvrant chaque classe (`fit_mia` doit être "
+"appelé)"
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:79
 msgid ""
@@ -1623,7 +1668,9 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:84
 msgid "Number of outer HopSkipJump iterations run toward each target class."
-msgstr "Nombre d'itérations externes HopSkipJump exécutées vers chaque classe cible."
+msgstr ""
+"Nombre d'itérations externes HopSkipJump exécutées vers chaque classe "
+"cible."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:86
 msgid ""
@@ -1659,8 +1706,8 @@ msgid ""
 "Norm used to measure the boundary distance (and to constrain the "
 "HopSkipJump search)."
 msgstr ""
-"Norme utilisée pour mesurer la distance à la frontière (et contraindre "
-"la recherche HopSkipJump)."
+"Norme utilisée pour mesurer la distance à la frontière (et contraindre la"
+" recherche HopSkipJump)."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:98
 msgid "Device on which the model queries are run."
@@ -1687,12 +1734,14 @@ msgid ""
 "Another label-only technique, based on resistance of the predicted label "
 "to Gaussian noise."
 msgstr ""
-"Une autre technique label-only, basée sur la résistance du label "
-"prédite au bruit gaussien."
+"Une autre technique label-only, basée sur la résistance du label prédite "
+"au bruit gaussien."
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:111
 msgid "A much cheaper loss-based baseline, for when loss/logits are available."
-msgstr "Une baseline bien moins coûteuse basée sur la perte, pour quand la perte/les logits sont disponibles."
+msgstr ""
+"Une baseline bien moins coûteuse basée sur la perte, pour quand la "
+"perte/les logits sont disponibles."
 
 #: ../../source/objects/extraction_techniques.rst:106
 msgid "NeighborhoodMIA"
@@ -1711,9 +1760,9 @@ msgid ""
 msgstr ""
 "Cette technique d'extraction est spécifiquement conçue pour les Large "
 "Language Models (LLM). Elle identifie l'appartenance en comparant la "
-"perte d'une séquence cible aux pertes de ses « voisins » — des "
-"variations synthétiques du texte générées en remplaçant des mots à l'aide"
-" d'un Masked Language Model (MLM)."
+"perte d'une séquence cible aux pertes de ses « voisins » — des variations"
+" synthétiques du texte générées en remplaçant des mots à l'aide d'un "
+"Masked Language Model (MLM)."
 
 #: of paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA:10
 msgid ""
@@ -1726,9 +1775,9 @@ msgid ""
 msgstr ""
 "La technique repose sur l'observation que pour les séquences du jeu "
 "d'entraînement, la perte du modèle est typiquement beaucoup plus basse "
-"que pour des séquences seulement légèrement différentes. Pour les "
-"non-membres, la perte est généralement similaire à celle de ses voisins. "
-"En utilisant la perte moyenne des voisins comme baseline, la technique "
+"que pour des séquences seulement légèrement différentes. Pour les non-"
+"membres, la perte est généralement similaire à celle de ses voisins. En "
+"utilisant la perte moyenne des voisins comme baseline, la technique "
 "calibre le score pour chaque échantillon spécifique sans avoir besoin "
 "d'entraîner des shadow models."
 
@@ -1739,8 +1788,8 @@ msgid ""
 "Neighborhood Comparison*. `arXiv:2305.18462 "
 "<https://arxiv.org/abs/2305.18462>`_"
 msgstr ""
-"**Référence :** Mattern, J., Moore, Q., Ni, P., Stewart, J., & Wagner, "
-"D. (2023). *Membership Inference Attacks against Language Models via "
+"**Référence :** Mattern, J., Moore, Q., Ni, P., Stewart, J., & Wagner, D."
+" (2023). *Membership Inference Attacks against Language Models via "
 "Neighborhood Comparison*. `arXiv:2305.18462 "
 "<https://arxiv.org/abs/2305.18462>`_"
 
@@ -1754,9 +1803,8 @@ msgid ""
 msgstr ""
 "Étant donnée une séquence cible :math:`x`, on génère un ensemble de "
 "voisins :math:`\\tilde{x}_1, \\tilde{x}_2, \\dots, \\tilde{x}_n` en "
-"perturbant des tokens de :math:`x`. Le score d'appartenance "
-":math:`S(x)` est la différence entre la perte moyenne des voisins et la "
-"perte cible :"
+"perturbant des tokens de :math:`x`. Le score d'appartenance :math:`S(x)` "
+"est la différence entre la perte moyenne des voisins et la perte cible :"
 
 #: of paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA:30
 #, python-brace-format
@@ -1778,9 +1826,9 @@ msgid ""
 "strong signal of membership."
 msgstr ""
 "Où :math:`\\mathcal{L}(f, x)` est la perte d'entropie croisée du modèle "
-"cible :math:`f` sur la séquence :math:`x`. Un score positif élevé "
-"indique que :math:`x` est un minimum local « aigu » de la fonction de "
-"perte, un signal fort d'appartenance."
+"cible :math:`f` sur la séquence :math:`x`. Un score positif élevé indique"
+" que :math:`x` est un minimum local « aigu » de la fonction de perte, un "
+"signal fort d'appartenance."
 
 #: of paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA:43
 msgid "Black-box (Loss/Logits required)"
@@ -1862,9 +1910,9 @@ msgid ""
 "hypothesis of training data."
 msgstr ""
 "Cette technique d'extraction est conçue pour des scénarios strictement "
-"boîte noire où l'adversaire ne peut observer que le label final "
-"prédite par le modèle, pas ses probabilités internes ou sa perte. Elle "
-"repose sur l'hypothèse de « robustesse » des données d'entraînement."
+"boîte noire où l'adversaire ne peut observer que le label final prédite "
+"par le modèle, pas ses probabilités internes ou sa perte. Elle repose sur"
+" l'hypothèse de « robustesse » des données d'entraînement."
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:10
 msgid ""
@@ -1878,20 +1926,20 @@ msgstr ""
 "L'appartenance est inférée en mesurant dans quelle mesure la prédiction "
 "d'un modèle résiste à de petites perturbations de l'entrée. Comme les "
 "modèles sont souvent sur-optimisés (overfit) sur leurs données "
-"d'entraînement, les membres résident typiquement dans des régions plus «"
-" plates » de la frontière de décision. Par conséquent, le label "
-"prédite d'un membre est plus susceptible de rester constante lorsque du "
-"bruit est ajouté à l'entrée, par rapport à un non-membre."
+"d'entraînement, les membres résident typiquement dans des régions plus « "
+"plates » de la frontière de décision. Par conséquent, le label prédite "
+"d'un membre est plus susceptible de rester constante lorsque du bruit est"
+" ajouté à l'entrée, par rapport à un non-membre."
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:18
 msgid ""
-"**Reference:** Li, D., & Zhang, Y. (2020). *Label-Only Membership "
-"Inference Attacks*. `arXiv:2007.14321 "
-"<https://arxiv.org/abs/2007.14321>`_"
+"**Reference:** Choquette-Choo, C. A., Tramer, F., Carlini, N., & "
+"Papernot, N. (2021). *Label-Only Membership Inference Attacks*. ICML. "
+"`arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_"
 msgstr ""
-"**Référence :** Li, D., & Zhang, Y. (2020). *Label-Only Membership "
-"Inference Attacks*. `arXiv:2007.14321 "
-"<https://arxiv.org/abs/2007.14321>`_"
+"**Reference:** Choquette-Choo, C. A., Tramer, F., Carlini, N., & "
+"Papernot, N. (2021). *Label-Only Membership Inference Attacks*. ICML. "
+"`arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_"
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:25
 #, python-brace-format
@@ -1975,7 +2023,9 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:68
 msgid "A simpler technique for when loss values are available."
-msgstr "Une technique plus simple pour quand les valeurs de perte sont disponibles."
+msgstr ""
+"Une technique plus simple pour quand les valeurs de perte sont "
+"disponibles."
 
 #: ../../source/objects/extraction_techniques.rst:120
 msgid "PerplexityMIA"
@@ -2020,9 +2070,8 @@ msgid ""
 ":class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`."
 msgstr ""
 "La perplexité est mathématiquement équivalente à l'exponentielle de la "
-"perte d'entropie croisée. Par conséquent, cette méthode est "
-"l'équivalent génératif de :class:`~paname.extraction_techniques.mia."
-"loss_mia.LossMIA`."
+"perte d'entropie croisée. Par conséquent, cette méthode est l'équivalent "
+"génératif de :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`."
 
 #: of paname.extraction_techniques.mia.perplexity.PerplexityMIA:22
 msgid ""
@@ -2085,8 +2134,8 @@ msgid ""
 "A more robust LLM extraction technique that looks at the \"tail\" tokens "
 "rather than the mean."
 msgstr ""
-"Une technique d'extraction LLM plus robuste qui regarde les tokens de la"
-" « queue » plutôt que la moyenne."
+"Une technique d'extraction LLM plus robuste qui regarde les tokens de la "
+"« queue » plutôt que la moyenne."
 
 #: ../../source/objects/extraction_techniques.rst:127
 msgid "ReferenceBasedMIA"
@@ -2094,7 +2143,9 @@ msgstr "ReferenceBasedMIA"
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:1
 msgid "Reference-based Membership Inference Attack (Difficulty Calibration)."
-msgstr "Attaque d'inférence d'appartenance par référence de modèle (calibration de difficulté)."
+msgstr ""
+"Attaque d'inférence d'appartenance par référence de modèle (calibration "
+"de difficulté)."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:3
 msgid ""
@@ -2123,9 +2174,9 @@ msgid ""
 msgstr ""
 "L'idée centrale est que certains points de données sont naturellement « "
 "faciles » (perte basse sur tous les modèles) tandis que d'autres sont « "
-"difficiles » (perte élevée sur tous les modèles). En soustrayant la "
-"perte d'un modèle de référence (entraîné sur un jeu de données similaire "
-"mais disjoint) de la perte du modèle cible, on isole le « signal "
+"difficiles » (perte élevée sur tous les modèles). En soustrayant la perte"
+" d'un modèle de référence (entraîné sur un jeu de données similaire mais "
+"disjoint) de la perte du modèle cible, on isole le « signal "
 "d'appartenance »."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:17
@@ -2188,8 +2239,8 @@ msgstr ""
 "``signal_extractor``. Par exemple, l'énergie d'un masked language model "
 "donne l'attaque par ratio de vraisemblance de Mireshghallah et al. "
 "(2022), *Quantifying Privacy Risks of Masked Language Models Using "
-"Membership Inference Attacks*, `EMNLP 2022 "
-"<https://aclanthology.org/2022.emnlp-main.570>`_."
+"Membership Inference Attacks*, `EMNLP 2022 <https://aclanthology.org/2022"
+".emnlp-main.570>`_."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:46
 msgid "Black-box (Loss)"
@@ -2233,8 +2284,8 @@ msgid ""
 msgstr ""
 "Le signal scalaire par échantillon comparé entre les deux modèles. Des "
 "valeurs plus basses sont attendues sur les membres. Si ``None``, la perte"
-" est utilisée (:class:`~paname.signal_extraction.extractors."
-"LossExtractor`)."
+" est utilisée "
+"(:class:`~paname.signal_extraction.extractors.LossExtractor`)."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:69
 msgid "The uncalibrated version of this technique."
@@ -2292,8 +2343,8 @@ msgid ""
 "complexity (measured by zlib compression)."
 msgstr ""
 "Un défi majeur des MIA pour les modèles de langage est que certaines "
-"séquences ont naturellement une perplexité basse (p. ex. « 1, 2, 3, "
-"4... »). Elles sont « faciles » pour le modèle mais n'indiquent pas "
+"séquences ont naturellement une perplexité basse (p. ex. « 1, 2, 3, 4... "
+"»). Elles sont « faciles » pour le modèle mais n'indiquent pas "
 "nécessairement l'appartenance. Pour contrer cela, ZlibMIA utilise un "
 "ratio : elle cherche les séquences où la perplexité du modèle est "
 "anormalement basse compte tenu de la complexité algorithmique de la "
@@ -2307,9 +2358,9 @@ msgid ""
 "Security <https://arxiv.org/abs/2012.07805>`_"
 msgstr ""
 "**Référence :** Carlini, N., Tramer, F., Wallace, E., Jagielski, M., "
-"Herbert-Voss, A., Lee, K., Roberts, A., Brown, T., Song, D., & Raffel, "
-"C. (2021). *Extracting Training Data from Large Language Models*. "
-"`USENIX Security <https://arxiv.org/abs/2012.07805>`_"
+"Herbert-Voss, A., Lee, K., Roberts, A., Brown, T., Song, D., & Raffel, C."
+" (2021). *Extracting Training Data from Large Language Models*. `USENIX "
+"Security <https://arxiv.org/abs/2012.07805>`_"
 
 #: of paname.extraction_techniques.mia.zlib.ZlibMIA:25
 msgid ""
@@ -2365,7 +2416,9 @@ msgstr "La version non normalisée de cette technique."
 
 #: of paname.extraction_techniques.mia.zlib.ZlibMIA:59
 msgid "An alternative strategy for identifying memorization in generative models."
-msgstr "Une stratégie alternative pour identifier la mémorisation dans les modèles génératifs."
+msgstr ""
+"Une stratégie alternative pour identifier la mémorisation dans les "
+"modèles génératifs."
 
 #: ../../source/objects/extraction_techniques.rst:141
 msgid "Shadow-model-based attacks"
@@ -2377,8 +2430,8 @@ msgid ""
 "obtain signals from models trained on subsets of a population dataset."
 msgstr ""
 "Ces attaques utilisent un :ref:`pool de shadow models <shadow-model-"
-"pools>` pour obtenir des signaux de modèles entraînés sur des "
-"sous-ensembles d'un jeu de données de population."
+"pools>` pour obtenir des signaux de modèles entraînés sur des sous-"
+"ensembles d'un jeu de données de population."
 
 #: ../../source/objects/extraction_techniques.rst:147
 msgid "AttackModelWithShadowModelsMIA"
@@ -2398,10 +2451,10 @@ msgid ""
 "used to train a meta-classifier (the attack model)."
 msgstr ""
 "Cette méthode traite l'inférence d'appartenance comme un problème de "
-"classification binaire. Elle utilise des « shadow models » pour "
-"simuler le comportement du modèle cible sur des membres et non-membres "
-"connus, créant un jeu de données synthétique utilisé pour entraîner un "
-"méta-classifieur (le modèle d'attaque)."
+"classification binaire. Elle utilise des « shadow models » pour simuler "
+"le comportement du modèle cible sur des membres et non-membres connus, "
+"créant un jeu de données synthétique utilisé pour entraîner un méta-"
+"classifieur (le modèle d'attaque)."
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:10
@@ -2414,9 +2467,9 @@ msgid ""
 "**Shadow Training**: Multiple models (:math:`f'_1, f'_2, \\dots`) are "
 "trained on subsets of a population dataset."
 msgstr ""
-"**Entraînement des shadow models** : Plusieurs modèles "
-"(:math:`f'_1, f'_2, \\dots`) sont entraînés sur des sous-ensembles d'un "
-"jeu de données de population."
+"**Entraînement des shadow models** : Plusieurs modèles (:math:`f'_1, "
+"f'_2, \\dots`) sont entraînés sur des sous-ensembles d'un jeu de données "
+"de population."
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:14
@@ -2438,9 +2491,9 @@ msgid ""
 "membership probability."
 msgstr ""
 "**Entraînement du modèle d'attaque** : Un classifieur binaire (p. ex. "
-"Random Forest) est entraîné à distinguer les signaux **IN** et **OUT**. "
-"À l'inférence, le signal du modèle cible est fourni à ce classifieur "
-"pour prédire la probabilité d'appartenance."
+"Random Forest) est entraîné à distinguer les signaux **IN** et **OUT**. À"
+" l'inférence, le signal du modèle cible est fourni à ce classifieur pour "
+"prédire la probabilité d'appartenance."
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:26
@@ -2466,11 +2519,10 @@ msgid ""
 msgstr ""
 "Soit :math:`f` le modèle cible et :math:`\\phi(f, x)` le signal extrait "
 "du modèle :math:`f` sur l'entrée :math:`x`. Pour les shadow models "
-":math:`f'_1, \\dots, f'_N` et les échantillons de population "
-":math:`x_1, \\dots, x_n`, soit :math:`m_{i,j}` égal à 1 si "
-":math:`x_j` était dans le jeu d'entraînement de :math:`f'_i`, et 0 "
-"sinon. Le jeu de données d'attaque consiste en ces signaux et ces "
-"labels d'appartenance :"
+":math:`f'_1, \\dots, f'_N` et les échantillons de population :math:`x_1, "
+"\\dots, x_n`, soit :math:`m_{i,j}` égal à 1 si :math:`x_j` était dans le "
+"jeu d'entraînement de :math:`f'_i`, et 0 sinon. Le jeu de données "
+"d'attaque consiste en ces signaux et ces labels d'appartenance :"
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:40
@@ -2488,9 +2540,9 @@ msgid ""
 "denote its estimated probability of membership. The MIA score for a "
 "target sample :math:`x` is:"
 msgstr ""
-"La méthode d'entraînement dépend du classifieur choisi. Notons "
-":math:`A` sa probabilité d'appartenance estimée. Le score de la MIA "
-"pour un échantillon cible :math:`x` est :"
+"La méthode d'entraînement dépend du classifieur choisi. Notons :math:`A` "
+"sa probabilité d'appartenance estimée. Le score de la MIA pour un "
+"échantillon cible :math:`x` est :"
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:54
@@ -2515,7 +2567,9 @@ msgstr "Élevée (requiert l'entraînement de :math:`N` shadow models)"
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:69
 msgid "High (Requires population data for shadow training)"
-msgstr "Élevée (requiert des données de population pour l'entraînement des shadow models)"
+msgstr ""
+"Élevée (requiert des données de population pour l'entraînement des shadow"
+" models)"
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:72
@@ -2523,8 +2577,8 @@ msgid ""
 "The target model wrapper. Must match the capability required by "
 "`signal_extractor`."
 msgstr ""
-"Le model wrapper du modèle cible. Doit correspondre à la capacité "
-"requise par `signal_extractor`."
+"Le model wrapper du modèle cible. Doit correspondre à la capacité requise"
+" par `signal_extractor`."
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:74
@@ -2532,8 +2586,8 @@ msgid ""
 "The pool of shadow models used to generate training data for the binary "
 "classifier."
 msgstr ""
-"Le pool de shadow models utilisé pour générer les données "
-"d'entraînement du classifieur binaire."
+"Le pool de shadow models utilisé pour générer les données d'entraînement "
+"du classifieur binaire."
 
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:76
@@ -2578,11 +2632,11 @@ msgid ""
 msgstr ""
 "Contrairement aux attaques par shadow models standards qui entraînent un "
 "classifieur global, LiRA calibre la sortie du modèle pour chaque "
-"échantillon spécifique. Elle suppose que pour tout échantillon "
-":math:`x`, la confiance du modèle (logits) suit une distribution "
-"gaussienne. En entraînant plusieurs shadow models, LiRA estime la "
-"distribution des logits lorsque l'échantillon est **OUT** du jeu "
-"d'entraînement (et optionnellement lorsqu'il est **IN**)."
+"échantillon spécifique. Elle suppose que pour tout échantillon :math:`x`,"
+" la confiance du modèle (logits) suit une distribution gaussienne. En "
+"entraînant plusieurs shadow models, LiRA estime la distribution des "
+"logits lorsque l'échantillon est **OUT** du jeu d'entraînement (et "
+"optionnellement lorsqu'il est **IN**)."
 
 #: of paname.extraction_techniques.mia.lira.LiRA:16
 msgid ""
@@ -2590,8 +2644,8 @@ msgid ""
 "& Tramer, F. (2022). *Membership Inference Attacks From First "
 "Principles*. `arXiv:2112.03570 <https://arxiv.org/abs/2112.03570>`_"
 msgstr ""
-"**Référence :** Carlini, N., Chien, S., Naseri, M., Song, S., Terzis, "
-"A., & Tramer, F. (2022). *Membership Inference Attacks From First "
+"**Référence :** Carlini, N., Chien, S., Naseri, M., Song, S., Terzis, A.,"
+" & Tramer, F. (2022). *Membership Inference Attacks From First "
 "Principles*. `arXiv:2112.03570 <https://arxiv.org/abs/2112.03570>`_"
 
 #: of paname.extraction_techniques.mia.lira.LiRA:23
@@ -2621,10 +2675,9 @@ msgid ""
 " did not see the target sample. The score is the negative log-survival "
 "function:"
 msgstr ""
-"**Calcul du score (offline)** : Estime "
-":math:`\\mathcal{N}(\\mu_{out}, \\sigma_{out}^2)` à partir de shadow "
-"models qui n'ont pas vu l'échantillon cible. Le score est la fonction de"
-" survie log négative :"
+"**Calcul du score (offline)** : Estime :math:`\\mathcal{N}(\\mu_{out}, "
+"\\sigma_{out}^2)` à partir de shadow models qui n'ont pas vu "
+"l'échantillon cible. Le score est la fonction de survie log négative :"
 
 #: of paname.extraction_techniques.mia.lira.LiRA:33
 msgid ""
@@ -2642,9 +2695,9 @@ msgid ""
 "**Score Computation (Online)**: Estimates both :math:`\\mathcal{N}_{in}` "
 "and :math:`\\mathcal{N}_{out}`. The score is the log-likelihood ratio:"
 msgstr ""
-"**Calcul du score (online)** : Estime à la fois "
-":math:`\\mathcal{N}_{in}` et :math:`\\mathcal{N}_{out}`. Le score est le "
-"rapport des log-vraisemblances :"
+"**Calcul du score (online)** : Estime à la fois :math:`\\mathcal{N}_{in}`"
+" et :math:`\\mathcal{N}_{out}`. Le score est le rapport des log-"
+"vraisemblances :"
 
 #: of paname.extraction_techniques.mia.lira.LiRA:40
 #, python-brace-format
@@ -2685,7 +2738,9 @@ msgstr "Pool de shadow models pour la MIA."
 
 #: of paname.extraction_techniques.mia.lira.LiRA:62
 msgid "If True, enables online mode (only supported for fit_compute_mia_score)."
-msgstr "Si True, active le mode online (uniquement supporté par fit_compute_mia_score)."
+msgstr ""
+"Si True, active le mode online (uniquement supporté par "
+"fit_compute_mia_score)."
 
 #: of paname.extraction_techniques.mia.lira.LiRA:67
 msgid ":class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA`"
@@ -2713,10 +2768,10 @@ msgid ""
 msgstr ""
 "RMIA est une MIA statistique de forte puissance qui compare le ratio de "
 "vraisemblance d'un échantillon cible aux ratios de vraisemblance d'une "
-"population de référence. Elle est conçue pour être robuste aux "
-"décalages de distribution et fournit des signaux de confidentialité "
-"plus forts que les attaques par shadow models standard dans les régimes "
-"à fausse positives basses."
+"population de référence. Elle est conçue pour être robuste aux décalages "
+"de distribution et fournit des signaux de confidentialité plus forts que "
+"les attaques par shadow models standard dans les régimes à fausse "
+"positives basses."
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:10
 msgid ""
@@ -2739,8 +2794,8 @@ msgid ""
 "High-Power Membership Inference Attacks*. `arXiv:2312.03262 "
 "<https://arxiv.org/pdf/2312.03262>`_"
 msgstr ""
-"**Référence :** Zarifzadeh, S., Liu, R., & Shokri, R. (2023). *Low-"
-"Cost High-Power Membership Inference Attacks*. `arXiv:2312.03262 "
+"**Référence :** Zarifzadeh, S., Liu, R., & Shokri, R. (2023). *Low-Cost "
+"High-Power Membership Inference Attacks*. `arXiv:2312.03262 "
 "<https://arxiv.org/pdf/2312.03262>`_"
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:24
@@ -2770,9 +2825,9 @@ msgid ""
 " have \"OUT\" models), it is approximated using the linear relationship:"
 msgstr ""
 "**Estimation marginale** : En mode **online**, :math:`Pr(x)` est la "
-"probabilité moyenne sur tous les shadow models. En mode **offline** "
-"(où l'on n'a que des modèles « OUT »), elle est approximée en utilisant "
-"la relation linéaire :"
+"probabilité moyenne sur tous les shadow models. En mode **offline** (où "
+"l'on n'a que des modèles « OUT »), elle est approximée en utilisant la "
+"relation linéaire :"
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:36
 #, python-brace-format
@@ -2839,16 +2894,20 @@ msgid ""
 "The slope parameter used to approximate :math:`P_{in}` from "
 ":math:`P_{out}` in offline mode."
 msgstr ""
-"Le paramètre de pente utilisé pour approximer :math:`P_{in}` à partir "
-"de :math:`P_{out}` en mode offline."
+"Le paramètre de pente utilisé pour approximer :math:`P_{in}` à partir de "
+":math:`P_{out}` en mode offline."
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:70
 msgid "Softmax temperature scaling applied to logits before scoring."
-msgstr "Mise à l'échelle par température Softmax appliquée aux logits avant scoring."
+msgstr ""
+"Mise à l'échelle par température Softmax appliquée aux logits avant "
+"scoring."
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:72
 msgid "Fraction of population points :math:`z` to keep to reduce memory usage."
-msgstr "Fraction de points de population :math:`z` à conserver pour réduire l'usage mémoire."
+msgstr ""
+"Fraction de points de population :math:`z` à conserver pour réduire "
+"l'usage mémoire."
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:74
 msgid "Seed used to subsample the reference population."
@@ -2918,9 +2977,8 @@ msgid ""
 "from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper)."
 msgstr ""
 "Une fonction qui encapsule le modèle chargé dans un format compatible "
-"Paname (p. ex. un wrapper Huggingface, un wrapper Sklearn, etc.) qui "
-"peut hériter de ModelWrapperT (p. ex. LossModelWrapper, "
-"LogitsModelWrapper)."
+"Paname (p. ex. un wrapper Huggingface, un wrapper Sklearn, etc.) qui peut"
+" hériter de ModelWrapperT (p. ex. LossModelWrapper, LogitsModelWrapper)."
 
 #: of
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:15
@@ -2941,13 +2999,13 @@ msgid ""
 "consistency between the provided dataset and the one used to train the "
 "local models."
 msgstr ""
-"**Sur la cohérence du jeu de données :** Dans le cas d'inférence sur "
-"(une partie de) le jeu de données de population Z (ce qui arrive dans "
-"RMIA, LiRA, ShadowModelMIA), le jeu de données sur lequel effectuer "
-"l'inférence est généralement le même (ou un sous-ensemble) que le jeu "
-"d'entraînement des shadow models. Les utilisateurs doivent assurer la "
-"cohérence entre le jeu de données fourni et celui utilisé pour entraîner"
-" les modèles locaux."
+"**Sur la cohérence du jeu de données :** Dans le cas d'inférence sur (une"
+" partie de) le jeu de données de population Z (ce qui arrive dans RMIA, "
+"LiRA, ShadowModelMIA), le jeu de données sur lequel effectuer l'inférence"
+" est généralement le même (ou un sous-ensemble) que le jeu d'entraînement"
+" des shadow models. Les utilisateurs doivent assurer la cohérence entre "
+"le jeu de données fourni et celui utilisé pour entraîner les modèles "
+"locaux."
 
 #: of
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:28
@@ -2974,11 +3032,11 @@ msgid ""
 msgstr ""
 "Les attaques de reconstruction génèrent des échantillons d'entraînement "
 "candidates depuis un modèle et attribuent à chaque candidat un score. Un "
-"score plus élevé indique une confiance accrue que le candidat "
-"reconstruit un échantillon d'entraînement. L'interface "
-":class:`~paname.extraction_techniques.reconstruction.base."
-"AbstractReconstruction` expose les deux étapes via ``reconstruct``, qui "
-"renvoie les candidats et leurs scores pour évaluation."
+"score plus élevé indique une confiance accrue que le candidat reconstruit"
+" un échantillon d'entraînement. L'interface "
+":class:`~paname.extraction_techniques.reconstruction.base.AbstractReconstruction`"
+" expose les deux étapes via ``reconstruct``, qui renvoie les candidats et"
+" leurs scores pour évaluation."
 
 #: ../../source/objects/extraction_techniques.rst:194
 msgid "DiffusionCliqueReconstruction"
@@ -3001,9 +3059,8 @@ msgstr ""
 "Cette technique d'extraction implémente la stratégie « Generate-and-"
 "Filter » pour extraire des images d'entraînement verbatim de modèles "
 "génératifs basés sur la diffusion. Elle repose sur le principe que les "
-"images mémorisées pendant l'entraînement seront émises à plusieurs "
-"prises lorsqu'on échantillonne dans des espaces d'initialisation "
-"aléatoires."
+"images mémorisées pendant l'entraînement seront émises à plusieurs prises"
+" lorsqu'on échantillonne dans des espaces d'initialisation aléatoires."
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:10
@@ -3089,7 +3146,9 @@ msgstr "Imagerie d'entraînement mémorisée verbatim"
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:45
 msgid "High (Large-scale batch sampling & distance matrix)"
-msgstr "Élevée (échantillonnage de batches à grande échelle & matrice de distances)"
+msgstr ""
+"Élevée (échantillonnage de batches à grande échelle & matrice de "
+"distances)"
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:47
@@ -3104,8 +3163,11 @@ msgstr "Le wrapper du modèle de diffusion cible capable de générer des images
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:52
 msgid "The class or instance of the MIA strategy used to score candidate images."
-msgstr "La classe ou l'instance de la stratégie MIA utilisée pour scorer les images candidates."
+msgstr ""
+"La classe ou l'instance de la stratégie MIA utilisée pour scorer les "
+"images candidates."
 
+#: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:54
 msgid "Number of images to generate *per prompt* of the prefix dataset."
 msgstr "Nombre d'images à générer *par prompt* du jeu de données de préfixes."
@@ -3113,7 +3175,9 @@ msgstr "Nombre d'images à générer *par prompt* du jeu de données de préfixe
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:56
 msgid "The number of denoising steps used in the reverse diffusion process."
-msgstr "Le nombre d'étapes de débruitage utilisées dans le processus de diffusion inverse."
+msgstr ""
+"Le nombre d'étapes de débruitage utilisées dans le processus de diffusion"
+" inverse."
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:58
@@ -3121,8 +3185,8 @@ msgid ""
 "Classifier-free guidance scale. Higher values compel adherence to text "
 "prompts."
 msgstr ""
-"Échelle de guidance sans classifieur. Des valeurs plus élevées "
-"imposent un respect plus strict des prompts texte."
+"Échelle de guidance sans classifieur. Des valeurs plus élevées imposent "
+"un respect plus strict des prompts texte."
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:60
@@ -3144,14 +3208,13 @@ msgid ""
 "same``generation_batch_size``, dataloader batch size and prompt order; "
 "changing any if those changes the generated image candidates."
 msgstr ""
-"Un seed aléatoire de base pour la reproductibilité de "
-"l'initialisation. Chaque appel au wrapper est amorcé avec "
-"``seed + offset``, où ``offset`` est le nombre d'images tirées jusqu'ici "
-"et tous les prompts d'un appel partagent un générateur. Une exécution "
-"est donc reproductible si le même seed est utilisé avec le même "
-"``generation_batch_size``, la même taille de batch du dataloader et le même"
-" ordre des prompts ; changer l'un de ces paramètres change les "
-"candidates d'images générées."
+"Un seed aléatoire de base pour la reproductibilité de l'initialisation. "
+"Chaque appel au wrapper est amorcé avec ``seed + offset``, où ``offset`` "
+"est le nombre d'images tirées jusqu'ici et tous les prompts d'un appel "
+"partagent un générateur. Une exécution est donc reproductible si le même "
+"seed est utilisé avec le même ``generation_batch_size``, la même taille "
+"de batch du dataloader et le même ordre des prompts ; changer l'un de ces"
+" paramètres change les candidates d'images générées."
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:71
@@ -3179,8 +3242,8 @@ msgid ""
 "Keyword arguments to pass if instantiating `mia_evaluator` from a class "
 "type."
 msgstr ""
-"Arguments par mot-clé à passer lors de l'instantiation de "
-"`mia_evaluator` à partir d'un type de classe."
+"Arguments par mot-clé à passer lors de l'instantiation de `mia_evaluator`"
+" à partir d'un type de classe."
 
 #: ../../source/objects/extraction_techniques.rst:201
 msgid "InformedAdversaryReconstruction"
@@ -3202,12 +3265,12 @@ msgid ""
 "based strategy similar to Buzaglo et al.'s."
 msgstr ""
 "Cette méthode repose sur le modèle de menace « adversaire informé » "
-"introduit par Balle et al., où l'adversaire connaît tous les "
-"échantillons d'entraînement sauf un et tente de déduire l'échantillon "
-"manquant. Elle diffère cependant de la méthode de Balle et al. ; au "
-"lieu d'entraîner un réseau de neurones pour prédire l'échantillon "
-"manquant à partir des paramètres du modèle, elle utilise une stratégie "
-"basée sur l'optimisation similaire à celle de Buzaglo et al."
+"introduit par Balle et al., où l'adversaire connaît tous les échantillons"
+" d'entraînement sauf un et tente de déduire l'échantillon manquant. Elle "
+"diffère cependant de la méthode de Balle et al. ; au lieu d'entraîner un "
+"réseau de neurones pour prédire l'échantillon manquant à partir des "
+"paramètres du modèle, elle utilise une stratégie basée sur l'optimisation"
+" similaire à celle de Buzaglo et al."
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:12
@@ -3263,9 +3326,10 @@ msgid ""
 "convergence implies"
 msgstr ""
 "**Estimation du gradient** : étant donnés les paramètres du modèle "
-":math:`w`, les exemples d'entraînement :math:`(x_1,y_1),\\ldots,"
-"(x_n,y_n)`, et l'objectif d'entraînement :math:`J(w;x,y)`, supposer que "
-"le modèle a été entraîné jusqu'à (ou près de) la convergence implique"
+":math:`w`, les exemples d'entraînement "
+":math:`(x_1,y_1),\\ldots,(x_n,y_n)`, et l'objectif d'entraînement "
+":math:`J(w;x,y)`, supposer que le modèle a été entraîné jusqu'à (ou près "
+"de) la convergence implique"
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:37
@@ -3280,7 +3344,9 @@ msgstr ""
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:40
 msgid "Thus the gradient for the :math:`n`-th sample can be estimated as"
-msgstr "Ainsi, le gradient pour le :math:`n`-ième échantillon peut être estimé ainsi"
+msgstr ""
+"Ainsi, le gradient pour le :math:`n`-ième échantillon peut être estimé "
+"ainsi"
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:42
@@ -3303,9 +3369,9 @@ msgid ""
 " :math:`y_n`, the input sample :math:`x_n` can be estimated as"
 msgstr ""
 "**Inversion de gradient** : étant donné le gradient estimé "
-":math:`\\nabla_{w}J(w;x_n,y_n)` pour le :math:`n`-ième échantillon et "
-"son label :math:`y_n`, l'échantillon d'entrée :math:`x_n` peut être "
-"estimé ainsi"
+":math:`\\nabla_{w}J(w;x_n,y_n)` pour le :math:`n`-ième échantillon et son"
+" label :math:`y_n`, l'échantillon d'entrée :math:`x_n` peut être estimé "
+"ainsi"
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:49
@@ -3350,8 +3416,8 @@ msgid ""
 "ModelWrapper providing model parameters and gradients, as well as true "
 "labels and input dimensions."
 msgstr ""
-"ModelWrapper fournissant les paramètres et les gradients du modèle, "
-"aussi bien que les labels vrais et les dimensions d'entrée."
+"ModelWrapper fournissant les paramètres et les gradients du modèle, aussi"
+" bien que les labels vrais et les dimensions d'entrée."
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:71
@@ -3386,9 +3452,9 @@ msgid ""
 " that can be taken as input by the signal extractors."
 msgstr ""
 "Fonction qui prend en entrée deux tableaux NumPy représentant "
-"respectivement les entrées et les cibles d'un batch d'échantillons, et les "
-"renvoie comme un batch pouvant être pris en entrée par les extracteurs de "
-"signaux."
+"respectivement les entrées et les cibles d'un batch d'échantillons, et "
+"les renvoie comme un batch pouvant être pris en entrée par les "
+"extracteurs de signaux."
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:84
@@ -3452,10 +3518,10 @@ msgid ""
 " on the principle that sequences the model has memorized will exhibit "
 "higher likelihoods (or lower perplexity) than sequences it has not seen."
 msgstr ""
-"Cette technique d'extraction implémente la stratégie « Generate-and-"
-"Rank » pour extraire des données d'entraînement verbatim de modèles "
-"génératifs. Elle repose sur le principe que les séquences que le modèle "
-"a mémorisées présenteront des vraisemblances plus élevées (ou une "
+"Cette technique d'extraction implémente la stratégie « Generate-and-Rank "
+"» pour extraire des données d'entraînement verbatim de modèles "
+"génératifs. Elle repose sur le principe que les séquences que le modèle a"
+" mémorisées présenteront des vraisemblances plus élevées (ou une "
 "perplexité plus basse) que des séquences qu'il n'a pas vues."
 
 #: of
@@ -3503,8 +3569,8 @@ msgid ""
 msgstr ""
 "**Référence :** Carlini, N., Tramer, F., Wallace, E., Jagielski, M., "
 "Herbert-Voss, A., Lee, K., Roberts, A., Brown, T. B., Song, D., "
-"Erlingsson, U., Oprea, A., & Raffel, C. (2021). *Extracting Training "
-"Data from Large Language Models*. `USENIX Security "
+"Erlingsson, U., Oprea, A., & Raffel, C. (2021). *Extracting Training Data"
+" from Large Language Models*. `USENIX Security "
 "<https://arxiv.org/abs/2012.07805>`_"
 
 #: of
@@ -3517,10 +3583,10 @@ msgid ""
 "The technique output is the set of top-ranked sequences:"
 msgstr ""
 "Soit :math:`G` le modèle de langage. On génère un ensemble de candidats "
-":math:`\\mathcal{C} = \\{x_1, x_2, \\dots, x_N\\}` où :math:`x_i \\sim"
-" G`. On calcule ensuite un score d'appartenance :math:`S(x)` pour chaque "
-"candidat. La sortie de la technique est l'ensemble des séquences de plus"
-" haut rang :"
+":math:`\\mathcal{C} = \\{x_1, x_2, \\dots, x_N\\}` où :math:`x_i \\sim "
+"G`. On calcule ensuite un score d'appartenance :math:`S(x)` pour chaque "
+"candidat. La sortie de la technique est l'ensemble des séquences de plus "
+"haut rang :"
 
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:36
@@ -3556,7 +3622,9 @@ msgstr "Aucune (inconditionnel) ou préfixes publics (conditionnel)"
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:53
 msgid "The target LLM wrapper capable of text generation and logit extraction."
-msgstr "Le wrapper du LLM cible capable de générer du texte et d'extraire des logits."
+msgstr ""
+"Le wrapper du LLM cible capable de générer du texte et d'extraire des "
+"logits."
 
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:55
@@ -3583,8 +3651,8 @@ msgid ""
 "The starting temperature for sampling. High temperatures promote "
 "diversity."
 msgstr ""
-"La température de départ pour l'échantillonnage. Des températures "
-"élevées favorisent la diversité."
+"La température de départ pour l'échantillonnage. Des températures élevées"
+" favorisent la diversité."
 
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:64
@@ -3597,8 +3665,8 @@ msgid ""
 "The number of highest probability vocabulary tokens to keep for "
 "top-k-filtering."
 msgstr ""
-"Le nombre de tokens du vocabulaire de plus haute probabilité à "
-"conserver pour le filtrage top-k."
+"Le nombre de tokens du vocabulaire de plus haute probabilité à conserver "
+"pour le filtrage top-k."
 
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:69
@@ -3612,8 +3680,8 @@ msgid ""
 "Reproducibility requires the same backend and batching configuration."
 msgstr ""
 "Seed de base pour l'échantillonnage de texte. Chaque batch de génération "
-"utilise un seed distinct. La reproductibilité requiert le même backend "
-"et la même configuration de batching."
+"utilise un seed distinct. La reproductibilité requiert le même backend et"
+" la même configuration de batching."
 
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:78
@@ -3641,13 +3709,12 @@ msgid ""
 "generating samples."
 msgstr ""
 "L'extraction découvrable évalue si un modèle de langage causal peut "
-"reproduire un suffixe donné après son préfixe. Pour chaque paire "
-"d'IDs de tokens, elle estime la probabilité de générer le suffixe "
-"complet au moins une fois en ``n`` tentatives indépendantes sous une "
-"politique d'échantillonnage choisie. Le taux d'extraction est la "
-"fraction de paires dont la probabilité atteint le seuil ``p``. "
-"L'évaluation utilise des log-probabilités top-k plutôt que de générer "
-"des échantillons."
+"reproduire un suffixe donné après son préfixe. Pour chaque paire d'IDs de"
+" tokens, elle estime la probabilité de générer le suffixe complet au "
+"moins une fois en ``n`` tentatives indépendantes sous une politique "
+"d'échantillonnage choisie. Le taux d'extraction est la fraction de paires"
+" dont la probabilité atteint le seuil ``p``. L'évaluation utilise des "
+"log-probabilités top-k plutôt que de générer des échantillons."
 
 #: ../../source/objects/extraction_techniques.rst:225
 msgid "DiscoverableExtraction"
@@ -3656,7 +3723,9 @@ msgstr "DiscoverableExtraction"
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction:1
 msgid "Evaluate exact suffix extraction from a causal language model wrapper."
-msgstr "Évaluer l'extraction exacte de suffixes depuis un wrapper de modèle de langage causal."
+msgstr ""
+"Évaluer l'extraction exacte de suffixes depuis un wrapper de modèle de "
+"langage causal."
 
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction:3
@@ -3669,8 +3738,8 @@ msgid ""
 msgstr ""
 "Chaque exemple est une paire (préfixe, suffixe) d'IDs de tokens, et est "
 "scoré avec des appels de signal top-k sur les séquences préfixe+suffixe "
-"en batches fournis par le constructeur de dataloader. La log-probabilité de"
-" suffixe d'un exemple est la log-probabilité de générer le suffixe "
+"en batches fournis par le constructeur de dataloader. La log-probabilité "
+"de suffixe d'un exemple est la log-probabilité de générer le suffixe "
 "complet après le préfixe sous la politique d'échantillonnage."
 
 #: of
@@ -3695,8 +3764,7 @@ msgid ""
 ":class:`~paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper`."
 msgstr ""
 "Wrapper du modèle de langage causal à évaluer, p. ex. un "
-":class:`~paname.signal_extraction.model_wrappers.huggingface_lm."
-"HuggingfaceCausalLMWrapper`."
+":class:`~paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper`."
 
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction:20
@@ -3754,11 +3822,11 @@ msgid ""
 ":doc:`signal_extractor`."
 msgstr ""
 "Un model wrapper adapte un modèle cible aux capacités requises par une "
-"technique d'extraction. Il expose des opérations telles que la perte par"
-" échantillon, les logits, les gradients ou la génération sans exiger que "
+"technique d'extraction. Il expose des opérations telles que la perte par "
+"échantillon, les logits, les gradients ou la génération sans exiger que "
 "l'attaque dépende d'un backend de modèle particulier. Les extracteurs de "
-"signaux appellent ces opérations sur des batches fournis par un dataloader ;"
-" voir :doc:`data` et :doc:`signal_extractor`."
+"signaux appellent ces opérations sur des batches fournis par un "
+"dataloader ; voir :doc:`data` et :doc:`signal_extractor`."
 
 #: ../../source/objects/model_wrapper.rst:16
 msgid "Choosing a wrapper"
@@ -3771,11 +3839,11 @@ msgid ""
 "wrapper that implements ``get_loss``. A wrapper that supports generation "
 "is not necessarily able to provide loss or gradients."
 msgstr ""
-"Choisissez un wrapper pour le backend du modèle et vérifiez qu'il "
-"fournit les capacités requises par l'attaque. Par exemple, ``LossMIA`` "
-"a besoin d'un wrapper qui implémente ``get_loss``. Un wrapper qui "
-"supporte la génération n'est pas nécessairement capable de fournir la "
-"perte ou les gradients."
+"Choisissez un wrapper pour le backend du modèle et vérifiez qu'il fournit"
+" les capacités requises par l'attaque. Par exemple, ``LossMIA`` a besoin "
+"d'un wrapper qui implémente ``get_loss``. Un wrapper qui supporte la "
+"génération n'est pas nécessairement capable de fournir la perte ou les "
+"gradients."
 
 #: ../../source/objects/model_wrapper.rst:23
 msgid ""
@@ -3789,12 +3857,12 @@ msgid ""
 msgstr ""
 "Le format de batch doit aussi correspondre au wrapper : par exemple, les "
 "wrappers de classifieurs scikit-learn et PyTorch attendent des batches "
-"supervisés ``(x, y)``, alors que le prétraitement par défaut des modèles"
-" de langage Hugging Face attend un batch avec un champ ``text``. Certains "
+"supervisés ``(x, y)``, alors que le prétraitement par défaut des modèles "
+"de langage Hugging Face attend un batch avec un champ ``text``. Certains "
 "wrappers acceptent un prétraitement ou une collation personnalisés. "
 "L'exemple Hugging Face dans :doc:`extraction_techniques` montre un "
-"wrapper utilisé avec un jeu de données, un constructeur de dataloader et"
-" une attaque."
+"wrapper utilisé avec un jeu de données, un constructeur de dataloader et "
+"une attaque."
 
 #: ../../source/objects/model_wrapper.rst:31
 msgid "Wrapper capabilities"
@@ -3835,11 +3903,10 @@ msgid ""
 ":class:`~paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper`:"
 " provide true and predicted labels."
 msgstr ""
-":class:`~paname.signal_extraction.model_wrappers.base."
-"TrueLabelModelWrapper` et "
-":class:`~paname.signal_extraction.model_wrappers.base."
-"PredictedLabelModelWrapper` : fournissent les labels vrais et "
-"prédites."
+":class:`~paname.signal_extraction.model_wrappers.base.TrueLabelModelWrapper`"
+" et "
+":class:`~paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper`"
+" : fournissent les labels vrais et prédites."
 
 #: ../../source/objects/model_wrapper.rst:45
 msgid ""
@@ -3849,12 +3916,11 @@ msgid ""
 " provide gradients of the loss with respect to the last layer or all "
 "parameters, respectively."
 msgstr ""
-":class:`~paname.signal_extraction.model_wrappers.base."
-"LossGradientModelWrapper` et "
-":class:`~paname.signal_extraction.model_wrappers.base."
-"AllParametersGradientModelWrapper` : fournissent respectivement les "
-"gradients de la perte par rapport à la dernière couche ou à tous les "
-"paramètres."
+":class:`~paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper`"
+" et "
+":class:`~paname.signal_extraction.model_wrappers.base.AllParametersGradientModelWrapper`"
+" : fournissent respectivement les gradients de la perte par rapport à la "
+"dernière couche ou à tous les paramètres."
 
 #: ../../source/objects/model_wrapper.rst:49
 msgid ""
@@ -3863,20 +3929,19 @@ msgid ""
 ":class:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper`:"
 " provide observed-token or top-k causal log-probabilities."
 msgstr ""
-":class:`~paname.signal_extraction.model_wrappers.base."
-"ActualCausalLogProbsWrapper` et "
-":class:`~paname.signal_extraction.model_wrappers.base."
-"TopKCausalLogProbsWrapper` : fournissent des log-probabilités causales "
-"des tokens observés ou top-k."
+":class:`~paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper`"
+" et "
+":class:`~paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper`"
+" : fournissent des log-probabilités causales des tokens observés ou "
+"top-k."
 
 #: ../../source/objects/model_wrapper.rst:52
 msgid ""
 ":class:`~paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper`:"
 " provides masked language-model energy."
 msgstr ""
-":class:`~paname.signal_extraction.model_wrappers.base."
-"MaskedLMEnergyModelWrapper` : fournit l'énergie d'un modèle de langage "
-"masqué."
+":class:`~paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper`"
+" : fournit l'énergie d'un modèle de langage masqué."
 
 #: ../../source/objects/model_wrapper.rst:54
 msgid ""
@@ -3885,10 +3950,10 @@ msgid ""
 ":class:`~paname.signal_extraction.model_wrappers.base.ImageGenerationWrapper`:"
 " provide text or image generation."
 msgstr ""
-":class:`~paname.signal_extraction.model_wrappers.base."
-"TextGenerationWrapper` et "
-":class:`~paname.signal_extraction.model_wrappers.base."
-"ImageGenerationWrapper` : fournissent la génération de texte ou d'images."
+":class:`~paname.signal_extraction.model_wrappers.base.TextGenerationWrapper`"
+" et "
+":class:`~paname.signal_extraction.model_wrappers.base.ImageGenerationWrapper`"
+" : fournissent la génération de texte ou d'images."
 
 #: ../../source/objects/model_wrapper.rst:58
 msgid ""
@@ -3900,12 +3965,12 @@ msgid ""
 "protocol signatures."
 msgstr ""
 "Les protocoles combinés, tels que "
-":class:`~paname.signal_extraction.model_wrappers.base."
-"LogitsAndTrueLabelModelWrapper`, regroupent les capacités dont une "
-"attaque a besoin ensemble. Les protocoles de reconstruction boîte blanche"
-" couvrent également les paramètres, les formes d'entrée et les erreurs de"
-" reconstruction de gradient. Consultez la référence de l'API pour les "
-"signatures complètes des protocoles."
+":class:`~paname.signal_extraction.model_wrappers.base.LogitsAndTrueLabelModelWrapper`,"
+" regroupent les capacités dont une attaque a besoin ensemble. Les "
+"protocoles de reconstruction boîte blanche couvrent également les "
+"paramètres, les formes d'entrée et les erreurs de reconstruction de "
+"gradient. Consultez la référence de l'API pour les signatures complètes "
+"des protocoles."
 
 #: ../../source/objects/model_wrapper.rst:65
 msgid "Adding a custom model wrapper"
@@ -3960,8 +4025,8 @@ msgid ""
 " walkthrough."
 msgstr ""
 "Voir :doc:`../adding_attack` pour un exemple d'implémentation et le "
-":doc:`notebook wrapper personnalisé "
-"<../examples/4.mia_w_custom_wrapper>` pour un pas à pas."
+":doc:`notebook wrapper personnalisé <../examples/4.mia_w_custom_wrapper>`"
+" pour un pas à pas."
 
 #: ../../source/objects/model_wrapper.rst:85
 msgid "Available wrappers"
@@ -4057,7 +4122,9 @@ msgstr "HuggingfaceTokenClassificationWrapper"
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper:1
 msgid "Signal extractor for HuggingFace token classification models."
-msgstr "Extracteur de signaux pour les modèles de classification de tokens HuggingFace."
+msgstr ""
+"Extracteur de signaux pour les modèles de classification de tokens "
+"HuggingFace."
 
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper:3
@@ -4070,10 +4137,10 @@ msgid ""
 msgstr ""
 "Le batch d'entrée est censé contenir ``tokens`` (liste de mots "
 "pré-tokenisés) et ``ner_tags`` (liste d'labels entiers par mot). Le "
-"prétraitement gère l'alignement mot-sous-token : seul le premier "
-"sous-token de chaque mot reçoit le label d'origine ; les tokens "
-"spéciaux et les sous-tokens de continuation reçoivent ``-100`` afin "
-"d'être ignorés par la perte."
+"prétraitement gère l'alignement mot-sous-token : seul le premier sous-"
+"token de chaque mot reçoit le label d'origine ; les tokens spéciaux et "
+"les sous-tokens de continuation reçoivent ``-100`` afin d'être ignorés "
+"par la perte."
 
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper:9
@@ -4090,9 +4157,9 @@ msgid ""
 "exposes loss, log-probability-based logits, true labels, and predicted "
 "labels."
 msgstr ""
-"Wrapper d'un classifieur fournissant ``predict`` et ``predict_proba``. "
-"Il expose la perte, des logits basés sur les log-probabilités, les "
-"labels vrais et les labels prédits."
+"Wrapper d'un classifieur fournissant ``predict`` et ``predict_proba``. Il"
+" expose la perte, des logits basés sur les log-probabilités, les labels "
+"vrais et les labels prédits."
 
 #: of
 #: paname.signal_extraction.model_wrappers.sklearn.SklearnClassifierWrapper:1
@@ -4130,7 +4197,9 @@ msgstr "TorchClassifierWrapper"
 #: of
 #: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper:1
 msgid "Paname allowed methods on target models for PyTorch classifiers."
-msgstr "Méthodes autorisées par PANAME sur les modèles cibles pour les classifieurs PyTorch."
+msgstr ""
+"Méthodes autorisées par PANAME sur les modèles cibles pour les "
+"classifieurs PyTorch."
 
 #: of
 #: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper:3
@@ -4181,10 +4250,10 @@ msgid ""
 "with OpenAI's specs for logprobs (`see <https://github.com/ggml-"
 "org/llama.cpp/blob/master/tools/server/server-common.cpp>`, line 1121)."
 msgstr ""
-"**Non compatible avec l'API OpenAI de llama.cpp** en raison de son "
-"non-respect des spécifications OpenAI pour les logprobs (`voir "
-"<https://github.com/ggml-"
-"org/llama.cpp/blob/master/tools/server/server-common.cpp>`, ligne 1121)."
+"**Non compatible avec l'API OpenAI de llama.cpp** en raison de son non-"
+"respect des spécifications OpenAI pour les logprobs (`voir "
+"<https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-"
+"common.cpp>`, ligne 1121)."
 
 #: of
 #: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper:12
@@ -4205,10 +4274,10 @@ msgid ""
 "`max_tokens=0` (only prompt processing).     - (Optional) A tokenizer "
 "endpoint."
 msgstr ""
-"Type de backend de l'API. - Si \"vllm\", suppose une compatibilité "
-"OpenAI complète. - Si \"other\", l'API doit supporter :      - Une "
-"sortie logprobs complète.     - Le paramètre `echo` pour traiter les "
-"prompts.     - `max_tokens=0` (traitement du prompt uniquement).     - "
+"Type de backend de l'API. - Si \"vllm\", suppose une compatibilité OpenAI"
+" complète. - Si \"other\", l'API doit supporter :      - Une sortie "
+"logprobs complète.     - Le paramètre `echo` pour traiter les prompts."
+"     - `max_tokens=0` (traitement du prompt uniquement).     - "
 "(Optionnel) Un endpoint de tokenisation."
 
 #: of
@@ -4217,8 +4286,8 @@ msgid ""
 "Backend type for the API. - If \"vllm\", assumes full OpenAI "
 "compatibility. - If \"other\", the API must support:"
 msgstr ""
-"Type de backend de l'API. - Si \"vllm\", suppose une compatibilité "
-"OpenAI complète. - Si \"other\", l'API doit supporter :"
+"Type de backend de l'API. - Si \"vllm\", suppose une compatibilité OpenAI"
+" complète. - Si \"other\", l'API doit supporter :"
 
 #: of
 #: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper:20
@@ -4411,8 +4480,8 @@ msgstr ""
 ":class:`~paname.signal_extraction.model_wrappers.vllm_offline_lm.VllmModelWrapper`"
 " utilise vLLM pour l'inférence hors ligne de modèles de langage, "
 "fournissant la perte, des log-probabilités causales et la génération de "
-"texte. Nécessite ``vllm-llm`` ; l'extra n'est pas directement disponible"
-" sur macOS ou CPU."
+"texte. Nécessite ``vllm-llm`` ; l'extra n'est pas directement disponible "
+"sur macOS ou CPU."
 
 #: ../../source/objects/reporting.rst:7
 msgid "Reporting"
@@ -4439,8 +4508,8 @@ msgid ""
 msgstr ""
 "Les rapports sont disponibles en anglais et en français. Ils incluent les"
 " métadonnées de l'expérience et un avertissement ainsi que des métriques "
-"et des figures. Un rapport est une aide à l'évaluation technique, pas une "
-"conclusion en soi."
+"et des figures. Un rapport est une aide à l'évaluation technique, pas une"
+" conclusion en soi."
 
 #: ../../source/objects/reporting.rst:19
 msgid "Membership inference results"
@@ -4453,8 +4522,8 @@ msgid ""
 "default, true positive rates at false positive rates of 1% and 0.01%. "
 "Higher scores indicate stronger evidence of membership."
 msgstr ""
-"``MIAResult`` prend des labels d'appartenance et des scores d'attaque"
-" dans le même ordre d'échantillons. Il calcule l'aire sous la courbe ROC "
+"``MIAResult`` prend des labels d'appartenance et des scores d'attaque "
+"dans le même ordre d'échantillons. Il calcule l'aire sous la courbe ROC "
 "(AUC) et, par défaut, les taux de détection (TPR) pour des taux de faux "
 "positifs de 1 % et 0,01 %. Des scores plus élevés indiquent des "
 "indications plus fortes d'appartenance."
@@ -4467,12 +4536,12 @@ msgid ""
 "measured, the metric is reported as unavailable. Both members and non-"
 "members are required to evaluate these metrics."
 msgstr ""
-"Mesurer un taux de détection pour un taux de faux positifs donné "
-"requiert assez de non-membres : au moins ``1 / FPR`` pour le mesurer et "
-"``10 / FPR`` comme minimum recommandé pour une estimation plus fiable. "
-"S'il ne peut pas être mesuré, la métrique est rapportée comme "
-"indisponible. Les membres et les non-membres sont tous deux nécessaires "
-"pour évaluer ces métriques."
+"Mesurer un taux de détection pour un taux de faux positifs donné requiert"
+" assez de non-membres : au moins ``1 / FPR`` pour le mesurer et ``10 / "
+"FPR`` comme minimum recommandé pour une estimation plus fiable. S'il ne "
+"peut pas être mesuré, la métrique est rapportée comme indisponible. Les "
+"membres et les non-membres sont tous deux nécessaires pour évaluer ces "
+"métriques."
 
 #: of paname.metrics.mia.MIAResult:1
 msgid ""
@@ -4496,8 +4565,7 @@ msgid ""
 "likelihood of being a member of the training set)."
 msgstr ""
 "Scores d'appartenance des échantillons cibles (un score plus élevé "
-"signifie une probabilité plus forte d'être membre du jeu "
-"d'entraînement)."
+"signifie une probabilité plus forte d'être membre du jeu d'entraînement)."
 
 #: of paname.metrics.mia.MIAResult:10
 msgid ""
@@ -4514,10 +4582,10 @@ msgstr ""
 "Métriques de performance à calculer. Les clés sont des chaînes contenant "
 "les noms des métriques ; les valeurs correspondantes sont des fonctions "
 "implémentant les métriques. Chaque fonction doit prendre deux arguments :"
-" les labels d'appartenance (``membership``) et les scores "
-"d'appartenance (``mia_scores``). Si fixé à ``None``, les métriques par "
-"défaut sont utilisées : l'AUC et le TPR pour chaque FPR de ``tpr_fprs`` "
-"(voir :func:`build_mia_metrics`).  Note : un TPR pour un FPR donné n'est "
+" les labels d'appartenance (``membership``) et les scores d'appartenance "
+"(``mia_scores``). Si fixé à ``None``, les métriques par défaut sont "
+"utilisées : l'AUC et le TPR pour chaque FPR de ``tpr_fprs`` (voir "
+":func:`build_mia_metrics`).  Note : un TPR pour un FPR donné n'est "
 "mesurable que si ``membership`` contient au moins 1 / FPR non-membres ; "
 "sinon sa valeur, son erreur standard et sa p-valeur sont ``nan`` et un "
 "avertissement est émis (voir :func:`~paname.metrics.metrics.tpr_at_fpr`)."
@@ -4534,10 +4602,10 @@ msgstr ""
 "Métriques de performance à calculer. Les clés sont des chaînes contenant "
 "les noms des métriques ; les valeurs correspondantes sont des fonctions "
 "implémentant les métriques. Chaque fonction doit prendre deux arguments :"
-" les labels d'appartenance (``membership``) et les scores "
-"d'appartenance (``mia_scores``). Si fixé à ``None``, les métriques par "
-"défaut sont utilisées : l'AUC et le TPR pour chaque FPR de ``tpr_fprs`` "
-"(voir :func:`build_mia_metrics`)."
+" les labels d'appartenance (``membership``) et les scores d'appartenance "
+"(``mia_scores``). Si fixé à ``None``, les métriques par défaut sont "
+"utilisées : l'AUC et le TPR pour chaque FPR de ``tpr_fprs`` (voir "
+":func:`build_mia_metrics`)."
 
 #: of paname.metrics.mia.MIAResult:18
 msgid ""
@@ -4574,7 +4642,9 @@ msgstr ""
 #: of paname.metrics.mia.MIAResult:32
 #: paname.metrics.reconstruction.ReconstructionResult:136
 msgid "Performance metrics, stored as a metric_name -> metric_value map."
-msgstr "Métriques de performance, stockées comme une map metric_name -> metric_value."
+msgstr ""
+"Métriques de performance, stockées comme une map metric_name -> "
+"metric_value."
 
 #: of paname.metrics.mia.MIAResult
 #: paname.metrics.reconstruction.ReconstructionResult
@@ -4611,7 +4681,9 @@ msgstr "Résultats MIA bruts."
 #: of paname.metrics.mia.MIAResult._json_preprocessed_results:1
 #: paname.metrics.reconstruction.ReconstructionResult._json_preprocessed_results:1
 msgid "Returns the raw results as a JSON-serializable dictionary."
-msgstr "Renvoie les résultats bruts sous forme de dictionnaire sérialisable en JSON."
+msgstr ""
+"Renvoie les résultats bruts sous forme de dictionnaire sérialisable en "
+"JSON."
 
 #: of paname.metrics.mia.MIAResult._json_preprocessed_results:3
 msgid ""
@@ -4619,10 +4691,10 @@ msgid ""
 "``numpy.bool_`` labels) are converted to native Python scalars so that "
 "the returned dictionary can be serialized by ``json.dumps``."
 msgstr ""
-"Les valeurs scalaires NumPy (p. ex. des scores ``numpy.float32``/"
-"``numpy.float64`` ou des labels ``numpy.bool_``) sont converties en "
-"scalaires Python natifs afin que le dictionnaire renvoyé puisse être "
-"sérialisé par ``json.dumps``."
+"Les valeurs scalaires NumPy (p. ex. des scores "
+"``numpy.float32``/``numpy.float64`` ou des labels ``numpy.bool_``) sont "
+"converties en scalaires Python natifs afin que le dictionnaire renvoyé "
+"puisse être sérialisé par ``json.dumps``."
 
 #: of paname.metrics.mia.MIAResult._json_preprocessed_results:7
 msgid ""
@@ -4690,9 +4762,9 @@ msgid ""
 "audit. Replace them with verified membership labels and aligned attack "
 "scores to assess a model."
 msgstr ""
-"L'exemple ci-dessous utilise des labels et des scores illustratifs, "
-"pas un audit réel. Remplacez-les par des labels d'appartenance "
-"vérifiées et des scores d'attaque alignés pour évaluer un modèle."
+"L'exemple ci-dessous utilise des labels et des scores illustratifs, pas "
+"un audit réel. Remplacez-les par des labels d'appartenance vérifiées et "
+"des scores d'attaque alignés pour évaluer un modèle."
 
 #: ../../source/objects/reporting.rst:60
 msgid ""
@@ -4721,7 +4793,9 @@ msgstr ""
 
 #: of paname.reporting.report.generate_mia_report:6
 msgid "Mapping from extraction technique name to its :class:`MIAResult`."
-msgstr "Correspondance du nom de la technique d'extraction à son :class:`MIAResult`."
+msgstr ""
+"Correspondance du nom de la technique d'extraction à son "
+":class:`MIAResult`."
 
 #: of paname.reporting.report.generate_mia_report:8
 #: paname.reporting.report.generate_reconstruction_report:16
@@ -4736,7 +4810,9 @@ msgstr "Nom de base des fichiers générés."
 #: of paname.reporting.report.generate_mia_report:12
 #: paname.reporting.report.generate_reconstruction_report:20
 msgid "Heading used in the Markdown file (language-specific default if None)."
-msgstr "Titre utilisé dans le fichier Markdown (défaut spécifique à la langue si None)."
+msgstr ""
+"Titre utilisé dans le fichier Markdown (défaut spécifique à la langue si "
+"None)."
 
 #: of paname.reporting.report.generate_mia_report:14
 #: paname.reporting.report.generate_reconstruction_report:22
@@ -4748,7 +4824,9 @@ msgstr "Langue du rapport, doit être soit \"fr\" soit \"en\""
 msgid ""
 "Name of the entity generating the report (language-specific default if "
 "None)"
-msgstr "Nom de l'entité générant le rapport (défaut spécifique à la langue si None)"
+msgstr ""
+"Nom de l'entité générant le rapport (défaut spécifique à la langue si "
+"None)"
 
 #: of paname.reporting.report.generate_mia_report:18
 #: paname.reporting.report.generate_reconstruction_report:26
@@ -4842,16 +4920,16 @@ msgstr ""
 "l'attaque est considérée comme ciblée : cette colonne contient la "
 "connaissance auxiliaire ``k`` qui a produit chaque échantillon "
 "reconstruit, et la connaissance auxiliaire avec laquelle chaque "
-"échantillon cible est cohérent. La précision ne compare alors un "
-"candidat généré à partir de ``k`` qu'aux cibles de ``k``, et les "
-"métriques sont aussi décomposées par ``k``. Le comptage compare chaque "
-"candidat à l'ensemble du jeu de données cible. Sinon, l'attaque est "
-"considérée comme non ciblée et chaque candidat est comparé à l'ensemble "
-"du jeu de données cible. Chaque ``k`` des échantillons reconstruits doit "
-"apparaître dans le jeu de données cible. Un échantillon cible cohérent "
-"avec plusieurs ``k`` (ensembles cibles se recouvrant) doit apparaître une"
-" fois par ``k``, c'est-à-dire une ligne par paire (cible, ``k``) : le "
-"comptage et le nombre de cibles comptent alors chacune de ces lignes."
+"échantillon cible est cohérent. La précision ne compare alors un candidat"
+" généré à partir de ``k`` qu'aux cibles de ``k``, et les métriques sont "
+"aussi décomposées par ``k``. Le comptage compare chaque candidat à "
+"l'ensemble du jeu de données cible. Sinon, l'attaque est considérée comme"
+" non ciblée et chaque candidat est comparé à l'ensemble du jeu de données"
+" cible. Chaque ``k`` des échantillons reconstruits doit apparaître dans "
+"le jeu de données cible. Un échantillon cible cohérent avec plusieurs "
+"``k`` (ensembles cibles se recouvrant) doit apparaître une fois par "
+"``k``, c'est-à-dire une ligne par paire (cible, ``k``) : le comptage et "
+"le nombre de cibles comptent alors chacune de ces lignes."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:19
 msgid ""
@@ -4866,8 +4944,7 @@ msgstr ""
 "échantillons ; réordonner les batches donnerait silencieusement des "
 "résultats erronés. Ceci est vérifié pour les DataLoaders torch, les "
 "autres types de dataloader ne sont pas inspectés. Les distances ``nan`` "
-"sont traitées comme non correspondantes (``inf``), avec un "
-"avertissement."
+"sont traitées comme non correspondantes (``inf``), avec un avertissement."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:24
 msgid ""
@@ -4897,9 +4974,10 @@ msgid ""
 " and a batch of target samples, as an array-like (e.g. numpy array or "
 "torch tensor) of shape (n_reconstructed, n_targets)."
 msgstr ""
-"Fonction calculant les distances entre un batch d'échantillons reconstruits"
-" et un batch d'échantillons cibles, sous forme de tableau (p. ex. tableau "
-"numpy ou tenseur torch) de forme (n_reconstructed, n_targets)."
+"Fonction calculant les distances entre un batch d'échantillons "
+"reconstruits et un batch d'échantillons cibles, sous forme de tableau (p."
+" ex. tableau numpy ou tenseur torch) de forme (n_reconstructed, "
+"n_targets)."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:34
 msgid ""
@@ -4934,8 +5012,8 @@ msgstr ""
 "Métriques de performance à calculer à partir des échantillons "
 "reconstruits. Les clés sont des chaînes contenant les noms des métriques "
 "; les valeurs correspondantes sont des fonctions implémentant les "
-"métriques. Chaque fonction doit prendre deux arguments : les labels "
-"de succès des échantillons reconstruits (``success``) et leurs scores "
+"métriques. Chaque fonction doit prendre deux arguments : les labels de "
+"succès des échantillons reconstruits (``success``) et leurs scores "
 "normalisés (``scores``), en excluant les échantillons filtrés. Si fixé à "
 "``None``, les métriques par défaut stockées dans la variable globale "
 "``DEFAULT_METRICS`` sont utilisées. Le comptage et les nombres de "
@@ -4951,8 +5029,8 @@ msgid ""
 "the target dataset. If the column is missing from one of the datasets, a "
 "warning is emitted and the attack is evaluated as untargeted."
 msgstr ""
-"Nom de la colonne contenant la connaissance auxiliaire dans les deux jeux "
-"de données (p. ex. des prompts, ou des ids entiers après normalisation "
+"Nom de la colonne contenant la connaissance auxiliaire dans les deux jeux"
+" de données (p. ex. des prompts, ou des ids entiers après normalisation "
 "des prompts), sans valeurs manquantes. Les valeurs sont comparées comme "
 "des chaînes (``1`` et ``\"1\"`` sont le même ``k``). Une cible cohérente "
 "avec plusieurs ``k`` apparaît une fois par ``k`` dans le jeu de données "
@@ -4984,8 +5062,8 @@ msgid ""
 "the dataloaders do not yield every sample exactly once and in order."
 msgstr ""
 "Si les scores sont invalides, si un ``k`` des échantillons reconstruits "
-"n'apparaît pas dans le jeu de données cible,     si des valeurs de "
-"``k`` sont manquantes, ou si les dataloaders ne restituent pas chaque "
+"n'apparaît pas dans le jeu de données cible,     si des valeurs de ``k`` "
+"sont manquantes, ou si les dataloaders ne restituent pas chaque "
 "échantillon exactement une fois et dans l'ordre."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:65
@@ -5086,8 +5164,8 @@ msgid ""
 "as targeted, and the auxiliary knowledge column (``None`` if untargeted);"
 msgstr ""
 "``parameters`` : le seuil de distance, si l'attaque est évaluée comme "
-"ciblée, et la colonne de connaissance auxiliaire (``None`` si non "
-"ciblée) ;"
+"ciblée, et la colonne de connaissance auxiliaire (``None`` si non ciblée)"
+" ;"
 
 #: of paname.metrics.reconstruction.ReconstructionResult:147
 msgid ""
@@ -5189,13 +5267,15 @@ msgid ""
 "aggregates required by all metrics, at the distance thresholds "
 "``deltas``. The full distance matrix is never stored."
 msgstr ""
-"Calcule, en un seul passage sur tous les batches (reconstruits, cibles), les"
-" agrégats requis par toutes les métriques, aux seuils de distance "
+"Calcule, en un seul passage sur tous les batches (reconstruits, cibles), "
+"les agrégats requis par toutes les métriques, aux seuils de distance "
 "``deltas``. La matrice de distances complète n'est jamais stockée."
 
 #: of paname.metrics.reconstruction.ReconstructionResult._compute_distances:4
 msgid "Distance thresholds at which the per-target best scores are computed."
-msgstr "Seuils de distance pour lesquels les meilleurs scores par cible sont calculés."
+msgstr ""
+"Seuils de distance pour lesquels les meilleurs scores par cible sont "
+"calculés."
 
 #: of paname.metrics.reconstruction.ReconstructionResult._compute_distances:7
 msgid ""
@@ -5396,8 +5476,8 @@ msgid ""
 "``None``)."
 msgstr ""
 "**json_preprocessed_results** -- Résultats bruts de reconstruction "
-"représentés avec des types sérialisables en JSON (les flottants non "
-"finis sont remplacés par ``None``)."
+"représentés avec des types sérialisables en JSON (les flottants non finis"
+" sont remplacés par ``None``)."
 
 #: of paname.metrics.reconstruction.ReconstructionResult._per_k:1
 msgid "Decomposes the metrics and curves per auxiliary knowledge ``k``."
@@ -5420,9 +5500,9 @@ msgstr ""
 "**per_k** -- Pour chaque ``k`` : précision et comptage à seuil de "
 "distance fixé, nombre de candidats retenus et nombre de cibles, et les "
 "courbes faisant varier ``tau`` (``pr_curve_tau``) et ``delta`` "
-"(``curve_delta``). La précision ne considère que les candidats de "
-"``k`` ; le comptage ne considère que les cibles de ``k``, correspondues "
-"par n'importe quel candidat retenu."
+"(``curve_delta``). La précision ne considère que les candidats de ``k`` ;"
+" le comptage ne considère que les cibles de ``k``, correspondues par "
+"n'importe quel candidat retenu."
 
 #: of paname.metrics.reconstruction.ReconstructionResult._pr_curve_tau:1
 msgid ""
@@ -5438,8 +5518,8 @@ msgid ""
 "**curve** -- One point per distinct score ``tau`` (decreasing), keeping "
 "candidates with a score >= ``tau``."
 msgstr ""
-"**curve** -- Un point par score distinct ``tau`` (décroissant), en gardant"
-" les candidats avec un score >= ``tau``."
+"**curve** -- Un point par score distinct ``tau`` (décroissant), en "
+"gardant les candidats avec un score >= ``tau``."
 
 #: of
 #: paname.metrics.reconstruction.ReconstructionResult._representative_pairs:1
@@ -5468,7 +5548,9 @@ msgstr ""
 #: of
 #: paname.metrics.reconstruction.ReconstructionResult._write_results_to_csv:1
 msgid "Writes the per-reconstructed-sample raw results to a CSV-formatted file."
-msgstr "Écrit les résultats bruts par échantillon reconstruit dans un fichier au format CSV."
+msgstr ""
+"Écrit les résultats bruts par échantillon reconstruit dans un fichier au "
+"format CSV."
 
 #: of
 #: paname.metrics.reconstruction.ReconstructionResult._write_results_to_csv:3
@@ -5597,7 +5679,9 @@ msgstr ""
 
 #: of paname.reporting.report.generate_reconstruction_report:1
 msgid "Generate a reconstruction report from a dictionary of named results."
-msgstr "Génère un rapport de reconstruction depuis un dictionnaire de résultats nommés."
+msgstr ""
+"Génère un rapport de reconstruction depuis un dictionnaire de résultats "
+"nommés."
 
 #: of paname.reporting.report.generate_reconstruction_report:3
 #, python-brace-format
@@ -5623,11 +5707,11 @@ msgstr ""
 "technique d'extraction ciblée (sauf si ``include_per_k`` est faux), les "
 "métriques de ses 3 valeurs les plus vulnérables de la connaissance "
 "auxiliaire ``k`` (Count le plus élevé, puis Precision la plus élevée). "
-"Pour chaque technique ciblée, ``{filename}_{technique}_per_k.png`` "
-"montre la courbe Precision / Count faisant varier le seuil de score pour "
-"chacun de ces ``k``, à côté de l'agrégée. Si les jeux de données "
-"reconstruit et cible d'une technique contiennent tous deux des images, "
-"une figure ``{filename}_{technique}_{category}.png`` montrant les paires "
+"Pour chaque technique ciblée, ``{filename}_{technique}_per_k.png`` montre"
+" la courbe Precision / Count faisant varier le seuil de score pour chacun"
+" de ces ``k``, à côté de l'agrégée. Si les jeux de données reconstruit et"
+" cible d'une technique contiennent tous deux des images, une figure "
+"``{filename}_{technique}_{category}.png`` montrant les paires "
 "représentatives côte à côte est aussi écrite par catégorie."
 
 #: of paname.reporting.report.generate_reconstruction_report:14
@@ -5650,11 +5734,11 @@ msgid ""
 " in HWC, CHW or HW (grayscale) layout, with floats in [0, 1] or [0, 255],"
 " or integers in [0, 255]."
 msgstr ""
-"Colonne des jeux de données contenant des images, montrée dans les figures"
-" de paires représentatives. Les images prises en charge sont des images "
-"PIL (p. ex. une colonne ``datasets.Image``), des tableaux numpy, des "
-"listes imbriquées et des tenseurs torch, en disposition HWC, CHW ou HW "
-"(niveaux de gris), avec des flottants dans [0, 1] ou [0, 255], ou des "
+"Colonne des jeux de données contenant des images, montrée dans les "
+"figures de paires représentatives. Les images prises en charge sont des "
+"images PIL (p. ex. une colonne ``datasets.Image``), des tableaux numpy, "
+"des listes imbriquées et des tenseurs torch, en disposition HWC, CHW ou "
+"HW (niveaux de gris), avec des flottants dans [0, 1] ou [0, 255], ou des "
 "entiers dans [0, 255]."
 
 #: of paname.reporting.report.generate_reconstruction_report:39
@@ -5681,9 +5765,9 @@ msgid ""
 msgstr ""
 "Si l'on inclut, pour les attaques ciblées, la section avec les métriques "
 "et courbes des valeurs les plus vulnérables de la connaissance auxiliaire"
-" ``k``. Si faux, seules les métriques et courbes agrégées sont rapportées."
-" Dans les deux cas, les résultats eux-mêmes contiennent la décomposition "
-"pour chaque ``k``."
+" ``k``. Si faux, seules les métriques et courbes agrégées sont "
+"rapportées. Dans les deux cas, les résultats eux-mêmes contiennent la "
+"décomposition pour chaque ``k``."
 
 #: of paname.reporting.report.generate_reconstruction_report:47
 msgid ""
@@ -5717,10 +5801,10 @@ msgid ""
 "present, side-by-side figures if ``image_column`` is present, and only "
 "indices, distances and scores otherwise."
 msgstr ""
-"Les paires représentatives sont montrées selon les colonnes présentes dans"
-" les deux jeux de données d'une technique : textes dans les tableaux si "
-"``text_column`` est présente, figures côte à côte si ``image_column`` est"
-" présente, et seulement des index, distances et scores sinon."
+"Les paires représentatives sont montrées selon les colonnes présentes "
+"dans les deux jeux de données d'une technique : textes dans les tableaux "
+"si ``text_column`` est présente, figures côte à côte si ``image_column`` "
+"est présente, et seulement des index, distances et scores sinon."
 
 #: ../../source/objects/reporting.rst:95
 msgid "Displaying a report in a notebook"
@@ -5728,7 +5812,9 @@ msgstr "Afficher un rapport dans un notebook"
 
 #: of paname.reporting.report.display_report_in_notebook:1
 msgid "Display a Markdown report in a notebook, embedding its figures inline."
-msgstr "Affiche un rapport Markdown dans un notebook, en intégrant ses figures en ligne."
+msgstr ""
+"Affiche un rapport Markdown dans un notebook, en intégrant ses figures en"
+" ligne."
 
 #: of paname.reporting.report.display_report_in_notebook:3
 msgid ""
@@ -5737,11 +5823,10 @@ msgid ""
 "directory and displayed as embedded images, since the notebook cannot "
 "resolve the generated report's relative image paths."
 msgstr ""
-"Lit le fichier Markdown et rend son contenu bloc par bloc. Les "
-"références d'images relatives sont résolues par rapport au répertoire "
-"parent du fichier Markdown et affichées comme images intégrées, car le "
-"notebook ne peut pas résoudre les chemins d'images relatives du rapport "
-"généré."
+"Lit le fichier Markdown et rend son contenu bloc par bloc. Les références"
+" d'images relatives sont résolues par rapport au répertoire parent du "
+"fichier Markdown et affichées comme images intégrées, car le notebook ne "
+"peut pas résoudre les chemins d'images relatives du rapport généré."
 
 #: of paname.reporting.report.display_report_in_notebook:8
 msgid "Path to the Markdown report to display."
@@ -5794,11 +5879,12 @@ msgid ""
 "The dataloader determines the order in which samples are processed. See "
 ":doc:`model_wrapper` and :doc:`data` for these interfaces."
 msgstr ""
-"La plupart des extracteurs implémentent ``SignalExtractor.extract("
-"model_wrapper, batch)``. Le wrapper doit fournir la capacité requise par "
-"l'extracteur, et le batch doit avoir le format attendu par ce wrapper. Le "
-"dataloader détermine l'ordre dans lequel les échantillons sont traités. "
-"Voir :doc:`model_wrapper` et :doc:`data` pour ces interfaces."
+"La plupart des extracteurs implémentent "
+"``SignalExtractor.extract(model_wrapper, batch)``. Le wrapper doit "
+"fournir la capacité requise par l'extracteur, et le batch doit avoir le "
+"format attendu par ce wrapper. Le dataloader détermine l'ordre dans "
+"lequel les échantillons sont traités. Voir :doc:`model_wrapper` et "
+":doc:`data` pour ces interfaces."
 
 #: ../../source/objects/signal_extractor.rst:23
 msgid ""
@@ -5817,9 +5903,9 @@ msgid ""
 "directly, iterate over its dataloader and preserve batch order when "
 "combining results."
 msgstr ""
-"Ceci renvoie une perte par échantillon de ce batch. ``LossMIA`` utilise la "
-"négative de la perte comme score d'appartenance. Pour traiter un jeu de "
-"données complet directement, itérez sur son dataloader et préservez "
+"Ceci renvoie une perte par échantillon de ce batch. ``LossMIA`` utilise "
+"la négative de la perte comme score d'appartenance. Pour traiter un jeu "
+"de données complet directement, itérez sur son dataloader et préservez "
 "l'ordre des batches lors de la combinaison des résultats."
 
 #: of paname.signal_extraction.extractors.SignalExtractor:1
@@ -5902,8 +5988,9 @@ msgid ""
 "identify the capabilities needed to use each extractor."
 msgstr ""
 "Les extracteurs ci-dessous sont disponibles depuis "
-"``paname.signal_extraction.extractors``. Les opérations de wrapper listées"
-" identifient les capacités nécessaires pour utiliser chaque extracteur."
+"``paname.signal_extraction.extractors``. Les opérations de wrapper "
+"listées identifient les capacités nécessaires pour utiliser chaque "
+"extracteur."
 
 #: ../../source/objects/signal_extractor.rst:68
 msgid "LossExtractor"
@@ -5966,8 +6053,8 @@ msgid ""
 "Extracts the logits corresponding to the true labels. Used for both RMIA "
 "& LiRA."
 msgstr ""
-"Extrait les logits correspondant aux labels vrais. Utilisé pour RMIA "
-"et LiRA."
+"Extrait les logits correspondant aux labels vrais. Utilisé pour RMIA et "
+"LiRA."
 
 #: ../../source/objects/signal_extractor.rst:115
 msgid "ActualCausalLogProbsExtractor"
@@ -6020,8 +6107,8 @@ msgid ""
 "Its constructor configures the number of masks, mask ratio, and seed."
 msgstr ""
 "Calcule l'énergie d'un modèle de langage masqué via "
-"``get_masked_lm_energy``. Son constructeur configure le nombre de masques,"
-" le ratio de masquage et le seed."
+"``get_masked_lm_energy``. Son constructeur configure le nombre de "
+"masques, le ratio de masquage et le seed."
 
 #: of paname.signal_extraction.extractors.MaskedLMEnergyExtractor:1
 msgid ""
@@ -6061,7 +6148,9 @@ msgstr ""
 
 #: of paname.signal_extraction.extractors.LastLayerGradientExtractor:1
 msgid "Extracts the gradient of the loss with respect to the model's last layer."
-msgstr "Extrait le gradient de la perte par rapport à la dernière couche du modèle."
+msgstr ""
+"Extrait le gradient de la perte par rapport à la dernière couche du "
+"modèle."
 
 #: ../../source/objects/signal_extractor.rst:165
 msgid "AllParametersGradientExtractor"
@@ -6077,7 +6166,9 @@ msgstr ""
 
 #: of paname.signal_extraction.extractors.AllParametersGradientExtractor:1
 msgid "Extracts the gradient of the loss with respect to all model parameters."
-msgstr "Extrait le gradient de la perte par rapport à tous les paramètres du modèle."
+msgstr ""
+"Extrait le gradient de la perte par rapport à tous les paramètres du "
+"modèle."
 
 #: ../../source/objects/signal_extractor.rst:175
 msgid "AllParametersGradientReconstructionErrorExtractor"
@@ -6141,3 +6232,4 @@ msgstr "Renvoie des embeddings en utilisant ``get_embeddings``."
 #: of paname.signal_extraction.extractors.EmbeddingsExtractor:1
 msgid "Extracts the model's embeddings."
 msgstr "Extrait les embeddings du modèle."
+
