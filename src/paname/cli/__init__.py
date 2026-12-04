@@ -7,8 +7,6 @@
 The CLI is organized by extraction technique: ``mia`` and ``reconstruction`` each
 expose ``list``, ``run`` and ``use-cases`` subcommands, and ``experimental`` groups
 rougher techniques (e.g. ``discoverable-extraction``) whose API is subject to change.
-The historical flat ``run-mia`` / ``list-mias`` / ``list-use-cases`` names are kept
-as top-level aliases of the ``mia`` group.
 """
 
 import argparse

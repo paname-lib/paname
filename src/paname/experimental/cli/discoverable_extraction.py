@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Command-line interface for running discoverable extraction (``paname discoverable-extraction``).
+"""Command-line interface for running discoverable extraction (``paname experimental discoverable-extraction``).
 
 This module defines the ``discoverable-extraction`` subcommands (``list``,
 ``run``, ``use-cases``) and the registries mapping discoverable-extraction

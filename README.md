@@ -196,8 +196,7 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > The CLI is organized by extraction technique — `mia` and `reconstruction` each
 > expose `list`, `run` and `use-cases` subcommands, and `experimental` groups
 > rougher techniques (e.g. `discoverable-extraction`) whose API is subject to change.
-> Use `uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
-> `list-use-cases` commands remain available).
+> Use `uv run paname --help` to explore them.
 
 # Contributing
 
