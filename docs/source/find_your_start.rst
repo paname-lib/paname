@@ -12,9 +12,10 @@ about your task, model access and available resources to find suitable
 extraction techniques and examples to adapt to your own model and data.
 You can always choose **I don't know**.
 
-If you are new to PANAME, begin with :doc:`installation` and :doc:`quickstart`
-to learn the library through a worked example, then return to this guide
-when you are ready to apply it to your own use case.
+If you are new to PANAME, begin with :doc:`installation` and the
+:doc:`step-by-step examples <examples/index>` to learn the library through
+worked examples, then return to this guide when you are ready to apply it to
+your own use case.
 
 No model is loaded, no audit is run, and your answers stay in this page.
 Your tool determines the available tasks and wrappers. The selected wrapper's
