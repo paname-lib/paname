@@ -17,7 +17,7 @@ from paname.typing import LabelSignal, MIAScore, SklearnData, TorchData
 
 
 class NoiseLabelOnlySignal(NamedTuple):
-    """Signals extracted by :class:`MinKProbMIA._acquire_signals`."""
+    """Signals extracted by :class:`NoiseLabelOnlyMIA._acquire_signals`."""
 
     true_labels: LabelSignal
     perturbated_pred_labels: tuple[LabelSignal, ...]
