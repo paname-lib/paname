@@ -42,6 +42,15 @@ To clean previously generated documentation:
 cd docs/ && uv run make clean
 ```
 
+## Interface stability & deprecation
+
+PANAME is still a work in progress, so minor changes—and occasionally deeper architectural changes—may occur.
+However, our goal is to keep core public interfaces (`paname.*`) as stable as possible:
+
+- **Use `paname.experimental` for unsettled APIs**: features whose interface is not yet finalized belong under `paname.experimental` (and `paname experimental ...` CLI commands), which are explicitly unstable.
+- **Prefer retro-compatible changes**: when modifying a core public interface, keep the previous signature or symbol working whenever possible and emit a `DeprecationWarning` specifying what replaces it and the target version for removal.
+- **Schedule removals**: document the planned removal version in the issue/PR (and release notes/changelog) so deprecated interfaces are cleaned up on schedule.
+
 ## Undergoing development
 
 ### Communications
