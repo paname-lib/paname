@@ -495,7 +495,7 @@ class AttackModelWithShadowModelsMIA(
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Multi-dimensional (Full Logits, Top-K, or Loss)       |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Very High (Requires training :math:`N` shadow models) |
+    | **Computation**       | High (Requires training :math:`N` shadow models)      |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | High (Requires population data for shadow training)   |
     +-----------------------+-------------------------------------------------------+

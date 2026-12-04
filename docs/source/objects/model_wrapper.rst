@@ -89,7 +89,7 @@ These concrete wrappers can be imported from
 dependencies; the second requires an optional extra.
 
 Hugging Face language models
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 HuggingfaceCausalLMWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^

@@ -81,7 +81,7 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Loss Gap (Relative to neighbors)                      |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Medium-High (:math:`1 + n` inferences per sample)     |
+    | **Computation**       | Medium (:math:`1 + n` inferences per sample)          |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (Requires a pre-trained MLM for perturbations)   |
     +-----------------------+-------------------------------------------------------+

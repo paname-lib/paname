@@ -37,6 +37,7 @@ release = _project["version"]
 # -- General configuration ---------------------------------------------------
 
 extensions = [
+    "markdown_include",
     "paname_guidance",
     "sphinx.ext.autodoc",  # Core library for generating docs from docstrings
     "sphinx.ext.autosummary",  # Generate summary tables
@@ -61,6 +62,15 @@ autodoc_default_options = {
     "special-members": False,
     "show-inheritance": True,
 }
+
+# Optional extras may not be installed when building the docs (e.g. vllm on macOS/CPU).
+autodoc_mock_imports = [
+    "diffusers",
+    "llama_cpp",
+    "onnx",
+    "onnxruntime",
+    "vllm",
+]
 
 autosummary_generate = True
 nbsphinx_execute = "never"
@@ -139,6 +149,10 @@ html_theme_options = {
     "dark_logo": "paname-logo-dark.svg",
     "light_css_variables": BRAND_CSS_VARIABLES,
     "dark_css_variables": DARK_BRAND_CSS_VARIABLES,
+}
+
+html_context = {
+    "repository_url": _project["urls"]["Repository"],
 }
 
 html_static_path = ["_static"]

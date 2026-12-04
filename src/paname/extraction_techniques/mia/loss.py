@@ -56,7 +56,7 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Scalar Loss                                           |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Very Low (1 inference pass)                           |
+    | **Computation**       | Low (1 inference pass)                                |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (No shadow models or population data)            |
     +-----------------------+-------------------------------------------------------+

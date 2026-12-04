@@ -1,0 +1,31 @@
+%% SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+%% SPDX-License-Identifier: MIT
+
+flowchart LR
+    subgraph Individuals["Candidate individuals"]
+        direction TB
+        NM(["○ Non-member"])
+        M(["● Member"])
+    end
+
+    ID("Input data")
+    TM["Target model"]
+    TD[("Training data<br/>● ● ● ● ●")]
+    OBS("Observations")
+    INF["<b>Membership inference</b><br/>Determine whether an individual's data<br/>was used to train the model"]
+
+    NM --> ID
+    M --> ID
+    ID --> TM
+    TD --> TM
+    TM --> OBS
+    OBS --> INF
+
+    style NM fill:#fbae17,stroke:#c98200,stroke-width:2px,color:#1a1a1a
+    style M fill:#7f47dd,stroke:#512f8d,stroke-width:2px,color:#ffffff
+    style ID fill:#ffffff,stroke:#2b2b2b,stroke-width:2px,color:#1a1a1a
+    style TM fill:#f7f7f7,stroke:#1a1a1a,stroke-width:3px,color:#1a1a1a
+    style TD fill:#f7f7f7,stroke:#2b2b2b,stroke-width:2px,color:#1a1a1a
+    style OBS fill:#ffffff,stroke:#2b2b2b,stroke-width:2px,color:#1a1a1a
+    style INF fill:#fff8eb,stroke:#fbae17,stroke-width:2px,color:#1a1a1a
+    linkStyle default stroke:#2b2b2b,stroke-width:2px

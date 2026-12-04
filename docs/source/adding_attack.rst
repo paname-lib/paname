@@ -131,7 +131,7 @@ An extraction technique class is a subclass of :class:`~paname.extraction_techni
 
 3. Registering the extraction technique
 ---------------------------------------
-To run the extraction technique with ``paname run-mia``, add its name to ``MIAName`` and an entry to ``MIA_REGISTRY`` in ``src/paname/scripts/run_mia.py``, with the default arguments of its constructor (e.g. ``"Min-k-prob": (MinKProbMIA, {"k": 10})``).
+To run the extraction technique with ``paname mia run``, add its name to ``MIAName`` and an entry to ``MIA_REGISTRY`` in ``src/paname/scripts/mia.py``, with the default arguments of its constructor (e.g. ``"Min-k-prob": (MinKProbMIA, {"k": 10})``).
 
 4. Contributing your extraction technique
 -----------------------------------------

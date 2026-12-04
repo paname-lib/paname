@@ -21,7 +21,7 @@ compliance with applicable data-protection regulations (in particular the GDPR);
 case-by-case analysis by a data controller with its supporting documentation.
 
 Licensing
--------
+---------
 
 PANAME is an open-source project designed, developed and maintained by the PANAME Consortium:
 

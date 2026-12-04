@@ -24,7 +24,7 @@
 
 # Présentation
 
-PANAME vise à faciliter l'évaluation de la conformité des modèles d'IA au RGPD, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction pour évaluer la mémorisation de données personnelles.
+PANAME vise à faciliter l'évaluation de la mémorisation des données d'entraînement des modèles d'IA, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction de données. Dans certaines situations, cette évaluation peut-être rendue obligatoire au titre de certaines réglementations qui concernent la [protection des données personnelles comme le RGPD](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-relat).
 
 À cette fin, la bibliothèque est conçue pour :
 
