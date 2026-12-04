@@ -41,8 +41,8 @@ To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNT
 
    # Override the default constructor parameters of selected techniques with
    # a ``--configs.<group>.*`` clause (see ``uv run paname <technique> run --help``).
-   uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob RMIA \
-       --configs.min-k-prob.k 5 --configs.rmia.z-sample-fraction 0.5
+   uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
+       --configs.min-k-prob.k 5
 
 .. note::
 
