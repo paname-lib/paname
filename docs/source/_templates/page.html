@@ -19,7 +19,10 @@
   </a>
 </div>
 {%- endset %}
-{{ super() | replace('<div class="theme-toggle-container ', github_button ~ '<div class="theme-toggle-container ') | safe }}
+{{ super()
+   | replace('<div class="theme-toggle-container theme-toggle-header">', github_button ~ '<div class="theme-toggle-container theme-toggle-header">')
+   | replace('<div class="content-icon-container">', '<div class="content-icon-container">' ~ github_button)
+   | safe }}
 <script>
   document.body.dataset.theme = localStorage.getItem("theme") || "light";
 </script>

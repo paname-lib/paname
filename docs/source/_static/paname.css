@@ -47,7 +47,16 @@ body article[role="main"] .headerlink { color: var(--paname-primary); }
 body article[role="main"] ul > li::marker { color: var(--paname-secondary); }
 body article[role="main"] ol > li::marker { color: var(--paname-primary); }
 
-/* ---- GitHub icon link next to the theme toggle ---- */
+/* ---- GitHub icon link: left side of center panel on desktop, in mobile header on small screens ---- */
+body .content-icon-container {
+  float: none;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 1.5rem 0 0;
+}
+body .content-icon-container .github-link-container {
+  margin-right: auto;
+}
 body .github-link-container {
   display: flex;
   align-items: center;
@@ -55,6 +64,15 @@ body .github-link-container {
 }
 body .mobile-header .github-link-container {
   margin-right: 0.75rem;
+}
+@media (max-width: 63em) {
+  body .content-icon-container {
+    float: right;
+    margin: 1.5rem 0 1rem 1rem;
+  }
+  body .content-icon-container .github-link-container {
+    display: none;
+  }
 }
 body .github-link {
   display: flex;
