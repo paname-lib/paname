@@ -19,6 +19,9 @@ build/
 .temp/
 .cache/
 
+# Compiled Sphinx translation catalogs (sphinx-build writes .mo next to the .po)
+*.mo
+
 ## Boilerplate gitignore for Python projects
 ## Adapted from https://github.com/github/gitignore/blob/main/Python.gitignore
 

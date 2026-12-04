@@ -96,15 +96,136 @@
   // Export the same decision rules used by the browser for offline verification.
   if (typeof module !== "undefined" && module.exports) module.exports = {evaluate, questionKeys, taskKeys, matchingWrapper};
   if (typeof document === "undefined") return;
+
+  // The build language comes from <html lang> (Sphinx sets it from conf.py).
+  const lang = (document.documentElement.lang || "en").split("-")[0];
+  // User-facing questionnaire strings, kept out of the decision engine above.
+  const STRINGS = {
+    en: {
+      yes: "Yes", no: "No", dontknow: "I don't know",
+      wrapper_fact: "A compatible wrapper for your task and tool",
+      tag_notebook: "NOTEBOOK · FOLLOW STEP BY STEP",
+      tag_adapter: "MODEL ADAPTER · REFERENCE",
+      tag_example: "PYTHON EXAMPLE · ADAPT TO YOUR DATA",
+      adapter_note: "There is no complete walkthrough for this task here yet. This adapter is a reference for connecting your model.",
+      example_other_backend: "This example uses {x}; adapt its model-loading part to your setup.",
+      view_notebook: "View notebook on GitHub",
+      view_adapter: "View adapter source on GitHub",
+      view_example: "View Python example on GitHub",
+      default_brief: "An approach to explore with PANAME.",
+      cost_label: "Computational cost: ",
+      req_validated: "Validated", req_to_check: "To check", req_not_validated: "Not validated",
+      wrapper_missing_signal: "The selected wrapper does not provide this signal.",
+      view_api: "View API reference",
+      stage_task: "YOUR MODEL", stage_resources: "YOUR KNOWLEDGE AND RESOURCES",
+      stage_signals: "YOUR MODEL ACCESS", stage_backend: "YOUR WRAPPER",
+      ready: "READY TO EXPLORE", step: "STEP {n}",
+      progress_aria: "Questionnaire progress",
+      h_task: "Your model's task",
+      task_other_hint: "Choose your task. You will need to check which signals your custom wrapper can expose.",
+      task_hint: "These tasks have a PANAME wrapper for {x}. Your choice determines the capabilities and resources asked about next.",
+      choose_task: "Choose the closest task",
+      h_backend: "Your wrapper / tool for using the model",
+      backend_hint: "A PANAME wrapper connects your model and exposes its outputs. Start with your tool: its wrappers determine the tasks, capabilities and resources asked about next. Choose 'I don't know / another tool' for a custom wrapper or if you are unsure.",
+      choose_backend: "Choose your tool",
+      backend_other: "I don't know / another tool",
+      h_resources: "Your knowledge and resources", h_signals: "Your model's capabilities",
+      resources_hint: "These statements cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance.",
+      selected_wrapper: "Selected wrapper: {name}. {outputs}",
+      answer_hint: "Answer yes, no, or I don't know.",
+      connection_intro: "A wrapper connects your model to PANAME and exposes the signals used by extraction techniques.",
+      view_wrapper: "View wrapper on GitHub",
+      connection_check: "Check that the wrapper exposes the signals required by your chosen extraction technique with your model and data.",
+      connection_none: "No ready-to-use wrapper is listed here for this task and backend. Follow the custom model notebook to connect your model and expose the required signals.",
+      tutorial_custom: "Tutorial: connect your own model",
+      h_results: "Suggested approaches for your use case",
+      examples_none: "There is no matching walkthrough in this catalogue. The custom model notebook explains how to connect a new model to PANAME.",
+      view_custom_notebook: "View the custom model notebook on GitHub",
+      examples_adapt: "Start with the example's model and small dataset, then adapt it to your model and data. Read its first cells for any additional packages or model downloads.",
+      installation_link: "Installation instructions",
+      approaches_intro: "Within each compatibility level, start with MIAs that score signals without training an attack classifier. These are ordered by the qualitative computational costs described in their API documentation. Learned classifiers and extraction approaches follow. This order does not rank attack effectiveness.",
+      no_method: "The catalogue does not identify a method for this task with your answers. This is not a conclusion about privacy: check the model outputs with the custom model notebook or explore the catalogue.",
+      more_summary: "Extraction tests you could try after you have tried the above",
+      more_body: "After trying the approaches above, you can explore these additional extraction tests. They may require extra data, additional trained models or more queries.",
+      blocked_summary: "Approaches with unmet requirements",
+      blocked_body: "These approaches have prerequisites that are not met by your answers or the selected wrapper. Review the requirements marked 'Not validated' before trying them.",
+      recon_caveat: "A generated candidate is not proof of a recovered training example. Check candidates against the actual training data when possible.",
+      de_link: "Discoverable extraction: data and configuration",
+      shadow_pool_hint: "You can prepare shadow models, but the extraction techniques need a trained pool before they can run.",
+      tutorial_shadow: "Tutorial: prepare shadow models",
+      theory_link: "Learn how the approaches work",
+      step_explore: "Explore an initial approach", step_connect: "Connect your model", step_open_example: "Open an example",
+      nav_back: "Back", nav_continue: "Continue", nav_see_results: "See suggested approaches", nav_restart: "Start again",
+    },
+    fr: {
+      yes: "Oui", no: "Non", dontknow: "Je ne sais pas",
+      wrapper_fact: "Un wrapper compatible avec votre tâche et votre outil",
+      tag_notebook: "NOTEBOOK · À SUIVRE ÉTAPE PAR ÉTAPE",
+      tag_adapter: "ADAPTATEUR DE MODÈLE · RÉFÉRENCE",
+      tag_example: "EXEMPLE PYTHON · À ADAPTER À VOS DONNÉES",
+      adapter_note: "Il n'existe pas encore de parcours complet pour cette tâche ici. Cet adaptateur est une référence pour connecter votre modèle.",
+      example_other_backend: "Cet exemple utilise {x} ; adaptez sa partie de chargement du modèle à votre configuration.",
+      view_notebook: "Voir le notebook sur GitHub",
+      view_adapter: "Voir le source de l'adaptateur sur GitHub",
+      view_example: "Voir l'exemple Python sur GitHub",
+      default_brief: "Une approche à explorer avec PANAME.",
+      cost_label: "Coût computationnel : ",
+      req_validated: "Validé", req_to_check: "À vérifier", req_not_validated: "Non validé",
+      wrapper_missing_signal: "Le wrapper sélectionné ne fournit pas ce signal.",
+      view_api: "Voir la référence de l'API",
+      stage_task: "VOTRE MODÈLE", stage_resources: "VOS CONNAISSANCES ET RESSOURCES",
+      stage_signals: "VOTRE ACCÈS AU MODÈLE", stage_backend: "VOTRE WRAPPER",
+      ready: "PRÊT À EXPLORER", step: "ÉTAPE {n}",
+      progress_aria: "Progression du questionnaire",
+      h_task: "La tâche de votre modèle",
+      task_other_hint: "Choisissez votre tâche. Il faudra vérifier quels signaux votre wrapper personnalisé peut exposer.",
+      task_hint: "Ces tâches ont un wrapper PANAME pour {x}. Votre choix détermine les capacités et ressources demandées ensuite.",
+      choose_task: "Choisissez la tâche la plus proche",
+      h_backend: "Votre wrapper / outil pour utiliser le modèle",
+      backend_hint: "Un wrapper PANAME connecte votre modèle et expose ses sorties. Commencez par votre outil : ses wrappers déterminent les tâches, capacités et ressources demandées ensuite. Choisissez « Je ne sais pas / autre outil » pour un wrapper personnalisé ou si vous hésitez.",
+      choose_backend: "Choisissez votre outil",
+      backend_other: "Je ne sais pas / autre outil",
+      h_resources: "Vos connaissances et ressources", h_signals: "Les capacités de votre modèle",
+      resources_hint: "Ces énoncés couvrent les prérequis fonctionnels pour mener une attaque. Ils ne couvrent pas les données et ressources nécessaires pour évaluer sa performance.",
+      selected_wrapper: "Wrapper sélectionné : {name}. {outputs}",
+      answer_hint: "Répondez oui, non, ou je ne sais pas.",
+      connection_intro: "Un wrapper connecte votre modèle à PANAME et expose les signaux utilisés par les techniques d'extraction.",
+      view_wrapper: "Voir le wrapper sur GitHub",
+      connection_check: "Vérifiez que le wrapper expose les signaux requis par la technique d'extraction choisie avec votre modèle et vos données.",
+      connection_none: "Aucun wrapper prêt à l'emploi n'est listé ici pour cette tâche et ce backend. Suivez le notebook modèle personnalisé pour connecter votre modèle et exposer les signaux requis.",
+      tutorial_custom: "Tutoriel : connecter votre propre modèle",
+      h_results: "Approches suggérées pour votre cas d'usage",
+      examples_none: "Aucun parcours correspondant dans ce catalogue. Le notebook modèle personnalisé explique comment connecter un nouveau modèle à PANAME.",
+      view_custom_notebook: "Voir le notebook modèle personnalisé sur GitHub",
+      examples_adapt: "Commencez par le modèle et le petit dataset de l'exemple, puis adaptez-les à votre modèle et vos données. Lisez ses premières cellules pour d'éventuels paquets ou téléchargements de modèles.",
+      installation_link: "Instructions d'installation",
+      approaches_intro: "Au sein de chaque niveau de compatibilité, commencez par les MIA qui scorent des signaux sans entraîner de classifieur d'attaque. Elles sont ordonnées selon les coûts computationnels qualitatifs décrits dans leur documentation API. Suivent les classifieurs appris et les approches d'extraction. Cet ordre ne classe pas l'efficacité des attaques.",
+      no_method: "Le catalogue n'identifie pas de méthode pour cette tâche avec vos réponses. Ce n'est pas une conclusion sur la confidentialité : vérifiez les sorties du modèle avec le notebook modèle personnalisé ou explorez le catalogue.",
+      more_summary: "Tests d'extraction que vous pouvez essayer après ceux-ci",
+      more_body: "Après avoir essayé les approches ci-dessus, vous pouvez explorer ces tests d'extraction supplémentaires. Ils peuvent exiger des données supplémentaires, des modèles entraînés additionnels ou plus de requêtes.",
+      blocked_summary: "Approches dont les prérequis ne sont pas remplis",
+      blocked_body: "Ces approches ont des prérequis non satisfaits par vos réponses ou par le wrapper sélectionné. Relisez les exigences marquées « Non validé » avant de les essayer.",
+      recon_caveat: "Un candidat généré n'est pas la preuve d'un exemple d'entraînement retrouvé. Vérifiez les candidats sur les données d'entraînement réelles lorsque c'est possible.",
+      de_link: "Extraction découvrable : données et configuration",
+      shadow_pool_hint: "Vous pouvez préparer des shadow models, mais les techniques d'extraction ont besoin d'un pool entraîné avant de pouvoir s'exécuter.",
+      tutorial_shadow: "Tutoriel : préparer des shadow models",
+      theory_link: "Comprendre comment fonctionnent les approches",
+      step_explore: "Explorer une approche initiale", step_connect: "Connecter votre modèle", step_open_example: "Ouvrir un exemple",
+      nav_back: "Retour", nav_continue: "Continuer", nav_see_results: "Voir les approches suggérées", nav_restart: "Recommencer",
+    },
+  };
+  const t = STRINGS[lang] || STRINGS.en;
+
   const root = document.getElementById("paname-guidance");
   const embedded = document.getElementById("paname-guidance-data");
   if (!root || !embedded) return;
-  const catalogue = JSON.parse(embedded.textContent);
+  const embeddedCatalogues = JSON.parse(embedded.textContent);
+  const catalogue = embeddedCatalogues[lang] || embeddedCatalogues.en;
   const state = {task: null, backend: null, facts: {}, step: 0};
   const taskLabels = catalogue.taskLabels;
   // User-facing explanations, deliberately separate from implementation names.
   const facts = Object.fromEntries(Object.entries(catalogue.facts).map(([key, fact]) => [key, [fact.label, fact.help]]));
-  facts.wrapper = ["A compatible wrapper for your task and tool"];
+  facts.wrapper = [t.wrapper_fact];
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -129,7 +250,7 @@
     const panel = element("div", undefined, "guide-facts");
     for (const key of keys) {
       const [title, help] = facts[key];
-      const field = options(title, "fact-" + key, [[true, "Yes"], [false, "No"], [null, "I don't know"]],
+      const field = options(title, "fact-" + key, [[true, t.yes], [false, t.no], [null, t.dontknow]],
         state.facts[key] ?? null, value => {
           state.facts[key] = value;
           if (Object.values(catalogue.facts).some(fact => fact.showIf === key)) {
@@ -182,14 +303,14 @@
     const card = element("article", undefined, "guide-card");
     const notebook = example.path.endsWith(".ipynb");
     const adapter = example.path.startsWith("src/");
-    card.append(element("span", notebook ? "NOTEBOOK · FOLLOW STEP BY STEP" : adapter ? "MODEL ADAPTER · REFERENCE" : "PYTHON EXAMPLE · ADAPT TO YOUR DATA", "guide-tag"));
-    if (adapter) card.append(element("p", "There is no complete walkthrough for this task here yet. This adapter is a reference for connecting your model."));
+    card.append(element("span", notebook ? t.tag_notebook : adapter ? t.tag_adapter : t.tag_example, "guide-tag"));
+    if (adapter) card.append(element("p", t.adapter_note));
     card.append(element("h4", example.purpose));
     if (example.backend !== state.backend && state.backend !== "other") {
-      card.append(element("p", "This example uses " + catalogue.backends[example.backend] + "; adapt its model-loading part to your setup."));
+      card.append(element("p", t.example_other_backend.replace("{x}", catalogue.backends[example.backend])));
     }
     card.append(element("small", example.path));
-    card.append(repositoryLink(example.path, notebook ? "View notebook on GitHub" : adapter ? "View adapter source on GitHub" : "View Python example on GitHub"));
+    card.append(repositoryLink(example.path, notebook ? t.view_notebook : adapter ? t.view_adapter : t.view_example));
     return card;
   }
   function attackCard(result) {
@@ -197,9 +318,9 @@
       .map(item => facts[item]?.[0] || item).join(" AND ");
     const card = element("article", undefined, "guide-card");
     card.append(element("h4", result.name));
-    card.append(element("p", result.brief || "An approach to explore with PANAME."));
-    card.append(element("p", "Computational cost: " + result.computation));
-    const statuses = {validated: ["✓", "Validated"], to_check: ["?", "To check"], not_validated: ["✗", "Not validated"]};
+    card.append(element("p", result.brief || t.default_brief));
+    card.append(element("p", t.cost_label + result.computation));
+    const statuses = {validated: ["✓", t.req_validated], to_check: ["?", t.req_to_check], not_validated: ["✗", t.req_not_validated]};
     const list = element("ul", undefined, "guide-requirements");
     for (const item of result.requirements) {
       const [symbol, label] = statuses[item.status];
@@ -209,14 +330,14 @@
       const text = item.keys.map(key => "(" + requirement(key) + ")").join(" OR ");
       const copy = element("span", label + ": " + text);
       if (result.wrapperMissing.some(group => group === item.keys)) {
-        copy.append(element("small", "The selected wrapper does not provide this signal."));
+        copy.append(element("small", t.wrapper_missing_signal));
       }
       row.append(icon, copy);
       list.append(row);
     }
     card.append(list);
     if (result.configuration) card.append(element("p", result.configuration));
-    const reference = link("View API reference", result.apiReference);
+    const reference = link(t.view_api, result.apiReference);
     reference.className = "guide-download";
     card.append(reference);
     return card;
@@ -228,18 +349,18 @@
 
   function connection(target) {
     const wrapper = matchingWrapper(catalogue, state);
-    target.append(element("p", "A wrapper connects your model to PANAME and exposes the signals used by extraction techniques."));
+    target.append(element("p", t.connection_intro));
     if (wrapper) {
       const card = element("article", undefined, "guide-card");
       card.append(element("h4", wrapper.name));
       card.append(element("p", wrapper.outputs));
-      card.append(repositoryLink("src/paname/signal_extraction/model_wrappers/" + wrapper.file, "View wrapper on GitHub"));
+      card.append(repositoryLink("src/paname/signal_extraction/model_wrappers/" + wrapper.file, t.view_wrapper));
       target.append(card);
-      target.append(element("p", "Check that the wrapper exposes the signals required by your chosen extraction technique with your model and data."));
+      target.append(element("p", t.connection_check));
     } else {
-      target.append(element("p", "No ready-to-use wrapper is listed here for this task and backend. Follow the custom model notebook to connect your model and expose the required signals."));
+      target.append(element("p", t.connection_none));
     }
-    target.append(repositoryLink(catalogue.customNotebook, "Tutorial: connect your own model"));
+    target.append(repositoryLink(catalogue.customNotebook, t.tutorial_custom));
   }
 
   function examples(target) {
@@ -255,58 +376,58 @@
     }
     for (const example of selected) target.append(resourceCard(example));
     if (!selected.length) {
-      target.append(element("p", "There is no matching walkthrough in this catalogue. The custom model notebook explains how to connect a new model to PANAME."));
-      target.append(repositoryLink(catalogue.customNotebook, "View the custom model notebook on GitHub"));
+      target.append(element("p", t.examples_none));
+      target.append(repositoryLink(catalogue.customNotebook, t.view_custom_notebook));
     }
-    target.append(element("p", "Start with the example's model and small dataset, then adapt it to your model and data. Read its first cells for any additional packages or model downloads."));
-    target.append(link("Installation instructions", "installation.html"));
+    target.append(element("p", t.examples_adapt));
+    target.append(link(t.installation_link, "installation.html"));
   }
 
   function approaches(target) {
-    target.append(element("p", "Within each compatibility level, start with MIAs that score signals without training an attack classifier. These are ordered by the qualitative computational costs described in their API documentation. Learned classifiers and extraction approaches follow. This order does not rank attack effectiveness."));
+    target.append(element("p", t.approaches_intro));
     const recommendations = evaluate(catalogue, {...state, families: families()});
     const available = recommendations.filter(result => result.status !== "incompatible");
     for (const result of available.slice(0, 3)) target.append(attackCard(result));
     if (!available.length) {
-      target.append(element("p", "The catalogue does not identify a method for this task with your answers. This is not a conclusion about privacy: check the model outputs with the custom model notebook or explore the catalogue."));
+      target.append(element("p", t.no_method));
     }
     if (available.length > 3) {
       const more = element("details");
-      more.append(element("summary", "Extraction tests you could try after you have tried the above"));
-      more.append(element("p", "After trying the approaches above, you can explore these additional extraction tests. They may require extra data, additional trained models or more queries."));
+      more.append(element("summary", t.more_summary));
+      more.append(element("p", t.more_body));
       for (const result of available.slice(3)) more.append(attackCard(result));
       target.append(more);
     }
     const blocked = recommendations.filter(result => result.tasks.includes(state.task) && result.status === "incompatible");
     if (blocked.length) {
       const details = element("details");
-      details.append(element("summary", "Approaches with unmet requirements"));
-      details.append(element("p", "These approaches have prerequisites that are not met by your answers or the selected wrapper. Review the requirements marked 'Not validated' before trying them."));
+      details.append(element("summary", t.blocked_summary));
+      details.append(element("p", t.blocked_body));
       for (const result of blocked) details.append(attackCard(result));
       target.append(details);
     }
     if (available.some(result => result.family === "reconstruction")) {
-      target.append(element("p", "A generated candidate is not proof of a recovered training example. Check candidates against the actual training data when possible."));
+      target.append(element("p", t.recon_caveat));
     }
     if (available.some(result => result.family === "discoverable_extraction")) {
-      target.append(link("Discoverable extraction: data and configuration", "discoverable_extraction.html"));
+      target.append(link(t.de_link, "discoverable_extraction.html"));
     }
     if (state.facts.shadow_training === true && state.facts.shadow_pool !== true) {
-      target.append(element("p", "You can prepare shadow models, but the extraction techniques need a trained pool before they can run."));
-      target.append(repositoryLink("examples/others/shadow_model_training_offline.py", "Tutorial: prepare shadow models"));
+      target.append(element("p", t.shadow_pool_hint));
+      target.append(repositoryLink("examples/others/shadow_model_training_offline.py", t.tutorial_shadow));
     }
-    target.append(link("Learn how the approaches work", "theory.html"));
+    target.append(link(t.theory_link, "theory.html"));
   }
 
   function results() {
-    root.append(element("h2", "Suggested approaches for your use case"));
+    root.append(element("h2", t.h_results));
     root.append(element("p", catalogue.orientationNote));
     const summary = taskLabels[state.task][0] + " · " + catalogue.backends[state.backend];
     root.append(element("p", summary));
     const steps = [
-      ["Explore an initial approach", approaches],
-      ["Connect your model", connection],
-      ["Open an example", examples],
+      [t.step_explore, approaches],
+      [t.step_connect, connection],
+      [t.step_open_example, examples],
     ];
     steps.forEach(([title, content], index) => {
       const section = element("section", undefined, "guide-result-step");
@@ -326,44 +447,44 @@
     const total = stages.length;
     const complete = state.step >= total;
     const stage = stages[state.step];
-    const stageLabels = {task: "YOUR MODEL", resources: "YOUR KNOWLEDGE AND RESOURCES", signals: "YOUR MODEL ACCESS", backend: "YOUR WRAPPER"};
-    root.append(element("p", complete ? "READY TO EXPLORE" : "STEP " + (state.step + 1) + " · " + stageLabels[stage], "guide-progress"));
+    const stageLabels = {task: t.stage_task, resources: t.stage_resources, signals: t.stage_signals, backend: t.stage_backend};
+    root.append(element("p", complete ? t.ready : t.step.replace("{n}", String(state.step + 1)) + " · " + stageLabels[stage], "guide-progress"));
     const progress = document.createElement("progress");
     progress.max = total; progress.value = complete ? total : state.step;
-    progress.setAttribute("aria-label", "Questionnaire progress"); root.append(progress);
+    progress.setAttribute("aria-label", t.progress_aria); root.append(progress);
     if (complete) results();
     else if (stage === "task") {
-      root.append(element("h2", "Your model's task"));
+      root.append(element("h2", t.h_task));
       root.append(element("p", catalogue.orientationNote));
       root.append(element("p", state.backend === "other"
-        ? "Choose your task. You will need to check which signals your custom wrapper can expose."
-        : "These tasks have a PANAME wrapper for " + catalogue.backends[state.backend] + ". Your choice determines the capabilities and resources asked about next."));
+        ? t.task_other_hint
+        : t.task_hint.replace("{x}", catalogue.backends[state.backend])));
       const supported = taskKeys(catalogue, state.backend);
-      root.append(options("Choose the closest task", "task", Object.entries(taskLabels)
+      root.append(options(t.choose_task, "task", Object.entries(taskLabels)
         .filter(([key]) => supported.includes(key)).map(([key, labels]) => [key, ...labels]), state.task, value => selection("task", value)));
     } else if (stage === "backend") {
-      root.append(element("h2", "Your wrapper / tool for using the model"));
-      root.append(element("p", "A PANAME wrapper connects your model and exposes its outputs. Start with your tool: its wrappers determine the tasks, capabilities and resources asked about next. Choose 'I don't know / another tool' for a custom wrapper or if you are unsure."));
+      root.append(element("h2", t.h_backend));
+      root.append(element("p", t.backend_hint));
       const supported = backendKeys();
       const backends = Object.entries(catalogue.backends).filter(([key]) => key !== "other" && supported.includes(key));
-      root.append(options("Choose your tool", "backend", [["other", "I don't know / another tool"], ...backends], state.backend, value => selection("backend", value)));
+      root.append(options(t.choose_backend, "backend", [["other", t.backend_other], ...backends], state.backend, value => selection("backend", value)));
     } else {
-      root.append(element("h2", stage === "resources" ? "Your knowledge and resources" : "Your model's capabilities"));
+      root.append(element("h2", stage === "resources" ? t.h_resources : t.h_signals));
       if (stage === "resources") {
-        root.append(element("p", "These statements cover the functional prerequisites for running an attack. They do not cover the data and resources needed to evaluate its performance."));
+        root.append(element("p", t.resources_hint));
       }
       const wrapper = matchingWrapper(catalogue, state);
       if (wrapper) {
-        root.append(element("p", "Selected wrapper: " + wrapper.name + ". " + wrapper.outputs));
+        root.append(element("p", t.selected_wrapper.replace("{name}", wrapper.name).replace("{outputs}", wrapper.outputs)));
       }
-      root.append(element("p", "Answer yes, no, or I don't know."));
+      root.append(element("p", t.answer_hint));
       root.append(factPanel(questionKeys(catalogue, state.task, state.facts, state.backend)[stage]));
     }
 
     const nav = element("div", undefined, "guide-nav");
-    if (state.step > 0) nav.append(button("Back", () => { state.step = complete ? total - 1 : state.step - 1; render(); }));
+    if (state.step > 0) nav.append(button(t.nav_back, () => { state.step = complete ? total - 1 : state.step - 1; render(); }));
     if (!complete) {
-      const next = button(state.step + 1 >= total ? "See suggested approaches" : "Continue", () => {
+      const next = button(state.step + 1 >= total ? t.nav_see_results : t.nav_continue, () => {
         state.step += 1;
         render();
       }, "guide-primary");
@@ -371,7 +492,7 @@
         (stage === "backend" && !backendKeys().includes(state.backend));
       nav.append(next);
     }
-    if (state.step > 0) nav.append(button("Start again", () => {
+    if (state.step > 0) nav.append(button(t.nav_restart, () => {
       Object.assign(state, {task: null, backend: null, facts: {}, step: 0}); render();
     }, "guide-restart"));
     root.append(nav);

@@ -10,7 +10,14 @@ from typing import Any
 
 
 CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "guidance/taxonomy.toml"
+CATALOGUE_FR_PATH = Path(__file__).resolve().parents[2] / "guidance/taxonomy.fr.toml"
 FAMILIES = {"mia", "reconstruction", "discoverable_extraction"}
+
+# Keys whose value is a display string: the only place the FR catalogue may
+# differ from the EN one. Everything else (structure, keys, references) must
+# stay identical so both languages drive identical decision logic.
+DISPLAY_KEYS = {"label", "help", "brief", "computation", "configuration", "purpose", "outputs"}
+DISPLAY_TOP_LEVEL = {"orientationNote", "tasks", "backends", "taskLabels"}
 
 
 def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
@@ -67,3 +74,37 @@ def load_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
                 if any(not facts[key].get("wrapperMethods") for key in entry["signals"]):
                     raise ValueError(f"Wrapper signals must identify their methods: {entry['name']}")
     return catalogue
+
+
+def _require_parity(en: Any, fr: Any, context: str) -> None:
+    """Walk both catalogues: structure must match, only display strings may differ."""
+    if isinstance(en, dict):
+        if not isinstance(fr, dict) or set(fr) != set(en):
+            raise ValueError(f"Structure mismatch at {context}: keys must match the English catalogue")
+        for key, value in en.items():
+            if key in DISPLAY_KEYS:
+                continue
+            _require_parity(value, fr[key], f"{context}.{key}")
+    elif isinstance(en, list):
+        if not isinstance(fr, list):
+            raise ValueError(f"Structure mismatch at {context}: expected a list, got {type(fr).__name__}")
+        if len(fr) != len(en):
+            raise ValueError(f"Structure mismatch at {context}: expected {len(en)} entries, got {len(fr)}")
+        for index, (en_item, fr_item) in enumerate(zip(en, fr, strict=True)):
+            _require_parity(en_item, fr_item, f"{context}[{index}]")
+    elif en != fr:
+        raise ValueError(f"Structure mismatch at {context}: {en!r} != {fr!r}")
+
+
+def load_catalogue_fr(path: Path = CATALOGUE_FR_PATH) -> dict[str, Any]:
+    """Load the French catalogue: same schema as English, plus structural parity with it."""
+    en = load_catalogue()
+    fr = load_catalogue(path)
+    for key in ("tasks", "backends", "taskLabels"):
+        if set(fr[key]) != set(en[key]):
+            raise ValueError(f"FR {key} keys must match the English catalogue")
+    for key, value in en.items():
+        if key in DISPLAY_TOP_LEVEL:
+            continue
+        _require_parity(value, fr[key], f"catalogue.{key}")
+    return fr
