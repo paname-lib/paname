@@ -108,6 +108,7 @@ on your own: keep it consistent across languages and ask a human to review it.
 Do **not** silently work around it, fork it, or change its signature inside an unrelated task.
 Instead: stop, describe the flaw (file, symbol, why it's a problem, proposed fix), and ask the user.
 If they agree, the fix goes in a **dedicated MR**, separate from the feature work.
+When modifying a core public interface, prefer a retro-compatible migration (keep the previous signature/symbol working with a `DeprecationWarning` stating the replacement and target removal version).
 
 ## Tests
 
