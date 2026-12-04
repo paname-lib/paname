@@ -26,7 +26,7 @@
 
 PANAME vise à faciliter l'évaluation de la mémorisation des données d'entraînement des modèles d'IA, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction de données. Cette standardisation aidera les chercheurs à explorer de nouvelles méthodes et à harmoniser la publication de leurs résultats. Pour les responsables de traitement, cette évaluation peut être rendue obligatoire au titre de certaines réglementations qui concernent la [protection des données personnelles comme le RGPD](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-relat). PANAME vise à leur permettre de mettre oeuvre certaines techniques à moindre coût.
 
-À cette fin, la bibliothèque est conçue pour :
+À ces fins, la bibliothèque est conçue pour :
 
 - définir et implémenter des abstractions visant à factoriser l'implémentation des différentes techniques d'extraction ;
 - faciliter l'exécution de techniques d'extraction sur des modèles d'IA en production à moindre coût ;
