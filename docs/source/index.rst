@@ -22,6 +22,17 @@ To this end the library is meant to
 * facilitate running extraction technique on production AI models at lower cost
 * allow contribution and standardization of new extraction technique from the academic community
 
+.. important::
+
+   PANAME is a technical decision-making tool that aims to help assess whether AI models memorize personal data.
+   Neither PANAME itself, nor its use cases, nor any output it generates (including audit reports and scores)
+   constitute a legal opinion, an endorsement, or a certification of compliance with the GDPR or any other legal
+   obligation. In particular, no output of PANAME is issued or validated by the PANAME Consortium (ANSSI, CNIL,
+   Inria and PEReN) or by any of its members. PANAME is provided "as is" under the MIT license; the user remains
+   solely responsible for the interpretation and use of its outputs. Using PANAME cannot, by itself, demonstrate
+   compliance with applicable data-protection regulations (in particular the GDPR); such an assessment requires a
+   case-by-case analysis by a data controller with its supporting documentation.
+
 Extraction techniques
 ---------------------
 
