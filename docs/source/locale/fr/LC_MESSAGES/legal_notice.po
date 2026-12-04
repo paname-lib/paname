@@ -66,7 +66,7 @@ msgstr ""
 
 #: ../../source/legal_notice.rst:24
 msgid "Licensing"
-msgstr "Licenciement"
+msgstr "Licence open source"
 
 #: ../../source/legal_notice.rst:26
 msgid ""
