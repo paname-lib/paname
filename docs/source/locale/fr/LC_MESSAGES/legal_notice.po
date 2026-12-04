@@ -1,0 +1,129 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 12:29+0100\n"
+"PO-Revision-Date: 2026-12-04 14:00+0100\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/legal_notice.rst:7
+msgid "Legal notice"
+msgstr "Mentions légales"
+
+#: ../../source/legal_notice.rst:9
+msgid ""
+"This page is the legal notice for the PANAME project and its "
+"documentation."
+msgstr ""
+"Cette page est la page des mentions légales du projet PANAME et de sa "
+"documentation."
+
+#: ../../source/legal_notice.rst:12
+msgid "Disclaimer"
+msgstr "Avertissement"
+
+#: ../../source/legal_notice.rst:14
+msgid ""
+"PANAME is a technical decision-making tool that aims to help assess "
+"whether AI models memorize personal data. Neither PANAME itself, nor its "
+"use cases, nor any output it generates (including audit reports and "
+"scores) constitute a legal opinion, an endorsement, or a certification of"
+" compliance with the GDPR or any other legal obligation. In particular, "
+"no output of PANAME is issued or validated by the PANAME Consortium "
+"(ANSSI, CNIL, Inria and PEReN) or by any of its members. PANAME is "
+"provided \"as is\" under the MIT license; the user remains solely "
+"responsible for the interpretation and use of its outputs. Using PANAME "
+"cannot, by itself, demonstrate compliance with applicable data-protection"
+" regulations (in particular the GDPR); such an assessment requires a "
+"case-by-case analysis by a data controller with its supporting "
+"documentation."
+msgstr ""
+"PANAME est un outil d'aide à la décision technique qui vise à aider à "
+"évaluer si des modèles d'IA mémorisent des données personnelles. Ni PANAME "
+"lui-même, ni ses cas d'usage, ni aucune sortie qu'il génère (y compris les "
+"rapports d'audit et les scores) ne constituent un avis juridique, une "
+"approbation ou une certification de conformité au RGPD ou à toute autre "
+"obligation légale. En particulier, aucune sortie de PANAME n'est émise ou "
+"validée par le consortium PANAME (ANSSI, CNIL, Inria et PEReN) ni par "
+"aucun de ses membres. PANAME est fourni « en l'état » sous licence MIT ; "
+"l'utilisateur demeure seul responsable de l'interprétation et de "
+"l'utilisation de ses sorties. L'utilisation de PANAME ne peut, à elle "
+"seule, démontrer la conformité aux réglementations applicables en matière "
+"de protection des données (en particulier le RGPD) ; une telle évaluation "
+"nécessite une analyse au cas par cas par un responsable de traitement, "
+"accompagnée de sa documentation de support."
+
+#: ../../source/legal_notice.rst:24
+msgid "Licensing"
+msgstr "Licence open source"
+
+#: ../../source/legal_notice.rst:26
+msgid ""
+"PANAME is an open-source project designed, developed and maintained by "
+"the PANAME Consortium:"
+msgstr ""
+"PANAME est un projet open source conçu, développé et maintenu par le "
+"consortium PANAME :"
+
+#: ../../source/legal_notice.rst:28
+msgid "ANSSI;"
+msgstr "ANSSI ;"
+
+#: ../../source/legal_notice.rst:29
+msgid "CNIL;"
+msgstr "CNIL ;"
+
+#: ../../source/legal_notice.rst:30
+msgid "Inria;"
+msgstr "Inria ;"
+
+#: ../../source/legal_notice.rst:31
+msgid "Pôle d'Expertise de la Régulation Numérique (PEReN)."
+msgstr "Pôle d'Expertise de la Régulation Numérique (PEReN)."
+
+#: ../../source/legal_notice.rst:33
+msgid ""
+"The source code, documentation and data of the project are published on "
+"GitHub under the `paname-lib/paname <https://github.com/paname-"
+"lib/paname>`_ repository."
+msgstr ""
+"Le code source, la documentation et les données du projet sont publiés sur "
+"GitHub sous le dépôt `paname-lib/paname "
+"<https://github.com/paname-lib/paname>`_."
+
+#: ../../source/legal_notice.rst:37
+msgid ""
+"PANAME and its documentation are free/open-source software released under"
+" the **MIT License** (`MIT <https://spdx.org/licenses/MIT.html>`_)."
+msgstr ""
+"PANAME et sa documentation sont des logiciels libres/open source publiés "
+"sous la **licence MIT** (`MIT <https://spdx.org/licenses/MIT.html>`_)."
+
+#: ../../source/legal_notice.rst:40
+msgid ""
+"Copyright (c) 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN). See "
+"the `LICENSES/MIT.txt <https://github.com/paname-"
+"lib/paname/blob/main/LICENSES/MIT.txt>`_ file for the full license text "
+"and the project `licenses <https://github.com/paname-"
+"lib/paname/tree/main/LICENSES>`_ directory for the applicable SPDX "
+"identifiers."
+msgstr ""
+"Copyright (c) 2026 consortium PANAME (ANSSI, CNIL, Inria et PEReN). "
+"Consultez le fichier `LICENSES/MIT.txt "
+"<https://github.com/paname-"
+"lib/paname/blob/main/LICENSES/MIT.txt>`_ pour le texte intégral de la "
+"licence et le répertoire `licenses "
+"<https://github.com/paname-"
+"lib/paname/tree/main/LICENSES>`_ du projet pour les identifiants SPDX "
+"applicables."

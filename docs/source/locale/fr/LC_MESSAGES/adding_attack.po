@@ -1,0 +1,334 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PANAME \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"PO-Revision-Date: 2026-12-04 17:00+0100\n"
+"Last-Translator: PANAME Consortium <paname@inria.fr>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../source/adding_attack.rst:7
+msgid "Adding a new extraction technique"
+msgstr "Ajouter une nouvelle technique d'extraction"
+
+#: ../../source/adding_attack.rst:9
+msgid ""
+"This guide describes how to implement a new metric-based Membership "
+"Inference Attack (MIA) in PANAME, i.e. an extraction technique deriving "
+"from "
+":class:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA`."
+msgstr ""
+"Ce guide décrit comment implémenter une nouvelle Attaque d'Inférence "
+"d'Appartenance (MIA) basée sur une métrique dans PANAME, c'est-à-dire une"
+" technique d'extraction dérivant de "
+":class:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA`."
+
+#: ../../source/adding_attack.rst:12
+msgid "What are the ingredients of an MIA?"
+msgstr "Quels sont les ingrédients d'une MIA ?"
+
+#: ../../source/adding_attack.rst:13
+msgid ""
+"A metric-based MIA computes a score ``score(x)`` for each input sample "
+"``x``: the higher the score, the more likely ``x`` belongs to the "
+"training set."
+msgstr ""
+"Une MIA basée sur une métrique calcule un score ``score(x)`` pour chaque "
+"échantillon d'entrée ``x`` : plus le score est élevé, plus ``x`` a de "
+"probabilité d'appartenir au jeu d'entraînement."
+
+#: ../../source/adding_attack.rst:15
+msgid ""
+"Scores are computed from *signals*, i.e. quantities obtained from the "
+"model on each sample (loss values, logits, gradients...). Implementing an"
+" extraction technique therefore involves three objects:"
+msgstr ""
+"Les scores sont calculés à partir de *signaux*, c'est-à-dire de quantités"
+" obtenues du modèle sur chaque échantillon (valeurs de perte, logits, "
+"gradients...). Implémenter une technique d'extraction implique donc trois"
+" objets :"
+
+#: ../../source/adding_attack.rst:17
+msgid ""
+"a **model wrapper**, which exposes a capability of the audited model "
+"(e.g. computing a per-sample loss);"
+msgstr ""
+"un **model wrapper**, qui expose une capacité du modèle audité (p. ex. "
+"calculer une perte par échantillon) ;"
+
+#: ../../source/adding_attack.rst:18
+msgid ""
+"a **signal extractor**, which uses this capability to compute a signal on"
+" a batch;"
+msgstr ""
+"un **extracteur de signaux**, qui utilise cette capacité pour calculer un"
+" signal sur un batch ;"
+
+#: ../../source/adding_attack.rst:19
+msgid "the **technique class**, which turns the signals into membership scores."
+msgstr ""
+"la **classe de technique**, qui transforme les signaux en scores "
+"d'appartenance."
+
+#: ../../source/adding_attack.rst:21
+msgid "A more extensive presentation of MIAs is given in :doc:`theory`."
+msgstr "Une présentation plus approfondie des MIA est donnée dans :doc:`theory`."
+
+#: ../../source/adding_attack.rst:24
+msgid "1. Providing the signal"
+msgstr "1. Fournir le signal"
+
+#: ../../source/adding_attack.rst:25
+msgid ""
+"First, check in ``src/paname/signal_extraction/extractors.py`` whether an"
+" extractor already provides the signal needed by your extraction "
+"technique. Many techniques share the same signal: for instance, "
+"Perplexity, Min-k% and Z-lib all rely on the log-probabilities of the "
+"actual tokens. If a suitable extractor exists, go directly to :ref"
+":`adding-technique-wrapper` to check that the wrappers of the models you "
+"want to audit implement the protocol it requires."
+msgstr ""
+"D'abord, vérifiez dans ``src/paname/signal_extraction/extractors.py`` si "
+"un extracteur ne fournit pas déjà le signal dont votre technique "
+"d'extraction a besoin. Beaucoup de techniques partagent le même signal : "
+"par exemple, Perplexity, Min-k% et Z-lib reposent toutes sur les log-"
+"probabilités des tokens réels. Si un extracteur adapté existe, allez "
+"directement à :ref:`adding-technique-wrapper` pour vérifier que les "
+"wrappers des modèles que vous voulez auditer implémentent le protocole "
+"qu'il requiert."
+
+#: ../../source/adding_attack.rst:28
+msgid "1.1 Adding a signal extractor"
+msgstr "1.1 Ajouter un extracteur de signaux"
+
+#: ../../source/adding_attack.rst:29
+msgid ""
+"Otherwise, add a new extractor in ``extractors.py``. A signal extractor "
+"is a subclass of "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` "
+"implementing "
+":meth:`~paname.signal_extraction.extractors.SignalExtractor.extract`, "
+"which returns the signal for each sample of the ``batch``. The returned "
+"signal is one of the types in :data:`~paname.typing.SignalBatch` (e.g. "
+":data:`~paname.typing.ScalarSignalBatch`, "
+":data:`~paname.typing.ArraySignalBatch`, "
+":data:`~paname.typing.TopKLogProbsSignalBatch`), whose first dimension is"
+" the batch."
+msgstr ""
+"Sinon, ajoutez un nouvel extracteur dans ``extractors.py``. Un extracteur"
+" de signaux est une sous-classe de "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` "
+"implémentant "
+":meth:`~paname.signal_extraction.extractors.SignalExtractor.extract`, qui"
+" renvoie le signal pour chaque échantillon du ``batch``. Le signal "
+"renvoyé est l'un des types de :data:`~paname.typing.SignalBatch` (p. ex. "
+":data:`~paname.typing.ScalarSignalBatch`, "
+":data:`~paname.typing.ArraySignalBatch`, "
+":data:`~paname.typing.TopKLogProbsSignalBatch`), dont la première "
+"dimension est le batch."
+
+#: ../../source/adding_attack.rst:31
+msgid ""
+"The extractor does not depend on a concrete model class, but on a "
+"protocol describing the capability it needs (in the example below, "
+"``LossModelWrapper``, see :ref:`adding-technique-protocol`)."
+msgstr ""
+"L'extracteur ne dépend pas d'une classe de modèle concrète, mais d'un "
+"protocole décrivant la capacité dont il a besoin (dans l'exemple ci-"
+"dessous, ``LossModelWrapper``, voir :ref:`adding-technique-protocol`)."
+
+#: ../../source/adding_attack.rst:33
+msgid "Example: loss extractor"
+msgstr "Exemple : extracteur de perte (loss)"
+
+#: ../../source/adding_attack.rst:43
+msgid "1.2 Preparing the protocol"
+msgstr "1.2 Préparer le protocole"
+
+#: ../../source/adding_attack.rst:44
+msgid ""
+"The capability required by the extractor is described by a protocol (a "
+"subclass of ``typing.Protocol``) in "
+"``src/paname/signal_extraction/model_wrappers/base.py``. If the "
+"capability already exists (loss, logits, labels...), reuse the existing "
+"protocol and go to :ref:`adding-technique-wrapper`."
+msgstr ""
+"La capacité requise par l'extracteur est décrite par un protocole (une "
+"sous-classe de ``typing.Protocol``) dans "
+"``src/paname/signal_extraction/model_wrappers/base.py``. Si la capacité "
+"existe déjà (perte, logits, labels...), réutilisez le protocole existant "
+"et allez à :ref:`adding-technique-wrapper`."
+
+#: ../../source/adding_attack.rst:46
+msgid ""
+"A protocol only declares the methods a model wrapper must provide. Any "
+"wrapper implementing them can be used by the extractor, whatever the "
+"underlying model (scikit-learn, PyTorch, Hugging Face...), and the type "
+"checker reports a wrapper lacking the required method before the "
+"extraction technique is run. Each protocol describes a single capability,"
+" so that a wrapper only implements what its model can actually provide."
+msgstr ""
+"Un protocole ne fait que déclarer les méthodes qu'un model wrapper doit "
+"fournir. Tout wrapper les implémentant peut être utilisé par "
+"l'extracteur, quel que soit le modèle sous-jacent (scikit-learn, PyTorch,"
+" Hugging Face...), et le vérificateur de types signale un wrapper "
+"manquant la méthode requise avant que la technique d'extraction ne soit "
+"exécutée. Chaque protocole décrit une seule capacité, afin qu'un wrapper "
+"n'implémente que ce que son modèle peut réellement fournir."
+
+#: ../../source/adding_attack.rst:48
+msgid "Example: protocol for the loss capability"
+msgstr "Exemple : protocole pour la capacité perte (loss)"
+
+#: ../../source/adding_attack.rst:61
+msgid "1.3 Implementing the protocol in model wrappers"
+msgstr "1.3 Implémenter le protocole dans les model wrappers"
+
+#: ../../source/adding_attack.rst:62
+msgid ""
+"The model wrappers of the models you want to audit must then implement "
+"the method declared by the protocol. Wrappers are grouped by backend in "
+"``src/paname/signal_extraction/model_wrappers/`` (``sklearn.py``, "
+"``huggingface_lm.py``...). Only the wrappers for which the capability "
+"makes sense need to implement it; if your model type has no wrapper yet, "
+"create one."
+msgstr ""
+"Les model wrappers des modèles que vous voulez auditer doivent alors "
+"implémenter la méthode déclarée par le protocole. Les wrappers sont "
+"regroupés par backend dans "
+"``src/paname/signal_extraction/model_wrappers/`` (``sklearn.py``, "
+"``huggingface_lm.py``...). Seuls les wrappers pour lesquels la capacité a"
+" du sens doivent l'implémenter ; si votre type de modèle n'a pas encore "
+"de wrapper, créez-en un."
+
+#: ../../source/adding_attack.rst:64
+msgid ""
+"By convention, a wrapper explicitly inherits from the protocols it "
+"implements, parametrized by the batch type it accepts. The type checker "
+"then verifies the implementation as soon as the class is defined."
+msgstr ""
+"Par convention, un wrapper hérite explicitement des protocoles qu'il "
+"implémente, paramétrés par le type de batch qu'il accepte. Le "
+"vérificateur de types vérifie alors l'implémentation dès que la classe "
+"est définie."
+
+#: ../../source/adding_attack.rst:66
+msgid "Example: scikit-learn regressor wrapper implementing the loss capability"
+msgstr ""
+"Exemple : wrapper de régresseur scikit-learn implémentant la capacité "
+"perte (loss)"
+
+#: ../../source/adding_attack.rst:79
+msgid ""
+"A wrapper can provide several capabilities by inheriting from several "
+"protocols, e.g. ``SklearnClassifierWrapper`` implements both "
+"``LogitsModelWrapper`` and ``LossModelWrapper``."
+msgstr ""
+"Un wrapper peut fournir plusieurs capacités en héritant de plusieurs "
+"protocoles, p. ex. ``SklearnClassifierWrapper`` implémente à la fois "
+"``LogitsModelWrapper`` et ``LossModelWrapper``."
+
+#: ../../source/adding_attack.rst:84
+msgid "2. Defining the extraction technique class"
+msgstr "2. Définir la classe de technique d'extraction"
+
+#: ../../source/adding_attack.rst:85
+msgid ""
+"An extraction technique class is a subclass of "
+":class:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA`, "
+"parametrized by the protocol its model wrapper must implement. Signal "
+"extraction and scoring are split into two methods, so that signals can be"
+" cached and scoring can be tested without any model:"
+msgstr ""
+"Une classe de technique d'extraction est une sous-classe de "
+":class:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA`, "
+"paramétrée par le protocole que son model wrapper doit implémenter. "
+"L'extraction de signaux et le scoring sont séparés en deux méthodes, afin"
+" que les signaux puissent être mis en cache et que le scoring puisse être"
+" testé sans aucun modèle :"
+
+#: ../../source/adding_attack.rst:87
+msgid "``_acquire_signals`` extracts the signals over the MIA dataset;"
+msgstr "``_acquire_signals`` extrait les signaux sur le dataset de la MIA ;"
+
+#: ../../source/adding_attack.rst:88
+msgid ""
+"``compute_mia_score_from_signals`` is a ``@staticmethod`` turning these "
+"signals into one score per sample (higher meaning more likely member)."
+msgstr ""
+"``compute_mia_score_from_signals`` est une ``@staticmethod`` qui "
+"transforme ces signaux en un score par échantillon (plus élevé signifiant"
+" plus probable d'être membre)."
+
+#: ../../source/adding_attack.rst:90
+msgid ""
+"``_acquire_signals`` must return a ``NamedTuple`` whose field names match"
+" the parameters of ``compute_mia_score_from_signals``, as ``LossSignals``"
+" in the example below. Hyperparameters (e.g. ``k`` for Min-k%) are "
+"exposed through the ``_parameters`` property."
+msgstr ""
+"``_acquire_signals`` doit renvoyer une ``NamedTuple`` dont les noms de "
+"champs correspondent aux paramètres de "
+"``compute_mia_score_from_signals``, comme ``LossSignals`` dans l'exemple "
+"ci-dessous. Les hyperparamètres (p. ex. ``k`` pour Min-k%) sont exposés "
+"par la propriété ``_parameters``."
+
+#: ../../source/adding_attack.rst:92
+msgid ""
+"``fit_mia`` must also be implemented: extraction techniques that need no "
+"calibration set ``requires_fitting = False`` and leave it empty, as in "
+"the example below."
+msgstr ""
+"``fit_mia`` doit aussi être implémentée : les techniques d'extraction qui"
+" n'ont pas besoin de calibration définissent ``requires_fitting = False``"
+" et la laissent vide, comme dans l'exemple ci-dessous."
+
+#: ../../source/adding_attack.rst:94
+msgid "Example: loss-based extraction technique"
+msgstr "Exemple : technique d'extraction basée sur la perte (loss)"
+
+#: ../../source/adding_attack.rst:122
+msgid "Example: using the technique"
+msgstr "Exemple : utiliser la technique"
+
+#: ../../source/adding_attack.rst:133
+msgid "3. Registering the extraction technique"
+msgstr "3. Enregistrer la technique d'extraction"
+
+#: ../../source/adding_attack.rst:134
+#, python-brace-format
+msgid ""
+"To run the extraction technique with ``paname mia run``, add its name to "
+"``MIAName`` and an entry to ``MIA_REGISTRY`` in "
+"``src/paname/cli/mia.py``, with the default arguments of its constructor "
+"(e.g. ``\"Min-k-prob\": (MinKProbMIA, {\"k\": 10})``)."
+msgstr ""
+"Pour exécuter la technique d'extraction avec ``paname mia run``, ajoutez "
+"son nom à ``MIAName`` et une entrée à ``MIA_REGISTRY`` dans "
+"``src/paname/cli/mia.py``, avec les arguments par défaut de son "
+"constructeur (p. ex. ``\"Min-k-prob\": (MinKProbMIA, {\"k\": 10})``)."
+
+#: ../../source/adding_attack.rst:137
+msgid "4. Contributing your extraction technique"
+msgstr "4. Contribuer votre technique d'extraction"
+
+#: ../../source/adding_attack.rst:138
+msgid ""
+"To get your extraction technique merged into PANAME, follow the "
+"guidelines in `CONTRIBUTING.md` (issue, branch, tests, code quality "
+"checks and merge request)."
+msgstr ""
+"Pour faire intégrer votre technique d'extraction dans PANAME, suivez les "
+"directives de `CONTRIBUTING.md` (issue, branche, tests, contrôles de "
+"qualité du code et merge request)."
+

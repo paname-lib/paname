@@ -11,14 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from docs.source._ext.guidance_catalogue import load_catalogue
+from docs.source._ext.guidance_catalogue import load_catalogue, load_catalogue_fr
 
 
 CATALOGUE = load_catalogue()
+# Structural parity with the English catalogue is enforced at import time.
+CATALOGUE_FR = load_catalogue_fr()
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run_engine(method, *args):
+def run_engine(method, *args, catalogue=CATALOGUE):
     node = shutil.which("node")
     if node is None:
         pytest.skip("JavaScript recommendation tests require Node.js")
@@ -30,7 +32,7 @@ process.stdout.write(JSON.stringify(engine[method](...args)));
 """
     result = subprocess.run(
         [node, "-e", script, str(ROOT / "docs/source/_static/guidance.js")],
-        input=json.dumps({"method": method, "args": [CATALOGUE, *args]}),
+        input=json.dumps({"method": method, "args": [catalogue, *args]}),
         text=True,
         capture_output=True,
         check=True,
@@ -291,5 +293,33 @@ def test_catalogue_links_exist():
     paths += [attack["source"] for attack in CATALOGUE["attacks"].values()]
     paths += [example["path"] for example in CATALOGUE["examples"]]
     paths += ["src/paname/signal_extraction/model_wrappers/" + wrapper["file"] for wrapper in CATALOGUE["wrappers"]]
+    for path in paths:
+        assert (ROOT / path).is_file(), path
+
+
+def test_fr_catalogue_reproduces_en_recommendations():
+    profile = {
+        "task": "causal_lm",
+        "backend": "huggingface",
+        "families": ["mia", "reconstruction", "discoverable_extraction"],
+        "facts": {"logprobs": True, "text_generation": True, "sampling": True, "calibration": False},
+    }
+    en = run_engine("evaluate", profile)
+    fr = run_engine("evaluate", profile, catalogue=CATALOGUE_FR)
+    assert [result["name"] for result in fr] == [result["name"] for result in en]
+    assert {result["name"]: result["status"] for result in fr} == {result["name"]: result["status"] for result in en}
+
+
+def test_fr_catalogue_question_keys_match_en():
+    en = run_engine("questionKeys", "image_classification", {"shadow_models": True}, "torch")
+    fr = run_engine("questionKeys", "image_classification", {"shadow_models": True}, "torch", catalogue=CATALOGUE_FR)
+    assert fr == en
+
+
+def test_fr_catalogue_links_exist():
+    paths = [CATALOGUE_FR["customNotebook"]]
+    paths += [attack["source"] for attack in CATALOGUE_FR["attacks"].values()]
+    paths += [example["path"] for example in CATALOGUE_FR["examples"]]
+    paths += ["src/paname/signal_extraction/model_wrappers/" + wrapper["file"] for wrapper in CATALOGUE_FR["wrappers"]]
     for path in paths:
         assert (ROOT / path).is_file(), path

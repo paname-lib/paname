@@ -7,6 +7,7 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -26,6 +27,12 @@ project = _project["name"].upper()
 author = ", ".join(a["name"] for a in _project["authors"])
 project_copyright = f"2025-2026, {author}"
 release = _project["version"]
+
+# Language of the rendered docs. English is the source language of the RST
+# files; the French build renders the same tree with the translations from
+# docs/locale (set PANAME_DOCS_LANG=fr, see `make html-fr` in docs/Makefile).
+language = os.environ.get("PANAME_DOCS_LANG", "en")
+locale_dirs = ["locale/"]
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -153,6 +160,7 @@ html_theme_options = {
 
 html_context = {
     "repository_url": _project["urls"]["Repository"],
+    "current_language": language,
 }
 
 html_static_path = ["_static"]
