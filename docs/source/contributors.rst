@@ -49,4 +49,16 @@ Thanks to the following contributors for their work :
 * Hanene Brachemi Meftah
 * César Pichon
 * Tom Seimandi
-* Lucas Serrano
+* Lucas Serranot
+
+Citing PANAME
+-------------
+
+Please add citations to the following paper if you use Paname in a scientific project :
+
+> CITATION
+
+Bibtex entry :
+
+> Bibtext
+
