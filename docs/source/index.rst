@@ -15,8 +15,14 @@
      <img class="only-dark" src="_static/paname-logo-dark.svg" alt="PANAME logo" width="500"/>
    </p>
 
-PANAME aims at facilitating the evaluation of AI models' memorization of their training data, by aggregating and standardizing data extraction techniques. This evaluation can be mandatory in certain situations under `personal data protection laws such as GDPR <https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en>`_.
-To this end the library is meant to
+PANAME aims at facilitating the evaluation of AI models' memorization of their
+training data, by aggregating and standardizing data extraction techniques.
+This standardization will help researchers investigate new methods and unify
+reporting on them. For data controllers, this evaluation can be mandatory in certain situations under
+`personal data protection laws such as
+GDPR <https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en>`_. PANAME aims to help them implementing some of these techniques at a lower cost.
+
+To these ends the library is meant to
 
 * define and implement abstractions for the different data extraction techniques
 * facilitate running extraction technique on production AI models at lower cost
