@@ -14,7 +14,7 @@ orientationNote = "Ces réponses pointent vers des approches à explorer."
 [tasks]
 "causal_lm" = "Texte — modélisation de langage causale"
 "text_classification" = "Texte — classification de séquences"
-"token_classification" = "Texte — classification de jetons"
+"token_classification" = "Texte — classification de tokens"
 "image_classification" = "Images — classification"
 "tabular_classification" = "Données tabulaires — classification"
 "tabular_regression" = "Données tabulaires — régression"
@@ -49,8 +49,8 @@ related = []
 
 [facts."logprobs"]
 wrapperMethods = ["get_causal_logprobs"]
-label = "Obtenir une probabilité pour chaque mot ou partie de mot (jeton) d'un texte fourni"
-help = "Il faut pouvoir soumettre son propre texte et obtenir la probabilité de chaque jeton qui le compose. Des probabilités uniquement pour le texte généré ou pour les prochains jetons les plus probables ne suffisent pas."
+label = "Obtenir une probabilité pour chaque mot ou partie de mot (token) d'un texte fourni"
+help = "Il faut pouvoir soumettre son propre texte et obtenir la probabilité de chaque token qui le compose. Des probabilités uniquement pour le texte généré ou pour les prochains tokens les plus probables ne suffisent pas."
 group = "signals"
 related = []
 
@@ -78,7 +78,7 @@ related = ["reconstruction_text"]
 [facts."sampling"]
 wrapperMethods = ["check_sampling_parameters", "generate_text"]
 label = "Contrôler la façon dont le modèle génère du texte"
-help = "Par exemple, ajuster le degré d'aléa de la sortie (température) et le nombre de prochains jetons candidats proposés par le modèle (top-k)."
+help = "Par exemple, ajuster le degré d'aléa de la sortie (température) et le nombre de prochains tokens candidats proposés par le modèle (top-k)."
 group = "signals"
 related = []
 
@@ -104,7 +104,7 @@ related = []
 [facts."logits"]
 wrapperMethods = ["get_logits"]
 label = "Obtenir des scores de taille fixe (logits) pour chaque exemple"
-help = "Ce sont les scores bruts du modèle avant conversion en probabilités, par exemple un score par label possible. Chaque exemple doit avoir le même nombre de scores. Les modèles de langage peuvent au contraire renvoyer des scores par jeton ; ceux-ci nécessitent une préparation supplémentaire."
+help = "Ce sont les scores bruts du modèle avant conversion en probabilités, par exemple un score par label possible. Chaque exemple doit avoir le même nombre de scores. Les modèles de langage peuvent au contraire renvoyer des scores par token ; ceux-ci nécessitent une préparation supplémentaire."
 group = "signals"
 related = []
 
@@ -143,7 +143,7 @@ related = []
 [facts."shadow_training"]
 showIf = "shadow_models"
 label = "Entraîner des modèles supplémentaires sur des données similaires aux données d'entraînement de votre modèle"
-help = "Certaines techniques comparent votre modèle à des modèles supplémentaires, dits modèles fantômes. Choisir oui si vous pouvez les entraîner, même si vous ne l'avez pas encore fait."
+help = "Certaines techniques comparent votre modèle à des modèles supplémentaires, dits shadow models. Choisir oui si vous pouvez les entraîner, même si vous ne l'avez pas encore fait."
 group = "resources"
 related = []
 
@@ -187,8 +187,8 @@ related = []
 
 [facts."topk_logprobs"]
 wrapperMethods = ["get_causal_logprobs_topk"]
-label = "Obtenir les prochains jetons les plus probables et leurs probabilités à chaque position"
-help = "Pour chaque position d'un texte fourni, il faut une liste de prochains jetons probables avec leurs probabilités et leurs identifiants numériques (token IDs). Une probabilité uniquement pour le jeton déjà présent dans le texte ne suffit pas."
+label = "Obtenir les prochains tokens les plus probables et leurs probabilités à chaque position"
+help = "Pour chaque position d'un texte fourni, il faut une liste de prochains tokens probables avec leurs probabilités et leurs identifiants numériques (token IDs). Une probabilité uniquement pour le token déjà présent dans le texte ne suffit pas."
 group = "signals"
 related = []
 
@@ -240,7 +240,7 @@ brief = "Utiliser la prévisibilité d'un texte fourni pour le modèle de langag
 [attacks."Min-k-prob"]
 approach = "signal_mia"
 cost = 1
-computation = "Faible : un passage avant et un tri des jetons."
+computation = "Faible : un passage avant et un tri des tokens."
 family = "mia"
 tasks = ["causal_lm"]
 source = "src/paname/extraction_techniques/mia/min_k_prob.py"
@@ -318,33 +318,33 @@ brief = "Explorer les variations de prédictions près des frontières de décis
 [attacks."direct-attack-model"]
 approach = "learned_mia"
 cost = 1
-computation = "Faible dans la configuration générique : extraction des signaux cible et un classifieur d'attaque à entraîner. Pour les LLM, la préparation et le stockage des caractéristiques peuvent être importants ; commencer par les MIA scalaires ou à probabilités de jetons."
+computation = "Faible dans la configuration générique : extraction des signaux cible et un classifieur d'attaque à entraîner. Pour les LLM, la préparation et le stockage des caractéristiques peuvent être importants ; commencer par les MIA scalaires ou à probabilités de tokens."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA"
 requires = ["calibration"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
-configuration = "Fournir un SignalExtractor adapté et des caractéristiques de taille fixe ; la CLI utilise par défaut LogitsExtractor. Les logits de jetons exigent des dimensions cohérentes sur tous les batches."
+configuration = "Fournir un SignalExtractor adapté et des caractéristiques de taille fixe ; la CLI utilise par défaut LogitsExtractor. Les logits de tokens exigent des dimensions cohérentes sur tous les batches."
 brief = "Apprendre une décision d'appartenance à partir d'exemples dont l'appartenance est connue."
 
 [attacks."shadow-attack-model"]
 approach = "learned_mia"
 cost = 5
-computation = "Très élevé : plusieurs modèles fantômes et un classifieur d'attaque à entraîner."
+computation = "Très élevé : plusieurs shadow models et un classifieur d'attaque à entraîner."
 family = "mia"
 tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA"
 requires = ["shadow_pool", "shadow_data"]
 any_of = [["loss", "logits", "embeddings", "gradients"]]
-configuration = "Fournir un SignalExtractor adapté, supporté par le modèle cible et les modèles fantômes ; la CLI utilise par défaut LogitsExtractor. Les logits de jetons exigent des dimensions cohérentes sur tous les batches."
+configuration = "Fournir un SignalExtractor adapté, supporté par le modèle cible et les shadow models ; la CLI utilise par défaut LogitsExtractor. Les logits de tokens exigent des dimensions cohérentes sur tous les batches."
 brief = "Apprendre une décision d'appartenance en utilisant des modèles supplémentaires entraînés."
 
 [attacks."LiRA"]
 approach = "signal_mia"
 cost = 4
-computation = "Élevé : plusieurs modèles fantômes à entraîner et à scorer."
+computation = "Élevé : plusieurs shadow models à entraîner et à scorer."
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/lira.py"
@@ -352,13 +352,13 @@ apiReference = "generated/paname.extraction_techniques.mia.lira.html#paname.extr
 requires = ["shadow_data", "population_data"]
 any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
-configuration = "Utiliser un pool de modèles fantômes prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par jeton ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux modèles fantômes et aux données de comparaison."
+configuration = "Utiliser un pool de shadow models prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par token ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux shadow models et aux données de comparaison."
 brief = "Comparer les scores de réponse avec des modèles supplémentaires entraînés sur des sous-ensembles connus."
 
 [attacks."RMIA"]
 approach = "signal_mia"
 cost = 4
-computation = "Élevé : plusieurs modèles fantômes à entraîner et des comparaisons avec la population."
+computation = "Élevé : plusieurs shadow models à entraîner et des comparaisons avec la population."
 family = "mia"
 tasks = ["text_classification", "token_classification", "image_classification", "tabular_classification"]
 source = "src/paname/extraction_techniques/mia/rmia.py"
@@ -366,7 +366,7 @@ apiReference = "generated/paname.extraction_techniques.mia.rmia.html#paname.extr
 requires = ["shadow_data", "population_data"]
 any_of = [["shadow_pool", "shadow_training"], ["logits", "loss", "embeddings", "gradients"]]
 conditionalRequires = { logits = ["true_labels"] }
-configuration = "Utiliser un pool de modèles fantômes prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par jeton ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux modèles fantômes et aux données de comparaison."
+configuration = "Utiliser un pool de shadow models prêt ou en entraîner un sur des données représentatives ; l'entraînement doit être terminé avant de lancer l'attaque. Les logits de classe exigent les vrais labels ; les logits par token ne sont pas des scores de classe pour cette technique. Appliquer les mêmes transformations de signaux à la cible, aux shadow models et aux données de comparaison."
 brief = "Comparer les scores de réponse en utilisant des modèles supplémentaires et des données de comparaison."
 
 [attacks."LLMFromSamplingReconstruction"]
@@ -399,14 +399,14 @@ brief = "Générer des images candidates et rechercher des motifs fortement rép
 [attacks."DiscoverableExtraction"]
 approach = "extraction"
 cost = 1
-computation = "Scoring de jetons sur des paires préfixe/suffixe ; le coût dépend de la longueur des séquences et du top-k."
+computation = "Scoring de tokens sur des paires préfixe/suffixe ; le coût dépend de la longueur des séquences et du top-k."
 family = "discoverable_extraction"
 tasks = ["causal_lm"]
 source = "src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py"
 apiReference = "generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation.html#paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction"
 requires = ["topk_logprobs", "prefix_suffix"]
 any_of = []
-configuration = "Utiliser des paires préfixe/suffixe non vides sous forme de token IDs du tokenizer du modèle. Préserver ces IDs lors du prétraitement du wrapper et garder chaque paire complète dans la fenêtre de contexte. Choisir une politique de scoring supportée. Pour les API distantes, vérifier le point d'accès /tokenize, utiliser top_k <= 20 et s'assurer que les IDs de jetons candidats peuvent être récupérés. Aucun appel de génération de texte n'est requis."
+configuration = "Utiliser des paires préfixe/suffixe non vides sous forme de token IDs du tokenizer du modèle. Préserver ces IDs lors du prétraitement du wrapper et garder chaque paire complète dans la fenêtre de contexte. Choisir une politique de scoring supportée. Pour les API distantes, vérifier le point d'accès /tokenize, utiliser top_k <= 20 et s'assurer que les IDs de tokens candidats peuvent être récupérés. Aucun appel de génération de texte n'est requis."
 brief = "Mesurer la probabilité avec laquelle un modèle de langage reproduit un suffixe connu après son préfixe."
 
 [[examples]]
@@ -483,7 +483,7 @@ families = ["mia"]
 tasks = ["token_classification"]
 backend = "huggingface"
 path = "paname_use_cases/bert_wnut.py"
-purpose = "Classification de jetons"
+purpose = "Classification de tokens"
 families = ["mia"]
 
 [[examples]]
@@ -518,14 +518,14 @@ families = ["mia"]
 tasks = ["tabular_classification", "tabular_regression"]
 backend = "sklearn"
 path = "examples/others/sklearn_shadow_models_offline.py"
-purpose = "Audit avec modèles fantômes"
+purpose = "Audit avec shadow models"
 families = ["mia"]
 
 [[examples]]
 tasks = ["image_classification"]
 backend = "torch"
 path = "examples/cookbook/3.mia_torchclassifier_w_shadow_models.ipynb"
-purpose = "Audit d'images avec modèles fantômes"
+purpose = "Audit d'images avec shadow models"
 families = ["mia"]
 
 [[examples]]
@@ -562,7 +562,7 @@ tasks = ["causal_lm"]
 name = "HuggingfaceCausalLMWrapper"
 signals = ["loss", "logits", "embeddings", "gradients", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "huggingface_lm.py"
-outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, génération de texte, logits par jeton, embeddings et gradients de la dernière couche. Les logits de jetons et les embeddings exigent des dimensions cohérentes sur tous les batches pour les attaques apprises ; les embeddings et les gradients dépendent de l'architecture du modèle. L'extraction découvrable nécessite un prétraitement en token IDs."
+outputs = "Perte par exemple, log-probabilités de tokens réels et top-k, génération de texte, logits par token, embeddings et gradients de la dernière couche. Les logits de tokens et les embeddings exigent des dimensions cohérentes sur tous les batches pour les attaques apprises ; les embeddings et les gradients dépendent de l'architecture du modèle. L'extraction découvrable nécessite un prétraitement en token IDs."
 
 [[wrappers]]
 backend = "huggingface"
@@ -570,7 +570,7 @@ tasks = ["token_classification"]
 name = "HuggingfaceTokenClassificationWrapper"
 signals = ["loss", "logits", "gradients"]
 file = "huggingface_token_classification.py"
-outputs = "Perte par exemple, logits par jeton et gradients de perte de la dernière couche, avec alignement des labels mot-jeton. Les logits comportent une dimension jeton."
+outputs = "Perte par exemple, logits par token et gradients de perte de la dernière couche, avec alignement des labels mot-token. Les logits comportent une dimension token."
 
 [[wrappers]]
 backend = "torch"
@@ -610,7 +610,7 @@ tasks = ["causal_lm"]
 name = "GGUFModelWrapper"
 signals = ["loss", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "gguf_lm.py"
-outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, et génération de texte. Les logits causaux ne sont pas des scores de classe de taille fixe. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite l'extra gguf-llm."
+outputs = "Perte par exemple, log-probabilités de tokens réels et top-k, et génération de texte. Les logits causaux ne sont pas des scores de classe de taille fixe. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite l'extra gguf-llm."
 
 [[wrappers]]
 backend = "vllm"
@@ -618,7 +618,7 @@ tasks = ["causal_lm"]
 name = "VllmModelWrapper"
 signals = ["loss", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "vllm_offline_lm.py"
-outputs = "Perte par exemple, log-probabilités de jetons réels et top-k, et génération de texte. Pour LLMFromSamplingReconstruction, mettre initial_temp égal à final_temp et typical_p à 1. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite CUDA et l'extra vllm-llm."
+outputs = "Perte par exemple, log-probabilités de tokens réels et top-k, et génération de texte. Pour LLMFromSamplingReconstruction, mettre initial_temp égal à final_temp et typical_p à 1. L'extraction découvrable nécessite un prétraitement en token IDs. Nécessite CUDA et l'extra vllm-llm."
 
 [[wrappers]]
 backend = "api"
@@ -626,7 +626,7 @@ tasks = ["causal_lm"]
 name = "OpenAICompatibleLLMWrapper"
 signals = ["loss", "logprobs", "topk_logprobs"]
 file = "online_api_lm.py"
-outputs = "La perte par exemple et les log-probabilités de jetons réels nécessitent le scoring de prompt (echo et max_tokens=0). Les probabilités top-k nécessitent en plus /tokenize, des token IDs récupérables et top_k <= 20. Le prétraitement en token IDs est requis pour l'extraction découvrable. Ce wrapper n'implémente pas la génération de texte."
+outputs = "La perte par exemple et les log-probabilités de tokens réels nécessitent le scoring de prompt (echo et max_tokens=0). Les probabilités top-k nécessitent en plus /tokenize, des token IDs récupérables et top_k <= 20. Le prétraitement en token IDs est requis pour l'extraction découvrable. Ce wrapper n'implémente pas la génération de texte."
 
 [[wrappers]]
 backend = "diffusers"

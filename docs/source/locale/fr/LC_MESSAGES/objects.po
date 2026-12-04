@@ -734,7 +734,7 @@ msgstr ""
 "la génération. Un jeu de données et un constructeur de dataloader "
 "fournissent les données à traiter ; les extracteurs de signaux utilisent "
 "le wrapper pour obtenir des quantités telles que des pertes ou des "
-"probabilités. Voir :doc:`data` pour les aides de jeux de données et de "
+"probabilités. Voir :doc:`data` pour les helpers de jeux de données et de "
 "dataloaders."
 
 #: ../../source/objects/extraction_techniques.rst:19
