@@ -33,6 +33,11 @@ To this end the library is meant to
    compliance with applicable data-protection regulations (in particular the GDPR); such an assessment requires a
    case-by-case analysis by a data controller with its supporting documentation.
 
+.. admonition:: Citation
+   :class: note
+
+   CITATION
+
 Extraction techniques
 ---------------------
 
