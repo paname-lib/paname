@@ -48,10 +48,12 @@ creating a parallel one.**
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
-| CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/cli/mia.py` |
+| Technique configuration (`--configs.*`) | `Configurable`, `build_config_container` | `src/paname/extraction_techniques/configurable.py` |
+| CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY`, `STOCHASTIC_MIAS` | `src/paname/cli/mia.py` |
 | CLI (`paname experimental discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/cli/discoverable_extraction.py` |
 | CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/cli/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
+| Technique guidance / taxonomy (validated by `tests/unit/test_guidance.py`) | `taxonomy.toml` | `docs/guidance/taxonomy.toml` |
 
 The CLI is organized by extraction technique — `mia`, `experimental discoverable-extraction` and
 `reconstruction` — each exposing `list`, `run` and `use-cases` subcommands. Explore with
@@ -64,15 +66,17 @@ Conventions to follow:
   - `compute_mia_score_from_signals(...)` is a pure `@staticmethod` taking those signals (testable without any model);
   - tuning knobs (e.g. `k` in Min-K%) are exposed through the `_parameters` property.
   
-  Use `AbstractMIA` (per-batch `compute_batch_mia_score`) only when the extraction technique cannot be decomposed this way.
+  Use `AbstractMIA` (per-batch `compute_mia_score`) only when the extraction technique cannot be decomposed this way.
 - Reference-free extraction techniques set `requires_fitting = False` and make `fit_mia` a no-op.
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
 - New MIAs and MIA use cases must be registered in `src/paname/cli/mia.py`
   (discoverable-extraction and reconstruction techniques/use cases have their own
   registries in `src/paname/experimental/cli/discoverable_extraction.py` and `src/paname/cli/reconstruction.py`).
-- New final, concrete extraction techniques must also be re-exported at the top level of their technique
+- New final, concrete extraction techniques and model wrappers must also be re-exported at the top level of their
   package (`src/paname/extraction_techniques/mia/__init__.py`,
-  `src/paname/experimental/extraction_techniques/discoverable_extraction/__init__.py`), so that
+  `src/paname/extraction_techniques/reconstruction/__init__.py`,
+  `src/paname/experimental/extraction_techniques/discoverable_extraction/__init__.py`, and
+  `src/paname/signal_extraction/model_wrappers/__init__.py` which lazily re-exports optional-extra wrappers), so that
   `from paname.extraction_techniques.<technique> import <Technique>` works. Base/abstract
   classes and internal plumbing stay behind deep imports (not top-level exports).
 
@@ -107,7 +111,7 @@ on your own: keep it consistent across languages and ask a human to review it.
 ### When an interface looks wrong
 Do **not** silently work around it, fork it, or change its signature inside an unrelated task.
 Instead: stop, describe the flaw (file, symbol, why it's a problem, proposed fix), and ask the user.
-If they agree, the fix goes in a **dedicated MR**, separate from the feature work.
+If they agree, the fix goes in a **dedicated PR**, separate from the feature work.
 
 ## Tests
 
@@ -124,13 +128,13 @@ If they agree, the fix goes in a **dedicated MR**, separate from the feature wor
   functional smoke test.
 - Test behaviour through public interfaces, not private helpers.
 
-## Commits and merge requests
+## Commits and pull requests
 
 Full process in `CONTRIBUTING.md`. The rules you must always follow:
-- Branch name: `<issue_number>-<summary>`, created from `origin/main`. Every MR is linked to an issue.
+- Branch name: `<issue_number>-<summary>`, created from `origin/main`. Every PR is linked to an issue.
 - Commit message: a short purpose line, a blank line, then a description; end with `Fix #<issue_number>`.
 - Add the trailer `Assisted-by: <tool / model name>` to every commit you generated or substantially edited.
-- Keep MRs that touch core interfaces small and scoped to that interface change.
+- Keep PRs that touch core interfaces small and scoped to that interface change.
 
 ## Don't
 

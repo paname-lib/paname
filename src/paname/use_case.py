@@ -41,10 +41,6 @@ class PanameUseCase(Generic[ModelWrapperT, BatchT]):
     MIAs that compare the audited model against a relevant reference model.
     Reference model can be chosen as an open-source alternative to the target model,
     that is as close as possible to the target model in terms of architecture and training data.
-    `reference_model_wrapper_factory` is optional. Used for reference-based
-    MIAs that compare the audited model against a relevant reference model.
-    Reference model can be chosen as an open-source alternative to the target model,
-    that is as close as possible to the target model in terms of architecture and training data.
     """
 
     name: str

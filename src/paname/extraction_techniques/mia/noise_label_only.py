@@ -17,7 +17,7 @@ from paname.typing import LabelSignal, MIAScore, SklearnData, TorchData
 
 
 class NoiseLabelOnlySignal(NamedTuple):
-    """Signals extracted by :class:`MinKProbMIA._acquire_signals`."""
+    """Signals extracted by :class:`NoiseLabelOnlyMIA._acquire_signals`."""
 
     true_labels: LabelSignal
     perturbated_pred_labels: tuple[LabelSignal, ...]
@@ -93,7 +93,7 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
+    :class:`paname.extraction_techniques.mia.loss.LossMIA`
         A simpler technique for when loss values are available.
     """
 
