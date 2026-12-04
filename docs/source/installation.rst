@@ -78,7 +78,7 @@ To work with LLM inference engines you have four configurations:
 Development with containers
 ---------------------------
 
-To reproduce the development environment using containers (used in the CI at PEReN), there
+To reproduce the development environment using containers, there
 is a Dockerfile available based on Python 3.11 with uv 0.13.4. Alternatively, use ``podman``.
 
 .. code-block:: bash
