@@ -212,6 +212,17 @@ PEReN), and is made public through this repository. The contribution process is 
 
 PANAME is a joint project of ANSSI, CNIL, INRIA and PEReN.
 Inria
+
+# Citation
+
+Please add citations to the following paper if you use Paname in a scientific project :
+
+> CITATION
+
+Bibtex entry :
+
+> Bibtext
+
 # Acknowledgment
 
 This work was (partially) funded by the National Research Agency under the France 2030 program, with the reference ANR-25-APEV-0001.
