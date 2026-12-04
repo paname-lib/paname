@@ -104,6 +104,6 @@ Discoverable extraction
 the extraction rate and evaluated examples. Its Wikipedia use case produces
 a graph rather than the Markdown reports described above.
 
-.. autoclass:: paname.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtractionResult
+.. autoclass:: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtractionResult
    :no-members:
    :no-index:

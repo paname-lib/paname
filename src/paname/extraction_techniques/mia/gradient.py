@@ -58,7 +58,7 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
     +-----------------------+-------------------------------------------------------+
     | **Signal**            | Gradient norm                                         |
     +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Very Low (1 forward + backward pass)                  |
+    | **Computation**       | Low (1 forward + backward pass)                       |
     +-----------------------+-------------------------------------------------------+
     | **Data Requirements** | None (No shadow models or population data)            |
     +-----------------------+-------------------------------------------------------+

@@ -24,7 +24,7 @@
 
 # Overview
 
-PANAME aims to facilitate the assessment of AI models' compliance with the GDPR by aggregating and standardizing the implementation of extraction techniques used to evaluate the memorization of personal data.
+PANAME aims at facilitating the evaluation of AI models' memorization of their training data, by aggregating and standardizing data extraction techniques. This evaluation can be mandatory in certain situations under [personal data protection laws such as GDPR](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en).
 
 To this end, the library is designed to:
 

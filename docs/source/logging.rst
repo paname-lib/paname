@@ -16,12 +16,12 @@ Command line
 
 The CLI configures logging before executing commands. By default, PANAME
 messages at ``INFO`` and above go to stderr, with timestamps, levels and module
-names. Command results, such as ``list-mias``, remain on stdout.
+names. Command results, such as ``mia list``, remain on stdout.
 
 Logging flags can appear before or after the subcommand::
 
-    paname --log-level DEBUG --log-file output/audit.log run-mia --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC
-    paname list-mias --log-level WARNING
+    paname --log-level DEBUG --log-file output/audit.log mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC
+    paname mia list --log-level WARNING
 
 ``--log-file`` additionally appends the same records to a UTF-8 file, creating
 parent directories as needed. No log file is created by default. Supported
