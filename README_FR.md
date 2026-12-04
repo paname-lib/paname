@@ -201,6 +201,17 @@ et rendu public via ce dépôt. Le processus de contribution est décrit dans
 
 PANAME est un projet conjoint de l'ANSSI, la CNIL, l'Inria et du PEReN.
 
+
+# Citation
+
+Merci de citer l'article suivant si vous utilisez Paname dans un contexte scientifique :
+
+> CITATION
+
+Entrée bibtext :
+
+> Bibtext
+
 # Remerciements
 
 Ce travail a bénéficié d'une aide de l'État gérée par l'Agence Nationale de la Recherche au titre de France 2030 portant la référence ANR-25-APEV-0001
