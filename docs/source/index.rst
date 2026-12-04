@@ -92,6 +92,8 @@ The source code, issue tracker, and contribution guidelines are available on the
    quickstart
    find_your_start
    theory
+   contributors
+   contact
 
 .. toctree::
    :hidden:
