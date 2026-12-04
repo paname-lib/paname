@@ -12,6 +12,10 @@ name: Documentation
 on:
   release:
     types: [published]
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/**"
 
 jobs:
   docs:
