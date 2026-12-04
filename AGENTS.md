@@ -128,7 +128,7 @@ If they agree, the fix goes in a **dedicated PR**, separate from the feature wor
   functional smoke test.
 - Test behaviour through public interfaces, not private helpers.
 
-## Commits and merge requests
+## Commits and pull requests
 
 Full process in `CONTRIBUTING.md`. The rules you must always follow:
 - Branch name: `<issue_number>-<summary>`, created from `origin/main`. Every PR is linked to an issue.
