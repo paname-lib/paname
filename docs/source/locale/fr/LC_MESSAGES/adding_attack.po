@@ -259,7 +259,7 @@ msgstr ""
 
 #: ../../source/adding_attack.rst:87
 msgid "``_acquire_signals`` extracts the signals over the MIA dataset;"
-msgstr "``_acquire_signals`` extrait les signaux sur le jeu de données de la MIA ;"
+msgstr "``_acquire_signals`` extrait les signaux sur le dataset de la MIA ;"
 
 #: ../../source/adding_attack.rst:88
 msgid ""

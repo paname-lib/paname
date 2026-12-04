@@ -197,7 +197,7 @@
       h_results: "Approches suggérées pour votre cas d'usage",
       examples_none: "Aucun parcours correspondant dans ce catalogue. Le notebook modèle personnalisé explique comment connecter un nouveau modèle à PANAME.",
       view_custom_notebook: "Voir le notebook modèle personnalisé sur GitHub",
-      examples_adapt: "Commencez par le modèle et le petit jeu de données de l'exemple, puis adaptez-les à votre modèle et vos données. Lisez ses premières cellules pour d'éventuels paquets ou téléchargements de modèles.",
+      examples_adapt: "Commencez par le modèle et le petit dataset de l'exemple, puis adaptez-les à votre modèle et vos données. Lisez ses premières cellules pour d'éventuels paquets ou téléchargements de modèles.",
       installation_link: "Instructions d'installation",
       approaches_intro: "Au sein de chaque niveau de compatibilité, commencez par les MIA qui scorent des signaux sans entraîner de classifieur d'attaque. Elles sont ordonnées selon les coûts computationnels qualitatifs décrits dans leur documentation API. Suivent les classifieurs appris et les approches d'extraction. Cet ordre ne classe pas l'efficacité des attaques.",
       no_method: "Le catalogue n'identifie pas de méthode pour cette tâche avec vos réponses. Ce n'est pas une conclusion sur la confidentialité : vérifiez les sorties du modèle avec le notebook modèle personnalisé ou explorez le catalogue.",

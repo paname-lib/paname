@@ -31,7 +31,7 @@ msgstr ""
 
 #: ../../source/quickstart.rst:11
 msgid ":doc:`Dataset & dataloader <objects/data>`"
-msgstr ":doc:`Jeu de données & dataloader <objects/data>`"
+msgstr ":doc:`Dataset & dataloader <objects/data>`"
 
 #: ../../source/quickstart.rst:12
 msgid ":doc:`Model wrappers <objects/model_wrapper>`"
@@ -89,7 +89,7 @@ msgid ""
 msgstr ""
 "Le répertoire ``paname_use_cases`` fournit des exemples de ce qu'il faut "
 "implémenter pour exécuter des attaques d'inférence d'appartenance sur une "
-"paire modèle cible et jeu de données, au format ``PanameUseCase`` défini "
+"paire modèle cible et dataset, au format ``PanameUseCase`` défini "
 "dans le script ``src/paname/use_case.py``."
 
 #: ../../source/quickstart.rst:36
@@ -106,8 +106,8 @@ msgid ""
 " For example, a calibration dataset or additional proxy models. MIA-"
 "PanameUseCase compatibility is currently the user’s responsibility."
 msgstr ""
-"Une MIA peut requérir plus que simplement le jeu de données d'audit et le "
-"modèle cible. Par exemple, un jeu de données de calibration ou des modèles"
+"Une MIA peut requérir plus que simplement le dataset d'audit et le "
+"modèle cible. Par exemple, un dataset de calibration ou des modèles"
 " proxy supplémentaires. La compatibilité MIA-PanameUseCase est actuellement"
 " de la responsabilité de l'utilisateur."
 
