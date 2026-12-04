@@ -18,15 +18,25 @@
 </p>
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
+<p align="center">
+    <a href="https://github.com/paname-lib/paname/actions/workflows/ci.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/paname-lib/paname/actions/workflows/linting.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/linting.yml/badge.svg"></a>
+    <a href="https://pypi.org/project/paname/"><img src="https://img.shields.io/pypi/v/paname.svg"></a>
+</p>
 
 
 <p align="right"><strong><a href="README_FR.md">Lire en français</a></strong></p>
 
 # Overview
 
-PANAME aims at facilitating the evaluation of AI models' memorization of their training data, by aggregating and standardizing data extraction techniques. This evaluation can be mandatory in certain situations under [personal data protection laws such as GDPR](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en).
+PANAME aims at facilitating the evaluation of AI models' memorization of their
+training data, by aggregating and standardizing data extraction techniques.
+This standardization will help researchers investigate new methods and unify
+reporting on them. For data controllers, this evaluation can be mandatory in certain situations under
+[personal data protection laws such as
+GDPR](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-related-to_en). PANAME aims to help them implementing some of these techniques at a lower cost.
 
-To this end, the library is designed to:
+To these ends, the library is designed to:
 
 - define and implement abstractions that factor out the implementation of the various extraction techniques;
 - make it easier and cheaper to run extraction techniques on production AI models;
@@ -186,8 +196,7 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > The CLI is organized by extraction technique — `mia` and `reconstruction` each
 > expose `list`, `run` and `use-cases` subcommands, and `experimental` groups
 > rougher techniques (e.g. `discoverable-extraction`) whose API is subject to change.
-> Use `uv run paname --help` to explore them (the historical `run-mia` / `list-mias` /
-> `list-use-cases` commands remain available).
+> Use `uv run paname --help` to explore them.
 
 # Contributing
 

@@ -43,8 +43,8 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
 
     .. note::
         **Reference:**
-        Li, D., & Zhang, Y. (2020).
-        *Label-Only Membership Inference Attacks*.
+        Choquette-Choo, C. A., Tramer, F., Carlini, N., & Papernot, N. (2021).
+        *Label-Only Membership Inference Attacks*. ICML.
         `arXiv:2007.14321 <https://arxiv.org/abs/2007.14321>`_
 
     **Mathematical Principle**

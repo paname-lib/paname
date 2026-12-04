@@ -18,15 +18,19 @@
 </p>
 
 <h1 align="center">PANAME : Privacy Auditing of AI Models</h1>
-
+<p align="center">
+    <a href="https://github.com/paname-lib/paname/actions/workflows/ci.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/paname-lib/paname/actions/workflows/linting.yml"><img src="https://github.com/paname-lib/paname/actions/workflows/linting.yml/badge.svg"></a>
+    <a href="https://pypi.org/project/paname/"><img src="https://img.shields.io/pypi/v/paname.svg"></a>
+</p>
 
 <p align="right"><strong><a href="README.md">Read in English</a></strong></p>
 
 # Présentation
 
-PANAME vise à faciliter l'évaluation de la mémorisation des données d'entraînement des modèles d'IA, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction de données. Dans certaines situations, cette évaluation peut-être rendue obligatoire au titre de certaines réglementations qui concernent la [protection des données personnelles comme le RGPD](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-relat).
+PANAME vise à faciliter l'évaluation de la mémorisation des données d'entraînement des modèles d'IA, en agrégeant et en standardisant la mise en œuvre des techniques d'extraction de données. Cette standardisation aidera les chercheurs à explorer de nouvelles méthodes et à harmoniser la publication de leurs résultats. Pour les responsables de traitement, cette évaluation peut être rendue obligatoire au titre de certaines réglementations qui concernent la [protection des données personnelles comme le RGPD](https://www.edpb.europa.eu/documents/opinion-of-the-board-art-64/opinion-282024-on-certain-data-protection-aspects-relat). PANAME vise à leur permettre de mettre oeuvre certaines techniques à moindre coût.
 
-À cette fin, la bibliothèque est conçue pour :
+À ces fins, la bibliothèque est conçue pour :
 
 - définir et implémenter des abstractions visant à factoriser l'implémentation des différentes techniques d'extraction ;
 - faciliter l'exécution de techniques d'extraction sur des modèles d'IA en production à moindre coût ;
@@ -182,10 +186,10 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > Une MIA peut nécessiter plus que le dataset d'audit et le modèle cible. Par exemple un dataset de calibration, ou des modèles proxy supplémentaires. La compatibilité MIA-PanameUseCase est pour l'instant laissée à la charge de l'utilisateur.
 
 > [!note]
-> La CLI est organisée par technique d'extraction — `mia`, `discoverable-extraction` et
-> `reconstruction` — chacune disposant de sous-commandes `list`, `run` et `use-cases`.
-> Utilisez `uv run paname --help` pour les découvrir (les anciennes commandes
-> `run-mia` / `list-mias` / `list-use-cases` restent disponibles).
+> La CLI est organisée par technique d'extraction — `mia` et `reconstruction` disposent
+> chacune des sous-commandes `list`, `run` et `use-cases`, et `experimental` regroupe
+> des techniques encore en évolution (par exemple `discoverable-extraction`) dont l'API
+> est susceptible de changer. Utilisez `uv run paname --help` pour les découvrir.
 
 # Contribution
 

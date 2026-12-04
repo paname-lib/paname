@@ -48,9 +48,9 @@ creating a parallel one.**
 | Reconstruction attack | `AbstractReconstruction` | `src/paname/extraction_techniques/reconstruction/base.py` |
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
-| CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/scripts/mia.py` |
-| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/scripts/discoverable_extraction.py` |
-| CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/scripts/reconstruction.py` |
+| CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/cli/mia.py` |
+| CLI (`paname experimental discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/cli/discoverable_extraction.py` |
+| CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/cli/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
 
 The CLI is organized by extraction technique — `mia`, `experimental discoverable-extraction` and
@@ -67,9 +67,9 @@ Conventions to follow:
   Use `AbstractMIA` (per-batch `compute_batch_mia_score`) only when the extraction technique cannot be decomposed this way.
 - Reference-free extraction techniques set `requires_fitting = False` and make `fit_mia` a no-op.
 - Numerical constants (`EPSILON`, `DIV_EPSILON`) and paths come from `src/paname/config.py`.
-- New MIAs and MIA use cases must be registered in `src/paname/scripts/mia.py`
+- New MIAs and MIA use cases must be registered in `src/paname/cli/mia.py`
   (discoverable-extraction and reconstruction techniques/use cases have their own
-  registries in `src/paname/experimental/scripts/discoverable_extraction.py` and `src/paname/scripts/reconstruction.py`).
+  registries in `src/paname/experimental/cli/discoverable_extraction.py` and `src/paname/cli/reconstruction.py`).
 - New final, concrete extraction techniques must also be re-exported at the top level of their technique
   package (`src/paname/extraction_techniques/mia/__init__.py`,
   `src/paname/experimental/extraction_techniques/discoverable_extraction/__init__.py`), so that
@@ -83,7 +83,7 @@ lives in `src/paname/reporting/lang.py`.
 - `Lexicon` is a frozen dataclass with one field per string. `LEXICON: dict[str, Lexicon]` maps a language
   code to a complete instance.
 - `_MIAReport.__post_init__` resolves `self.lexicon = LEXICON[language]` and raises `ValueError` for unknown
-  codes. Render code then reads `lex.<field>`. `run_mia.py` also uses `LEXICON[report_language]` to build the
+  codes. Render code then reads `lex.<field>`. `cli/mia.py` also uses `LEXICON[report_language]` to build the
   default title.
 - Some fields are templates filled with `str.format` at the call site: `header_line` and `disclaimer`
   (`{version}`, `{commit}`), `run_mia_title` (`{use_case_name}`, `{mias}`), `audit_set_summary`
@@ -97,7 +97,7 @@ To add a string: add a field to `Lexicon` (with a comment if it is a template), 
 of `LEXICON`, and use `lex.<field>` in `report.py`. Never put literals in `report.py`.
 
 To add a language: add a complete `LEXICON["xx"]` entry **and** extend `ReportLanguage = Literal["en", "fr"]`
-in `src/paname/scripts/run_mia.py` (it duplicates the `LEXICON` keys; otherwise the language is unreachable
+in `src/paname/cli/mia.py` (it duplicates the `LEXICON` keys; otherwise the language is unreachable
 from the CLI).
 
 `tests/unit/test_reporting.py::test_generate_mia_report_language` loops over `LEXICON` and checks the strings
@@ -139,7 +139,7 @@ Full process in `CONTRIBUTING.md`. The rules you must always follow:
 - Don't duplicate helpers across `paname_use_cases/` or `examples/` — factor them into
   a shared helpers module in `paname_use_cases/utils/` (e.g. `sklearn_helpers.py`, `huggingface_text_helpers.py`)
   or into `src/paname/utils/`.
-- Don't hard-code user-facing report text in `report.py` or `run_mia.py`; add it to `Lexicon` in `reporting/lang.py`.
+- Don't hard-code user-facing report text in `report.py` or `cli/mia.py`; add it to `Lexicon` in `reporting/lang.py`.
 - Don't bypass hooks with `--no-verify`.
 
 <!-- How to handle knowledge / documentation ? Split what can be modified by AI and what should stay full human ? -->

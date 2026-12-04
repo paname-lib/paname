@@ -4,7 +4,7 @@
 
 [project]
 name = "paname"
-version = "0.0.2"
+version = "0.1.0rc0"
 description = "Run extraction techniques on ML models."
 authors = [
   { name = "ANSSI" },
@@ -18,7 +18,6 @@ license-files = ["LICENSES/*"]
 dynamic = ["readme"]
 requires-python = ">=3.11"
 classifiers = [
-    "Private :: Do Not Upload",
     "Development Status :: 4 - Beta",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -164,7 +163,7 @@ Documentation = "https://paname-lib.github.io/docs/"
 Issues = "https://github.com/paname-lib/paname/issues"
 
 [project.scripts]
-paname = "paname.scripts:main"
+paname = "paname.cli:main"
 
 [build-system]
 requires = ["hatchling", "hatch-fancy-pypi-readme"]
