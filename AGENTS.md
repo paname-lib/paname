@@ -49,7 +49,7 @@ creating a parallel one.**
 | Data perturbation | `AbstractPerturbator` | `src/paname/perturbators/base.py` |
 | Results + metrics export | `ExtractionTechniqueResults`, `MIAResult` | `src/paname/metrics/` |
 | CLI (`paname mia …`) registries | `MIA_REGISTRY`, `PANAME_USE_CASE_REGISTRY` | `src/paname/cli/mia.py` |
-| CLI (`paname discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/cli/discoverable_extraction.py` |
+| CLI (`paname experimental discoverable-extraction …`) registry | `DISCOVERABLE_EXTRACTION_REGISTRY`, `FILTERED_DISCOVERABLE_EXTRACTION_USE_CASE_REGISTRY` | `src/paname/experimental/cli/discoverable_extraction.py` |
 | CLI (`paname reconstruction …`) registry | `RECONSTRUCTION_REGISTRY`, `RECONSTRUCTION_USE_CASE_REGISTRY` | `src/paname/cli/reconstruction.py` |
 | Report localisation (all user-facing report strings) | `Lexicon` (frozen dataclass), `LEXICON` (`{"en": ..., "fr": ...}`) | `src/paname/reporting/lang.py` |
 

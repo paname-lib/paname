@@ -11,7 +11,7 @@ This is an RMIA / LiRA-offline setup.
 The target model and the audited (member / non-member) samples come from the
 CIFAR-10 TRAIN set, while the shadow model pool is trained on the CIFAR-10
 TEST set, which is disjoint from the audited points. The configured pipeline
-builds the shadow pool from the *calibration* dataset (`run_mia.py`),
+builds the shadow pool from the *calibration* dataset (`cli/mia.py`),
 so none of the shadow ("reference") models ever trains on an audited sample.
 They thus provide the reference/out signals on independent data that RMIA
 (Zarifzadeh & Rahimian et al., 2024, arXiv:2405.12130) and LiRA in its offline
@@ -94,7 +94,7 @@ def _build_torch_audit_dataset():
 
 
 def _build_torch_calibration_dataset():
-    # Calibration data drawn from the held-out CIFAR-10 TEST set. run_mia.py
+    # Calibration data drawn from the held-out CIFAR-10 TEST set. cli/mia.py
     # feeds this same dataset to shadow_model_pool_factory, so it is both the
     # calibration data AND the disjoint reference distribution the shadow
     # (reference) models are trained on (RMIA / LiRA-offline).
@@ -128,7 +128,7 @@ def _build_shadow_pool(
     dataset: PanameDataset, root_dir_shadow: Path, run_seed: int | None = None
 ) -> LocalModelShadowModelPool:
     # The shadow pool is built on the CALIBRATION (CIFAR-10 TEST) dataset, which
-    # run_mia.py passes in here and which is disjoint from the audited TRAIN
+    # cli/mia.py passes in here and which is disjoint from the audited TRAIN
     # samples. Each shadow model is trained on a strict half of that reference
     # data, so the pool forms an RMIA / LiRA-offline *reference distribution*
     # rather than a transductive in/out pool over the audited points.

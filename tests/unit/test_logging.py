@@ -158,14 +158,14 @@ def test_cli_configures_before_dispatch_and_separates_output(
     cli_module, command_dispatch, tmp_path, capsys, flags_first
 ):
     def dispatch(*, args):
-        assert args == ["list-mias"]
+        assert args == ["mia", "list"]
         logging.getLogger("paname.cli").debug("Startup diagnostic")
         print("Loss")
 
     command_dispatch.side_effect = dispatch
     log_file = tmp_path / "cli.log"
     flags = ["--log-level", "DEBUG", "--log-file", str(log_file)]
-    cli_module.main(flags + ["list-mias"] if flags_first else ["list-mias"] + flags)
+    cli_module.main(flags + ["mia", "list"] if flags_first else ["mia", "list"] + flags)
     output = capsys.readouterr()
     assert output.out == "Loss\n"
     assert output.err.count("Startup diagnostic") == 1
@@ -177,7 +177,7 @@ def test_cli_logs_failure_once_and_exits(cli_module, command_dispatch, capsys, u
     error = RuntimeError("Backend failed") if unexpected else ValueError("Invalid configuration")
     command_dispatch.side_effect = error
     with pytest.raises(SystemExit) as raised:
-        cli_module.main(["run-mia"])
+        cli_module.main(["mia", "run"])
     assert raised.value.code == 1
     output = capsys.readouterr()
     assert output.out == ""
@@ -188,7 +188,7 @@ def test_cli_logs_failure_once_and_exits(cli_module, command_dispatch, capsys, u
 
 def test_cli_reports_configuration_failure_before_dispatch(cli_module, command_dispatch, capsys):
     with pytest.raises(SystemExit) as raised:
-        cli_module.main(["--log-file", os.devnull + "/audit.log", "list-mias"])
+        cli_module.main(["--log-file", os.devnull + "/audit.log", "mia", "list"])
     assert raised.value.code == 2
     command_dispatch.assert_not_called()
     assert "Cannot configure logging" in capsys.readouterr().err
