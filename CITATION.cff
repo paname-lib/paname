@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+#
+# SPDX-License-Identifier: MIT
+# Ref: https://reuse.software/spec-3.3/#reusetoml
+
 cff-version: 1.2.0
 message: "If you would like to cite this project, please use the following metadata."
 title: "PANAME: An Open-Source Library for Evaluating the Privacy of AI Models"
