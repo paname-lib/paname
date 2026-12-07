@@ -50,7 +50,7 @@ Thanks to the following contributors for their work :
 * Hanene Brachemi Meftah
 * César Pichon
 * Tom Seimandi
-* Lucas Serranot
+* Lucas Serrano
 
 Citing PANAME
 -------------

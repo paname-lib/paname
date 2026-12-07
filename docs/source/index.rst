@@ -112,7 +112,6 @@ The source code, issue tracker, and contribution guidelines are available on the
    quickstart
    find_your_start
    theory
-   adding_attack
    contributors
    contact
 
