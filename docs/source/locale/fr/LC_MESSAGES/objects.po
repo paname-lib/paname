@@ -1458,7 +1458,6 @@ msgstr ""
 #: paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:58
 #: paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:67
 #: paname.extraction_techniques.mia.perplexity.PerplexityMIA:52
-#: paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:68
 msgid ":class:`paname.extraction_techniques.mia.loss_mia.LossMIA`"
 msgstr ":class:`paname.extraction_techniques.mia.loss_mia.LossMIA`"
 
@@ -2149,22 +2148,37 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:3
 msgid ""
-"This extraction technique improves upon the standard "
-":class:`~paname.extraction_techniques.mia.loss_mia.LossMIA` by "
-"calibrating the loss of the target model against a reference model. It is"
-" designed to distinguish between samples that have low loss because they "
-"were in the training set and samples that have low loss simply because "
-"they are \"easy\" for any model to predict."
+"This extraction technique calibrates **any per-sample scalar signal** of "
+"the target model against a reference model (generalizing "
+":class:`~paname.extraction_techniques.mia.loss.LossMIA` when the default "
+"loss signal is used). It is designed to distinguish between samples that "
+"obtain a favorable signal because they were in the training set and "
+"samples that are simply \"easy\" for any model to predict."
 msgstr ""
-"Cette technique d'extraction améliore la "
-":class:`~paname.extraction_techniques.mia.loss_mia.LossMIA` standard en "
-"calibrant la perte du modèle cible par rapport à un modèle de référence. "
-"Elle est conçue pour distinguer les échantillons à faible perte parce "
-"qu'ils étaient dans le jeu d'entraînement et les échantillons à faible "
-"perte simplement parce qu'ils sont « faciles » à prédire pour n'importe "
-"quel modèle."
+"Cette technique d'extraction calibre **n'importe quel signal scalaire "
+"par échantillon** du modèle cible par rapport à un modèle de référence "
+"(généralisant :class:`~paname.extraction_techniques.mia.loss.LossMIA` "
+"lorsque le signal de perte par défaut est utilisé). Elle est conçue pour "
+"distinguer les échantillons qui obtiennent un signal favorable parce "
+"qu'ils étaient dans le jeu d'entraînement des échantillons simplement « "
+"faciles » à prédire pour n'importe quel modèle."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:11
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:10
+msgid ""
+"While the per-sample loss "
+"(:class:`~paname.signal_extraction.extractors.LossExtractor`) is used by "
+"default, this class is **signal-agnostic**: any "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` producing a"
+" 1D per-sample scalar signal can be passed via ``signal_extractor``."
+msgstr ""
+"Bien que la perte par échantillon "
+"(:class:`~paname.signal_extraction.extractors.LossExtractor`) soit "
+"utilisée par défaut, cette classe est **indépendante du signal** : tout "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` produisant "
+"un signal scalaire 1D par échantillon peut être passé via "
+"``signal_extractor``."
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:17
 msgid ""
 "The core idea is that some data points are naturally \"easy\" (low loss "
 "on all models) while others are \"hard\" (high loss on all models). By "
@@ -2179,7 +2193,7 @@ msgstr ""
 "disjoint) de la perte du modèle cible, on isole le « signal "
 "d'appartenance »."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:17
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:23
 msgid ""
 "**Reference:** Watson, L., Guo, C., Graham, C., & Sablayrolles, A. "
 "(2021). *On the Importance of Difficulty Calibration in Membership "
@@ -2189,27 +2203,30 @@ msgstr ""
 "(2021). *On the Importance of Difficulty Calibration in Membership "
 "Inference*. `arXiv:2111.08440 <https://arxiv.org/pdf/2111.08440>`_"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:24
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:30
 #, python-brace-format
 msgid ""
 "Given a target model :math:`f_{target}`, a reference model "
-":math:`f_{ref}`, and a sample :math:`(x, y)`, the membership score "
-":math:`S` is:"
+":math:`f_{ref}`, a per-sample scalar signal :math:`g` extracted by "
+"``signal_extractor``, and a sample :math:`x` (with its label :math:`y` if"
+" required by :math:`g`), the membership score :math:`S` is:"
 msgstr ""
 "Étant donnés un modèle cible :math:`f_{target}`, un modèle de référence "
-":math:`f_{ref}`, et un échantillon :math:`(x, y)`, le score "
-"d'appartenance :math:`S` est :"
+":math:`f_{ref}`, un signal scalaire par échantillon :math:`g` extrait "
+"par ``signal_extractor`` et un échantillon :math:`x` (avec son label "
+":math:`y` si requis par :math:`g`), le score d'appartenance :math:`S` "
+"est :"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:27
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:35
 #, python-brace-format
 msgid ""
-"S(x, y) = \\mathcal{L}(f_{ref}(x), y) - \\mathcal{L}(f_{target}(x), y)\n"
+"S(x) = g(f_{ref}, x) - g(f_{target}, x)\n"
 "\n"
 msgstr ""
-"S(x, y) = \\mathcal{L}(f_{ref}(x), y) - \\mathcal{L}(f_{target}(x), y)\n"
+"S(x) = g(f_{ref}, x) - g(f_{target}, x)\n"
 "\n"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:30
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:38
 msgid ""
 "A **high positive score** suggests the target model has \"memorized\" the"
 " point much better than a general model would."
@@ -2217,7 +2234,7 @@ msgstr ""
 "Un **score positif élevé** suggère que le modèle cible a « mémorisé » le "
 "point beaucoup mieux qu'un modèle général."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:32
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:40
 msgid ""
 "A **score near zero** suggests the point's loss is consistent with the "
 "model's general performance on that type of data."
@@ -2225,81 +2242,149 @@ msgstr ""
 "Un **score proche de zéro** suggère que la perte du point est cohérente "
 "avec les performances générales du modèle sur ce type de données."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:35
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:43
+msgid "**Compatible Signals**"
+msgstr "**Signaux compatibles**"
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:45
 msgid ""
-"The loss can be replaced by any per-sample scalar signal that is lower on"
-" members, through the ``signal_extractor`` parameter. For instance, the "
-"energy of a masked language model gives the likelihood ratio attack of "
-"Mireshghallah et al. (2022), *Quantifying Privacy Risks of Masked "
-"Language Models Using Membership Inference Attacks*, `EMNLP 2022 "
-"<https://aclanthology.org/2022.emnlp-main.570>`_."
+"Any :class:`~paname.signal_extraction.extractors.SignalExtractor` whose "
+"``extract(model_wrapper, batch)`` method returns a 1D per-sample scalar "
+"array (:data:`~paname.typing.ScalarSignalBatch`, shape ``(batch_size,)``)"
+" is compatible, as long as both ``model_wrapper`` and "
+"``reference_model_wrapper`` implement the protocol required by that "
+"extractor. Because the score is ``reference_signal - target_signal``, the"
+" signal should take **lower values on members** than on non-members (if "
+"your signal is higher on members, negate it in the extractor)."
 msgstr ""
-"La perte peut être remplacée par n'importe quel signal scalaire par "
-"échantillon plus bas sur les membres, via le paramètre "
-"``signal_extractor``. Par exemple, l'énergie d'un masked language model "
+"Toute :class:`~paname.signal_extraction.extractors.SignalExtractor` dont "
+"la méthode ``extract(model_wrapper, batch)`` renvoie un scalaire "
+"1D par échantillon (:data:`~paname.typing.ScalarSignalBatch`, forme "
+"``(batch_size,)``) est compatible, tant que ``model_wrapper`` et "
+"``reference_model_wrapper`` implémentent tous deux le protocole requis "
+"par cet extracteur. Comme le score vaut ``reference_signal - "
+"target_signal``, le signal doit prendre des **valeurs plus faibles sur "
+"les membres** que sur les non-membres (si votre signal est plus élevé "
+"sur les membres, inversez son signe dans l'extracteur)."
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:54
+msgid "Examples of compatible signals:"
+msgstr "Exemples de signaux compatibles :"
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:56
+msgid ""
+"**Loss (default)**: with ``signal_extractor=None``, "
+":class:`~paname.signal_extraction.extractors.LossExtractor` is used, "
+"recovering loss-based difficulty calibration (Watson et al., 2021)."
+msgstr ""
+"**Perte (par défaut)** : avec ``signal_extractor=None``, "
+":class:`~paname.signal_extraction.extractors.LossExtractor` est utilisé, "
+"ce qui correspond à la calibration de difficulté basée sur la perte "
+"(Watson et al., 2021)."
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:59
+msgid ""
+"**Masked-LM energy**: passing "
+":class:`~paname.signal_extraction.extractors.MaskedLMEnergyExtractor` "
+"gives the likelihood-ratio attack of Mireshghallah et al. (2022), "
+"*Quantifying Privacy Risks of Masked Language Models Using Membership "
+"Inference Attacks*, `EMNLP 2022 <https://aclanthology.org/2022.emnlp-"
+"main.570>`_."
+msgstr ""
+"**Énergie d'un MLM** : passer "
+":class:`~paname.signal_extraction.extractors.MaskedLMEnergyExtractor` "
 "donne l'attaque par ratio de vraisemblance de Mireshghallah et al. "
 "(2022), *Quantifying Privacy Risks of Masked Language Models Using "
 "Membership Inference Attacks*, `EMNLP 2022 <https://aclanthology.org/2022"
 ".emnlp-main.570>`_."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:46
-msgid "Black-box (Loss)"
-msgstr "Boîte noire (perte)"
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:64
+msgid ""
+"**Custom scalar signals**: any user-defined "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` returning "
+"one scalar per sample."
+msgstr ""
+"**Signaux scalaires personnalisés** : tout "
+":class:`~paname.signal_extraction.extractors.SignalExtractor` défini par "
+"l'utilisateur renvoyant un scalaire par échantillon."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:48
-msgid "Scalar Loss Gap"
-msgstr "Écart de perte scalaire"
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:73
+msgid "Depends on ``signal_extractor`` (default: Black-box loss)"
+msgstr "Dépend de ``signal_extractor`` (par défaut : boîte noire, perte)"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:50
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:75
+msgid "Any per-sample scalar signal gap (default: Loss)"
+msgstr "Écart de tout signal scalaire par échantillon (par défaut : perte)"
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:77
 msgid "Low (2 inference passes: Target and Reference)"
 msgstr "Faible (2 passages d'inférence : cible et référence)"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:52
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:79
 msgid "Requires a Reference Model trained on similar data"
 msgstr "Requiert un modèle de référence entraîné sur des données similaires"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:55
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:82
 msgid ""
 "The wrapper for the target model being audited. Its capabilities must "
-"match the requirements of the ``signal_extractor``."
+"match the protocol required by ``signal_extractor`` (default: "
+":class:`~paname.signal_extraction.model_wrappers.base.LossModelWrapper`)."
 msgstr ""
-"Le wrapper du modèle cible audité. Ses capacités doivent correspondre aux"
-" exigences du ``signal_extractor``."
+"Le wrapper du modèle cible audité. Ses capacités doivent correspondre au "
+"protocole requis par ``signal_extractor`` (par défaut : "
+":class:`~paname.signal_extraction.model_wrappers.base.LossModelWrapper`)."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:58
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:86
 msgid ""
-"The wrapper for the reference model. This model should ideally be trained"
-" on the same distribution as the target model but on a disjoint set of "
-"samples."
+"The wrapper for the reference model (same capability requirements as "
+"``model_wrapper``). This model should ideally be trained on the same "
+"distribution as the target model but on a disjoint set of samples."
 msgstr ""
-"Le wrapper du modèle de référence. Ce modèle devrait idéalement être "
-"entraîné sur la même distribution que le modèle cible mais sur un "
-"ensemble d'échantillons disjoint."
+"Le wrapper du modèle de référence (mêmes exigences de capacités que "
+"``model_wrapper``). Ce modèle devrait idéalement être entraîné sur la "
+"même distribution que le modèle cible mais sur un ensemble "
+"d'échantillons disjoint."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:61
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:90
 msgid ""
-"The per-sample scalar signal compared between the two models. Lower "
-"values are expected on members. If ``None``, the loss is used "
-"(:class:`~paname.signal_extraction.extractors.LossExtractor`)."
+"Any :class:`~paname.signal_extraction.extractors.SignalExtractor` "
+"producing a 1D per-sample scalar signal of shape ``(batch_size,)`` where "
+"lower values are expected on members. If ``None``, the per-sample loss is"
+" used (:class:`~paname.signal_extraction.extractors.LossExtractor`)."
 msgstr ""
-"Le signal scalaire par échantillon comparé entre les deux modèles. Des "
-"valeurs plus basses sont attendues sur les membres. Si ``None``, la perte"
-" est utilisée "
+"Tout :class:`~paname.signal_extraction.extractors.SignalExtractor` "
+"produisant un signal scalaire 1D par échantillon de forme "
+"``(batch_size,)`` où des valeurs plus basses sont attendues sur les "
+"membres. Si ``None``, la perte par échantillon est utilisée "
 "(:class:`~paname.signal_extraction.extractors.LossExtractor`)."
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:69
-msgid "The uncalibrated version of this technique."
-msgstr "La version non calibrée de cette technique."
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:98
+msgid ":class:`paname.extraction_techniques.mia.loss.LossMIA`"
+msgstr ":class:`paname.extraction_techniques.mia.loss.LossMIA`"
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:99
+msgid "The uncalibrated loss-based version of this technique."
+msgstr "La version non calibrée basée sur la perte de cette technique."
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:101
+msgid ":class:`paname.signal_extraction.extractors.SignalExtractor`"
+msgstr ":class:`paname.signal_extraction.extractors.SignalExtractor`"
+
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:102
+msgid "Base interface for plugging any custom per-sample scalar signal."
+msgstr ""
+"Interface de base pour brancher n'importe quel signal scalaire par "
+"échantillon personnalisé."
 
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction:19
-#: paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:72
+#: paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:105
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:20
 #: paname.reporting.report.generate_reconstruction_report:59
 msgid "Notes"
 msgstr "Notes"
 
-#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:73
+#: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:106
 msgid ""
 "Typically the reference model is a pre-trained model. It may be an open-"
 "source alternative, close to the target model (architecture, ...), "
@@ -2310,7 +2395,7 @@ msgid ""
 msgstr ""
 "Typiquement, le modèle de référence est un modèle pré-entraîné. Il peut "
 "être une alternative open source, proche du modèle cible (architecture, "
-"...), ne differing idéalement que par les données d'entraînement "
+"...), ne différant idéalement que par les données d'entraînement "
 "utilisées. S'il doit être ajusté, nous considérons que cela dépend du cas"
 " d'usage, et est donc hors du périmètre de Paname. Voir SPV-MIA pour un "
 "exemple concret de MIA (https://arxiv.org/abs/2311.06062)."
