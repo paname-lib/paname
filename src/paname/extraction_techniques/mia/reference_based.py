@@ -21,8 +21,8 @@ logger = logging.getLogger(__name__)
 class ReferenceBasedSignals(NamedTuple):
     """Signals extracted by :class:`ReferenceBasedMIA._acquire_signals`.
 
-    Fields are named after the default signal (the loss), but hold whatever
-    scalar signal the ``signal_extractor`` of the MIA produces.
+    Holds the per-sample scalar signals produced by the MIA's ``signal_extractor``
+    (the per-sample loss by default) on the target and reference models.
     """
 
     target_model_signal: ScalarSignal
@@ -33,11 +33,17 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     r"""
     Reference-based Membership Inference Attack (Difficulty Calibration).
 
-    This extraction technique improves upon the standard :class:`~paname.extraction_techniques.mia.loss_mia.LossMIA`
-    by calibrating the loss of the target model against a reference model. It is
-    designed to distinguish between samples that have low loss because they were
-    in the training set and samples that have low loss simply because they are
-    "easy" for any model to predict.
+    This extraction technique calibrates **any per-sample scalar signal** of the
+    target model against a reference model (generalizing
+    :class:`~paname.extraction_techniques.mia.loss.LossMIA` when the default loss
+    signal is used). It is designed to distinguish between samples that obtain a
+    favorable signal because they were in the training set and samples that are
+    simply "easy" for any model to predict.
+
+    While the per-sample loss (:class:`~paname.signal_extraction.extractors.LossExtractor`)
+    is used by default, this class is **signal-agnostic**: any
+    :class:`~paname.signal_extraction.extractors.SignalExtractor` producing a 1D
+    per-sample scalar signal can be passed via ``signal_extractor``.
 
     **Overview**
 
@@ -55,53 +61,79 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     **Mathematical Principle**
 
     Given a target model :math:`f_{target}`, a reference model :math:`f_{ref}`,
-    and a sample :math:`(x, y)`, the membership score :math:`S` is:
+    a per-sample scalar signal :math:`g` extracted by ``signal_extractor``, and a
+    sample :math:`x` (with its label :math:`y` if required by :math:`g`), the
+    membership score :math:`S` is:
 
     .. math::
-       S(x, y) = \mathcal{L}(f_{ref}(x), y) - \mathcal{L}(f_{target}(x), y)
+       S(x) = g(f_{ref}, x) - g(f_{target}, x)
 
     - A **high positive score** suggests the target model has "memorized" the
       point much better than a general model would.
     - A **score near zero** suggests the point's loss is consistent with the
       model's general performance on that type of data.
 
-    The loss can be replaced by any per-sample scalar signal that is lower on
-    members, through the ``signal_extractor`` parameter. For instance, the energy
-    of a masked language model gives the likelihood ratio attack of Mireshghallah
-    et al. (2022), *Quantifying Privacy Risks of Masked Language Models Using
-    Membership Inference Attacks*, `EMNLP 2022 <https://aclanthology.org/2022.emnlp-main.570>`_.
+    **Compatible Signals**
+
+    Any :class:`~paname.signal_extraction.extractors.SignalExtractor` whose
+    ``extract(model_wrapper, batch)`` method returns a 1D per-sample scalar array
+    (:data:`~paname.typing.ScalarSignalBatch`, shape ``(batch_size,)``) is
+    compatible, as long as both ``model_wrapper`` and ``reference_model_wrapper``
+    implement the protocol required by that extractor. Because the score is
+    ``reference_signal - target_signal``, the signal should take **lower values on
+    members** than on non-members (if your signal is higher on members, negate it
+    in the extractor).
+
+    Examples of compatible signals:
+
+    - **Loss (default)**: with ``signal_extractor=None``,
+      :class:`~paname.signal_extraction.extractors.LossExtractor` is used,
+      recovering loss-based difficulty calibration (Watson et al., 2021).
+    - **Masked-LM energy**: passing
+      :class:`~paname.signal_extraction.extractors.MaskedLMEnergyExtractor` gives
+      the likelihood-ratio attack of Mireshghallah et al. (2022), *Quantifying
+      Privacy Risks of Masked Language Models Using Membership Inference Attacks*,
+      `EMNLP 2022 <https://aclanthology.org/2022.emnlp-main.570>`_.
+    - **Custom scalar signals**: any user-defined
+      :class:`~paname.signal_extraction.extractors.SignalExtractor` returning one
+      scalar per sample.
 
     **Threat Model**
 
-    +-----------------------+-------------------------------------------------------+
-    | Attribute             | Description                                           |
-    +=======================+=======================================================+
-    | **Knowledge**         | Black-box (Loss)                                      |
-    +-----------------------+-------------------------------------------------------+
-    | **Signal**            | Scalar Loss Gap                                       |
-    +-----------------------+-------------------------------------------------------+
-    | **Computation**       | Low (2 inference passes: Target and Reference)        |
-    +-----------------------+-------------------------------------------------------+
-    | **Data Requirements** | Requires a Reference Model trained on similar data    |
-    +-----------------------+-------------------------------------------------------+
+    +-----------------------+---------------------------------------------------------------+
+    | Attribute             | Description                                                   |
+    +=======================+===============================================================+
+    | **Knowledge**         | Depends on ``signal_extractor`` (default: Black-box loss)     |
+    +-----------------------+---------------------------------------------------------------+
+    | **Signal**            | Any per-sample scalar signal gap (default: Loss)              |
+    +-----------------------+---------------------------------------------------------------+
+    | **Computation**       | Low (2 inference passes: Target and Reference)                |
+    +-----------------------+---------------------------------------------------------------+
+    | **Data Requirements** | Requires a Reference Model trained on similar data            |
+    +-----------------------+---------------------------------------------------------------+
 
     Parameters
     ----------
     model_wrapper : ModelWrapperT
         The wrapper for the target model being audited. Its capabilities must match
-        the requirements of the ``signal_extractor``.
+        the protocol required by ``signal_extractor`` (default:
+        :class:`~paname.signal_extraction.model_wrappers.base.LossModelWrapper`).
     reference_model_wrapper : ModelWrapperT
-        The wrapper for the reference model. This model should ideally be trained
-        on the same distribution as the target model but on a disjoint set of samples.
+        The wrapper for the reference model (same capability requirements as
+        ``model_wrapper``). This model should ideally be trained on the same
+        distribution as the target model but on a disjoint set of samples.
     signal_extractor : SignalExtractor or None, default=None
-        The per-sample scalar signal compared between the two models. Lower values
-        are expected on members. If ``None``, the loss is used
+        Any :class:`~paname.signal_extraction.extractors.SignalExtractor` producing
+        a 1D per-sample scalar signal of shape ``(batch_size,)`` where lower values
+        are expected on members. If ``None``, the per-sample loss is used
         (:class:`~paname.signal_extraction.extractors.LossExtractor`).
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.loss_mia.LossMIA`
-        The uncalibrated version of this technique.
+    :class:`paname.extraction_techniques.mia.loss.LossMIA`
+        The uncalibrated loss-based version of this technique.
+    :class:`paname.signal_extraction.extractors.SignalExtractor`
+        Base interface for plugging any custom per-sample scalar signal.
 
     Notes
     -----
@@ -170,24 +202,24 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     def compute_mia_score_from_signals(
         target_model_signal: ScalarSignal, reference_model_signal: ScalarSignal
     ) -> MIAScore:  # pylint: disable=arguments-differ
-        """Compute the reference-based MIA score from precomputed losses (or other scalar signals).
+        """Compute the reference-based MIA score from precomputed scalar signals.
 
-        The MIA score per sample is `Loss(Reference) - Loss(Target)`. Members are expected
-        to have a lower loss on the target model than on the reference model, yielding a high
-        positive MIA score.
+        The MIA score per sample is ``reference_model_signal - target_model_signal``.
+        Members are expected to have a lower signal value (e.g. lower loss) on the
+        target model than on the reference model, yielding a high positive MIA score.
 
         Parameters
         ----------
         target_model_signal : ScalarSignal
-            Loss (or other scalar signal) of the audited target model on the audited samples.
-            Shape: `(n_samples,)`.
+            Per-sample scalar signal (loss by default) of the audited target model on
+            the audited samples. Shape: ``(n_samples,)``.
         reference_model_signal : ScalarSignal
-            Same signal for the reference model on the same samples. Shape: `(n_samples,)`.
+            Same signal for the reference model on the same samples. Shape: ``(n_samples,)``.
 
         Returns
         -------
         mia_scores : np.ndarray
-            A 1D array of MIA scores (signal difference). Shape: `(n_samples,)`.
+            A 1D array of MIA scores (signal difference). Shape: ``(n_samples,)``.
         """
         assert len(reference_model_signal) == len(target_model_signal)
         return reference_model_signal - target_model_signal

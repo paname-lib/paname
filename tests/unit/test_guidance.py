@@ -288,6 +288,40 @@ def test_gradient_mia_follows_last_layer_gradient_support():
     )
 
 
+def test_reference_based_requires_scalar_signal_and_reference():
+    facts = dict.fromkeys(CATALOGUE["facts"], False)
+    facts.update(reference=True, loss=True)
+    assert recommendations("image_classification", facts, "torch")["Reference-based"]["status"] == "compatible"
+    facts.update(loss=False, logits=True, embeddings=True, gradients=True)
+    assert recommendations("image_classification", facts, "torch")["Reference-based"]["status"] == "incompatible"
+    facts.update(loss=True, reference=False)
+    assert recommendations("image_classification", facts, "torch")["Reference-based"]["status"] == "incompatible"
+
+
+@pytest.mark.parametrize("task", CATALOGUE["tasks"])
+def test_masked_lm_energy_question_is_only_asked_for_masked_language_models(task):
+    questions = run_engine("questionKeys", task, {"shadow_models": True})
+    assert ("masked_lm_energy" in questions["signals"]) == (task == "masked_lm")
+
+
+def test_mlm_likelihood_ratio_requires_masked_lm_energy_and_reference():
+    facts = {"masked_lm_energy": True, "reference": True}
+    assert recommendations("masked_lm", facts, "huggingface")["MLM-likelihood-ratio"]["status"] == "compatible"
+    assert recommendations("causal_lm", facts, "huggingface")["MLM-likelihood-ratio"]["status"] == "incompatible"
+    assert (
+        recommendations("masked_lm", {"masked_lm_energy": None, "reference": True}, "huggingface")[
+            "MLM-likelihood-ratio"
+        ]["status"]
+        == "needs_information"
+    )
+    assert (
+        recommendations("masked_lm", {"masked_lm_energy": True, "reference": False}, "huggingface")[
+            "MLM-likelihood-ratio"
+        ]["status"]
+        == "incompatible"
+    )
+
+
 def test_catalogue_links_exist():
     paths = [CATALOGUE["customNotebook"]]
     paths += [attack["source"] for attack in CATALOGUE["attacks"].values()]

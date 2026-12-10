@@ -13,6 +13,7 @@ orientationNote = "Ces réponses pointent vers des approches à explorer."
 
 [tasks]
 "causal_lm" = "Texte — modélisation de langage causale"
+"masked_lm" = "Texte — modélisation de langage masquée"
 "text_classification" = "Texte — classification de séquences"
 "token_classification" = "Texte — classification de tokens"
 "image_classification" = "Images — classification"
@@ -33,6 +34,7 @@ orientationNote = "Ces réponses pointent vers des approches à explorer."
 
 [taskLabels]
 "causal_lm" = ["Générer du texte", "Par exemple, un modèle de langage qui complète une phrase."]
+"masked_lm" = ["Compléter des mots masqués dans un texte", "Par exemple, un modèle de langage masqué comme BERT qui prédit des tokens cachés."]
 "text_classification" = ["Classifier un texte", "Par exemple, décider si un message est du spam."]
 "token_classification" = ["Étiqueter les mots d'un texte", "Par exemple, repérer des noms ou des lieux."]
 "image_classification" = ["Classifier une image", "Par exemple, reconnaître ce qu'il y a sur une photographie."]
@@ -163,7 +165,7 @@ related = []
 
 [facts."reference"]
 label = "Disposer d'un autre modèle entraîné sur des données similaires, à utiliser comme référence"
-help = "Idéalement, les deux modèles sont entraînés sur des exemples distincts. Il faut pouvoir mesurer l'erreur de chaque modèle sur les mêmes exemples, avec une préparation des entrées cohérente."
+help = "Idéalement, les deux modèles sont entraînés sur des exemples distincts. Il faut pouvoir extraire le même signal scalaire par exemple (par exemple, la perte) des deux modèles sur les mêmes exemples, avec une préparation des entrées cohérente."
 group = "resources"
 related = []
 
@@ -192,6 +194,13 @@ help = "Pour chaque position d'un texte fourni, il faut une liste de prochains t
 group = "signals"
 related = []
 
+[facts."masked_lm_energy"]
+wrapperMethods = ["get_masked_lm_energy"]
+label = "Mesurer un score d'énergie de modèle de langage masqué pour chaque exemple"
+help = "Il faut une valeur d'énergie scalaire par texte, calculée en masquant des sous-ensembles de tokens et en scorant les tokens d'origine avec le modèle de langage masqué."
+group = "signals"
+related = []
+
 [facts."prefix_suffix"]
 label = "Disposer de débuts de texte et de continuations à vérifier"
 help = "Par exemple, un passage découpé en début et en continuation que l'on souhaite voir reproduire par le modèle. Aucune des deux parties ne peut être vide, et leur longueur combinée doit rester dans la longueur maximale d'entrée du modèle."
@@ -203,7 +212,7 @@ approach = "signal_mia"
 cost = 0
 computation = "Très faible : un passage d'inférence."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
 apiReference = "generated/paname.extraction_techniques.mia.loss.html#paname.extraction_techniques.mia.loss.LossMIA"
 requires = ["loss"]
@@ -216,7 +225,7 @@ approach = "signal_mia"
 cost = 1
 computation = "Faible : un passage avant et un passage arrière."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/gradient.py"
 apiReference = "generated/paname.extraction_techniques.mia.gradient.html#paname.extraction_techniques.mia.gradient.GradientMIA"
 requires = ["gradients"]
@@ -268,13 +277,26 @@ approach = "signal_mia"
 cost = 1
 computation = "Faible : deux passages d'inférence, sur le modèle cible et le modèle de référence."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/reference_based.py"
 apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
 requires = ["loss", "reference"]
 any_of = []
-configuration = ""
-brief = "Comparer les erreurs des exemples avec un modèle de référence approprié."
+configuration = "Utilise par défaut LossExtractor (perte par exemple). Compatible avec tout SignalExtractor renvoyant un signal scalaire 1D par exemple (plus faible sur les membres ; à inverser s'il est plus élevé), pris en charge par le wrapper cible et le wrapper de référence — par exemple MaskedLMEnergyExtractor pour les modèles de langage masqués."
+brief = "Comparer un signal scalaire par exemple (la perte par défaut) avec un modèle de référence approprié."
+
+[attacks."MLM-likelihood-ratio"]
+approach = "signal_mia"
+cost = 2
+computation = "Moyen : plusieurs passages d'inférence masqués sur le modèle cible et le modèle de référence."
+family = "mia"
+tasks = ["masked_lm"]
+source = "src/paname/extraction_techniques/mia/reference_based.py"
+apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
+requires = ["masked_lm_energy", "reference"]
+any_of = []
+configuration = "Utilise ReferenceBasedMIA avec MaskedLMEnergyExtractor (Mireshghallah et al., 2022). Configurer n_masks, mask_ratio et seed sur MaskedLMEnergyExtractor ; le wrapper cible et le wrapper de référence doivent tous deux implémenter get_masked_lm_energy (par exemple HuggingfaceMaskedLMWrapper)."
+brief = "Comparer les scores d'énergie d'un modèle de langage masqué avec un modèle de référence approprié."
 
 [attacks."Neighborhood"]
 approach = "signal_mia"
@@ -320,7 +342,7 @@ approach = "learned_mia"
 cost = 1
 computation = "Faible dans la configuration générique : extraction des signaux cible et un classifieur d'attaque à entraîner. Pour les LLM, la préparation et le stockage des caractéristiques peuvent être importants ; commencer par les MIA scalaires ou à probabilités de tokens."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA"
 requires = ["calibration"]
@@ -333,7 +355,7 @@ approach = "learned_mia"
 cost = 5
 computation = "Très élevé : plusieurs shadow models et un classifieur d'attaque à entraîner."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA"
 requires = ["shadow_pool", "shadow_data"]
@@ -480,6 +502,13 @@ purpose = "Parcours de découverte API distante"
 families = ["mia"]
 
 [[examples]]
+tasks = ["masked_lm"]
+backend = "huggingface"
+path = "src/paname/signal_extraction/model_wrappers/huggingface_lm.py"
+purpose = "Implémentation du wrapper pour modèles de langage masqués ; aucun cas d'usage MLM enregistré"
+families = ["mia"]
+
+[[examples]]
 tasks = ["token_classification"]
 backend = "huggingface"
 path = "paname_use_cases/bert_wnut.py"
@@ -563,6 +592,14 @@ name = "HuggingfaceCausalLMWrapper"
 signals = ["loss", "logits", "embeddings", "gradients", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "huggingface_lm.py"
 outputs = "Perte par exemple, log-probabilités de tokens réels et top-k, génération de texte, logits par token, embeddings et gradients de la dernière couche. Les logits de tokens et les embeddings exigent des dimensions cohérentes sur tous les batches pour les attaques apprises ; les embeddings et les gradients dépendent de l'architecture du modèle. L'extraction découvrable nécessite un prétraitement en token IDs."
+
+[[wrappers]]
+backend = "huggingface"
+tasks = ["masked_lm"]
+name = "HuggingfaceMaskedLMWrapper"
+signals = ["loss", "logits", "embeddings", "gradients", "masked_lm_energy"]
+file = "huggingface_lm.py"
+outputs = "Énergie MLM par exemple, perte par exemple, logits par token, embeddings et gradients de la dernière couche. Passer un seed permet de contrôler le masquage aléatoire MLM lors de l'extraction de la perte, des logits et des gradients. Les logits de tokens et les embeddings exigent des dimensions cohérentes sur tous les batches pour les attaques apprises ; les embeddings et les gradients dépendent de l'architecture du modèle."
 
 [[wrappers]]
 backend = "huggingface"
