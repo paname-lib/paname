@@ -80,8 +80,18 @@ PANAME is still a work in progress, so minor changes—and occasionally deeper a
 However, our goal is to keep core public interfaces (`paname.*`) as stable as possible:
 
 - **Use `paname.experimental` for unsettled APIs**: features whose interface is not yet finalized belong under `paname.experimental` (and `paname experimental ...` CLI commands), which are explicitly unstable.
-- **Prefer retro-compatible changes**: when modifying a core public interface, keep the previous signature or symbol working whenever possible and emit a `DeprecationWarning` specifying what replaces it and the target version for removal.
+- **Prefer retro-compatible changes**: when modifying a core public interface, keep the previous signature or symbol working whenever possible, specifying what replaces it and the target version for removal.
 - **Schedule removals**: document the planned removal version in the issue/PR (and release notes/changelog) so deprecated interfaces are cleaned up on schedule.
+
+### Deprecation warnings
+
+Follow the same convention as scikit-learn when marking functionality as deprecated:
+
+- Use `FutureWarning` for an API whose signature is **going to change** (the old code is still
+  the active path). `FutureWarning` is visible to end users at the default warning level.
+- Use `DeprecationWarning` only once the **new API is in place** and the old code is being
+  prepared for removal. `DeprecationWarning` is suppressed by default except under `__main__`
+  or `-W`, which is appropriate for developer-facing removal notices.
 
 ## Undergoing development
 
@@ -259,16 +269,6 @@ uv run poe format     # ruff format
 uv run poe lint       # ruff check --fix, then pylint (code analysis & scoring)
 uv run poe typecheck  # pyright. Use # type: ignore to ignore a specific line
 ```
-
-### Deprecation warnings
-
-Follow the same convention as scikit-learn when marking functionality as deprecated:
-
-- Use `FutureWarning` for an API whose signature is **going to change** (the old code is still
-  the active path). `FutureWarning` is visible to end users at the default warning level.
-- Use `DeprecationWarning` only once the **new API is in place** and the old code is being
-  prepared for removal. `DeprecationWarning` is suppressed by default except under `__main__`
-  or `-W`, which is appropriate for developer-facing removal notices.
 
 ### Tests
 
