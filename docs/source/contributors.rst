@@ -55,7 +55,7 @@ Thanks to the following contributors for their work :
 Citing PANAME
 -------------
 
-Please add citations to the following paper if you use Paname in a scientific project :
+Please add citations to the following paper if you use PANAME in a scientific project:
 
     Couronné, R., Berkouk, N., Marion, B., Rojas Balderrama, J., Bellet, A., Boutet, A., Bordes, P., Cebere, T., Charbonnier, N., Dagréou, M., Darricau, T., Dashyan, G., Darous, R., Defréville, G., Eichler, C., Gorelick, M., Larroche, C., Magnana, L., Mania, H., Maouche, M., Brachemi Meftah, H., Pichon, C., Seimandi, T., & Serrano, L. (2026). *PANAME: An Open-Source Library for Evaluating the Privacy of AI Models*. arXiv:2612.07943. https://arxiv.org/abs/2612.07943
 
