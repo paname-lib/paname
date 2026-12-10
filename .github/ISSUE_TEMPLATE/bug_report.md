@@ -2,7 +2,7 @@
 name: Bug report
 about: Report a bug
 title: ""
-labels: ["type::bug", "Needs Assignment"]
+type: Bug
 ---
 
 # Bug Report
