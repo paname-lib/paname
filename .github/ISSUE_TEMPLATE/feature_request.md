@@ -2,7 +2,7 @@
 name: Feature request
 about: Suggest a feature or change for this project
 title: ""
-labels: ["type::feature-request", "Needs Assignment"]
+type: Feature
 ---
 
 # Feature request
