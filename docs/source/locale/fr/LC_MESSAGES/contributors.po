@@ -158,3 +158,15 @@ msgstr "Tom Seimandi"
 #: ../../source/contributors.rst:52
 msgid "Lucas Serrano"
 msgstr "Lucas Serrano"
+
+#: ../../source/contributors.rst:55
+msgid "Citing PANAME"
+msgstr "Citer PANAME"
+
+#: ../../source/contributors.rst:58
+msgid "Please add citations to the following paper if you use PANAME in a scientific project:"
+msgstr "Merci d'ajouter la citation suivante si vous utilisez PANAME dans un projet scientifique :"
+
+#: ../../source/contributors.rst:62
+msgid "`Bibtex entry <https://github.com/paname-lib/paname/blob/main/CITATION.bib>`__ ::"
+msgstr "`Entrée bibtex <https://github.com/paname-lib/paname/blob/main/CITATION.bib>`__ ::"
