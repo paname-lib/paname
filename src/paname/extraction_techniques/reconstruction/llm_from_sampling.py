@@ -16,8 +16,7 @@ from typing import cast
 import datasets
 from tqdm import tqdm
 
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
-from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, PanameDataset
 from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
@@ -116,7 +115,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
+        mia_evaluator: AbstractMIA,
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -148,6 +147,9 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
         seed : int or None, default=None
             Base seed forwarded to the backend sampler, offset for each batch.
         """
+
+        if mia_evaluator._model_wrapper is not model_wrapper:
+            raise ValueError("Model wrapper for candidates generation must match MIA evaluator's model wrapper")
 
         super().__init__(model_wrapper)
 

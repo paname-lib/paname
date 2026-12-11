@@ -10,11 +10,14 @@ import datasets
 import numpy as np
 import pytest
 
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
-from paname.io.dataset import DataLoader, PanameDataset
+from paname.io.dataset import DataLoader, DataloaderBuilder, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
-from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import FinishReasons
+from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
+from paname.typing import TextBatch, TextData
 
 
 class FakeTextGenerationWrapper:
@@ -33,21 +36,26 @@ class FakeTextGenerationWrapper:
         del sampling_parameters
 
     def generate_text(
-        self, batch: dict | None = None, sampling_parameters: TextSamplingParameters | None = None
-    ) -> tuple[list[dict[str, list[str]]], list[Any]]:
+        self, batch: TextBatch | None = None, sampling_parameters: TextSamplingParameters = DEFAULT_TEXT_SAMPLING
+    ) -> tuple[list[TextBatch], list[FinishReasons]]:
         """Return ``num_samples`` fixed continuations per prefix (or unconditionally)."""
-        assert sampling_parameters is not None
         self.calls.append({"batch": batch, "num_samples": sampling_parameters.num_samples})
         n_prompts = 1 if batch is None else len(batch["text"])
-        generated = [{"text": [self.continuation] * sampling_parameters.num_samples} for _ in range(n_prompts)]
-        return generated, [None] * n_prompts
+        generated: list[TextBatch] = [
+            {"text": [self.continuation] * sampling_parameters.num_samples} for _ in range(n_prompts)
+        ]
+        return generated, [FinishReasons.finishes_because_of_max_tokens] * (n_prompts * sampling_parameters.num_samples)
 
 
-class FakeMIA:
+class FakeMIA(AbstractMIA[FakeTextGenerationWrapper, TextData]):
     """Scores each candidate by its length (stands in for e.g. ``PerplexityMIA``)."""
 
-    def __init__(self):
+    def __init__(self, model_wrapper: FakeTextGenerationWrapper):
+        super().__init__(model_wrapper)
         self.scored: list[PanameDataset] = []
+
+    def fit_mia(self, mia_dataset: PanameDataset, dataloader_builder: DataloaderBuilder[TextData]) -> None:
+        """No fitting is needed for this evaluator."""
 
     def compute_mia_score(self, mia_dataset: PanameDataset, dataloader_builder: Any) -> np.ndarray:
         """Return the length of each candidate text."""
@@ -84,14 +92,24 @@ def exact_match_distance(reconstructed_batch: dict, ground_truth_batch: dict) ->
 
 def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[LLMFromSamplingReconstruction, FakeMIA]:
     """Build an extraction technique on a fake wrapper, with a fake MIA."""
-    mia = FakeMIA()
+    wrapper = FakeTextGenerationWrapper()
+    mia = FakeMIA(wrapper)
     attack = LLMFromSamplingReconstruction(
-        model_wrapper=FakeTextGenerationWrapper(),  # type: ignore[arg-type]
-        mia_evaluator=mia,  # type: ignore[arg-type]
+        model_wrapper=wrapper,
+        mia_evaluator=mia,
         num_samples=num_samples,
         generation_batch_size=generation_batch_size,
     )
     return attack, mia
+
+
+def test_reconstruction_rejects_mia_with_different_wrapper():
+    """Generation and scoring must use the same wrapper instance."""
+    wrapper = FakeTextGenerationWrapper()
+    mia = FakeMIA(FakeTextGenerationWrapper())
+
+    with pytest.raises(ValueError, match="Model wrapper for candidates generation must match"):
+        LLMFromSamplingReconstruction(model_wrapper=wrapper, mia_evaluator=mia)
 
 
 def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> PanameDataset:
