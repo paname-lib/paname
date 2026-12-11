@@ -16,6 +16,7 @@ import logging
 import math
 import numbers
 import re
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -127,6 +128,10 @@ def generate_mia_report(
 ) -> Path:
     """Generate a MIA report from a dictionary of named results.
 
+    .. deprecated:: 0.2.0
+       Use :class:`MIAReport` and its :meth:`~MIAReport.generate` method instead.
+       This function will be removed in version 1.0.0.
+
     Writes ``{filename}.md``, ``{filename}_roc.png``, and ``{filename}_scores.png``
     into *output_dir*.
 
@@ -155,7 +160,13 @@ def generate_mia_report(
     Path
         Path to the generated ``.md`` file.
     """
-    report = _MIAReport(
+    warnings.warn(
+        "generate_mia_report is deprecated since 0.2.0 and will be removed in 1.0.0. "
+        "Use MIAReport(...).generate(...) instead.",
+        FutureWarning,
+        stacklevel=2,
+    )
+    report = MIAReport(
         title=title,
         language=language,
         generated_by=generated_by,
@@ -190,14 +201,34 @@ def display_report_in_notebook(md_path: Path) -> None:
 
 
 @dataclass
-class _MIAReport:
+class MIAReport:
+    """A localised membership inference report built from named MIA results.
+
+    Parameters
+    ----------
+    results : dict[str, MIAResult]
+        Mapping from technique names to their results.
+    title : str or None, default None
+        Report heading; uses a language-specific default when not provided.
+    language : str, default "en"
+        Report language, "en" or "fr".
+    generated_by : str or None, default None
+        Name of the entity generating the report.
+    model_wrapper : str or None, default None
+        Model wrapper class used.
+    target_model_name : str or None, default None
+        Name of the target model.
+    random_state : int or None, default None
+        Random seed used in the experiment.
+    """
+
+    results: dict[str, MIAResult] = field(default_factory=dict)
     title: str | None = None
     language: str = "en"
     generated_by: str | None = None
     model_wrapper: str | None = None
     target_model_name: str | None = None
     random_state: int | None = None
-    results: dict[str, MIAResult] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.language not in LEXICON:
@@ -243,6 +274,7 @@ class _MIAReport:
         return sorted(fprs.items(), reverse=True)
 
     def generate(self, output_dir: str | Path = ".", filename: str = "mia_report") -> Path:
+        """Write the Markdown report and figures to *output_dir* and return the Markdown path."""
 
         logger.info("Generating report")
         output_dir = Path(output_dir)
@@ -451,6 +483,10 @@ def generate_reconstruction_report(
 ) -> Path:
     """Generate a reconstruction report from a dictionary of named results.
 
+    .. deprecated:: 0.2.0
+       Use :class:`ReconstructionReport` and its :meth:`~ReconstructionReport.generate` method instead.
+       This function will be removed in version 1.0.0.
+
     Writes ``{filename}.md``, ``{filename}_pr_tau.png``, ``{filename}_distance_hist.png``, and
     ``{filename}_tau_split.png`` into *output_dir*.
     The report shows the aggregated metrics and figures, then the representative (reconstructed, target) pairs,
@@ -520,15 +556,13 @@ def generate_reconstruction_report(
     tables if ``text_column`` is present, side-by-side figures if ``image_column`` is present, and only indices,
     distances and scores otherwise.
     """
-    if max_tau_curve_points is not None and max_tau_curve_points < 2:
-        raise ValueError(f"max_tau_curve_points should be None or >= 2, got {max_tau_curve_points}.")
-    if delta_values is not None:
-        if len(delta_values) == 0:
-            raise ValueError("delta_values should be a non-empty sequence of distance thresholds or None.")
-        invalid = [delta for delta in delta_values if not math.isfinite(delta) or delta < 0]
-        if invalid:
-            raise ValueError(f"delta_values should be finite non-negative values, got {invalid}.")
-    report = _ReconstructionReport(
+    warnings.warn(
+        "generate_reconstruction_report is deprecated since 0.2.0 and will be removed in 1.0.0. "
+        "Use ReconstructionReport(...).generate(...) instead.",
+        FutureWarning,
+        stacklevel=2,
+    )
+    report = ReconstructionReport(
         title=title,
         language=language,
         generated_by=generated_by,
@@ -546,14 +580,49 @@ def generate_reconstruction_report(
 
 
 @dataclass
-class _ReconstructionReport:
+class ReconstructionReport:
+    """A localised reconstruction report built from named reconstruction results.
+
+    Parameters
+    ----------
+    results : dict[str, ReconstructionResult]
+        Mapping from technique names to their results.
+    title : str or None, default None
+        Report heading; uses a language-specific default when not provided.
+    language : str, default "en"
+        Report language, "en" or "fr".
+    generated_by : str or None, default None
+        Name of the entity generating the report.
+    model_wrapper : str or None, default None
+        Model wrapper class used.
+    target_model_name : str or None, default None
+        Name of the target model.
+    random_state : int or None, default None
+        Random seed used in the experiment.
+    max_text_length : int, default 80
+        Maximum length of texts shown in representative pair tables.
+    text_column : str, default "text"
+        Dataset column containing texts.
+    image_column : str, default "image"
+        Dataset column containing images.
+    max_tau_curve_points : int or None, default 20
+        Maximum number of points per score-threshold curve, at least 2; None draws all points.
+    n_top_k : int, default 3
+        Maximum number of auxiliary knowledge values shown per targeted technique.
+    include_per_k : bool, default True
+        Whether to include per-auxiliary-knowledge metrics and curves.
+    delta_values : Sequence[float] or None, default None
+        Finite non-negative distance thresholds for the score-threshold curves, or None to use each
+        technique's own threshold.
+    """
+
+    results: dict[str, ReconstructionResult] = field(default_factory=dict)
     title: str | None = None
     language: str = "en"
     generated_by: str | None = None
     model_wrapper: str | None = None
     target_model_name: str | None = None
     random_state: int | None = None
-    results: dict[str, ReconstructionResult] = field(default_factory=dict)
     max_text_length: int = 80
     text_column: str = "text"
     image_column: str = "image"
@@ -563,6 +632,14 @@ class _ReconstructionReport:
     delta_values: Sequence[float] | None = None
 
     def __post_init__(self) -> None:
+        if self.max_tau_curve_points is not None and self.max_tau_curve_points < 2:
+            raise ValueError(f"max_tau_curve_points should be None or >= 2, got {self.max_tau_curve_points}.")
+        if self.delta_values is not None:
+            if len(self.delta_values) == 0:
+                raise ValueError("delta_values should be a non-empty sequence of distance thresholds or None.")
+            invalid = [delta for delta in self.delta_values if not math.isfinite(delta) or delta < 0]
+            if invalid:
+                raise ValueError(f"delta_values should be finite non-negative values, got {invalid}.")
         if self.language not in LEXICON:
             raise ValueError(f"Unsupported report language {self.language!r}, available: {sorted(LEXICON)}")
         self.lexicon = LEXICON[self.language]

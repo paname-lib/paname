@@ -27,7 +27,7 @@ from paname.extraction_techniques.reconstruction.diffusion_clique import Diffusi
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
-from paname.reporting.report import generate_reconstruction_report
+from paname.reporting import ReconstructionReport
 from paname_use_cases.gpt2_imdb import GPT2_IMDB
 
 
@@ -202,13 +202,12 @@ def run(
         scores=scores,
     )
 
-    report_path = generate_reconstruction_report(
+    report_path = ReconstructionReport(
         results={technique: results},
-        output_dir=output_dir,
         title=f"Reconstruction Report — {use_case_name} ({technique})",
         model_wrapper=type(model_wrapper).__name__,
         target_model_name=use_case.target_model_name,
-    )
+    ).generate(output_dir=output_dir)
     logger.info("Reconstruction report for use case %s generated at %s", use_case_name, report_path)
 
 

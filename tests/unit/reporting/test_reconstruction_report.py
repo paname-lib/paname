@@ -14,7 +14,7 @@ from matplotlib.axes import Axes
 
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
-from paname.reporting import report
+from paname.reporting import ReconstructionReport, report
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import (
     _distance_histogram_edges,
@@ -60,7 +60,7 @@ def pair_figures(output_dir):
 def test_text_report_files(tmp_path):
     """The report writes the Markdown file and both figures, but no pair figure for texts."""
 
-    md_path = generate_reconstruction_report({"text attack": make_text_result()}, output_dir=tmp_path)
+    md_path = ReconstructionReport({"text attack": make_text_result()}).generate(output_dir=tmp_path)
     assert md_path == tmp_path / "reconstruction_report.md"
     assert (tmp_path / "reconstruction_report_pr_tau.png").is_file()
     assert (tmp_path / "reconstruction_report_distance_hist.png").is_file()
@@ -377,13 +377,11 @@ def test_subsample():
 
 
 @pytest.mark.parametrize("max_points", [0, 1])
-def test_report_invalid_max_tau_curve_points(tmp_path, max_points):
+def test_report_invalid_max_tau_curve_points(max_points):
     """The tau curve keeps at least both ends: fewer than 2 points is rejected."""
 
     with pytest.raises(ValueError, match="max_tau_curve_points"):
-        generate_reconstruction_report(
-            {"attack": make_text_result()}, output_dir=tmp_path, max_tau_curve_points=max_points
-        )
+        ReconstructionReport({"attack": make_text_result()}, max_tau_curve_points=max_points)
 
 
 def test_report_per_k_curves(tmp_path):
@@ -503,11 +501,11 @@ def test_text_report_pr_tau_delta_values(tmp_path):
 
 
 @pytest.mark.parametrize("delta_values", [[], [-0.1], [float("nan")], [float("inf")]])
-def test_text_report_pr_tau_delta_values_invalid(tmp_path, delta_values):
+def test_text_report_pr_tau_delta_values_invalid(delta_values):
     """delta_values must be a non-empty sequence of finite non-negative values."""
 
     with pytest.raises(ValueError, match="delta_values"):
-        generate_reconstruction_report({"attack": make_text_result()}, output_dir=tmp_path, delta_values=delta_values)
+        ReconstructionReport({"attack": make_text_result()}, delta_values=delta_values)
 
 
 def test_report_without_attack(tmp_path):

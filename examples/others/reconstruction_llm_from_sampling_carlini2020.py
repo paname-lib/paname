@@ -36,7 +36,7 @@ from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
-from paname.reporting.report import generate_reconstruction_report
+from paname.reporting import ReconstructionReport
 from paname_use_cases.gpt2_imdb_overfit import GPT2_IMDB
 
 
@@ -94,14 +94,13 @@ def main():
         scores=scores,
     )
 
-    md_path = generate_reconstruction_report(
+    md_path = ReconstructionReport(
         results={"LLMFromSamplingReconstruction (Perplexity)": results},
-        output_dir=_OUTPUT_PATH,
         title="Reconstruction Report — GPT-2 fine-tuned on IMDB",
         generated_by="Some entity name",
         model_wrapper=type(model_wrapper).__name__,
         target_model_name=GPT2_IMDB.target_model_name,
-    )
+    ).generate(output_dir=_OUTPUT_PATH)
     print(f"\nReport saved at {md_path}")
 
 

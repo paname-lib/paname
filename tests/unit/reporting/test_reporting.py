@@ -10,8 +10,15 @@ matplotlib.use("Agg")  # headless backend, since we only inspect the produced Ma
 import pytest
 
 from paname.metrics.mia import MIAResult
+from paname.reporting import MIAReport, ReconstructionReport
 from paname.reporting.lang import LEXICON
-from paname.reporting.report import _get_disclaimer, _get_header_line, _get_paname_version, generate_mia_report
+from paname.reporting.report import (
+    _get_disclaimer,
+    _get_header_line,
+    _get_paname_version,
+    generate_mia_report,
+    generate_reconstruction_report,
+)
 
 
 @pytest.fixture
@@ -53,17 +60,15 @@ def test_disclaimer_and_header_line_mention_paname_version_and_commit():
 
 def test_generate_mia_report_contains_header_and_disclaimer(tmp_path, mia_results):
     """The generated Markdown report must contain the header mention and the footer disclaimer."""
-    md_path = generate_mia_report(
+    md_path = MIAReport(
         results=mia_results,
-        output_dir=tmp_path,
-        filename="mia_report",
         title="MIA Report — Synthetic Classification",
         language="en",
         generated_by="Some entity name",
         model_wrapper="SklearnClassifierWrapper",
         target_model_name="RandomForestClassifier",
         random_state=42,
-    )
+    ).generate(output_dir=tmp_path, filename="mia_report")
     lex = LEXICON["en"]
     content = md_path.read_text(encoding="utf-8")
     version = _get_paname_version()

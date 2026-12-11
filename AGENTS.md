@@ -86,7 +86,7 @@ text or a matplotlib figure label (titles, headings, axis labels, legends, alt t
 lives in `src/paname/reporting/lang.py`.
 - `Lexicon` is a frozen dataclass with one field per string. `LEXICON: dict[str, Lexicon]` maps a language
   code to a complete instance.
-- `_MIAReport.__post_init__` resolves `self.lexicon = LEXICON[language]` and raises `ValueError` for unknown
+- `MIAReport.__post_init__` resolves `self.lexicon = LEXICON[language]` and raises `ValueError` for unknown
   codes. Render code then reads `lex.<field>`. `cli/mia.py` also uses `LEXICON[report_language]` to build the
   default title.
 - Some fields are templates filled with `str.format` at the call site: `header_line` and `disclaimer`

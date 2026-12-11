@@ -35,7 +35,7 @@ class _FakeUseCase:
 
     The model wrapper and shadow pool are dummy objects: only the constructed
     MIA instances (and their *parameters*) are under test, and
-    ``run_mia_audit`` / ``generate_mia_report`` are stubbed in the fixture.
+    ``run_mia_audit`` / ``MIAReport`` are stubbed in the fixture.
     """
 
     def __init__(self, with_shadow: bool = False):
@@ -62,7 +62,7 @@ def run_mia_audit_capture(monkeypatch):
         return {}
 
     monkeypatch.setattr(mia, "run_mia_audit", _fake_audit)
-    monkeypatch.setattr(mia, "generate_mia_report", lambda **_: None)
+    monkeypatch.setattr(mia, "MIAReport", Mock())
     return captured
 
 

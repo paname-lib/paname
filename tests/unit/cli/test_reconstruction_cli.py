@@ -4,7 +4,6 @@
 
 """Unit tests for the reconstruction CLI: tail-only distance and fixed distance threshold (no network)."""
 
-from pathlib import Path
 from types import SimpleNamespace
 
 import datasets
@@ -121,12 +120,12 @@ def run_cli_fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(reconstruction, "LLMFromSamplingReconstruction", FakeAttack)
     reported: dict = {}
 
-    def fake_report(results, **kwargs) -> Path:
+    def fake_report(results, **kwargs):
         del kwargs
         reported.update(results)
-        return tmp_path / "report.md"
+        return SimpleNamespace(generate=lambda **_: tmp_path / "report.md")
 
-    monkeypatch.setattr(reconstruction, "generate_reconstruction_report", fake_report)
+    monkeypatch.setattr(reconstruction, "ReconstructionReport", fake_report)
 
     def _run(**kwargs):
         reconstruction.run(use_case_name="GPT2_IMDB", output_dir=tmp_path, **kwargs)
