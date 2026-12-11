@@ -212,13 +212,14 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
 
             for batch in dataloader:
                 # Ask the wrapper to generate text continuations for this batch
-                generated_continuations, _ = self._model_wrapper.generate_text(
-                    batch=batch,
-                    sampling_parameters=replace(
-                        self.sampling_parameters,
-                        seed=None if self.seed is None else self.seed + seed_offset,
-                    ),
-                )
+                with self._model_wrapper.eval() as model:
+                    generated_continuations, _ = model.generate_text(
+                        batch=batch,
+                        sampling_parameters=replace(
+                            self.sampling_parameters,
+                            seed=None if self.seed is None else self.seed + seed_offset,
+                        ),
+                    )
 
                 prefixes = list(batch["text"])
 
@@ -240,14 +241,15 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
                         self.generation_batch_size, self.num_samples - i * self.generation_batch_size
                     )
 
-                    generated_continuations, _ = self._model_wrapper.generate_text(
-                        batch=None,
-                        sampling_parameters=replace(
-                            self.sampling_parameters,
-                            num_samples=current_batch_size,
-                            seed=None if self.seed is None else self.seed + seed_offset,
-                        ),
-                    )
+                    with self._model_wrapper.eval() as model:
+                        generated_continuations, _ = model.generate_text(
+                            batch=None,
+                            sampling_parameters=replace(
+                                self.sampling_parameters,
+                                num_samples=current_batch_size,
+                                seed=None if self.seed is None else self.seed + seed_offset,
+                            ),
+                        )
 
                     # Unconditional generation seeds a single BOS prompt, so there is
                     # one batch holding all the generated samples

@@ -418,20 +418,21 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         estimated_gradients : ArraySignalBatch
             Estimated gradients of the loss w.r.t. all model parameters for the target samples.
         """
-        loader = dataloader_builder(training_dataset)
-        # Compute the sum of the gradients of the loss w.r.t. all parameters over all training samples
-        true_gradient_sum = sum(
-            self._loss_gradient_extractor.extract(self._model_wrapper, batch).sum(0, keepdims=True) for batch in loader
-        )
-        if self.weight_decay > 0:
-            coef = len(training_dataset) * self.weight_decay
-            true_gradient_sum += coef * self._parameter_extractor.extract(self._model_wrapper)
-        # Compute the gradient of the loss w.r.t. all parameters for each targeted sample
-        true_gradients = []
-        target_dataset = self._dataset_slicer(training_dataset, target_samples)
-        for batch in dataloader_builder(target_dataset):
-            true_gradients.append(self._loss_gradient_extractor.extract(self._model_wrapper, batch))
-        true_gradients = np.concatenate(true_gradients)
+        with self._model_wrapper.eval() as model:
+            loader = dataloader_builder(training_dataset)
+            # Compute the sum of the gradients of the loss w.r.t. all parameters over all training samples
+            true_gradient_sum = sum(
+                self._loss_gradient_extractor.extract(model, batch).sum(0, keepdims=True) for batch in loader
+            )
+            if self.weight_decay > 0:
+                coef = len(training_dataset) * self.weight_decay
+                true_gradient_sum += coef * self._parameter_extractor.extract(model)
+            # Compute the gradient of the loss w.r.t. all parameters for each targeted sample
+            true_gradients = []
+            target_dataset = self._dataset_slicer(training_dataset, target_samples)
+            for batch in dataloader_builder(target_dataset):
+                true_gradients.append(self._loss_gradient_extractor.extract(model, batch))
+            true_gradients = np.concatenate(true_gradients)
         # At the end of training, total gradient is near zero, so we can estimate each
         # gradient knowing all others as g_hat(x_i) = -sum[j != i] g(x_j) = g(x_i) - sum[j] g(x_j)
         gradient_estimates = true_gradients - true_gradient_sum
@@ -474,24 +475,25 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         loader = dataloader_builder(self._dataset_slicer(training_dataset, target_samples))
         for _epoch in range(self.n_epochs):
             offset = 0
-            for batch in loader:
-                labels = self._true_labels_extractor.extract(self._model_wrapper, batch)
-                # Get candidates and convert them to the desired data type
-                start, end = offset, offset + len(labels)
-                candidate_batch = self._batch_constructor(candidates[start:end], labels)
-                # Get target gradients
-                gradient_batch = gradients[start:end]
-                # Compute gradient of the reconstruction error w.r.t. candidates
-                error_result = self._reconstruction_error_extractor.extract(
-                    self._model_wrapper, candidate_batch, gradient_batch, self.loss, return_gradients=True
-                )
-                assert isinstance(error_result, tuple)
-                _, grad = error_result
-                # Add regularization
-                grad += self._regularizer_gradient(candidates[start:end])
-                # Update candidates
-                candidates[start:end] -= optimizer.step(grad, index=range(start, end))
-                offset += len(labels)
+            with self._model_wrapper.eval() as model:
+                for batch in loader:
+                    labels = self._true_labels_extractor.extract(model, batch)
+                    # Get candidates and convert them to the desired data type
+                    start, end = offset, offset + len(labels)
+                    candidate_batch = self._batch_constructor(candidates[start:end], labels)
+                    # Get target gradients
+                    gradient_batch = gradients[start:end]
+                    # Compute gradient of the reconstruction error w.r.t. candidates
+                    error_result = self._reconstruction_error_extractor.extract(
+                        model, candidate_batch, gradient_batch, self.loss, return_gradients=True
+                    )
+                    assert isinstance(error_result, tuple)
+                    _, grad = error_result
+                    # Add regularization
+                    grad += self._regularizer_gradient(candidates[start:end])
+                    # Update candidates
+                    candidates[start:end] -= optimizer.step(grad, index=range(start, end))
+                    offset += len(labels)
         # Make PanameDataset before returning
         dataset = datasets.Dataset.from_dict({"data": candidates, "membership": [False] * len(target_samples)})
         return PanameDataset(dataset)
@@ -541,9 +543,10 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         """
         gradients = self._estimate_gradients(training_dataset, dataloader_builder, target_samples)
         sample_shape: tuple[int, ...] | None = None
-        for batch in dataloader_builder(training_dataset):
-            sample_shape = tuple(self._shape_extractor.extract(self._model_wrapper, batch))
-            break
+        with self._model_wrapper.eval() as model:
+            for batch in dataloader_builder(training_dataset):
+                sample_shape = tuple(self._shape_extractor.extract(model, batch))
+                break
         if sample_shape is None:
             raise ValueError("Cannot infer the input shape: the training dataloader yields no batches.")
         n_samples = len(target_samples)

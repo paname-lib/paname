@@ -18,6 +18,7 @@ from paname.config import EPSILON
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossModelWrapper,
+    ModelWrapperBase,
     PredictedLabelModelWrapper,
     TrueLabelModelWrapper,
 )
@@ -59,7 +60,7 @@ class SklearnClassifier(Protocol):
 ## ---------------------------------------------------------
 
 
-class SklearnRegressorWrapper(LossModelWrapper[SklearnBatch]):
+class SklearnRegressorWrapper(ModelWrapperBase, LossModelWrapper[SklearnBatch]):
     """Wraps a scikit-learn regressor to expose its per-sample squared-error loss."""
 
     def __init__(self, model: SklearnRegressor):
@@ -91,6 +92,7 @@ class SklearnRegressorWrapper(LossModelWrapper[SklearnBatch]):
 
 
 class SklearnClassifierWrapper(
+    ModelWrapperBase,
     # Available signals
     LogitsModelWrapper[SklearnBatch],
     LossModelWrapper[SklearnBatch],

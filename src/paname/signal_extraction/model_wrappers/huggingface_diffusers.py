@@ -18,7 +18,7 @@ except ImportError as e:
         "`diffusers` is not available, install project with right extras including `--extra diffusion`"
     ) from e
 
-from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper
+from paname.signal_extraction.model_wrappers.base import ImageGenerationWrapper, ModelWrapperBase
 from paname.typing import TextBatch
 from paname.utils.device import map_model_to_user_specified_device
 
@@ -27,6 +27,7 @@ HuggingfaceDiffusionGenerations = list[Image.Image]
 
 
 class DiffusersTextToImageWrapper(
+    ModelWrapperBase,
     ImageGenerationWrapper[TextBatch, HuggingfaceDiffusionGenerations],
 ):
     """Wrapper to abstract text-to-image generation for HuggingFace diffusion pipelines.

@@ -18,6 +18,7 @@ from transformers import BertConfig, BertForMaskedLM, GPT2Config, GPT2LMHeadMode
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.io.huggingface import make_mia_inputs_huggingface
 from paname.perturbators.text_neighbors import TextNeighborPerturbator
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 from paname.signal_extraction.model_wrappers.huggingface_lm import (
     HuggingfaceCausalLMWrapper,
     HuggingfaceMaskedLMWrapper,
@@ -88,7 +89,7 @@ def test_mlm_random_masking_uses_local_seed(tiny_mlm):
     assert torch.equal(state, torch.get_rng_state())
 
 
-class _TextLossWrapper:
+class _TextLossWrapper(ModelWrapperBase):
     def get_causal_logprobs(self, batch):
         raise NotImplementedError
 

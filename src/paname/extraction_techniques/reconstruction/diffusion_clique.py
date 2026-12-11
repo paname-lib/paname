@@ -34,7 +34,7 @@ from paname.utils.device import resolve_user_specified_device
 logger = logging.getLogger(__name__)
 
 
-class DiffusionCliqueMIA(AbstractMIA[None, dict[str, Any]]):
+class DiffusionCliqueMIA(AbstractMIA[Any, dict[str, Any]]):
     r"""
     Diffusion Similarity Graph Clique Membership Inference Attack (MIA).
 
@@ -666,15 +666,16 @@ class DiffusionCliqueReconstruction(AbstractReconstruction[ImageGenerationWrappe
                 n = min(per_prompt, self.num_samples - done)
             seed = None if self.seed is None else self.seed + seed_offset
 
-            generated = self._model_wrapper.generate_images(
-                batch=batch,
-                num_samples=n,
-                num_inference_steps=self.num_inference_steps,
-                guidance_scale=self.guidance_scale,
-                height=self.height,
-                width=self.width,
-                seed=seed,
-            )
+            with self._model_wrapper.eval() as model:
+                generated = model.generate_images(
+                    batch=batch,
+                    num_samples=n,
+                    num_inference_steps=self.num_inference_steps,
+                    guidance_scale=self.guidance_scale,
+                    height=self.height,
+                    width=self.width,
+                    seed=seed,
+                )
 
             images = generated if isinstance(generated, list) else list(generated)
             if len(images) % n != 0:
