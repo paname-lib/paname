@@ -16,8 +16,10 @@ from paname.extraction_techniques.mia.shadow_model_pool.base import (
     AbstractShadowModelPool,
     ResamplingDetails,
 )
+from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.signal_extraction.extractors import LossExtractor, SignalExtractor
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 
 
@@ -177,3 +179,93 @@ class TestAbstractShadowModelPool:
         with pytest.raises(ValueError, match="Signal length mismatch"):
             loss_extractor = LossExtractor()
             pool.get_signals(mia_dataset_20, dummy_dataloader_builder, loss_extractor)
+
+
+########################################################################
+######### LocalModelShadowModelPool
+########################################################################
+
+
+class _DummyLossWrapper(ModelWrapperBase):
+    """Minimal loss-computing wrapper used to exercise the local pool."""
+
+    def __init__(self, payload: float) -> None:
+        # A per-model scalar that shifts the loss so different models are distinguishable.
+        self.payload = payload
+
+    def get_loss(self, batch):
+        """Return per-sample loss = sample value + the model payload."""
+        x = batch["x"]
+        return np.asarray(x, dtype=float) + self.payload
+
+
+class TestLocalModelShadowModelPool:
+    """Tests for querying signals from locally stored shadow models."""
+
+    @pytest.fixture
+    def local_pool(self, tmp_path):
+        """A real LocalModelShadowModelPool over 4 fake model files."""
+        payloads = [10.0, 20.0, 30.0, 40.0]
+        paths = []
+        for payload in payloads:
+            file = tmp_path / f"model_{int(payload)}.pkl"
+            file.write_text(str(payload))
+            paths.append(file)
+
+        masks = _build_balanced_masks_half(N_MODELS, N_SAMPLES)
+        resampling_details = ResamplingDetails(membership_masks=masks)
+
+        loaded_paths: list = []
+
+        def loader(path):
+            loaded_paths.append(path)
+            return float(path.read_text())
+
+        pool = LocalModelShadowModelPool(
+            resampling_details=resampling_details,
+            model_paths=paths,
+            model_loader=loader,
+            model_wrapper=_DummyLossWrapper,
+        )
+        return pool, paths, payloads, loaded_paths
+
+    def test_get_model_signals_loads_the_right_path(self, local_pool, mia_dataset_20, dummy_dataloader_builder):
+        pool, paths, _payloads, loaded_paths = local_pool
+        dataloader = dummy_dataloader_builder(mia_dataset_20)
+        pool.get_model_signals(2, dataloader, LossExtractor())
+        assert loaded_paths == [paths[2]]
+
+    def test_get_model_signals_shape_and_reloads_each_query(self, local_pool, mia_dataset_20, dummy_dataloader_builder):
+        pool, paths, payloads, loaded_paths = local_pool
+        dataloader = dummy_dataloader_builder(mia_dataset_20)
+        signals = pool.get_model_signals(2, dataloader, LossExtractor())
+        assert signals.shape == (N_SAMPLES,)
+        np.testing.assert_array_equal(signals, np.arange(N_SAMPLES) + payloads[2])
+
+        # The model is loaded inside the eval() lifecycle and released on exit, so a
+        # second query must reload it from disk rather than reuse a cached model.
+        pool.get_model_signals(2, dataloader, LossExtractor())
+        assert loaded_paths == [paths[2], paths[2]]
+
+    def test_get_signals_for_every_model(self, local_pool, mia_dataset_20, dummy_dataloader_builder):
+        pool, _paths, payloads, _loaded_paths = local_pool
+        all_signals = pool.get_signals(mia_dataset_20, dummy_dataloader_builder, LossExtractor())
+        assert len(all_signals) == N_MODELS
+        for i, signals in enumerate(all_signals):
+            assert signals.shape == (N_SAMPLES,)
+            np.testing.assert_array_equal(signals, np.arange(N_SAMPLES) + payloads[i])
+
+
+class TestLocalModelShadowModelPoolValidation:
+    """Validation of the local pool's number of model files."""
+
+    def test_path_count_mismatch_raises(self):
+        masks = _build_balanced_masks_half(N_MODELS, N_SAMPLES)
+        resampling_details = ResamplingDetails(membership_masks=masks)
+        with pytest.raises(ValueError, match="Incompatibility in number of shadow models"):
+            LocalModelShadowModelPool(
+                resampling_details=resampling_details,
+                model_paths=[],  # 0 paths vs 4 masks
+                model_loader=lambda path: 0.0,
+                model_wrapper=_DummyLossWrapper,
+            )

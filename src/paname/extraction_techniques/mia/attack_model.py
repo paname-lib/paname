@@ -232,9 +232,8 @@ class AbstractAttackModelMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT], Gener
             A NamedTuple holding the per-sample target-model signals, as produced by
             ``self._signal_extractor``. Shape of ``target_signals``: ``(n_samples, *signal_shape)``.
         """
-        target_signals = [
-            self._signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
-        ]
+        with self._model_wrapper.eval() as model:
+            target_signals = [self._signal_extractor.extract(model, batch) for batch in dataloader_builder(mia_dataset)]
         # np.concatenate may yield an integer dtype when the extractor returns integer signals
         # (e.g. predicted labels), but AttackModelSignals.target_signals is typed as floating
         # (ArraySignal | ScalarSignal). Cast to float to satisfy the type contract.

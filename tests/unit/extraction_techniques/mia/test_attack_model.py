@@ -12,11 +12,11 @@ from sklearn.linear_model import LogisticRegression
 from paname.extraction_techniques.mia.attack_model import AbstractAttackModelMIA, DirectAttackModelMIA
 from paname.io.sklearn import make_dataloader_builder_sklearn, make_mia_dataset_sklearn
 from paname.signal_extraction.extractors import LogitsExtractor
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper
+from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, ModelWrapperBase
 from paname.typing import ArraySignalBatch, SklearnBatch
 
 
-class _DummyLogitsWrapper(LogitsModelWrapper[SklearnBatch]):
+class _DummyLogitsWrapper(LogitsModelWrapper[SklearnBatch], ModelWrapperBase):
     """Minimal LogitsModelWrapper returning the batch feature matrix as logits."""
 
     def get_logits(self, batch: SklearnBatch) -> ArraySignalBatch:
