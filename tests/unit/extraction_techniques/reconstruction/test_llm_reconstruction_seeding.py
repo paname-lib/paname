@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from datasets import Dataset
 
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
 from paname.signal_extraction.model_wrappers.base import FinishReasons
@@ -48,7 +49,8 @@ def test_reconstruction_seeds_every_batch(conditional, seed):
 
     def run(run_seed):
         wrapper = _TextSampler()
-        attack = LLMFromSamplingReconstruction(wrapper, num_samples=5, generation_batch_size=2, seed=run_seed)
+        mia = Mock(spec=AbstractMIA, _model_wrapper=wrapper)
+        attack = LLMFromSamplingReconstruction(wrapper, mia, num_samples=5, generation_batch_size=2, seed=run_seed)
         # Isolate candidate generation from the independent scoring stage.
         attack._score_candidates = Mock(side_effect=lambda dataset, _dataloader_builder: np.zeros(len(dataset)))
         candidates, _ = attack.reconstruct(
