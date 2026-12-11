@@ -44,24 +44,24 @@ to assess a model.
 .. code-block:: python
 
    from paname.metrics.mia import MIAResult
-   from paname.reporting.report import generate_mia_report
+   from paname.reporting import MIAReport
 
    result = MIAResult(
        membership=[True, False, True, False],
        mia_scores=[0.8, 0.2, 0.6, 0.1],
    )
-   report_path = generate_mia_report(
+   report_path = MIAReport(
        {"LossMIA": result},
-       output_dir="reports",
        language="en",
-   )
+   ).generate(output_dir="reports")
    print(report_path)
 
 The example has too few non-members for the default low-FPR metrics. The
 report includes the available metrics, ROC curves, and score distributions.
 Pass multiple named ``MIAResult`` objects to compare attacks.
 
-.. autofunction:: paname.reporting.report.generate_mia_report
+.. autoclass:: paname.reporting.MIAReport
+   :members: generate
    :no-index:
 
 Reconstruction results
@@ -83,12 +83,17 @@ Generating a reconstruction report
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pass one or more named ``ReconstructionResult`` objects to
-``generate_reconstruction_report``. The report includes metrics, figures,
+``ReconstructionReport``, then call its ``generate`` method. The report includes metrics, figures,
 and representative candidate/target pairs; targeted reports can also include
 per-``k`` summaries.
 
-.. autofunction:: paname.reporting.report.generate_reconstruction_report
+.. autoclass:: paname.reporting.ReconstructionReport
+   :members: generate
    :no-index:
+
+The functions ``generate_mia_report`` and ``generate_reconstruction_report``
+are deprecated since version 0.2.0 and will be removed in version 1.0.0.
+Use the corresponding report class and its ``generate`` method instead.
 
 
 Displaying a report in a notebook

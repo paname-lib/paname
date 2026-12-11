@@ -19,7 +19,7 @@ class AbstractReconstruction(Configurable, ABC, Generic[ModelWrapperT, BatchT]):
 
     An extraction technique generates candidate samples, then scores them. Its output is evaluated by
     :class:`paname.metrics.reconstruction.ReconstructionResult` (and reported by
-    :func:`paname.reporting.report.generate_reconstruction_report`), which expects:
+    :class:`paname.reporting.ReconstructionReport`), which expects:
 
     - **Scores**: one score per candidate, in the order of the candidates dataset. A higher score means that the
       technique is more confident that the candidate is a reconstruction of a training sample. The scale does not

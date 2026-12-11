@@ -32,8 +32,8 @@ from paname.extraction_techniques.mia.reference_based import ReferenceBasedMIA
 from paname.extraction_techniques.mia.rmia import RMIA
 from paname.extraction_techniques.mia.zlib import ZlibMIA
 from paname.mia_runner import run_mia_audit
+from paname.reporting import MIAReport
 from paname.reporting.lang import LEXICON
-from paname.reporting.report import generate_mia_report
 from paname.signal_extraction.extractors import LogitsExtractor, MaskedLMEnergyExtractor
 from paname_use_cases.apertus70b_canaries import APERTUS70B_CANARIES
 from paname_use_cases.cifar10_mobilenet import ONNX_IMAGE_CLASSIFIER_CIFAR10, TORCH_IMAGE_CLASSIFIER_CIFAR10
@@ -255,14 +255,13 @@ def run(
 
     mia_results_dict = run_mia_audit(use_case=use_case, mia_list=mia_list, output_dir=output_dir, tpr_fprs=tpr_fprs)
 
-    report_path = generate_mia_report(
+    report_path = MIAReport(
         results=mia_results_dict,
-        output_dir=output_dir,
         title=LEXICON[report_language].run_mia_title.format(use_case_name=use_case_name, mias=", ".join(mias)),
         language=report_language,
         target_model_name=target_model_name,
         random_state=seed,
-    )
+    ).generate(output_dir=output_dir)
 
     logger.info(
         "MIA report for use case %s generated at %s in %.2f seconds",

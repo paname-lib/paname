@@ -28,7 +28,7 @@ import numpy as np
 
 from paname.config import _OUTPUT_PATH
 from paname.metrics.mia import MIAResult
-from paname.reporting import generate_mia_report
+from paname.reporting import MIAReport
 
 
 RANDOM_STATE = 42
@@ -53,17 +53,16 @@ def main() -> None:
     print(f"AUC : {mia_result.metrics['AUC']}")
 
     print(f"{datetime.now()}: Generating report at {_OUTPUT_PATH}...")
-    md_path = generate_mia_report(
+    md_path = MIAReport(
         results={
             "ShadowAttackModelMIA (Logits)": mia_result,
         },
-        output_dir=_OUTPUT_PATH,
         title="MIA Report — Synthetic Classification",
         generated_by="Some entity name",
         model_wrapper="test_1B",
         target_model_name="test_1B",
         random_state=RANDOM_STATE,
-    )
+    ).generate(output_dir=_OUTPUT_PATH)
     print(f"{datetime.now()}: Report saved at {md_path}")
 
 
