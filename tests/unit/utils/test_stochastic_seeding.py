@@ -27,6 +27,7 @@ from paname.io.sklearn import make_mia_inputs_sklearn
 from paname.io.torch import make_mia_inputs_torch
 from paname.perturbators.gaussian import SklearnGaussianNoisePerturbator
 from paname.signal_extraction.extractors import LogitsExtractor
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 
 
 @pytest.fixture
@@ -64,7 +65,7 @@ def test_loader_preserves_order_and_global_rng(backend, seed, global_rng_unchang
         assert values == [1, 2, 3]
 
 
-class _ThresholdWrapper:
+class _ThresholdWrapper(ModelWrapperBase):
     def get_logits(self, batch):
         return np.asarray(batch[0])
 

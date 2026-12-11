@@ -14,10 +14,11 @@ from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFro
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
 
 
-class FakeTextGenerationWrapper:
+class FakeTextGenerationWrapper(ModelWrapperBase):
     """Minimal stand-in for a ``TextGenerationWrapper``.
 
     Mirrors the wrapper semantics: with a prefix batch, it returns one batch per prefix holding ``num_samples``

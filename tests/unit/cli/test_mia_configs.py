@@ -23,6 +23,7 @@ from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
 from paname.extraction_techniques.mia.neighborhood import NeighborhoodMIA
 from paname.extraction_techniques.mia.noise_label_only import NoiseLabelOnlyMIA
 from paname.extraction_techniques.mia.rmia import RMIA
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 
 
 def _config(cls: type) -> Any:
@@ -224,7 +225,7 @@ def test_cli_flags_marshal_into_constructed_mia(run_mia_audit_capture):
     assert min_k_mia.k == 7
 
 
-class _StaticLabelWrapper:
+class _StaticLabelWrapper(ModelWrapperBase):
     """Fake :class:`TrueAndPredictedLabelModelWrapper` returning fixed labels.
 
     Predictions always match the ground truth, giving a robustness score of 1.0,

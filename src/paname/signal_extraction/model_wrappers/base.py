@@ -6,9 +6,10 @@
 # pylint: disable=redundant-returns-doc
 # pylint doesn't handle well protocols so mandatory to disable ellipsis checks and redudants docs
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from enum import Enum
-from typing import Protocol
+from typing import Generic, Protocol, Self, TypeVar
 
 from paname.signal_extraction.model_wrappers.text_sampling import (
     DEFAULT_TEXT_SAMPLING as DEFAULT_TEXT_SAMPLING,
@@ -31,12 +32,106 @@ from paname.typing import (
 )
 
 
+LocalModelT = TypeVar("LocalModelT")
+WrappedModelT = TypeVar("WrappedModelT", bound="ModelWrapperBase")
+
+
+class EvaluableModelWrapper(Protocol):
+    """Protocol for model wrappers that expose an ``eval()`` lifecycle context.
+
+    ``eval()`` yields the wrapped model (typed as ``Self``) so callers keep full
+    static knowledge of the wrapped model's capabilities inside a
+    ``with ... eval() as model:`` block. Every capability Protocol and
+    :class:`~.ModelWrapperBase` implement it.
+    """
+
+    @contextmanager
+    def eval(self) -> Iterator[Self]: ...
+
+
+class ModelWrapperBase(EvaluableModelWrapper):
+    """Base class for concrete model wrappers exposing an ``eval()`` lifecycle.
+
+    ``eval()`` yields the wrapper itself by default (so extraction code can run
+    its ``get_*`` methods off the returned wrapper). Wrappers that defer
+    materializing the underlying model (e.g. :class:`LazyLoadModelWrapper`)
+    override the pre/post hooks to load and release it around the ``eval()``
+    block.
+    """
+
+    def pre_evaluation(self) -> "Self":
+        """Hook run before entering the ``eval()`` block.
+
+        Returns the model wrapper extraction code should use inside the block.
+        The default returns ``self``.
+        """
+        return self
+
+    def post_evaluation(self, model_wrapper: "ModelWrapperBase") -> None:
+        """Hook run when leaving the ``eval()`` block, receiving the wrapper returned
+        by :meth:`pre_evaluation`. The default is a no-op.
+        """
+
+    @contextmanager
+    def eval(self) -> Iterator[Self]:
+        """Enter the evaluation lifecycle of the wrapped model.
+
+        Extraction code should call the model's signal-extraction methods inside a
+        ``with wrapper.eval() as model:`` block so lazily-loaded wrappers
+        materialize their underlying model exactly when it is needed.
+        """
+        model_wrapper = self.pre_evaluation()
+        try:
+            yield model_wrapper
+        finally:
+            self.post_evaluation(model_wrapper)
+
+
+class LazyLoadModelWrapper(ModelWrapperBase, Generic[LocalModelT, WrappedModelT]):
+    """A model wrapper that materializes its underlying model on demand.
+
+    The raw model is loaded (via ``model_loader``) and wrapped (via
+    ``model_wrapper``) the first time it is needed inside an ``eval()`` block, and
+    released once the reference count returns to zero.
+    """
+
+    def __init__(
+        self,
+        model_loader: Callable[[], LocalModelT],
+        model_wrapper: Callable[[LocalModelT], WrappedModelT],
+    ) -> None:
+        self._model_loader = model_loader
+        self._model_wrapper_factory = model_wrapper
+        self._model: WrappedModelT | None = None
+        self._refcount: int = 0
+
+    def pre_evaluation(self) -> WrappedModelT:
+        self._refcount += 1
+        if self._model is None:
+            self._model = self._model_wrapper_factory(self._model_loader())
+        return self._model
+
+    @contextmanager
+    def eval(self) -> Iterator[WrappedModelT]:
+        """Enter the evaluation lifecycle, yielding the materialized underlying model."""
+        model_wrapper = self.pre_evaluation()
+        try:
+            yield model_wrapper
+        finally:
+            self.post_evaluation(model_wrapper)
+
+    def post_evaluation(self, model_wrapper: "ModelWrapperBase") -> None:
+        self._refcount -= 1
+        if self._refcount == 0:
+            self._model = None
+
+
 ## ---------------------------------------------------------
 ## Single method ModelWrapper Protocols
 ## ---------------------------------------------------------
 
 
-class TrueLabelModelWrapper(Protocol[BatchT_contra]):
+class TrueLabelModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for model wrappers that can return the ground-truth labels of a batch."""
 
     def get_true_labels(self, batch: BatchT_contra) -> LabelSignalBatch:
@@ -59,7 +154,7 @@ class TrueLabelModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class PredictedLabelModelWrapper(Protocol[BatchT_contra]):
+class PredictedLabelModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for model wrappers that can return the predicted labels of a batch."""
 
     def get_predicted_labels(self, batch: BatchT_contra) -> LabelSignalBatch:
@@ -82,7 +177,7 @@ class PredictedLabelModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class LossModelWrapper(Protocol[BatchT_contra]):
+class LossModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for loss model wrappers."""
 
     def get_loss(self, batch: BatchT_contra) -> ScalarSignalBatch:
@@ -106,7 +201,7 @@ class LossModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class LogitsModelWrapper(Protocol[BatchT_contra]):
+class LogitsModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for logits model wrappers."""
 
     def get_logits(self, batch: BatchT_contra) -> ArraySignalBatch:
@@ -127,7 +222,7 @@ class LogitsModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class LossGradientModelWrapper(Protocol[BatchT_contra]):
+class LossGradientModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for loss gradient model wrappers."""
 
     def get_loss_gradient_wrt_last_layer(self, batch: BatchT_contra) -> ArraySignalBatch:
@@ -148,7 +243,7 @@ class LossGradientModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class AllParametersGradientModelWrapper(Protocol[BatchT_contra]):
+class AllParametersGradientModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for model wrappers that compute the loss gradient w.r.t. all parameters."""
 
     def get_loss_gradient_wrt_all_params(self, batch: BatchT_contra) -> ArraySignalBatch:
@@ -170,7 +265,7 @@ class AllParametersGradientModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class AllParametersGradientReconstructionErrorModelWrapper(Protocol[BatchT_contra]):
+class AllParametersGradientReconstructionErrorModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for wrappers exposing the gradient-reconstruction error w.r.t. all parameters."""
 
     def get_loss_gradient_reconstruction_error(
@@ -209,7 +304,7 @@ class AllParametersGradientReconstructionErrorModelWrapper(Protocol[BatchT_contr
         ...
 
 
-class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
+class EmbeddingsModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for embeddings model wrappers."""
 
     def get_embeddings(self, batch: BatchT_contra) -> ArraySignalBatch:
@@ -230,7 +325,7 @@ class EmbeddingsModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class ParameterModelWrapper(Protocol):
+class ParameterModelWrapper(EvaluableModelWrapper, Protocol):
     """Protocol for model wrappers that can access model parameters."""
 
     def get_parameters(self) -> ArraySignalBatch:
@@ -245,7 +340,7 @@ class ParameterModelWrapper(Protocol):
         ...
 
 
-class InputShapeModelWrapper(Protocol[BatchT_contra]):
+class InputShapeModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for model wrappers that can report the shape of their input samples."""
 
     def get_input_shape(self, batch: BatchT_contra) -> tuple[int, ...]:
@@ -270,7 +365,7 @@ class InputShapeModelWrapper(Protocol[BatchT_contra]):
 ## ---------------------------------------------------------
 
 
-class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
+class ActualCausalLogProbsWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for actual token log probabilities model wrappers."""
 
     def get_causal_logprobs(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
@@ -292,7 +387,7 @@ class ActualCausalLogProbsWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class TopKCausalLogProbsWrapper(Protocol[BatchT_contra]):
+class TopKCausalLogProbsWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for per-position top-k log probabilities model wrappers."""
 
     def get_causal_logprobs_topk(
@@ -336,7 +431,7 @@ class TopKCausalLogProbsWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
+class CausalLogitsModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for causal logits model wrappers."""
 
     def get_causal_logits(self, batch: BatchT_contra) -> RaggedArraySignalBatch:
@@ -358,7 +453,7 @@ class CausalLogitsModelWrapper(Protocol[BatchT_contra]):
         ...
 
 
-class MaskedLMEnergyModelWrapper(Protocol[BatchT_contra]):
+class MaskedLMEnergyModelWrapper(EvaluableModelWrapper, Protocol[BatchT_contra]):
     """Protocol for masked language model energy wrappers."""
 
     def get_masked_lm_energy(
@@ -465,7 +560,7 @@ class FinishReasons(Enum):
     finishes_because_of_max_tokens = "max_tokens"
 
 
-class TextGenerationWrapper(Protocol):
+class TextGenerationWrapper(EvaluableModelWrapper, Protocol):
     """Protocol for model wrappers that can generate text, conditionally or unconditionally."""
 
     def check_sampling_parameters(self, sampling_parameters: TextSamplingParameters) -> None:
@@ -533,7 +628,7 @@ class TextGenerationWrapper(Protocol):
         ...
 
 
-class ImageGenerationWrapper(Protocol[BatchT_contra, ImageBatchT]):
+class ImageGenerationWrapper(EvaluableModelWrapper, Protocol[BatchT_contra, ImageBatchT]):
     """Protocol for model wrappers that can generate images, from text or unconditionally."""
 
     def generate_images(

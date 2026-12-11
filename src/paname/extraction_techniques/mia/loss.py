@@ -92,7 +92,8 @@ class LossMIA(SignalBasedAbstractMIA[LossModelWrapper, DataT]):
             :class:`~paname.signal_extraction.extractors.LossExtractor`.
             Shape of target_model_loss: (n_samples,).
         """
-        loss = [self._loss_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)]
+        with self._model_wrapper.eval() as model:
+            loss = [self._loss_extractor.extract(model, batch) for batch in dataloader_builder(mia_dataset)]
 
         return LossSignals(target_model_loss=np.concat(loss))
 

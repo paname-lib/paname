@@ -105,6 +105,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         mia_dataset: PanameDataset,
         dataloader_builder: DataloaderBuilder[DataT],
         signal_extractor: SignalExtractor,
+        model: LogitsAndTrueLabelModelWrapper[DataT],
     ) -> np.ndarray:
         """Extract signals from the target model for the given dataset.
 
@@ -116,6 +117,10 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
             Builder for data loaders.
         signal_extractor : SignalExtractor
             Extractor for the desired signal (e.g., logits, labels).
+        model : LogitsAndTrueLabelModelWrapper[DataT]
+            The target model wrapper, already materialized by the caller inside an
+            ``eval()`` block (so a lazily-loaded wrapper is loaded only once across
+            every call).
 
         Returns
         -------
@@ -128,7 +133,7 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         """
         dataloader = dataloader_builder(mia_dataset)
         raise_if_non_deterministic_dataloader(dataloader)
-        batch_scores = [signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader]
+        batch_scores = [signal_extractor.extract(model, batch) for batch in dataloader]
         return np.concatenate(batch_scores)
 
     def _acquire_signals(
@@ -162,8 +167,11 @@ class AbstractLikelihoodRatioMIA(AbstractShadowMIA[LogitsAndTrueLabelModelWrappe
         -----
         - We use self.shadow_model_pool (not self._state.shadow_model_pool)
         """
-        labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor)
-        target_logits = self._get_target_model_signals(mia_dataset, dataloader_builder, self._logits_extractor)
+        with self._model_wrapper.eval() as model:
+            labels = self._get_target_model_signals(mia_dataset, dataloader_builder, self._true_labels_extractor, model)
+            target_logits = self._get_target_model_signals(
+                mia_dataset, dataloader_builder, self._logits_extractor, model
+            )
         shadow_logits = self.shadow_model_pool.get_signals(mia_dataset, dataloader_builder, self._logits_extractor)
         return LikelihoodRatioAttackSignals(target_logits, cast(tuple[ArraySignal, ...], shadow_logits), labels)
 

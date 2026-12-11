@@ -153,13 +153,12 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
             - `reference_model_signal`: same signal for the reference model on the same samples.
               Shape: `(n_samples,)`.
         """
-        target_signal = [
-            self._signal_extractor.extract(self._model_wrapper, batch) for batch in dataloader_builder(mia_dataset)
-        ]
-        reference_signal = [
-            self._signal_extractor.extract(self._reference_model_wrapper, batch)
-            for batch in dataloader_builder(mia_dataset)
-        ]
+        with self._model_wrapper.eval() as model:
+            target_signal = [self._signal_extractor.extract(model, batch) for batch in dataloader_builder(mia_dataset)]
+        with self._reference_model_wrapper.eval() as reference_model:
+            reference_signal = [
+                self._signal_extractor.extract(reference_model, batch) for batch in dataloader_builder(mia_dataset)
+            ]
 
         return ReferenceBasedSignals(
             target_model_signal=np.concat(target_signal).astype(np.float64),
