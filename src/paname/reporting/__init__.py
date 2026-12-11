@@ -2,8 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Report generation for PANAME audits.
-"""
+"""Report generation for PANAME audits."""
 
 from paname.reporting.report import MIAReport, ReconstructionReport, generate_mia_report
 

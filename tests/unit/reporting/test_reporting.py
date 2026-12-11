@@ -10,14 +10,13 @@ matplotlib.use("Agg")  # headless backend, since we only inspect the produced Ma
 import pytest
 
 from paname.metrics.mia import MIAResult
-from paname.reporting import MIAReport, ReconstructionReport
+from paname.reporting import MIAReport
 from paname.reporting.lang import LEXICON
 from paname.reporting.report import (
     _get_disclaimer,
     _get_header_line,
     _get_paname_version,
     generate_mia_report,
-    generate_reconstruction_report,
 )
 
 
