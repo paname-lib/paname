@@ -1,12 +1,12 @@
-# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+# SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and
+# PEReN)
 #
 # SPDX-License-Identifier: MIT
-#
 msgid ""
 msgstr ""
 "Project-Id-Version: PANAME \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:59+0100\n"
+"POT-Creation-Date: 2026-12-11 18:24+0100\n"
 "PO-Revision-Date: 2026-12-04 17:00+0100\n"
 "Last-Translator: PANAME Consortium <paname@inria.fr>\n"
 "Language: fr\n"
@@ -176,7 +176,10 @@ msgid ""
 "underlying model (scikit-learn, PyTorch, Hugging Face...), and the type "
 "checker reports a wrapper lacking the required method before the "
 "extraction technique is run. Each protocol describes a single capability,"
-" so that a wrapper only implements what its model can actually provide."
+" so that a wrapper only implements what its model can actually provide. "
+"Every capability protocol also subclasses the "
+":class:`~paname.signal_extraction.model_wrappers.base.EvaluableModelWrapper`"
+" protocol, which is described in :ref:`adding-technique-eval-lifecycle`."
 msgstr ""
 "Un protocole ne fait que déclarer les méthodes qu'un model wrapper doit "
 "fournir. Tout wrapper les implémentant peut être utilisé par "
@@ -184,7 +187,10 @@ msgstr ""
 " Hugging Face...), et le vérificateur de types signale un wrapper "
 "manquant la méthode requise avant que la technique d'extraction ne soit "
 "exécutée. Chaque protocole décrit une seule capacité, afin qu'un wrapper "
-"n'implémente que ce que son modèle peut réellement fournir."
+"n'implémente que ce que son modèle peut réellement fournir. Chaque "
+"protocole de capacité hérite aussi du protocole "
+":class:`~paname.signal_extraction.model_wrappers.base.EvaluableModelWrapper`,"
+" décrit dans :ref:`adding-technique-eval-lifecycle`."
 
 #: ../../source/adding_attack.rst:48
 msgid "Example: protocol for the loss capability"
@@ -213,14 +219,17 @@ msgstr ""
 
 #: ../../source/adding_attack.rst:64
 msgid ""
-"By convention, a wrapper explicitly inherits from the protocols it "
-"implements, parametrized by the batch type it accepts. The type checker "
-"then verifies the implementation as soon as the class is defined."
+"By convention, a wrapper inherits from "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase` "
+"*and* from the capability protocols it implements, parametrized by the "
+"batch type it accepts. The type checker then verifies the implementation "
+"as soon as the class is defined."
 msgstr ""
-"Par convention, un wrapper hérite explicitement des protocoles qu'il "
-"implémente, paramétrés par le type de batch qu'il accepte. Le "
-"vérificateur de types vérifie alors l'implémentation dès que la classe "
-"est définie."
+"Par convention, un wrapper hérite de "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase` "
+"*et* des protocoles de capacité qu'il implémente, paramétrés par le type "
+"de batch qu'il accepte. Le vérificateur de types vérifie alors "
+"l'implémentation dès que la classe est définie."
 
 #: ../../source/adding_attack.rst:66
 msgid "Example: scikit-learn regressor wrapper implementing the loss capability"
@@ -239,10 +248,181 @@ msgstr ""
 "``LogitsModelWrapper`` et ``LossModelWrapper``."
 
 #: ../../source/adding_attack.rst:84
+msgid "1.4 The ``eval()`` lifecycle"
+msgstr "1.4 Le cycle de vie de ``eval()``"
+
+#: ../../source/adding_attack.rst:85
+msgid ""
+"Model wrappers can declare an eval-time lifecycle through "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+"the base class concrete wrappers inherit from. It exposes a context-"
+"manager, ``eval()``, declared by the "
+":class:`~paname.signal_extraction.model_wrappers.base.EvaluableModelWrapper`"
+" protocol:"
+msgstr ""
+"Les model wrappers peuvent déclarer un cycle de vie à l'évaluation via "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+"la classe de base dont héritent les wrappers concrets. Elle expose un "
+"gestionnaire de contexte, ``eval()``, déclaré par le protocole "
+":class:`~paname.signal_extraction.model_wrappers.base.EvaluableModelWrapper`"
+" :"
+
+#: ../../source/adding_attack.rst:93
+msgid ""
+"Entering the block runs "
+":meth:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase.pre_evaluation`"
+" and leaving it runs "
+":meth:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase.post_evaluation`."
+" Think of these two hooks as a place to do the *before* and *after* "
+"bookkeeping around model evaluation — the hook runs whenever extraction "
+"code wraps its model queries in ``with ... eval() as model:``. This is "
+"useful for a range of MLOps needs, of which PANAME's lazy loading is just"
+" one example:"
+msgstr ""
+"Entrer dans le bloc exécute "
+":meth:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase.pre_evaluation`"
+" et en sortir exécute "
+":meth:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase.post_evaluation`."
+" Pensez à ces deux hooks comme à un endroit pour faire la tenue de "
+"registres *avant* et *après* l'évaluation du modèle — le hook s'exécute "
+"dès que le code d'extraction enveloppe ses requêtes au modèle dans "
+"``with ... eval() as model:``. C'est utile pour tout un éventail de "
+"besoins MLOps, dont le chargement paresseux de PANAME n'est qu'un exemple"
+" :"
+
+#: ../../source/adding_attack.rst:95
+msgid "load and release a model from disk around inference;"
+msgstr "charger et libérer un modèle depuis le disque autour de l'inférence ;"
+
+#: ../../source/adding_attack.rst:96
+msgid "switch a backend (or a GPU device) in and out of evaluation mode;"
+msgstr ""
+"basculer un backend (ou un périphérique GPU) dans et hors du mode "
+"évaluation ;"
+
+#: ../../source/adding_attack.rst:97
+msgid ""
+"open and close a remote connection or authenticate before and after a "
+"session."
+msgstr ""
+"ouvrir et fermer une connexion distante ou s'authentifier avant et après "
+"une session."
+
+#: ../../source/adding_attack.rst:99
+msgid ""
+"``eval()`` **yields the wrapper itself** (typed as ``Self``), so "
+"extraction code keeps full static knowledge of the wrapped model's "
+"capabilities inside the ``with`` block. Every capability protocol and "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase` "
+"implement it; ``ModelWrapperBase`` defaults ``pre_evaluation`` to "
+"returning ``self`` and ``post_evaluation`` to a no-op, so a plain wrapper"
+" such as the example above needs nothing extra to support ``eval()``."
+msgstr ""
+"``eval()`` **cède le wrapper lui-même** (typage ``Self``), afin que le "
+"code d'extraction conserve une connaissance statique complète des "
+"capacités du modèle enveloppé dans le bloc ``with``. Chaque protocole de "
+"capacité et "
+":class:`~paname.signal_extraction.model_wrappers.base.ModelWrapperBase` "
+"l'implémentent ; ``ModelWrapperBase`` fait que ``pre_evaluation`` retourne"
+" ``self`` par défaut et que ``post_evaluation`` soit une opération vide, "
+"donc un wrapper simple comme l'exemple ci-dessus n'a besoin de rien de "
+"plus pour prendre en charge ``eval()``."
+
+#: ../../source/adding_attack.rst:102
+msgid "Lazy loading: ``LazyLoadModelWrapper``"
+msgstr "Chargement paresseux : ``LazyLoadModelWrapper``"
+
+#: ../../source/adding_attack.rst:103
+msgid ""
+"The lazy loader is one concrete use of these hooks. When the wrapped "
+"model must be loaded on demand (e.g. a model read from disk), PANAME "
+"ships "
+":class:`~paname.signal_extraction.model_wrappers.base.LazyLoadModelWrapper`."
+" It overrides ``pre_evaluation``/``post_evaluation`` to defer "
+"materializing the model, and takes a zero-argument ``model_loader`` that "
+"produces the raw model plus a ``model_wrapper`` callable that turns it "
+"into a concrete wrapper:"
+msgstr ""
+"Le chargeur paresseux est un usage concret de ces hooks. Lorsque le modèle "
+"enveloppé doit être chargé à la demande (p. ex. un modèle lu depuis le "
+"disque), PANAME fournit "
+":class:`~paname.signal_extraction.model_wrappers.base.LazyLoadModelWrapper`."
+" Il surcharge ``pre_evaluation``/``post_evaluation`` pour différer la "
+"matérialisation du modèle, et prend un ``model_loader`` sans argument qui "
+"produit le modèle brut ainsi qu'un callable ``model_wrapper`` qui le "
+"transforme en un wrapper concret :"
+
+#: ../../source/adding_attack.rst:105
+msgid "Example: lazily loading a shadow model inside its ``eval()`` block"
+msgstr ""
+"Exemple : chargement paresseux d'un modèle fantôme (shadow model) dans "
+"son bloc ``eval()``"
+
+#: ../../source/adding_attack.rst:116
+msgid ""
+"The raw model is loaded and wrapped the **first** time it is needed "
+"inside an ``eval()`` block, and released once the reference count returns"
+" to zero (i.e. after the last nested ``eval()`` block exits). Repeated "
+"blocks each reload from source. "
+":class:`~paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool`"
+" uses a :class:`LazyLoadModelWrapper` per shadow model so shadow models "
+"are loaded through the same ``eval()`` lifecycle as the target model."
+msgstr ""
+"Le modèle brut est chargé et enveloppé la **première** fois qu'il est "
+"nécessaire dans un bloc ``eval()``, puis libéré une fois que le compte de "
+"références retombe à zéro (c.-à-d. après la sortie du dernier bloc "
+"``eval()`` imbriqué). Chaque nouveau bloc recharge depuis la source. "
+":class:`~paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool`"
+" utilise un :class:`LazyLoadModelWrapper` par modèle fantôme afin que les "
+"modèles fantômes soient chargés via le même cycle de vie ``eval()`` que "
+"le modèle cible."
+
+#: ../../source/adding_attack.rst:119
+msgid "The ``eval()`` route is not forced"
+msgstr "La voie ``eval()`` n'est pas obligatoire"
+
+#: ../../source/adding_attack.rst:120
+msgid ""
+"Not every caller runs a wrapper through ``eval()`` first. An extraction "
+"technique, a test, or user code may call a wrapper's capability methods "
+"(e.g. ``get_loss``) directly on the wrapper *without* entering an eval "
+"block. PANAME projects use ``eval()`` consistently, but you should not "
+"assume the caller does."
+msgstr ""
+"Tous les appelants ne font pas passer un wrapper par ``eval()`` d'abord. "
+"Une technique d'extraction, un test ou du code utilisateur peut appeler "
+"directement les méthodes de capacité d'un wrapper (p. ex. ``get_loss``) "
+"*sans* entrer dans un bloc d'évaluation. Les projets PANAME utilisent "
+"``eval()`` de manière cohérente, mais ne présumez pas que l'appelant le "
+"fait."
+
+#: ../../source/adding_attack.rst:122
+msgid ""
+"As a wrapper author, decide which codepaths your wrapper supports outside"
+" an ``eval()`` block, and fail loudly for the rest. For example, a "
+"`LazyLoadModelWrapper` ``model_wrapper`` has no underlying model until "
+"``pre_evaluation`` loads it, so its capability methods should raise a "
+"clear ``RuntimeError`` (not ``AttributeError``) if called without a "
+"preceding ``eval()`` block. Callers that do support direct use (such as "
+"the in-memory ``ModelWrapperBase`` default) simply work either way — the "
+"hooks only run when a caller opts into ``eval()``."
+msgstr ""
+"En tant qu'auteur de wrapper, décidez quels chemins de code votre wrapper "
+"prend en charge hors d'un bloc ``eval()``, et échouez bruyamment pour le "
+"reste. Par exemple, un ``model_wrapper`` de ``LazyLoadModelWrapper`` n'a "
+"pas de modèle sous-jacent tant que ``pre_evaluation`` ne l'a pas chargé, "
+"donc ses méthodes de capacité devraient lever un ``RuntimeError`` clair "
+"(et non un ``AttributeError``) si elles sont appelées sans bloc "
+"``eval()`` préalable. Les appelants qui prennent en charge l'usage direct "
+"(comme le défaut en mémoire ``ModelWrapperBase``) fonctionnent "
+"simplement dans les deux cas — les hooks ne s'exécutent que lorsqu'un "
+"appelant opte pour ``eval()``."
+
+#: ../../source/adding_attack.rst:127
 msgid "2. Defining the extraction technique class"
 msgstr "2. Définir la classe de technique d'extraction"
 
-#: ../../source/adding_attack.rst:85
+#: ../../source/adding_attack.rst:128
 msgid ""
 "An extraction technique class is a subclass of "
 ":class:`~paname.extraction_techniques.mia.base.SignalBasedAbstractMIA`, "
@@ -257,11 +437,11 @@ msgstr ""
 " que les signaux puissent être mis en cache et que le scoring puisse être"
 " testé sans aucun modèle :"
 
-#: ../../source/adding_attack.rst:87
+#: ../../source/adding_attack.rst:130
 msgid "``_acquire_signals`` extracts the signals over the MIA dataset;"
 msgstr "``_acquire_signals`` extrait les signaux sur le dataset de la MIA ;"
 
-#: ../../source/adding_attack.rst:88
+#: ../../source/adding_attack.rst:131
 msgid ""
 "``compute_mia_score_from_signals`` is a ``@staticmethod`` turning these "
 "signals into one score per sample (higher meaning more likely member)."
@@ -270,7 +450,7 @@ msgstr ""
 "transforme ces signaux en un score par échantillon (plus élevé signifiant"
 " plus probable d'être membre)."
 
-#: ../../source/adding_attack.rst:90
+#: ../../source/adding_attack.rst:133
 msgid ""
 "``_acquire_signals`` must return a ``NamedTuple`` whose field names match"
 " the parameters of ``compute_mia_score_from_signals``, as ``LossSignals``"
@@ -283,7 +463,7 @@ msgstr ""
 "ci-dessous. Les hyperparamètres (p. ex. ``k`` pour Min-k%) sont exposés "
 "par la propriété ``_parameters``."
 
-#: ../../source/adding_attack.rst:92
+#: ../../source/adding_attack.rst:135
 msgid ""
 "``fit_mia`` must also be implemented: extraction techniques that need no "
 "calibration set ``requires_fitting = False`` and leave it empty, as in "
@@ -293,19 +473,19 @@ msgstr ""
 " n'ont pas besoin de calibration définissent ``requires_fitting = False``"
 " et la laissent vide, comme dans l'exemple ci-dessous."
 
-#: ../../source/adding_attack.rst:94
+#: ../../source/adding_attack.rst:137
 msgid "Example: loss-based extraction technique"
 msgstr "Exemple : technique d'extraction basée sur la perte (loss)"
 
-#: ../../source/adding_attack.rst:122
+#: ../../source/adding_attack.rst:165
 msgid "Example: using the technique"
 msgstr "Exemple : utiliser la technique"
 
-#: ../../source/adding_attack.rst:133
+#: ../../source/adding_attack.rst:176
 msgid "3. Registering the extraction technique"
 msgstr "3. Enregistrer la technique d'extraction"
 
-#: ../../source/adding_attack.rst:134
+#: ../../source/adding_attack.rst:177
 #, python-brace-format
 msgid ""
 "To run the extraction technique with ``paname mia run``, add its name to "
@@ -318,11 +498,11 @@ msgstr ""
 "``src/paname/cli/mia.py``, avec les arguments par défaut de son "
 "constructeur (p. ex. ``\"Min-k-prob\": (MinKProbMIA, {\"k\": 10})``)."
 
-#: ../../source/adding_attack.rst:137
+#: ../../source/adding_attack.rst:180
 msgid "4. Contributing your extraction technique"
 msgstr "4. Contribuer votre technique d'extraction"
 
-#: ../../source/adding_attack.rst:138
+#: ../../source/adding_attack.rst:181
 msgid ""
 "To get your extraction technique merged into PANAME, follow the "
 "guidelines in `CONTRIBUTING.md` (issue, branch, tests, code quality "
