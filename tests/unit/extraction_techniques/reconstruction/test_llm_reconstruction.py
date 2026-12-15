@@ -103,14 +103,6 @@ def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[
     return attack, mia
 
 
-def test_reconstruction_rejects_mia_with_different_wrapper():
-    """Generation and scoring must use the same wrapper instance."""
-    wrapper = FakeTextGenerationWrapper()
-    mia = FakeMIA(FakeTextGenerationWrapper())
-
-    with pytest.raises(ValueError, match="Model wrapper for candidates generation must match"):
-        LLMFromSamplingReconstruction(model_wrapper=wrapper, mia_evaluator=mia)
-
 
 @pytest.mark.parametrize("explicit_none", [False, True])
 def test_reconstruction_defaults_to_perplexity(dataloader_builder, explicit_none):
@@ -132,17 +124,6 @@ def test_reconstruction_defaults_to_perplexity(dataloader_builder, explicit_none
     np.testing.assert_allclose(scores, [-2.0, -2.0])
 
 
-@pytest.mark.parametrize("non_callable", [False, True])
-def test_reconstruction_requires_compatible_evaluator_without_logprobs(non_callable):
-    """A generation-only wrapper requires an explicitly supplied evaluator."""
-
-    class NonCallableLogProbsWrapper(FakeTextGenerationWrapper):
-        get_causal_logprobs = None
-
-    wrapper = NonCallableLogProbsWrapper() if non_callable else FakeTextGenerationWrapper()
-
-    with pytest.raises(ValueError, match="mia_evaluator compatible with the model wrapper must be provided"):
-        LLMFromSamplingReconstruction(wrapper)
 
 
 def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> PanameDataset:

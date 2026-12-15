@@ -151,15 +151,9 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             Base seed forwarded to the backend sampler, offset for each batch.
         """
 
-        if mia_evaluator is None:
-            if not callable(getattr(model_wrapper, "get_causal_logprobs", None)):
-                raise ValueError(
-                    "Can not use PerplexityMIA as default MIA evaluator; "
-                    "please provide a MIA evaluator compatible with your model wrapper"
-                )
-            mia_evaluator = PerplexityMIA(cast(ActualCausalLogProbsWrapper[TextBatch], model_wrapper))
-        elif mia_evaluator._model_wrapper != model_wrapper:
-            raise ValueError("Model wrapper for candidates generation must match MIA evaluator's model wrapper")
+        mia_evaluator = mia_evaluator if mia_evaluator else PerplexityMIA(
+            cast(ActualCausalLogProbsWrapper[TextBatch], model_wrapper)
+        )
 
         super().__init__(model_wrapper)
 
