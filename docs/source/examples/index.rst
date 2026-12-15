@@ -16,10 +16,9 @@ run extractions:
 3. :doc:`LLM MIAs across different back-ends <2bis.mia_w_various_CLM_wrappers>` — Hugging Face, vLLM (API and offline), and llama.cpp (GGUF)
 4. :doc:`Shadow-model MIA on a PyTorch image classifier <3.mia_torchclassifier_w_shadow_models>`
 5. :doc:`Building a custom model wrapper <4.mia_w_custom_wrapper>`
-6. :doc:`Best practices for building an MIA evaluation dataset <5.mia_evaluation_dataset_best_practices>` — evaluation regimes and common biases
-7. :doc:`Label-only MIA with HopSkipJump <6.mia_w_label_only_hopskip>`
-8. :doc:`Extracting training data from a diffusion model (Carlini et al., 2023) <7.reconstruction_diffusion_carlini2023>` — requires ``--extra diffusion``
-9. :doc:`Discoverable extraction curves for a local Hugging Face model <8.discoverable_extraction>`
+6. :doc:`Label-only MIA with HopSkipJump <6.mia_w_label_only_hopskip>`
+7. :doc:`Extracting training data from a diffusion model (Carlini et al., 2023) <7.reconstruction_diffusion_carlini2023>` — requires ``--extra diffusion``
+8. :doc:`Discoverable extraction curves for a local Hugging Face model <8.discoverable_extraction>`
 
 Beyond the numbered series, a few extra, non-tutorial scripts and notebooks live
 in ``examples/others/``. To run any notebook, follow :doc:`../installation` and
@@ -34,7 +33,6 @@ open the ``.ipynb`` files in Jupyter from the cloned repository.
    2bis.mia_w_various_CLM_wrappers
    3.mia_torchclassifier_w_shadow_models
    4.mia_w_custom_wrapper
-   5.mia_evaluation_dataset_best_practices
    6.mia_w_label_only_hopskip
    7.reconstruction_diffusion_carlini2023
    8.discoverable_extraction
