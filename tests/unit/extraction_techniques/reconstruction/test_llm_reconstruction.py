@@ -112,6 +112,39 @@ def test_reconstruction_rejects_mia_with_different_wrapper():
         LLMFromSamplingReconstruction(model_wrapper=wrapper, mia_evaluator=mia)
 
 
+@pytest.mark.parametrize("explicit_none", [False, True])
+def test_reconstruction_defaults_to_perplexity(dataloader_builder, explicit_none):
+    """The default evaluator scores generated text with the generation wrapper."""
+
+    class LogProbsWrapper(FakeTextGenerationWrapper):
+        def get_causal_logprobs(self, batch: TextBatch) -> list[np.ndarray]:
+            return [np.array([-np.log(2.0)]) for _ in batch["text"]]
+
+    wrapper = LogProbsWrapper()
+    if explicit_none:
+        attack = LLMFromSamplingReconstruction(wrapper, num_samples=2, mia_evaluator=None)
+    else:
+        attack = LLMFromSamplingReconstruction(wrapper, num_samples=2)
+
+    candidates, scores = attack.reconstruct(dataloader_builder)
+
+    assert len(candidates) == 2
+    np.testing.assert_allclose(scores, [-2.0, -2.0])
+
+
+@pytest.mark.parametrize("non_callable", [False, True])
+def test_reconstruction_requires_compatible_evaluator_without_logprobs(non_callable):
+    """A generation-only wrapper requires an explicitly supplied evaluator."""
+
+    class NonCallableLogProbsWrapper(FakeTextGenerationWrapper):
+        get_causal_logprobs = None
+
+    wrapper = NonCallableLogProbsWrapper() if non_callable else FakeTextGenerationWrapper()
+
+    with pytest.raises(ValueError, match="mia_evaluator compatible with the model wrapper must be provided"):
+        LLMFromSamplingReconstruction(wrapper)
+
+
 def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> PanameDataset:
     """Build a prefix dataset, with a ``k`` column if ``k`` is given."""
     data: dict[str, list[Any]] = {"text": texts, "membership": [0] * len(texts)}
