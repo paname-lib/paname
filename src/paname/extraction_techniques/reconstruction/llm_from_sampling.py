@@ -221,27 +221,26 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
                         ),
                     )
 
-                prefixes = list(batch["text"])
+                    prefixes = list(batch["text"])
 
-                # One batch per prefix, each holding num_samples continuations for that prefix
-                for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
-                    for continuation in generated_batch["text"]:
-                        final_texts.append(prefix + continuation)
-                        candidate_k.append(prefix_k[prefix_index])
-                    prefix_index += 1
-                seed_offset += len(prefixes) * self.num_samples
+                    # One batch per prefix, each holding num_samples continuations for that prefix
+                    for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
+                        for continuation in generated_batch["text"]:
+                            final_texts.append(prefix + continuation)
+                            candidate_k.append(prefix_k[prefix_index])
+                        prefix_index += 1
+                    seed_offset += len(prefixes) * self.num_samples
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
             with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
-                for i in range(num_batches):
-                    current_batch_size = min(
-                        self.generation_batch_size, self.num_samples - i * self.generation_batch_size
-                    )
-
-                    with self._model_wrapper.eval() as model:
+                with self._model_wrapper.eval() as model:
+                    for i in range(num_batches):
+                        current_batch_size = min(
+                            self.generation_batch_size, self.num_samples - i * self.generation_batch_size
+                        )
                         generated_continuations, _ = model.generate_text(
                             batch=None,
                             sampling_parameters=replace(
@@ -251,13 +250,13 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
                             ),
                         )
 
-                    # Unconditional generation seeds a single BOS prompt, so there is
-                    # one batch holding all the generated samples
-                    for generated_batch in generated_continuations:
-                        final_texts.extend(generated_batch["text"])
-                    seed_offset += current_batch_size
+                        # Unconditional generation seeds a single BOS prompt, so there is
+                        # one batch holding all the generated samples
+                        for generated_batch in generated_continuations:
+                            final_texts.extend(generated_batch["text"])
+                        seed_offset += current_batch_size
 
-                    progress.update(current_batch_size)
+                        progress.update(current_batch_size)
 
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {
