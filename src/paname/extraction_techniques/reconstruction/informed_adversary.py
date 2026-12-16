@@ -473,9 +473,9 @@ class InformedAdversaryReconstruction(AbstractReconstruction):
         # Build helpers: optimizer for the candidates, dataloader for the gradients and labels
         optimizer = AdamOptimizer(candidates, lr=self.lr)
         loader = dataloader_builder(self._dataset_slicer(training_dataset, target_samples))
-        for _epoch in range(self.n_epochs):
-            offset = 0
-            with self._model_wrapper.eval() as model:
+        with self._model_wrapper.eval() as model:
+            for _epoch in range(self.n_epochs):
+                offset = 0
                 for batch in loader:
                     labels = self._true_labels_extractor.extract(model, batch)
                     # Get candidates and convert them to the desired data type

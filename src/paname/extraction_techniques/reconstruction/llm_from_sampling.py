@@ -210,9 +210,9 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             prefix_index = 0
             dataloader = dataloader_builder(prefix_dataset)
 
-            for batch in dataloader:
-                # Ask the wrapper to generate text continuations for this batch
-                with self._model_wrapper.eval() as model:
+            with self._model_wrapper.eval() as model:
+                for batch in dataloader:
+                    # Ask the wrapper to generate text continuations for this batch
                     generated_continuations, _ = model.generate_text(
                         batch=batch,
                         sampling_parameters=replace(
