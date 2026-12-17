@@ -7,9 +7,10 @@
 import csv
 import json
 import numbers
-import pandas as pd
 from abc import ABC, abstractmethod
 from typing import Self
+
+import pandas as pd
 
 
 class ExtractionTechniqueResults(ABC):
@@ -67,30 +68,26 @@ class ExtractionTechniqueResults(ABC):
         # Write raw results
         if file_path_results:
             self._write_results_to_csv(file_path=file_path_results)
+
     def to_pandas(self: Self) -> pd.DataFrame:
         """Returns computed performance metrics as a pandas DataFrame.
 
         Returns
         -------
         df : pandas.DataFrame
-            DataFrame containing ``Metric``, ``Value``, and (when available)
-            ``Std. error`` and ``p-value`` columns.
+            DataFrame containing ``Metric``, ``Value``, ``Std. error``, and ``p-value``
+            columns. Missing standard errors or p-values are filled with ``None``.
         """
-        fieldnames = ["Metric", "Value"]
-        if self.standard_errors:
-            fieldnames.append("Std. error")
-        if self.p_values:
-            fieldnames.append("p-value")
-
-        rows = []
-        for name, value in self.metrics.items():
-            row = {"Metric": name, "Value": value}
-            if self.standard_errors:
-                row["Std. error"] = self.standard_errors[name]
-            if self.p_values:
-                row["p-value"] = self.p_values[name]
-            rows.append(row)
-
+        fieldnames = ["Metric", "Value", "Std. error", "p-value"]
+        rows = [
+            {
+                "Metric": name,
+                "Value": value,
+                "Std. error": self.standard_errors.get(name),
+                "p-value": self.p_values.get(name),
+            }
+            for name, value in self.metrics.items()
+        ]
         return pd.DataFrame(rows, columns=fieldnames)
         
     def to_json(self: Self, file_path: str = "results.json", write_results: bool = False):
