@@ -353,7 +353,7 @@ msgstr ""
 #: ../../source/adding_attack.rst:105
 msgid "Example: lazily loading a shadow model inside its ``eval()`` block"
 msgstr ""
-"Exemple : chargement paresseux d'un modèle fantôme (shadow model) dans "
+"Exemple : lazy loading d'un shadow model dans "
 "son bloc ``eval()``"
 
 #: ../../source/adding_attack.rst:119
