@@ -235,28 +235,30 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
-            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
-                with self._model_wrapper.eval() as model:
-                    for i in range(num_batches):
-                        current_batch_size = min(
-                            self.generation_batch_size, self.num_samples - i * self.generation_batch_size
-                        )
-                        generated_continuations, _ = model.generate_text(
-                            batch=None,
-                            sampling_parameters=replace(
-                                self.sampling_parameters,
-                                num_samples=current_batch_size,
-                                seed=None if self.seed is None else self.seed + seed_offset,
-                            ),
-                        )
+            with (
+                tqdm(total=self.num_samples, desc="Generating candidates") as progress,
+                self._model_wrapper.eval() as model,
+            ):
+                for i in range(num_batches):
+                    current_batch_size = min(
+                        self.generation_batch_size, self.num_samples - i * self.generation_batch_size
+                    )
+                    generated_continuations, _ = model.generate_text(
+                        batch=None,
+                        sampling_parameters=replace(
+                            self.sampling_parameters,
+                            num_samples=current_batch_size,
+                            seed=None if self.seed is None else self.seed + seed_offset,
+                        ),
+                    )
 
-                        # Unconditional generation seeds a single BOS prompt, so there is
-                        # one batch holding all the generated samples
-                        for generated_batch in generated_continuations:
-                            final_texts.extend(generated_batch["text"])
-                        seed_offset += current_batch_size
+                    # Unconditional generation seeds a single BOS prompt, so there is
+                    # one batch holding all the generated samples
+                    for generated_batch in generated_continuations:
+                        final_texts.extend(generated_batch["text"])
+                    seed_offset += current_batch_size
 
-                        progress.update(current_batch_size)
+                    progress.update(current_batch_size)
 
         # Pack the strings into a Hugging Face Dataset dict
         dataset_dict = {
