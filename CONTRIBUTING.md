@@ -18,7 +18,7 @@ Welcome! This page is a guide for all contributors to the PANAME library.
 ## Summary
 
 1. Install: `uv sync --dev --group docs`, then `uv run pre-commit install`.
-2. Pick or open an issue (templates: `Bug`, `Feature`) — every PR needs one.
+2. Pick or open an issue (templates: `Bug report`, `Feature request`) — every PR needs one.
 3. Branch from `origin/main` as `<issue_number>-<summary>`.
 4. Add your code contribution.
 5. Add tests.
@@ -107,52 +107,61 @@ Follow the same convention as scikit-learn when marking functionality as depreca
 
 ### Creating an issue
 
-To create an issue, use one of the existing templates: `Bug` or `Feature` (Default).
+To create an issue, use one of the existing templates: `Bug report`, or the default `Feature request`. Each template
+sets the GitHub **Type** field automatically (`Bug` and `Feature` respectively).
 
 
-### Issue labels
+### Issue type, priority and labels
 
-Issues may have one or multiple labels, to provide a raw visual classification of the underlying task and status.
+**Type** and **Priority** are native GitHub **fields**, not labels:
 
- <details><summary>Issue labels classification</summary>
+- **Type** — `Feature` | `Bug` | `Task`. The `Bug report` and `Feature request` templates set it automatically.
+- **Priority** — `Urgent` | `High` | `Medium` | `Low`. Only mark `Urgent` when a bug is genuinely blocking a release or breaking users.
 
+Labels classify **what kind** of work an issue or PR is about. Use only the labels that exist on the repo:
 
-<br>
+<details><summary>Labels classification</summary>
 
-#### Issue template
+Issue and PR labels fall into two families.
 
-**issue type**
+**Scope / kind**
 
-- <span class="label" style="background-color: #9400d3; color: white;">type::feature-request</span> : discuss in meeting. Automatically set to issues with `Feature` (default) template.
-- <span class="label" style="background-color: #c21e56; color: white;">type::bug</span> : can be added by any contributor encountering a bug. Automatically set to issues with `Bug` template.
-- <span class="label" style="background-color: #c21e56; color: white;">type::bug::install</span> : installation-related bug
-- <span class="label" style="background-color: #c21e56; color: white;">type::bug::dataset-io</span> : dataset I/O related bug
-- <span class="label" style="background-color: #c813ec; color: white;">type::refactoring</span> : refactor or small fix
+- `documentation` : changes to documentation
+- `Refactor` : modifying the structure of existing code
+- `Architecture` : API or philosophical implications
+- `Methods/Science` : related to Science/Papers
+- `Typing` : related to the type system
+- `Tests` : specific to the test suite
+- `optimization` : optimizing existing code
+- `ML-Ops` : data flows and model lifecycle
+- `CI/CD` : continuous integration and deployment 
+- `Needs Research` : open questions still need answering
+- `Nice to Have` : low priority, optional work
+- `API Change` : the implementation changes a public API
+- `accessibility`, `task::release`, `todo`, `PEReN` : misc housekeeping labels
 
+**Workflow / misc**
 
-**issue priority labels**
+- `good first issue` : great for newcomers
+- `help wanted` : discussion on this issue is welcome
+- `question` : general repo/project question
+- `discussion` : a place for a discussion
+- `duplicate` : issue is a duplicate; reference the other issue
+- `wontfix` : this will not be worked on
+- `AI Bugs` : code bugs found with AI
 
-- <span class="label" style="background-color: #ff7800; color: white;">priority::high</span>
-- <span class="label" style="background-color: #ffa348; color: #1F1E24;">priority::medium</span> 
-- <span class="label" style="background-color: #ffbe6f; color: #1F1E24;">priority::low</span>
-- <span class="label" style="background-color: #ffbe6f; color: #1F1E24;">priority::on-hold</span>
+(`gitlab merge request` and `gitlab issue` are legacy leftovers from the GitLab migration and should not be used.)
 
+#### Labelling etiquette
 
-**issue work task labels**
+Keep it light and purposeful:
 
-- <span class="label" style="background-color: #000000; color: white;">task::dev-scientific</span> : e.g. extraction technique implementation or helpers/utils
-- <span class="label" style="background-color: #000000; color: white;">task::dev</span> : non-ml related development
-- <span class="label" style="background-color: #6699cc; color: white;">task::architecture</span> : architecture design
-- <span class="label" style="background-color: #e6e6fa; color: #1F1E24;">task::documentation</span> : Sphinx-style documentation
-- <span class="label" style="background-color: #e6e6fa; color: #1F1E24;">task::documentation-tutorial</span> : tutorials
-- <span class="label" style="background-color: #330066; color: white;">task::meeting</span> : meetings
+1. **what is it?** → set the **Type** field (`Bug`, `Feature` or `Task`)
+2. **how urgent?** → set the **Priority** field
+3. **what area?** → add **1–2** category labels so people can filter
+4. Mark **`good first issue`** when it is beginner-friendly
 
-**issue work advancement status labels**
-
-- <span class="label" style="background-color: #8ff0a4; color: #1F1E24;">status::wip</span> : issues currently being worked on
-- <span class="label" style="background-color: #57e389; color: #1F1E24;">status::review-welcome</span> : PR related to issue is open to optional review
-- <span class="label" style="background-color: #009966; color: white;">status::review-ready</span> : PR related to issue is currently under / asking for review
-
+Don't stack labels just to describe — a cluttered issue is hard to triage.
 </details>
 
 ## Pull requests
@@ -202,7 +211,7 @@ git merge main
 
 ### Code review
 
-Once the changes associated with the pull request are deemed satisfactory, you can remove the Draft setting for your PR and request a code review by selecting a **Reviewer** on the pull request interface. If you are looking for a reviewer, you can ping the @paname-lib/team-merge team. Review can be done by anyone in the @paname-lib/core-dev team, but only team-merge can do the final merge.
+Once the changes associated with the pull request are deemed satisfactory, you can remove the Draft setting for your PR and request a code review by selecting a **Reviewer** on the pull request interface. If you are looking for a reviewer, you can ping the @paname-lib/team-review team. Review is done by `@paname-lib/team-review`, which also carries out the final merge.
 
 For a pull request to be accepted, it must pass all continuous integration tests (see the section below on code quality), but more generally, the implemented code must work beyond unit tests.
 
