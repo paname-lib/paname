@@ -30,6 +30,7 @@ from paname.signal_extraction.model_wrappers.base import (
     CausalLogitsModelWrapper,
     FinishReasons,
     LossModelWrapper,
+    ModelWrapperBase,
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
@@ -84,6 +85,7 @@ class _DecayingTemperatureLogitsProcessor:
 
 
 class GGUFModelWrapper(
+    ModelWrapperBase,
     TextGenerationWrapper,
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],

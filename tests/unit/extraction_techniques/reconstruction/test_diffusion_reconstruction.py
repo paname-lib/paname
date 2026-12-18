@@ -21,10 +21,11 @@ from paname.extraction_techniques.reconstruction.diffusion_clique import (
 from paname.io.dataset import DataLoader, PanameDataset
 from paname.metrics.reconstruction import ReconstructionResult
 from paname.reporting.report import generate_reconstruction_report
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 from tests.unit.reconstruction_data import gray_image, image_dataloader_builder, image_dataset, image_distance
 
 
-class FakeDiffusionWrapper:
+class FakeDiffusionWrapper(ModelWrapperBase):
     """Minimal stand-in for an ``ImageGenerationWrapper`` emitting fixed images.
 
     Mirrors the wrapper semantics: when a prompt batch is provided,
@@ -670,7 +671,7 @@ def test_clique_mia_clique_enumeration_errors_propagate(monkeypatch):
         DiffusionCliqueMIA(**DEFAULT_MIA_KWARGS).compute_mia_score(ds)
 
 
-class FakePromptedDiffusionWrapper:
+class FakePromptedDiffusionWrapper(ModelWrapperBase):
     """Like FakeDiffusionWrapper but emits a prompt-specific gallery (prompt-major order)."""
 
     def __init__(self, gallery: dict[str, list[Image.Image]]):

@@ -14,7 +14,7 @@ reviews), contributor setup and the dev commands live in `CONTRIBUTING.md`; inst
 
 ## Commands
 
-Tooling is `uv` (0.13.4, Python 3.11 as in CI).
+Tooling is `uv` (primary dev Python 3.11; CI also runs tests on 3.12–3.14).
 Core dependencies (`torch`, `torchvision`) are in base project dependencies.
 
 Install, optional extras and the `uv run poe` dev tasks (poethepoet, defined in
@@ -32,6 +32,11 @@ Install, optional extras and the `uv run poe` dev tasks (poethepoet, defined in
 
 Before adding code, find the interface it belongs to. **Extend an existing interface rather than
 creating a parallel one.**
+
+Code contributions should be simple, readable, and prioritize **maintainability** over cleverness or
+speculative generality. Add a new abstraction (interface, Protocol, base class) only when it directly
+supports those goals — for example when it removes real duplication across several techniques or addresses
+multiple issues at once — not for one-off use or anticipated future needs.
 
 | Concept | Interface | Path |
 |---|---|---|
@@ -104,7 +109,7 @@ To add a language: add a complete `LEXICON["xx"]` entry **and** extend `ReportLa
 in `src/paname/cli/mia.py` (it duplicates the `LEXICON` keys; otherwise the language is unreachable
 from the CLI).
 
-`tests/unit/test_reporting.py::test_generate_mia_report_language` loops over `LEXICON` and checks the strings
+`tests/unit/reporting/test_reporting.py::test_generate_mia_report_language` loops over `LEXICON` and checks the strings
 appear in the report; extend it when you add a section. Don't translate the disclaimer or other legal wording
 on your own: keep it consistent across languages and ask a human to review it.
 
@@ -112,6 +117,7 @@ on your own: keep it consistent across languages and ask a human to review it.
 Do **not** silently work around it, fork it, or change its signature inside an unrelated task.
 Instead: stop, describe the flaw (file, symbol, why it's a problem, proposed fix), and ask the user.
 If they agree, the fix goes in a **dedicated PR**, separate from the feature work.
+When modifying a core public interface, prefer a retro-compatible migration (keep the previous signature/symbol working with a `DeprecationWarning` stating the replacement and target removal version).
 
 ## Tests
 

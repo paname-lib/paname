@@ -97,10 +97,11 @@ class GradientMIA(SignalBasedAbstractMIA[LossGradientModelWrapper, DataT]):
             Shape of target_model_gradient_norm: (n_samples,).
         """
         gradient_norm = []
-        for batch in dataloader_builder(mia_dataset):
-            gradient = self._gradient_extractor.extract(self._model_wrapper, batch)
-            # (batch_size, n_classes, n_hidden + 1)
-            gradient_norm.append(np.linalg.norm(gradient.reshape(len(gradient), -1), axis=1))
+        with self._model_wrapper.eval() as model:
+            for batch in dataloader_builder(mia_dataset):
+                gradient = self._gradient_extractor.extract(model, batch)
+                # (batch_size, n_classes, n_hidden + 1)
+                gradient_norm.append(np.linalg.norm(gradient.reshape(len(gradient), -1), axis=1))
         return GradientSignals(target_model_gradient_norm=np.concat(gradient_norm))
 
     @staticmethod

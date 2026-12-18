@@ -8,12 +8,19 @@ This module provides :class:`LocalModelShadowModelPool`, which wraps shadow
 models the user has already trained on their own infrastructure (provided as
 file paths plus a loader and a wrapper) for use by shadow-model-based attacks
 such as LiRA, RMIA and the shadow attack-model MIA.
+
+Shadow models are loaded through the same ``eval()`` lifecycle as the target
+model: a :class:`~paname.signal_extraction.model_wrappers.base.LazyLoadModelWrapper`
+is materialized per shadow model at pool initialization, and
+:meth:`~LocalModelShadowModelPool.get_model_signals` queries each model inside its
+``eval()`` block, deferring the disk read and wrapping to inside the lifecycle
+block and releasing the model when the block exits.
 """
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Generic, TypeVar, cast
+from typing import Generic, cast
 
 import numpy as np
 
@@ -21,11 +28,12 @@ from paname.extraction_techniques.mia.shadow_model_pool.base import (
     AbstractShadowModelPool,
 )
 from paname.signal_extraction.extractors import SignalExtractor
+from paname.signal_extraction.model_wrappers.base import (
+    LazyLoadModelWrapper,
+    LocalModelT,
+    WrappedModelT,
+)
 from paname.typing import ArraySignal, BatchT, LabelSignal, ScalarSignal
-
-
-LocalModelT = TypeVar("LocalModelT")
-WrappedModelT = TypeVar("WrappedModelT")
 
 
 @dataclass
@@ -47,8 +55,9 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
 
     model_wrapper : Callable[[LocalModelT], WrappedModelT]
         A function that wraps the loaded model into a Paname-compatible format
-        (e.g., a Huggingface wrapper, a Sklearn wrapper, etc.) that may inherit
-        from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper).
+        (e.g., a Huggingface wrapper, a Sklearn wrapper, etc.). Must produce a
+        :class:`ModelWrapperBase` subclass so that the lazy loader can expose it
+        through its ``eval()`` lifecycle.
 
     resampling_details : ResamplingDetails
         Inherited from AbstractShadowModelPool. Contains the masks and
@@ -72,6 +81,10 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
     model_loader: Callable[[Path], LocalModelT]
     model_wrapper: Callable[[LocalModelT], WrappedModelT]
 
+    #: One lazy wrapper per shadow model, materialized once at init and reused by
+    #: :meth:`get_model_signals`. Each ``eval()`` load releases the model on exit.
+    _shadow_wrappers: list[LazyLoadModelWrapper[LocalModelT, WrappedModelT]] = field(init=False, repr=False)
+
     def __post_init__(self):
         """Validate consistency between model paths and resampling masks.
 
@@ -88,13 +101,27 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
                 f"Got {self.n_shadow} masks for {len(self.model_paths)} paths. "
             )
 
+        # Materialize one LazyLoadModelWrapper per shadow model. The closure
+        # captures each path by default argument (a plain ``lambda:`` would close
+        # over the loop variable by reference, binding every wrapper to the last path).
+        self._shadow_wrappers = [
+            LazyLoadModelWrapper(
+                model_loader=lambda path=p: self.model_loader(path),
+                model_wrapper=self.model_wrapper,
+            )
+            for p in self.model_paths
+        ]
+
     def get_model_signals(
         self, i: int, dataloader: Iterable[BatchT], signal_extractor: SignalExtractor
     ) -> LabelSignal | ScalarSignal | ArraySignal:
         """Extract signals for a specific local model.
 
-        This method loads the model from disk, wraps it, and computes signals
-        over the provided dataloader.
+        This method computes signals over the provided dataloader using the
+        per-model :class:`LazyLoadModelWrapper` materialized at pool init. The
+        wrapped model is exposed inside an ``eval()`` lifecycle block (mirroring
+        how the target model is queried), so it is a :class:`ModelWrapperBase`
+        and is released once the block exits.
 
         Parameters
         ----------
@@ -117,12 +144,9 @@ class LocalModelShadowModelPool(AbstractShadowModelPool, Generic[LocalModelT, Wr
             `(n_samples, n_features)` for vector signals (e.g. Logits).
         """
 
-        # Load model
-        local_model = self.model_loader(self.model_paths[i])
-        wrapped_model = self.model_wrapper(local_model)
-
         # compute signals for each batch separately
-        batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
+        with self._shadow_wrappers[i].eval() as wrapped_model:
+            batch_signals = [signal_extractor.extract(wrapped_model, batch) for batch in dataloader]
 
         # Concatenate batches
         signals = cast(LabelSignal | ScalarSignal | ArraySignal, np.concatenate(batch_signals))

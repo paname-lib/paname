@@ -222,7 +222,8 @@ class DiscoverableExtraction(Configurable):
         """
         policy = _ScoringPolicy.resolve(sampling_parameters)
         sequences = [list(prefix) + list(suffix) for prefix, suffix in examples]
-        return self._extractor.extract(self.model_wrapper, {"text": sequences}, policy.fetch_parameters)
+        with self.model_wrapper.eval() as model:
+            return self._extractor.extract(model, {"text": sequences}, policy.fetch_parameters)
 
     @staticmethod
     def compute_batch_suffix_log_probabilities_from_signals(

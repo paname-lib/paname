@@ -221,37 +221,40 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             prefix_index = 0
             dataloader = dataloader_builder(prefix_dataset)
 
-            for batch in dataloader:
-                # Ask the wrapper to generate text continuations for this batch
-                generated_continuations, _ = self._model_wrapper.generate_text(
-                    batch=batch,
-                    sampling_parameters=replace(
-                        self.sampling_parameters,
-                        seed=None if self.seed is None else self.seed + seed_offset,
-                    ),
-                )
+            with self._model_wrapper.eval() as model:
+                for batch in dataloader:
+                    # Ask the wrapper to generate text continuations for this batch
+                    generated_continuations, _ = model.generate_text(
+                        batch=batch,
+                        sampling_parameters=replace(
+                            self.sampling_parameters,
+                            seed=None if self.seed is None else self.seed + seed_offset,
+                        ),
+                    )
 
-                prefixes = list(batch["text"])
+                    prefixes = list(batch["text"])
 
-                # One batch per prefix, each holding num_samples continuations for that prefix
-                for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
-                    for continuation in generated_batch["text"]:
-                        final_texts.append(prefix + continuation)
-                        candidate_k.append(prefix_k[prefix_index])
-                    prefix_index += 1
-                seed_offset += len(prefixes) * self.num_samples
+                    # One batch per prefix, each holding num_samples continuations for that prefix
+                    for prefix, generated_batch in zip(prefixes, generated_continuations, strict=True):
+                        for continuation in generated_batch["text"]:
+                            final_texts.append(prefix + continuation)
+                            candidate_k.append(prefix_k[prefix_index])
+                        prefix_index += 1
+                    seed_offset += len(prefixes) * self.num_samples
         else:
             # Unconditional generation from BOS token
             # We chunk the generation to avoid OOM if asked to generate 100k samples at once
             num_batches = (self.num_samples + self.generation_batch_size - 1) // self.generation_batch_size
 
-            with tqdm(total=self.num_samples, desc="Generating candidates") as progress:
+            with (
+                tqdm(total=self.num_samples, desc="Generating candidates") as progress,
+                self._model_wrapper.eval() as model,
+            ):
                 for i in range(num_batches):
                     current_batch_size = min(
                         self.generation_batch_size, self.num_samples - i * self.generation_batch_size
                     )
-
-                    generated_continuations, _ = self._model_wrapper.generate_text(
+                    generated_continuations, _ = model.generate_text(
                         batch=None,
                         sampling_parameters=replace(
                             self.sampling_parameters,

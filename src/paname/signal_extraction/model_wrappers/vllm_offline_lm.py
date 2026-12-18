@@ -25,6 +25,7 @@ from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     FinishReasons,
     LossModelWrapper,
+    ModelWrapperBase,
     TextGenerationWrapper,
     TopKCausalLogProbsWrapper,
 )
@@ -49,6 +50,7 @@ PromptBatch: TypeAlias = list[TokensPrompt] | list[str]
 
 
 class VllmModelWrapper(
+    ModelWrapperBase,
     TextGenerationWrapper,
     ActualCausalLogProbsWrapper[TextBatch],
     TopKCausalLogProbsWrapper[TextBatch],
