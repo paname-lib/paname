@@ -138,8 +138,7 @@ The source code, issue tracker, and contribution guidelines are available on the
    :maxdepth: 1
    :caption: Advanced topics
 
-   logging
-   reproducibility
+   examples/5.mia_evaluation_dataset_best_practices
    adding_attack
 
 .. toctree::
