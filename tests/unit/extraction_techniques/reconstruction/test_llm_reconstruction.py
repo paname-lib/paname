@@ -103,6 +103,17 @@ def make_attack(num_samples: int = 2, generation_batch_size: int = 32) -> tuple[
     return attack, mia
 
 
+def test_reconstruction_mismatched_mia_wrapper():
+    """Reject mismatched wrappers by default, unless the check is disabled."""
+    wrapper = FakeTextGenerationWrapper()
+    mia = FakeMIA(FakeTextGenerationWrapper())
+
+    with pytest.raises(ValueError, match="Model wrapper for candidates generation must match"):
+        LLMFromSamplingReconstruction(model_wrapper=wrapper, mia_evaluator=mia)
+
+    attack = LLMFromSamplingReconstruction(model_wrapper=wrapper, mia_evaluator=mia, models_must_match=False)
+    assert attack.mia_evaluator is mia
+
 
 @pytest.mark.parametrize("explicit_none", [False, True])
 def test_reconstruction_defaults_to_perplexity(dataloader_builder, explicit_none):
@@ -122,8 +133,6 @@ def test_reconstruction_defaults_to_perplexity(dataloader_builder, explicit_none
 
     assert len(candidates) == 2
     np.testing.assert_allclose(scores, [-2.0, -2.0])
-
-
 
 
 def make_prefix_dataset(texts: list[str], k: list[Any] | None = None) -> PanameDataset:
