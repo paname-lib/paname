@@ -125,6 +125,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
         top_k: int = 40,
         generation_batch_size: int = 32,
         seed: int | None = None,
+        models_must_match: bool = True,
     ):
         """
         Parameters
@@ -149,11 +150,15 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.
         seed : int or None, default=None
             Base seed forwarded to the backend sampler, offset for each batch.
+        mia_evaluator_must_match: bool, default=True
+            Whether model wrapper used for candidates generation must match the model wrapper used for MIA evaluation.
         """
 
-        mia_evaluator = mia_evaluator if mia_evaluator else PerplexityMIA(
-            cast(ActualCausalLogProbsWrapper[TextBatch], model_wrapper)
-        )
+        if mia_evaluator:
+            if models_must_match and (model_wrapper != mia_evaluator._model_wrapper):
+                raise ValueError("Model wrapper for candidates generation must match the one for MIA evaluation")
+        else:
+            mia_evaluator = PerplexityMIA(cast(ActualCausalLogProbsWrapper[TextBatch], model_wrapper))
 
         super().__init__(model_wrapper)
 
