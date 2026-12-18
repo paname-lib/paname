@@ -10,6 +10,8 @@ import numbers
 from abc import ABC, abstractmethod
 from typing import Self
 
+import pandas as pd
+
 
 class ExtractionTechniqueResults(ABC):
     """Abstract class handling the computation, storing, and export of extraction technique
@@ -67,6 +69,27 @@ class ExtractionTechniqueResults(ABC):
         if file_path_results:
             self._write_results_to_csv(file_path=file_path_results)
 
+    def to_pandas(self: Self) -> pd.DataFrame:
+        """Returns computed performance metrics as a pandas DataFrame.
+
+        Returns
+        -------
+        df : pandas.DataFrame
+            DataFrame containing ``Metric``, ``Value``, ``Std. error``, and ``p-value``
+            columns. Missing standard errors or p-values are filled with ``None``.
+        """
+        fieldnames = ["Metric", "Value", "Std. error", "p-value"]
+        rows = [
+            {
+                "Metric": name,
+                "Value": value,
+                "Std. error": self.standard_errors.get(name),
+                "p-value": self.p_values.get(name),
+            }
+            for name, value in self.metrics.items()
+        ]
+        return pd.DataFrame(rows, columns=fieldnames)
+        
     def to_json(self: Self, file_path: str = "results.json", write_results: bool = False):
         """Writes the computed metrics and (optionally) the raw results to a JSON-formatted file.
 
