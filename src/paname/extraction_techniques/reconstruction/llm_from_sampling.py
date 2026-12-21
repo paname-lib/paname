@@ -16,13 +16,13 @@ from typing import cast
 import datasets
 from tqdm import tqdm
 
-from paname.extraction_techniques.mia.base import AbstractMIA, SignalBasedAbstractMIA
+from paname.extraction_techniques.mia.base import AbstractMIA
 from paname.extraction_techniques.mia.perplexity import PerplexityMIA
 from paname.extraction_techniques.reconstruction.base import AbstractReconstruction
 from paname.io.dataset import DataloaderBuilder, PanameDataset
-from paname.signal_extraction.model_wrappers.base import TextGenerationWrapper
+from paname.signal_extraction.model_wrappers.base import ActualCausalLogProbsWrapper, TextGenerationWrapper
 from paname.signal_extraction.model_wrappers.text_sampling import TextSamplingParameters
-from paname.typing import BatchT, ReconstructionScore
+from paname.typing import BatchT, ReconstructionScore, TextBatch
 
 
 class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper, BatchT]):
@@ -43,7 +43,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
        from a Bos token) or **conditionally** (completing prefixes provided in
        a dataset).
     2. **MIA Filtering**: Each candidate is scored using a Membership Inference
-       Attack (MIA) metric (e.g., :class:`~paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA`).
+       Attack (MIA) metric (e.g., :class:`~paname.extraction_techniques.mia.perplexity.PerplexityMIA`).
        The sequences with the highest scores are flagged as potentially
        reconstructed training samples.
 
@@ -82,9 +82,10 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     Parameters
     ----------
     model_wrapper : TextGenerationWrapper
-        The target LLM wrapper capable of text generation and logit extraction.
-    mia_evaluator : type[AbstractMIA], default=PerplexityMIA
-        The class of the MIA strategy used to rank the generated candidates.
+        The target LLM wrapper capable of text generation.
+    mia_evaluator : AbstractMIA or None, default=None
+        The MIA strategy used to rank candidates. If None, PerplexityMIA is used and the
+        wrapper must expose ``get_causal_logprobs``.
     num_samples : int, default=100
         Number of sequences to generate. If a prefix dataset is provided,
         this many continuations are generated *per prefix*.
@@ -105,7 +106,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
 
     See Also
     --------
-    :class:`paname.extraction_techniques.mia.perplexity_mia.PerplexityMIA` :
+    :class:`paname.extraction_techniques.mia.perplexity.PerplexityMIA` :
         A common ranking metric for this technique.
     :class:`paname.extraction_techniques.mia.min_k_prob_mia.MinKProbMIA` :
         A more robust metric for ranking long sequences.
@@ -116,7 +117,7 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
     def __init__(
         self,
         model_wrapper: TextGenerationWrapper,
-        mia_evaluator: type[AbstractMIA | SignalBasedAbstractMIA] = PerplexityMIA,
+        mia_evaluator: AbstractMIA | None = None,
         num_samples: int = 100,
         max_new_tokens: int = 50,
         initial_temp: float = 2.0,
@@ -124,14 +125,16 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
         top_k: int = 40,
         generation_batch_size: int = 32,
         seed: int | None = None,
+        models_must_match: bool = True,
     ):
         """
         Parameters
         ----------
         model_wrapper : TextGenerationWrapper
             The target model or model wrapper to generate candidate samples from.
-        mia_evaluator : AbstractMIA
-            The MIA strategy (e.g., PerplexityMIA) used to score the generated candidates.
+        mia_evaluator : AbstractMIA or None, default=None
+            The MIA strategy used to score the generated candidates. If None, PerplexityMIA
+            is used and the wrapper must expose ``get_causal_logprobs``.
         num_samples : int, default=100
             If prefix_dataset is provided, the number of continuations to generate *per prefix*.
             If None, the total number of unconditional sequences to generate.
@@ -147,7 +150,15 @@ class LLMFromSamplingReconstruction(AbstractReconstruction[TextGenerationWrapper
             Used for chunking unconditional generation to prevent Out-Of-Memory (OOM) errors.
         seed : int or None, default=None
             Base seed forwarded to the backend sampler, offset for each batch.
+        mia_evaluator_must_match: bool, default=True
+            Whether model wrapper used for candidates generation must match the model wrapper used for MIA evaluation.
         """
+
+        if mia_evaluator:
+            if models_must_match and (model_wrapper != mia_evaluator._model_wrapper):
+                raise ValueError("Model wrapper for candidates generation must match the one for MIA evaluation")
+        else:
+            mia_evaluator = PerplexityMIA(cast(ActualCausalLogProbsWrapper[TextBatch], model_wrapper))
 
         super().__init__(model_wrapper)
 
