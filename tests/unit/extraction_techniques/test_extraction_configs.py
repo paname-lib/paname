@@ -41,7 +41,7 @@ def test_llm_from_sampling_reconstruction_config_is_derived_from_constructor():
         "top_k",
         "generation_batch_size",
         "seed",
-        "models_must_match"
+        "models_must_match",
     }
     # The injected MIA evaluator is an object-typed dependency, not a tunable.
     assert "mia_evaluator" not in fields
