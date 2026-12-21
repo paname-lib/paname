@@ -23,7 +23,6 @@ msgid "Getting started with MIAs"
 msgstr ""
 
 #: ../../source/examples/1.mia_getting_started.nblink:21
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:53
 msgid "Outline"
 msgstr ""
 
@@ -1164,9 +1163,16 @@ msgid "Run **AttackModelWithShadowModelsMIA**, **LiRA** and **RMIA**"
 msgstr ""
 
 #: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:41
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:21
 msgid "Context"
 msgstr ""
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:13
+msgid "Evaluation context"
+msgstr "Contexte de l'évaluation"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:91
+msgid "Notebook outline"
+msgstr "Sommaire du notebook"
 
 #: ../../source/examples/3.mia_torchclassifier_w_shadow_models.nblink:43
 msgid ""
@@ -1734,9 +1740,9 @@ msgid ""
 "fictional."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:9
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:7
 msgid "Best practices for building an MIA evaluation dataset"
-msgstr ""
+msgstr "Bonnes pratiques pour construire un dataset d'évaluation des MIA"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:23
 msgid ""
@@ -1747,43 +1753,57 @@ msgid ""
 "well these scores separate members from non-members."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:25
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:21
 msgid ""
 "This performance is only meaningful if the *only* systematic difference "
 "between members and non-members is membership itself. How the evaluation "
-"dataset is built is therefore as important as the extraction technique. "
-"This notebook illustrates common pitfalls and the corresponding good "
-"practices."
+"dataset is built is therefore as important as the extraction technique. This"
+" notebook illustrates common pitfalls and the corresponding good practices."
 msgstr ""
+"Ces performances ne sont significatives que si l'appartenance est la *seule*"
+" différence systématique entre les membres et les non-membres. La "
+"construction du dataset d'évaluation est donc aussi importante que la "
+"technique d'extraction. Ce notebook illustre des pièges courants et les "
+"bonnes pratiques correspondantes."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:28
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:28
 msgid "MIA evaluation regimes"
-msgstr ""
+msgstr "Régimes d'évaluation des MIA"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:30
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:30
 msgid "MIA evaluation typically follows one of three regimes [Even et al., 2026]:"
 msgstr ""
+"L'évaluation des MIA suit généralement l'un des trois régimes suivants [Even"
+" et al., 2026] :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:32
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:33
 msgid ""
 "**multi-run**: the attack is evaluated on several target models, each "
-"trained with or without given samples [Zarifzadeh et al., 2024]. This is "
-"the most statistically robust setting, at the cost of training many "
-"models."
+"trained with or without given samples [Zarifzadeh et al., 2024]. This is the"
+" most statistically robust setting, at the cost of training many models."
 msgstr ""
+"**multi-run** : l'attaque est évaluée sur plusieurs modèles cibles, chacun "
+"entraîné avec ou sans certains échantillons [Zarifzadeh et al., 2024]. C'est"
+" le cadre le plus robuste statistiquement, au prix de l'entraînement de "
+"nombreux modèles."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:33
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:37
 msgid ""
-"**one-run**: the attack is evaluated on a single target model, trained "
-"for the evaluation with a known training set."
+"**one-run**: the attack is evaluated on a single target model, trained for "
+"the evaluation with a known training set."
 msgstr ""
+"**one-run** : l'attaque est évaluée sur un seul modèle cible, entraîné pour "
+"l'évaluation sur un jeu d'entraînement connu."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:34
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:39
 msgid ""
-"**zero-run**: the attack is evaluated post-hoc on an already trained "
-"model, without training a new model for the evaluation, using a fixed "
-"pair of member / non-member sets."
+"**zero-run**: the attack is evaluated post-hoc on an already trained model, "
+"without training a new model for the evaluation, using a fixed pair of "
+"member / non-member sets."
 msgstr ""
+"**zero-run** : l'attaque est évaluée a posteriori sur un modèle déjà "
+"entraîné, sans entraîner de nouveau modèle pour l'évaluation, à l'aide "
+"d'ensembles fixes de membres et de non-membres."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:36
 msgid ""
@@ -1794,35 +1814,49 @@ msgid ""
 "hence an unbiased evaluation."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:38
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:49
 msgid ""
-"A model provider auditing its own model is in the same situation, "
-"provided that the audit is planned before training: to perform an "
-"unbiased MIA evaluation, the provider should **set aside, before "
-"training, a held-out set of non-members randomly drawn from the training "
-"data pool**, which is never used for training (nor for model selection). "
-"This amounts to the one-run setting and costs nothing, but cannot be done"
-" once the model is trained."
+"A model provider auditing its own model is in the same situation, provided "
+"that the audit is planned before training: to perform an unbiased MIA "
+"evaluation, the provider should **set aside, before training, a held-out set"
+" of non-members randomly drawn from the training data pool**, which is never"
+" used for training (nor for model selection). This amounts to the one-run "
+"setting and costs nothing, but cannot be done once the model is trained."
 msgstr ""
+"Un fournisseur qui audite son propre modèle se trouve dans la même "
+"situation, à condition de prévoir l'audit avant l'entraînement : pour "
+"évaluer une MIA sans biais, il devrait **mettre de côté, avant "
+"l'entraînement, un ensemble de non-membres tirés aléatoirement du même "
+"ensemble de données que les données d'entraînement**. Cet ensemble ne doit "
+"jamais servir à l'entraînement ni à la sélection du modèle. Cela correspond "
+"au régime one-run et ne coûte rien, mais ne peut plus être fait une fois le "
+"modèle entraîné."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:40
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:57
 msgid ""
 "Otherwise, typically when a third party audits an already trained model "
-"(zero-run), non-members have to be collected *after the fact* (post-hoc)."
-" This is where most pitfalls arise."
+"(zero-run), non-members have to be collected *after the fact* (post-hoc). "
+"This is where most pitfalls arise."
 msgstr ""
+"Dans les autres cas, notamment lorsqu'un tiers audite un modèle déjà "
+"entraîné (zero-run), les non-membres doivent être collectés *après coup* "
+"(post-hoc). C'est là que surviennent la plupart des pièges."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:43
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:62
 msgid "Main take-aways of this notebook"
-msgstr ""
+msgstr "Principaux enseignements de ce notebook"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:45
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:64
 msgid ""
 "When they intend to perform an MIA audit, it is recommended that model "
-"providers **randomly draw members and non-members from the same pool "
-"before training** to avoid bias. This is the only construction that "
-"guarantees an unbiased evaluation."
+"providers **randomly draw members and non-members from the same pool before "
+"training** to avoid bias. This is the only construction that guarantees an "
+"unbiased evaluation."
 msgstr ""
+"Lorsqu'ils prévoient un audit par MIA, il est recommandé aux fournisseurs de"
+" modèles de **tirer aléatoirement les membres et les non-membres du même "
+"ensemble avant l'entraînement** afin d'éviter les biais. C'est la seule "
+"construction qui garantit une évaluation sans biais."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:46
 msgid ""
@@ -1847,97 +1881,128 @@ msgid ""
 "(section 2)."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:49
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:83
 msgid ""
-"**Use metrics that do not depend on the proportion of members**, namely "
-"the AUC and the TPR at low FPR. Make sure there are enough members and "
-"non-members for a reliable estimation (in particular at least 10 / FPR "
-"non-members), and report confidence intervals (section 3)."
+"**Use metrics that do not depend on the proportion of members**, namely the "
+"AUC and the TPR at low FPR. Make sure there are enough members and non-"
+"members for a reliable estimation (in particular at least 10 / FPR non-"
+"members), and report confidence intervals (section 3)."
 msgstr ""
+"**Utilisez des métriques indépendantes de la proportion de membres**, à "
+"savoir l'AUC et le TPR à faible FPR. Assurez-vous de disposer d'assez de "
+"membres et de non-membres pour obtenir une estimation fiable (en particulier"
+" au moins 10 / FPR non-membres) et indiquez les intervalles de confiance "
+"(section 3)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:50
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:88
 msgid "**Document how the evaluation dataset was built.**"
-msgstr ""
+msgstr "**Documentez la construction du dataset d'évaluation.**"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:55
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:93
 msgid "Distribution shift between members and non-members (bias)"
-msgstr ""
+msgstr "Décalage de distribution entre membres et non-membres (biais)"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:56
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:94
 msgid ""
 "Similarity between individual members and non-members: what counts as "
 "membership?"
 msgstr ""
+"Similarité entre membres et non-membres pris individuellement : que signifie"
+" l'appartenance ?"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:57
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:96
 msgid "Choice of metrics and size of the evaluation dataset"
-msgstr ""
+msgstr "Choix des métriques et taille du dataset d'évaluation"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:58
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:97
 msgid "Checklist"
-msgstr ""
+msgstr "Checklist"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:60
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:99
 msgid ""
 "Sections 1 and 2 illustrate these pitfalls on real data: the `MIMIR "
 "<https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark [Duan et "
 "al., 2024], built from The Pile, and `Pythia-160m "
-"<https://huggingface.co/EleutherAI/pythia-160m>`__, a small open-source "
-"LLM trained on The Pile. Section 3 relies on synthetic scores."
+"<https://huggingface.co/EleutherAI/pythia-160m>`__, a small open-source LLM "
+"trained on The Pile. Section 3 relies on synthetic scores."
 msgstr ""
+"Les sections 1 et 2 illustrent ces pièges sur des données réelles : le "
+"benchmark `MIMIR <https://huggingface.co/datasets/iamgroot42/mimir>`__ [Duan"
+" et al., 2024], construit à partir de The Pile, et `Pythia-160m "
+"<https://huggingface.co/EleutherAI/pythia-160m>`__, un petit LLM open source"
+" entraîné sur The Pile. La section 3 utilise des scores synthétiques."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:72
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:107
 msgid "0. Prerequisites and imports"
-msgstr ""
+msgstr "0. Prérequis et imports"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:74
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:109
 msgid ""
 "This notebook uses the `MIMIR "
 "<https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark [Duan et "
-"al., 2024], which is a **gated** dataset on Hugging Face. Before running "
-"it:"
+"al., 2024], which is a **gated** dataset on Hugging Face. Before running it:"
 msgstr ""
+"Ce notebook utilise le benchmark `MIMIR "
+"<https://huggingface.co/datasets/iamgroot42/mimir>`__ [Duan et al., 2024], "
+"un dataset à **accès restreint** sur Hugging Face. Avant de l'exécuter :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:76
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:114
 msgid ""
 "accept the access conditions on the `dataset page "
 "<https://huggingface.co/datasets/iamgroot42/mimir>`__;"
 msgstr ""
+"acceptez les conditions d'accès sur la `page du dataset "
+"<https://huggingface.co/datasets/iamgroot42/mimir>`__ ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:77
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:116
 msgid "log in with a token that has read access (``hf auth login``)."
 msgstr ""
+"connectez-vous avec un token disposant d'un accès en lecture (``hf auth "
+"login``)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:79
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:118
 msgid ""
 "MIMIR is distributed under the MIT license and Pythia under the "
 "Apache-2.0 license. The texts of MIMIR (excerpts of The Pile) remain "
 "subject to the rights of their authors: this notebook downloads them at "
 "run time and does not redistribute them."
 msgstr ""
+"MIMIR est distribué sous licence MIT et Pythia sous licence Apache-2.0. "
+"Les textes de MIMIR (exceptés ceux de The Pile) restent sujets à des "
+"droits d'auteurs : ce notebook les télécharge à l'execution mais ne les "
+"redistribue pas."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:81
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:123
 msgid ""
 "The target model, `Pythia-160m <https://huggingface.co/EleutherAI/pythia-"
-"160m>`__, is small enough to run on CPU: the whole notebook takes about "
-"20 minutes on a laptop CPU."
+"160m>`__, is small enough to run on CPU: the whole notebook takes about 20 "
+"minutes on a laptop CPU."
 msgstr ""
+"Le modèle cible, `Pythia-160m <https://huggingface.co/EleutherAI/pythia-"
+"160m>`__, est suffisamment petit pour fonctionner sur CPU : l'exécution "
+"complète du notebook prend environ 20 minutes sur le CPU d'un ordinateur "
+"portable."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:83
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:128
 msgid ""
 "The dataset and model revisions are pinned and all random generators are "
-"seeded, so that re-running the notebook (or any of its cells) gives the "
-"same results. Only the last decimals of the scores may differ across "
-"hardware (CPU vs GPU) or library versions."
+"seeded, so that re-running the notebook (or any of its cells) gives the same"
+" results. Only the last decimals of the scores may differ across hardware "
+"(CPU vs GPU) or library versions."
 msgstr ""
+"Les révisions du dataset et du modèle sont fixées et tous les générateurs "
+"aléatoires sont initialisés avec une seed, afin de reproduire les mêmes "
+"résultats en relançant le notebook ou ses cellules. Seules les dernières "
+"décimales des scores peuvent varier selon le matériel (CPU ou GPU) ou les "
+"versions des bibliothèques."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:132
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:165
 msgid "1. Distribution shift between members and non-members"
-msgstr ""
+msgstr "1. Décalage de distribution entre membres et non-membres"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:135
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:168
 msgid "1.1 The problem"
-msgstr ""
+msgstr "1.1 Le problème"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:137
 msgid ""
@@ -1952,9 +2017,11 @@ msgid ""
 "2024]."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:140
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:180
 msgid "Many construction choices can introduce such a bias, for instance:"
 msgstr ""
+"De nombreux choix de construction peuvent introduire un tel biais, par "
+"exemple :"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:142
 msgid ""
@@ -1985,41 +2052,54 @@ msgid ""
 "generated text)."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:147
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:197
 msgid ""
-"This section uses the temporal shift, the most common and most studied of"
-" these biases, as an example. The method used to exhibit it (section 1.4)"
-" applies to the others as well."
+"This section uses the temporal shift, the most common and most studied of "
+"these biases, as an example. The method used to exhibit it (section 1.4) "
+"applies to the others as well."
 msgstr ""
+"Cette section prend pour exemple le décalage temporel, le plus courant et le"
+" plus étudié de ces biais. La méthode utilisée pour le mettre en évidence "
+"(section 1.4) s'applique également aux autres."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:150
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:202
 msgid "1.2 Data: near-i.i.d. split vs temporal split"
-msgstr ""
+msgstr "1.2 Données : split quasi i.i.d. et split temporel"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:152
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:204
 msgid ""
 "MIMIR provides, for several domains of `The Pile "
 "<https://pile.eleuther.ai/>`__ (the training set of the Pythia models), "
 "member and non-member samples built in different ways. We use the arXiv "
 "domain:"
 msgstr ""
+"Pour plusieurs domaines de `The Pile <https://pile.eleuther.ai/>`__ (le jeu "
+"d'entraînement des modèles Pythia), MIMIR fournit des échantillons membres "
+"et non-membres construits de différentes façons. Nous utilisons le domaine "
+"arXiv :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:154
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:209
 msgid "**members**: arXiv papers from the training split of The Pile;"
-msgstr ""
+msgstr "**membres** : articles arXiv du split d'entraînement de The Pile ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:155
-#, python-format
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:210
 msgid ""
-"**near-i.i.d. non-members** (``arxiv_ngram_13_0.8``): arXiv papers from "
-"the test split of The Pile. The train/test split of The Pile was random, "
-"so members and non-members follow the same distribution, up to one "
-"filtering step: as the subset name indicates, MIMIR removed the non-"
-"members that share more than 80% of their 13-grams with the training data"
-" [Duan et al., 2024]. This mild deduplication departs from a strictly "
-"i.i.d. split, since it enforces some dissimilarity between members and "
-"non-members (see section 2);"
+"**near-i.i.d. non-members** (``arxiv_ngram_13_0.8``): arXiv papers from the "
+"test split of The Pile. The train/test split of The Pile was random, so "
+"members and non-members follow the same distribution, up to one filtering "
+"step: as the subset name indicates, MIMIR removed the non-members that share"
+" more than 80% of their 13-grams with the training data [Duan et al., 2024]."
+" This mild deduplication departs from a strictly i.i.d. split, since it "
+"enforces some dissimilarity between members and non-members (see section 2);"
 msgstr ""
+"**non-membres quasi i.i.d.** (``arxiv_ngram_13_0.8``) : articles arXiv du "
+"split de test de The Pile. Le split train/test de The Pile étant aléatoire, "
+"les membres et les non-membres suivent la même distribution, à une étape de "
+"filtrage près : comme l'indique le nom du sous-ensemble, MIMIR a retiré les "
+"non-membres partageant plus de 80 % de leurs 13-grammes avec les données "
+"d'entraînement [Duan et al., 2024]. Cette déduplication légère s'écarte d'un"
+" split strictement i.i.d., puisqu'elle impose une certaine dissimilarité "
+"entre membres et non-membres (voir section 2) ;"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:157
 msgid ""
@@ -2028,109 +2108,155 @@ msgid ""
 "(2020). The later the month, the larger the distribution shift."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:159
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:222
 msgid ""
-"The members are the same in all subsets: only the non-members change. For"
-" each subset, we take the first ``N_SAMPLES`` samples of the member and "
-"non-member files."
+"The members are the same in all subsets: only the non-members change. For "
+"each subset, we take the first ``N_SAMPLES`` samples of the member and non-"
+"member files."
 msgstr ""
+"Les membres sont identiques dans tous les sous-ensembles : seuls les non-"
+"membres changent. Pour chaque sous-ensemble, nous prenons les ``N_SAMPLES`` "
+"premiers échantillons des fichiers de membres et de non-membres."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:204
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:254
 msgid ""
 "A quick look at one member and one non-member of each kind (the output of"
 " this cell is not stored in the repository, as the texts are subject to "
 "the rights of their authors):"
 msgstr ""
+"Un coup d'œil à un membre et un non-membre de chaque type (le contenu de "
+"cette cellule peut ne pas être visible sur la documentation, en raison "
+"des droits d'auteur du corpus) :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:231
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:268
 msgid "1.3 Running MIAs on both kinds of evaluation datasets"
-msgstr ""
+msgstr "1.3 Exécution des MIA sur les deux types de datasets d'évaluation"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:233
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:270
 msgid ""
-"The target model is `Pythia-160m <https://huggingface.co/EleutherAI"
-"/pythia-160m>`__, trained on The Pile. We run three reference-free MIAs "
+"The target model is `Pythia-160m <https://huggingface.co/EleutherAI/pythia-"
+"160m>`__, trained on The Pile. We run three reference-free MIAs "
 "(``PerplexityMIA``, ``MinKProbMIA``, ``ZlibMIA``; see notebook 1 for "
 "details)."
 msgstr ""
+"Le modèle cible est `Pythia-160m <https://huggingface.co/EleutherAI/pythia-"
+"160m>`__, entraîné sur The Pile. Nous exécutons trois MIA sans référence "
+"(``PerplexityMIA``, ``MinKProbMIA``, ``ZlibMIA`` ; voir le notebook 1 pour "
+"plus de détails)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:235
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:275
 msgid ""
-"All three extraction techniques rely on the same signal: the log-"
-"probability of each token given the previous ones. Rather than calling "
-"``compute_mia_score`` on each technique (which would query the model "
-"three times), we extract this signal once with "
-"``ActualCausalLogProbsExtractor``, and derive the three scores with "
+"All three extraction techniques rely on the same signal: the log-probability"
+" of each token given the previous ones. Rather than calling "
+"``compute_mia_score`` on each technique (which would query the model three "
+"times), we extract this signal once with ``ActualCausalLogProbsExtractor``, "
+"and derive the three scores with ``compute_mia_score_from_signals``."
+msgstr ""
+"Les trois techniques d'extraction reposent sur le même signal : la log-"
+"probabilité de chaque token sachant les précédents. Plutôt que d'appeler "
+"``compute_mia_score`` pour chaque technique (ce qui interrogerait le modèle "
+"trois fois), nous extrayons ce signal une seule fois avec "
+"``ActualCausalLogProbsExtractor``, puis calculons les trois scores avec "
 "``compute_mia_score_from_signals``."
-msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:237
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:282
 msgid ""
-"Moreover, since the members are shared by all subsets, every distinct "
-"text only needs to be processed once: we gather all texts in a single "
-"``PanameDataset``, compute the scores, and then evaluate each subset on "
-"its own slice of the scores. This takes about ten minutes on a laptop "
-"CPU."
+"Moreover, since the members are shared by all subsets, every distinct text "
+"only needs to be processed once: we gather all texts in a single "
+"``PanameDataset``, compute the scores, and then evaluate each subset on its "
+"own slice of the scores. This takes about ten minutes on a laptop CPU."
 msgstr ""
+"De plus, les membres étant communs à tous les sous-ensembles, chaque texte "
+"distinct ne doit être traité qu'une fois : nous rassemblons tous les textes "
+"dans un seul ``PanameDataset``, calculons les scores, puis évaluons chaque "
+"sous-ensemble sur la partie correspondante des scores. Cela prend environ "
+"dix minutes sur le CPU d'un ordinateur portable."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:448
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:380
 msgid ""
-"On the near-i.i.d. split, the three MIAs are at random level (AUC ≈ "
-"0.50): for a model trained on a corpus as large as The Pile, the "
-"membership of a single arXiv paper leaves almost no trace in its outputs,"
-" consistently with the findings of [Duan et al., 2024]."
+"On the near-i.i.d. split, the three MIAs are at random level (AUC ≈ 0.50): "
+"for a model trained on a corpus as large as The Pile, the membership of a "
+"single arXiv paper leaves almost no trace in its outputs, consistently with "
+"the findings of [Duan et al., 2024]."
 msgstr ""
+"Sur le split quasi i.i.d., les trois MIA sont au niveau du hasard (AUC ≈ "
+"0,50) : pour un modèle entraîné sur un corpus aussi vaste que The Pile, "
+"l'appartenance d'un seul article arXiv ne laisse presque aucune trace dans "
+"ses sorties, conformément aux résultats de [Duan et al., 2024]."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:450
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:385
 msgid ""
 "On the temporal splits, the **same extraction techniques** on the **same "
 "model** with the **same members** reach an AUC up to 0.70. Only the non-"
-"members changed: the techniques do not detect membership better, they "
-"detect that the non-members are different texts. (The AUC does not "
-"increase strictly with the time gap, but with 200 samples per class the "
-"differences between dates are within the statistical uncertainty, see "
-"section 3.3.)"
+"members changed: the techniques do not detect membership better, they detect"
+" that the non-members are different texts. (The AUC does not increase "
+"strictly with the time gap, but with 200 samples per class the differences "
+"between dates are within the statistical uncertainty, see section 3.3.)"
 msgstr ""
+"Sur les splits temporels, les **mêmes techniques d'extraction**, sur le "
+"**même modèle** et avec les **mêmes membres**, atteignent une AUC allant "
+"jusqu'à 0,70. Seuls les non-membres ont changé : les techniques ne détectent"
+" pas mieux l'appartenance, elles détectent que les non-membres sont des "
+"textes différents. (L'AUC n'augmente pas strictement avec l'écart temporel, "
+"mais avec 200 échantillons par classe, les différences entre les dates "
+"restent dans l'incertitude statistique ; voir section 3.3.)"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:462
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:394
 msgid "1.4 Exhibiting the bias with a blind classifier"
-msgstr ""
+msgstr "1.4 Mettre le biais en évidence avec un classifieur aveugle"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:464
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:396
 msgid ""
 "How can an auditor tell whether an evaluation dataset is biased, without "
 "knowing the ground truth? A simple test [Das et al., 2024; Meeus et al., "
-"2025; Eichler et al., 2024] is to train a **blind classifier**: a "
-"classifier that tries to separate members from non-members **using only "
-"the texts, without any access to the target model**."
+"2025; Eichler et al., 2024] is to train a **blind classifier**: a classifier"
+" that tries to separate members from non-members **using only the texts, "
+"without any access to the target model**."
 msgstr ""
+"Comment déterminer si un dataset d'évaluation est biaisé sans connaître la "
+"vérité terrain ? Un test simple [Das et al., 2024; Meeus et al., 2025; "
+"Eichler et al., 2024] consiste à entraîner un **classifieur aveugle** : un "
+"classifieur qui cherche à séparer les membres des non-membres **en utilisant"
+" uniquement les textes, sans aucun accès au modèle cible**."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:466
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:402
 msgid ""
-"If such a classifier performs better than random, members and non-members"
-" can be told apart without the model: the evaluation dataset is biased, "
-"and an MIA evaluated on it may be exploiting this bias rather than "
-"detecting membership."
+"If such a classifier performs better than random, members and non-members "
+"can be told apart without the model: the evaluation dataset is biased, and "
+"an MIA evaluated on it may be exploiting this bias rather than detecting "
+"membership."
 msgstr ""
+"Si un tel classifieur fait mieux que le hasard, les membres et les non-"
+"membres peuvent être distingués sans le modèle : le dataset d'évaluation est"
+" biaisé, et une MIA évaluée sur celui-ci peut exploiter ce biais plutôt que "
+"détecter l'appartenance."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:468
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:407
 msgid ""
-"We use a bag-of-words classifier (TF-IDF + logistic regression), "
-"evaluated by 5-fold cross-validation so that every sample is scored by a "
-"classifier that did not see it during training."
+"We use a bag-of-words classifier (TF-IDF + logistic regression), evaluated "
+"by 5-fold cross-validation so that every sample is scored by a classifier "
+"that did not see it during training."
 msgstr ""
+"Nous utilisons un classifieur bag-of-words (TF-IDF + régression logistique),"
+" évalué par validation croisée à 5 folds afin que chaque échantillon soit "
+"scoré par un classifieur qui ne l'a pas vu pendant son entraînement."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:642
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:488
 msgid ""
 "To understand *what* the blind classifier relies on, we can fit it on a "
 "whole temporal subset and look at the words with the largest weights."
 msgstr ""
+"Pour comprendre *sur quoi* repose le classifieur aveugle, nous pouvons "
+"l'entraîner sur un sous-ensemble temporel complet et examiner les mots ayant"
+" les poids les plus élevés."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:862
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:567
 msgid ""
 "The blind classifier does not need the target model to tell members from "
 "non-members:"
 msgstr ""
+"Le classifieur aveugle n'a pas besoin du modèle cible pour distinguer les "
+"membres des non-membres :"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:864
 msgid ""
@@ -2141,42 +2267,59 @@ msgid ""
 " *gauge*, *field*...);"
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:865
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:575
 msgid ""
-"**formatting artifacts** also differ (*bibliography*, *bib* for non-"
-"members, *abstract we* for members): the format of the papers changed "
-"between the two collections."
+"**formatting artifacts** also differ (*bibliography*, *bib* for non-members,"
+" *abstract we* for members): the format of the papers changed between the "
+"two collections."
 msgstr ""
+"les **artefacts de formatage** diffèrent également (*bibliography*, *bib* "
+"pour les non-membres, *abstract we* pour les membres) : le format des "
+"articles a changé entre les deux collectes."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:867
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:579
 msgid ""
-"On the temporal splits, its AUC (0.71 to 0.77) is **comparable to or "
-"higher than that of every MIA**, while it is at random level on the "
-"near-i.i.d. split. On the temporal splits, the success of the MIAs "
-"therefore cannot be attributed to membership: a classifier that never "
-"queries the model does as well or better."
+"On the temporal splits, its AUC (0.71 to 0.77) is **comparable to or higher "
+"than that of every MIA**, while it is at random level on the near-i.i.d. "
+"split. On the temporal splits, the success of the MIAs therefore cannot be "
+"attributed to membership: a classifier that never queries the model does as "
+"well or better."
 msgstr ""
+"Sur les splits temporels, son AUC (0,71 à 0,77) est **comparable ou "
+"supérieure à celle de chaque MIA**, tandis qu'elle est au niveau du hasard "
+"sur le split quasi i.i.d. Sur les splits temporels, le succès des MIA ne "
+"peut donc pas être attribué à l'appartenance : un classifieur qui "
+"n'interroge jamais le modèle fait aussi bien ou mieux."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:869
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:585
 msgid ""
-"Note that the blind classifier is *trained on the membership labels* of "
-"the evaluation dataset (with cross-validation), which an attacker does "
-"not have: it is a **diagnostic of the evaluation dataset**, not an "
-"attack."
+"Note that the blind classifier is *trained on the membership labels* of the "
+"evaluation dataset (with cross-validation), which an attacker does not have:"
+" it is a **diagnostic of the evaluation dataset**, not an attack."
 msgstr ""
+"Notez que le classifieur aveugle est *entraîné sur les labels "
+"d'appartenance* du dataset d'évaluation (avec validation croisée), dont un "
+"attaquant ne dispose pas : c'est un **outil de diagnostic du dataset "
+"d'évaluation**, et non une attaque."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:872
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:591
 msgid "1.5 How to read the blind classifier"
-msgstr ""
+msgstr "1.5 Comment interpréter le classifieur aveugle"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:874
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:593
 msgid ""
 "**Blind classifier AUC clearly above 0.5 ⇒ the evaluation dataset is "
-"biased.** MIA results on this dataset may over- or under-estimate the "
-"attack by an unknown amount, and must be interpreted with care. If the "
-"blind classifier is as good as (or better than) the MIA, the success of "
-"the MIA cannot be attributed to membership."
+"biased.** MIA results on this dataset may over- or under-estimate the attack"
+" by an unknown amount, and must be interpreted with care. If the blind "
+"classifier is as good as (or better than) the MIA, the success of the MIA "
+"cannot be attributed to membership."
 msgstr ""
+"**AUC du classifieur aveugle nettement supérieure à 0,5 ⇒ le dataset "
+"d'évaluation est biaisé.** Les résultats des MIA sur ce dataset peuvent "
+"surestimer ou sous-estimer l'attaque d'une quantité inconnue et doivent être"
+" interprétés avec prudence. Si le classifieur aveugle est aussi performant "
+"que la MIA, ou plus, le succès de la MIA ne peut pas être attribué à "
+"l'appartenance."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:875
 msgid ""
@@ -2203,17 +2346,21 @@ msgid ""
 " absence."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:880
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:618
 msgid "1.6 Good practices"
-msgstr ""
+msgstr "1.6 Bonnes pratiques"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:882
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:620
 msgid ""
 "When they intend to perform an MIA audit, it is recommended that model "
-"providers **draw members and non-members i.i.d. from the same pool before"
-" training** (random train/test split). This is the only construction that"
-" guarantees the absence of distribution shift."
+"providers **draw members and non-members i.i.d. from the same pool before "
+"training** (random train/test split). This is the only construction that "
+"guarantees the absence of distribution shift."
 msgstr ""
+"Lorsqu'ils prévoient un audit par MIA, il est recommandé aux fournisseurs de"
+" modèles de **tirer les membres et les non-membres de manière i.i.d. du même"
+" ensemble avant l'entraînement** (split train/test aléatoire). C'est la "
+"seule construction qui garantit l'absence de décalage de distribution."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:883
 msgid ""
@@ -2222,14 +2369,18 @@ msgid ""
 "temporal subset (2020-08) gives a blind classifier AUC of 0.71."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:884
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:628
 msgid ""
 "If non-members have to be collected post-hoc, **run several blind "
 "classifiers of different model classes** on the evaluation dataset and "
-"report their AUC next to the MIA results. A blind classifier clearly "
-"better than random undermines the evaluation: interpret the MIA results "
-"with care."
+"report their AUC next to the MIA results. A blind classifier clearly better "
+"than random undermines the evaluation: interpret the MIA results with care."
 msgstr ""
+"Si les non-membres doivent être collectés post-hoc, **exécutez plusieurs "
+"classifieurs aveugles de différentes classes de modèles** sur le dataset "
+"d'évaluation et présentez leur AUC à côté des résultats des MIA. Un "
+"classifieur aveugle clairement meilleur que le hasard remet en question "
+"l'évaluation : interprétez les résultats des MIA avec prudence."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:885
 msgid ""
@@ -2239,15 +2390,17 @@ msgid ""
 " in PANAME."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:897
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:639
 msgid ""
 "2. Similarity between individual members and non-members: what counts as "
 "membership?"
 msgstr ""
+"2. Similarité entre membres et non-membres pris individuellement : que "
+"signifie l'appartenance ?"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:900
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:642
 msgid "2.1 The problem"
-msgstr ""
+msgstr "2.1 Le problème"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:902
 msgid ""
@@ -2272,21 +2425,30 @@ msgid ""
 "random train/test split of The Pile."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:907
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:661
 msgid ""
-"Should an MIA that flags such a non-member as a member be considered "
-"wrong? There are two views:"
+"Should an MIA that flags such a non-member as a member be considered wrong? "
+"There are two views:"
 msgstr ""
+"Une MIA qui identifie un tel non-membre comme membre doit-elle être "
+"considérée comme incorrecte ? Deux points de vue existent :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:909
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:664
 msgid ""
-"**strict membership** (the canonical definition): the question is whether"
-" *this exact sample* was used for training. A near-duplicate non-member "
-"is a non-member, and flagging it as a member is an error. Removing near-"
-"duplicates from the non-members enforces some dissimilarity between the "
-"two sets: it changes the task and makes it easier, hence **inflates** the"
-" performance of the MIA with respect to the canonical definition;"
+"**strict membership** (the canonical definition): the question is whether "
+"*this exact sample* was used for training. A near-duplicate non-member is a "
+"non-member, and flagging it as a member is an error. Removing near-"
+"duplicates from the non-members enforces some dissimilarity between the two "
+"sets: it changes the task and makes it easier, hence **inflates** the "
+"performance of the MIA with respect to the canonical definition;"
 msgstr ""
+"**appartenance stricte** (définition canonique) : la question est de savoir "
+"si *cet échantillon exact* a été utilisé pour l'entraînement. Un non-membre "
+"quasi-doublon reste un non-membre, et l'identifier comme membre est une "
+"erreur. Retirer les quasi-doublons des non-membres impose une certaine "
+"dissimilarité entre les deux ensembles : cela change la tâche et la rend "
+"plus facile, et **surestime** donc les performances de la MIA au regard de "
+"la définition canonique ;"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:910
 msgid ""
@@ -2300,12 +2462,14 @@ msgid ""
 "as a success if it is close enough to a training sample."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:913
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:681
 msgid ""
-"Neither view is wrong: they answer different questions. What matters is "
-"to make a choice consistent with the goal of the audit, and to document "
-"it."
+"Neither view is wrong: they answer different questions. What matters is to "
+"make a choice consistent with the goal of the audit, and to document it."
 msgstr ""
+"Aucun de ces points de vue n'est incorrect : ils répondent à des questions "
+"différentes. L'important est de faire un choix cohérent avec l'objectif de "
+"l'audit et de le documenter."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:915
 msgid ""
@@ -2323,95 +2487,138 @@ msgid ""
 "that this person was in the training data."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:928
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:699
 msgid "2.2 Example: filtering non-members by n-gram overlap"
-msgstr ""
+msgstr "2.2 Exemple : filtrer les non-membres par recouvrement de n-grammes"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:930
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:701
 msgid ""
 "For text, a common way to identify near-duplicates is the **n-gram "
-"overlap**: the fraction of the n-grams (sequences of :math:`n` "
-"consecutive tokens) of a non-member that also appear in the training "
-"data. MIMIR provides the arXiv non-members of section 1 filtered at "
-"several thresholds of n-gram overlap with the training data of The Pile "
-"[Duan et al., 2024]:"
+"overlap**: the fraction of the n-grams (sequences of :math:`n` consecutive "
+"tokens) of a non-member that also appear in the training data. MIMIR "
+"provides the arXiv non-members of section 1 filtered at several thresholds "
+"of n-gram overlap with the training data of The Pile [Duan et al., 2024]:"
 msgstr ""
+"Pour le texte, une méthode courante pour identifier les quasi-doublons est "
+"le **recouvrement de n-grammes** : la proportion de n-grammes (séquences de "
+":math:`n` tokens consécutifs) d'un non-membre qui apparaissent également "
+"dans les données d'entraînement. MIMIR fournit les non-membres arXiv de la "
+"section 1 filtrés selon plusieurs seuils de recouvrement de n-grammes avec "
+"les données d'entraînement de The Pile [Duan et al., 2024] :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:932
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:708
 msgid ""
 "``arxiv_ngram_13_0.8``: non-members with less than 80% 13-gram overlap "
 "(light filtering, used in section 1);"
 msgstr ""
+"``arxiv_ngram_13_0.8`` : non-membres avec moins de 80 % de recouvrement de "
+"13-grammes (filtrage léger, utilisé dans la section 1) ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:933
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:710
 msgid "``arxiv_ngram_13_0.2``: less than 20% 13-gram overlap;"
-msgstr ""
+msgstr "``arxiv_ngram_13_0.2`` : moins de 20 % de recouvrement de 13-grammes ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:934
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:711
 msgid ""
-"``arxiv_ngram_7_0.2``: less than 20% 7-gram overlap (the strictest "
-"filter, since short n-grams are more often shared)."
+"``arxiv_ngram_7_0.2``: less than 20% 7-gram overlap (the strictest filter, "
+"since short n-grams are more often shared)."
 msgstr ""
+"``arxiv_ngram_7_0.2`` : moins de 20 % de recouvrement de 7-grammes (filtre "
+"le plus strict, les n-grammes courts étant plus souvent partagés)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:936
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:714
 msgid ""
-"The members are the same as in section 1. We score the non-members of the"
-" two stricter subsets with the same MIAs, and compute the AUC of the MIAs"
-" and of the blind classifier (section 1.4) for each level of filtering "
-"(about five more minutes on a laptop CPU)."
+"The members are the same as in section 1. We score the non-members of the "
+"two stricter subsets with the same MIAs, and compute the AUC of the MIAs and"
+" of the blind classifier (section 1.4) for each level of filtering (about "
+"five more minutes on a laptop CPU)."
 msgstr ""
+"Les membres sont les mêmes que dans la section 1. Nous calculons les scores "
+"des non-membres des deux sous-ensembles filtrés plus strictement avec les "
+"mêmes MIA, puis l'AUC des MIA et du classifieur aveugle (section 1.4) pour "
+"chaque niveau de filtrage (environ cinq minutes supplémentaires sur le CPU "
+"d'un ordinateur portable)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1109
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:781
 msgid ""
-"With the light filtering of section 1 (``13_0.8``) and the intermediate "
-"one (``13_0.2``), the MIAs remain close to random level: the small "
-"increase on ``13_0.2`` is within the statistical uncertainty (about "
-"±0.06, see section 3.3)."
+"With the light filtering of section 1 (``13_0.8``) and the intermediate one "
+"(``13_0.2``), the MIAs remain close to random level: the small increase on "
+"``13_0.2`` is within the statistical uncertainty (about ±0.06, see section "
+"3.3)."
 msgstr ""
+"Avec le filtrage léger de la section 1 (``13_0.8``) et le filtrage "
+"intermédiaire (``13_0.2``), les MIA restent proches du niveau du hasard : la"
+" faible hausse sur ``13_0.2`` se situe dans l'incertitude statistique "
+"(environ ±0,06, voir section 3.3)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1111
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:786
 msgid ""
-"With the strictest filtering (``7_0.2``), the AUC of the MIAs jumps to "
-"about 0.77. Under the strict definition of membership, this is the "
-"expected inflation. But the blind classifier also reaches 0.75: **the "
-"filtering itself created a distribution shift**. Removing the non-members"
-" that share many 7-grams with the training data preferentially removes "
-"the papers that use a lot of common phrases and notations, such as LaTeX "
-"formulas: only about a quarter of the remaining non-members contain many "
-"``$`` signs, against about half of the members, and their vocabulary is "
-"more applied (*data*, *models*, *algorithm*) than that of the members "
-"(*mathbb*, *mathrm*, *physics*). The non-members that survive a strict "
-"filter are atypical, and the MIAs partly detect this rather than "
-"membership."
+"With the strictest filtering (``7_0.2``), the AUC of the MIAs jumps to about"
+" 0.77. Under the strict definition of membership, this is the expected "
+"inflation. But the blind classifier also reaches 0.75: **the filtering "
+"itself created a distribution shift**. Removing the non-members that share "
+"many 7-grams with the training data preferentially removes the papers that "
+"use a lot of common phrases and notations, such as LaTeX formulas: only "
+"about a quarter of the remaining non-members contain many ``$`` signs, "
+"against about half of the members, and their vocabulary is more applied "
+"(*data*, *models*, *algorithm*) than that of the members (*mathbb*, "
+"*mathrm*, *physics*). The non-members that survive a strict filter are "
+"atypical, and the MIAs partly detect this rather than membership."
 msgstr ""
+"Avec le filtrage le plus strict (``7_0.2``), l'AUC des MIA bondit à environ "
+"0,77. Selon la définition stricte de l'appartenance, c'est la surestimation "
+"attendue. Mais le classifieur aveugle atteint lui aussi 0,75 : **le filtrage"
+" lui-même a créé un décalage de distribution**. Retirer les non-membres qui "
+"partagent de nombreux 7-grammes avec les données d'entraînement élimine "
+"préférentiellement les articles qui utilisent beaucoup d'expressions et de "
+"notations courantes, telles que les formules LaTeX : environ un quart "
+"seulement des non-membres restants contiennent de nombreux signes ``$``, "
+"contre environ la moitié des membres, et leur vocabulaire est plus appliqué "
+"(*data*, *models*, *algorithm*) que celui des membres (*mathbb*, *mathrm*, "
+"*physics*). Les non-membres qui passent un filtre strict sont atypiques, et "
+"les MIA détectent en partie cette différence plutôt que l'appartenance."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1114
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:799
 msgid ""
 "Filtering near-duplicates is therefore not neutral: whatever the view "
 "adopted, a filtered evaluation dataset is a post-hoc construction, and "
 "should be checked for bias like any other (section 1.4)."
 msgstr ""
+"Filtrer les quasi-doublons n'est donc pas neutre : quel que soit le point de"
+" vue adopté, un dataset d'évaluation filtré est une construction post-hoc, "
+"et doit faire l'objet d'une vérification des biais comme tout autre dataset "
+"(section 1.4)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1126
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:804
 msgid "2.3 Good practices"
-msgstr ""
+msgstr "2.3 Bonnes pratiques"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1128
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:806
 msgid ""
-"**Look for exact and near duplicates** between members and non-members, "
-"with a similarity measure suited to the data and the task, and **choose "
-"how to handle them according to the goal of the audit**."
+"**Look for exact and near duplicates** between members and non-members, with"
+" a similarity measure suited to the data and the task, and **choose how to "
+"handle them according to the goal of the audit**."
 msgstr ""
+"**Recherchez les doublons exacts et les quasi-doublons** entre membres et "
+"non-membres, avec une mesure de similarité adaptée aux données et à la "
+"tâche, et **choisissez comment les traiter selon l'objectif de l'audit**."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1129
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:810
 msgid ""
-"**Filtering by a generic similarity measure, such as n-gram overlap, is "
-"not necessarily the right approach.** As shown above, it can itself "
-"introduce a distribution shift, and the similarity it captures (shared "
-"phrasing or notations) is not necessarily the one that matters for "
-"privacy. If non-members are filtered, check the filtered evaluation "
-"dataset with a blind classifier."
+"**Filtering by a generic similarity measure, such as n-gram overlap, is not "
+"necessarily the right approach.** As shown above, it can itself introduce a "
+"distribution shift, and the similarity it captures (shared phrasing or "
+"notations) is not necessarily the one that matters for privacy. If non-"
+"members are filtered, check the filtered evaluation dataset with a blind "
+"classifier."
 msgstr ""
+"**Filtrer selon une mesure de similarité générique, telle que le "
+"recouvrement de n-grammes, n'est pas nécessairement la bonne approche.** "
+"Comme indiqué ci-dessus, ce filtrage peut lui-même introduire un décalage de"
+" distribution, et la similarité qu'il mesure (formulations ou notations "
+"communes) n'est pas nécessairement celle qui importe pour la protection des "
+"données. Si les non-membres sont filtrés, vérifiez le dataset d'évaluation "
+"filtré avec un classifieur aveugle."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1130
 msgid ""
@@ -2427,52 +2634,68 @@ msgid ""
 " during training, and only their near-duplicates need to be handled."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1132
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:827
 msgid ""
 "**Document how near-duplicates were handled**, together with the "
 "construction of the evaluation dataset in general: results obtained with "
 "different constructions measure different things and are not directly "
 "comparable."
 msgstr ""
+"**Documentez le traitement des quasi-doublons**, ainsi que la construction "
+"du dataset d'évaluation de manière générale : des résultats obtenus avec "
+"différentes constructions mesurent des choses différentes et ne sont pas "
+"directement comparables."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1144
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:833
 msgid "3. Choice of metrics and size of the evaluation dataset"
-msgstr ""
+msgstr "3. Choix des métriques et taille du dataset d'évaluation"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1147
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:836
 msgid "3.1 The problem"
-msgstr ""
+msgstr "3.1 Le problème"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1149
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:838
 msgid ""
-"The composition of the evaluation dataset (how many members, how many "
-"non-members) changes what the metrics mean:"
+"The composition of the evaluation dataset (how many members, how many non-"
+"members) changes what the metrics mean:"
 msgstr ""
+"La composition du dataset d'évaluation (nombre de membres et de non-membres)"
+" modifie la signification des métriques :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1151
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:841
 msgid ""
-"some metrics, such as accuracy or precision, depend on the **proportion "
-"of members** in the evaluation dataset, which is arbitrary;"
+"some metrics, such as accuracy or precision, depend on the **proportion of "
+"members** in the evaluation dataset, which is arbitrary;"
 msgstr ""
+"certaines métriques, comme l'accuracy ou la précision, dépendent de la "
+"**proportion de membres** dans le dataset d'évaluation, qui est arbitraire ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1152
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:844
 msgid ""
-"the metrics recommended for MIAs, AUC and TPR at low FPR [Carlini et al.,"
-" 2022], do not depend on this proportion, but how precisely they can be "
-"estimated depends on the **number of members and non-members**: TPR at "
-"low FPR in particular requires many non-members."
+"the metrics recommended for MIAs, AUC and TPR at low FPR [Carlini et al., "
+"2022], do not depend on this proportion, but how precisely they can be "
+"estimated depends on the **number of members and non-members**: TPR at low "
+"FPR in particular requires many non-members."
 msgstr ""
+"les métriques recommandées pour les MIA, l'AUC et le TPR à faible FPR "
+"[Carlini et al., 2022], ne dépendent pas de cette proportion, mais la "
+"précision de leur estimation dépend du **nombre de membres et de non-"
+"membres** : le TPR à faible FPR nécessite en particulier de nombreux non-"
+"membres."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1164
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:851
 msgid "3.2 TPR at low FPR requires many non-members"
-msgstr ""
+msgstr "3.2 Le TPR à faible FPR nécessite de nombreux non-membres"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1166
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:853
 msgid ""
 "The recommended metric for MIAs is the TPR at a low FPR [Carlini et al., "
-"2022], which measures whether the attack can identify *some* members with"
-" high confidence. PANAME reports TPR@1% and TPR@0.01% by default."
+"2022], which measures whether the attack can identify *some* members with "
+"high confidence. PANAME reports TPR@1% and TPR@0.01% by default."
 msgstr ""
+"La métrique recommandée pour les MIA est le TPR à faible FPR [Carlini et "
+"al., 2022], qui mesure si l'attaque peut identifier *certains* membres avec "
+"un niveau de confiance élevé. PANAME fournit par défaut TPR@1% et TPR@0.01%."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1168
 #, python-format
@@ -2494,59 +2717,85 @@ msgid ""
 "This choice is deliberate and its motivation is twofold:"
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1172
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:870
 msgid ""
-"**the true value of every metric is known.** Showing that a metric is "
-"badly estimated requires comparing it to its true value, which is never "
-"available with real data (any measurement on real data is itself an "
-"estimate);"
+"**the true value of every metric is known.** Showing that a metric is badly "
+"estimated requires comparing it to its true value, which is never available "
+"with real data (any measurement on real data is itself an estimate);"
 msgstr ""
+"**la vraie valeur de chaque métrique est connue.** Montrer qu'une métrique "
+"est mal estimée nécessite de la comparer à sa vraie valeur, qui n'est jamais"
+" disponible avec des données réelles (toute mesure sur des données réelles "
+"est elle-même une estimation) ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1173
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:874
 msgid ""
 "**samples are free.** We draw 50 evaluation datasets of up to 100,000 "
-"members and 100,000 non-members, far more than MIMIR provides and than "
-"can be scored on a CPU in reasonable time."
+"members and 100,000 non-members, far more than MIMIR provides and than can "
+"be scored on a CPU in reasonable time."
 msgstr ""
+"**les échantillons sont gratuits.** Nous tirons 50 datasets d'évaluation "
+"allant jusqu'à 100 000 membres et 100 000 non-membres, bien plus que ce que "
+"fournit MIMIR et que ce qu'il serait possible de scorer sur CPU dans un "
+"délai raisonnable."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1175
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:878
 msgid ""
 "Synthetic scores thus isolate the effect of the *composition of the "
 "evaluation dataset* from any particular attack or model. Equal-variance "
-"Gaussian scores are however a simplification: the behaviour of real "
-"attacks at low FPR depends on the tails of their score distributions, "
-"which are often skewed or heavy-tailed. The orders of magnitude below are"
-" illustrative, not universal."
+"Gaussian scores are however a simplification: the behaviour of real attacks "
+"at low FPR depends on the tails of their score distributions, which are "
+"often skewed or heavy-tailed. The orders of magnitude below are "
+"illustrative, not universal."
 msgstr ""
+"Les scores synthétiques isolent ainsi l'effet de la *composition du dataset "
+"d'évaluation* de toute attaque ou de tout modèle particulier. Des scores "
+"gaussiens de variance égale constituent toutefois une simplification : le "
+"comportement des attaques réelles à faible FPR dépend des queues de "
+"distribution de leurs scores, qui sont souvent asymétriques ou épaisses. Les"
+" ordres de grandeur ci-dessous sont illustratifs, pas universels."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1228
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:903
 msgid ""
-"We draw several evaluation datasets of the synthetic attack with "
-"different numbers of non-members, and look at the spread of the metrics "
-"over 50 draws."
+"We draw several evaluation datasets of the synthetic attack with different "
+"numbers of non-members, and look at the spread of the metrics over 50 draws."
 msgstr ""
+"Nous tirons plusieurs datasets d'évaluation pour l'attaque synthétique avec "
+"différents nombres de non-membres, puis examinons la dispersion des "
+"métriques sur 50 tirages."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1468
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1000
 #, python-brace-format
 msgid ""
-"The same results as a figure: for each number of samples, the line shows "
-"the mean of the measured TPR over the 50 draws, the band its 5th–95th "
-"percentile range, and the dashed line the true TPR of the synthetic "
-"attack (which can be computed exactly for Gaussian scores). The grey area"
-" is where there are fewer than :math:`10 / \\text{FPR}` non-members."
+"The same results as a figure: for each number of samples, the line shows the"
+" mean of the measured TPR over the 50 draws, the band its 5th–95th "
+"percentile range, and the dashed line the true TPR of the synthetic attack "
+"(which can be computed exactly for Gaussian scores). The grey area is where "
+"there are fewer than :math:`10 / \\text{FPR}` non-members."
 msgstr ""
+"Les mêmes résultats sous forme de figure : pour chaque nombre "
+"d'échantillons, la courbe montre la moyenne du TPR mesuré sur les 50 "
+"tirages, la bande représente l'intervalle entre les 5e et 95e percentiles, "
+"et la ligne en pointillés le vrai TPR de l'attaque synthétique (calculable "
+"exactement pour des scores gaussiens). La zone grise correspond à moins de "
+":math:`10 / \\text{FPR}` non-membres."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1516
-#, python-format
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1035
 msgid ""
 "For the synthetic attack, the true TPR@1% is about 0.09 and the true "
-"TPR@0.01% about 0.003. With a few hundred samples, TPR@1% varies a lot "
-"from one draw to another. TPR@0.01% is not only noisy but also **strongly"
-" overestimated** (about 0.05 on average, 15 times the true value): the "
-"decision threshold is set by the highest of a few hundred non-member "
-"scores, which is much lower than the true 0.01% quantile of the non-"
-"member scores."
+"TPR@0.01% about 0.003. With a few hundred samples, TPR@1% varies a lot from "
+"one draw to another. TPR@0.01% is not only noisy but also **strongly "
+"overestimated** (about 0.05 on average, 15 times the true value): the "
+"decision threshold is set by the highest of a few hundred non-member scores,"
+" which is much lower than the true 0.01% quantile of the non-member scores."
 msgstr ""
+"Pour l'attaque synthétique, le vrai TPR@1% est d'environ 0,09 et le vrai "
+"TPR@0.01% d'environ 0,003. Avec quelques centaines d'échantillons, le TPR@1%"
+" varie beaucoup d'un tirage à l'autre. Le TPR@0.01% est non seulement "
+"bruité, mais aussi **fortement surestimé** (environ 0,05 en moyenne, soit 15"
+" fois la vraie valeur) : le seuil de décision est fixé par le score le plus "
+"élevé parmi quelques centaines de non-membres, bien inférieur au véritable "
+"quantile à 0,01 % des scores des non-membres."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1518
 #, python-brace-format, python-format
@@ -2561,18 +2810,23 @@ msgid ""
 "members."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1522
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1053
 msgid "3.3 Standard errors, confidence intervals and p-values"
-msgstr ""
+msgstr "3.3 Erreurs standard, intervalles de confiance et p-values"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1524
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1055
 msgid ""
-"Even metrics that do not depend on the proportion of members, like the "
-"AUC, are estimated from a finite sample, and should be reported with "
-"their uncertainty. PANAME computes, together with each metric, a "
-"**standard error** and a **p-value** (attributes ``standard_errors`` and "
-"``p_values`` of ``MIAResult``):"
+"Even metrics that do not depend on the proportion of members, like the AUC, "
+"are estimated from a finite sample, and should be reported with their "
+"uncertainty. PANAME computes, together with each metric, a **standard "
+"error** and a **p-value** (attributes ``standard_errors`` and ``p_values`` "
+"of ``MIAResult``):"
 msgstr ""
+"Même les métriques qui ne dépendent pas de la proportion de membres, comme "
+"l'AUC, sont estimées sur un échantillon fini et doivent être accompagnées de"
+" leur incertitude. PANAME calcule, pour chaque métrique, une **erreur "
+"standard** et une **p-value** (attributs ``standard_errors`` et ``p_values``"
+" de ``MIAResult``) :"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1526
 msgid ""
@@ -2583,23 +2837,30 @@ msgid ""
 "that the attack is no better than random;"
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1527
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1066
 msgid ""
-"for the TPR at a given FPR (and the average precision), the standard "
-"error is estimated by **bootstrap**: the evaluation dataset is resampled "
-"with replacement, the metric is recomputed on each resample, and the "
-"standard deviation of the resulting values is taken. The p-value comes "
-"from a one-sided Z-test against a random attack (TPR = FPR)."
+"for the TPR at a given FPR (and the average precision), the standard error "
+"is estimated by **bootstrap**: the evaluation dataset is resampled with "
+"replacement, the metric is recomputed on each resample, and the standard "
+"deviation of the resulting values is taken. The p-value comes from a one-"
+"sided Z-test against a random attack (TPR = FPR)."
 msgstr ""
+"pour le TPR à un FPR donné (et l'average precision), l'erreur standard est "
+"estimée par **bootstrap** : le dataset d'évaluation est rééchantillonné avec"
+" remise, la métrique est recalculée sur chaque rééchantillon, et l'écart-"
+"type des valeurs obtenues est retenu. La p-value provient d'un test Z "
+"unilatéral contre une attaque aléatoire (TPR = FPR)."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1529
-#, python-format
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1073
 msgid ""
 "A 95% confidence interval can then be approximated by the metric ± 1.96 "
-"standard errors. Unlike section 3.2, this does not require knowing the "
-"true value of the metric: we apply it to the real MIA scores of section "
-"1."
+"standard errors. Unlike section 3.2, this does not require knowing the true "
+"value of the metric: we apply it to the real MIA scores of section 1."
 msgstr ""
+"Un intervalle de confiance à 95 % peut alors être approximé par la métrique "
+"± 1,96 fois l'erreur standard. Contrairement à la section 3.2, cela ne nécessite "
+"pas de connaître la vraie valeur de la métrique : nous l'appliquons aux "
+"scores réels des MIA de la section 1."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1740
 msgid ""
@@ -2612,93 +2873,129 @@ msgid ""
 "not significant."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1742
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1163
 msgid ""
-"On the temporal split, the intervals exclude 0.5 and the p-values are "
-"below 0.001, but section 1 showed that this reflects the bias, not "
-"membership."
+"On the temporal split, the intervals exclude 0.5 and the p-values are below "
+"0.001, but section 1 showed that this reflects the bias, not membership."
 msgstr ""
+"Sur le split temporel, les intervalles excluent 0,5 et les p-values sont "
+"inférieures à 0,001, mais la section 1 a montré que cela reflète le biais, "
+"et non l'appartenance."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1744
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1167
 msgid "These estimates have limits:"
-msgstr ""
+msgstr "Ces estimations ont des limites :"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1746
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1169
 msgid ""
-"**they quantify the sampling noise, not the bias**: on a biased "
-"evaluation dataset, a narrow confidence interval is a precise estimate of"
-" the wrong quantity, and a small p-value only shows that members and non-"
-"members can be told apart, not that the attack detects membership;"
+"**they quantify the sampling noise, not the bias**: on a biased evaluation "
+"dataset, a narrow confidence interval is a precise estimate of the wrong "
+"quantity, and a small p-value only shows that members and non-members can be"
+" told apart, not that the attack detects membership;"
 msgstr ""
+"**elles quantifient le bruit d'échantillonnage, pas le biais** : sur un "
+"dataset d'évaluation biaisé, un intervalle de confiance étroit est une "
+"estimation précise de la mauvaise quantité, et une petite p-value montre "
+"seulement que les membres et les non-membres peuvent être distingués, pas "
+"que l'attaque détecte l'appartenance ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1747
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1174
 msgid ""
 "the bootstrap is unreliable for TPR at an FPR close to :math:`1/n`: most "
 "resamples share the same few highest non-member scores, and the estimate "
 "inherits the overestimation shown in section 3.2;"
 msgstr ""
+"le bootstrap n'est pas fiable pour le TPR à un FPR proche de :math:`1/n` : "
+"la plupart des rééchantillons partagent les mêmes quelques scores de non-"
+"membres les plus élevés, et l'estimation hérite de la surestimation montrée "
+"en section 3.2 ;"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1748
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1177
 msgid ""
-"they only capture the randomness of the *evaluation sample*, not that of "
-"the *training* of the target model, which only the multi-run regime can "
+"they only capture the randomness of the *evaluation sample*, not that of the"
+" *training* of the target model, which only the multi-run regime can "
 "measure."
 msgstr ""
+"elles ne capturent que l'aléa de *l'échantillon d'évaluation*, et non celui "
+"de *l'entraînement* du modèle cible, que seul le régime multi-run peut "
+"mesurer."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1751
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1182
 msgid "3.4 Good practices"
-msgstr ""
+msgstr "3.4 Bonnes pratiques"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1753
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1184
 msgid ""
 "Evaluate MIAs with **metrics that do not depend on the proportion of "
 "members** (ROC curve, AUC, TPR at low FPR). Do not report accuracy or "
 "precision: they depend on the proportion of members in the evaluation "
 "dataset, which is arbitrary."
 msgstr ""
+"Évaluez les MIA avec des **métriques qui ne dépendent pas de la proportion "
+"de membres** (courbe ROC, AUC, TPR à faible FPR). Ne rapportez pas "
+"l'accuracy ni la précision : elles dépendent de la proportion de membres "
+"dans le dataset d'évaluation, qui est arbitraire."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1754
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1188
 msgid ""
 "Make sure there are **enough members and non-members** for a reliable "
-"estimation of every reported metric. The evaluation dataset does not need"
-" to be balanced, since these metrics do not depend on the proportion of "
-"members, but the smaller class limits the precision: check with the "
-"standard errors and confidence intervals computed by PANAME (section 3.3)"
-" that the dataset is large enough for the conclusions drawn."
+"estimation of every reported metric. The evaluation dataset does not need to"
+" be balanced, since these metrics do not depend on the proportion of "
+"members, but the smaller class limits the precision: check with the standard"
+" errors and confidence intervals computed by PANAME (section 3.3) that the "
+"dataset is large enough for the conclusions drawn."
 msgstr ""
+"Assurez-vous d'avoir **assez de membres et de non-membres** pour "
+"estimer de manière fiable chaque métrique rapportée. Le dataset d'évaluation"
+" n'a pas besoin d'être équilibré, puisque ces métriques ne dépendent pas de "
+"la proportion de membres, mais la classe la plus petite limite la précision "
+": vérifiez à l'aide des erreurs standard et des intervalles de confiance "
+"calculés par PANAME (section 3.3) que le dataset est assez grand pour les "
+"conclusions tirées."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1755
-#, python-format
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1195
 msgid ""
-"Only report TPR at an FPR that the number of non-members allows to "
-"measure (rule of thumb: :math:`n_{\\text{non-members}} \\geq 10 / "
-"\\text{FPR}`). In particular, the default TPR@0.01% of PANAME requires "
-"about 100,000 non-members: the ``paname mia run --tpr-fprs`` option lets "
-"the auditor choose the FPRs that are reported."
+"Only report TPR at an FPR that the number of non-members allows to measure "
+"(rule of thumb: :math:`n_{\\text{non-members}} \\geq 10 / \\text{FPR}`). In "
+"particular, the default TPR@0.01% of PANAME requires about 100,000 non-"
+"members: the ``paname mia run --tpr-fprs`` option lets the auditor choose "
+"the FPRs that are reported."
 msgstr ""
+"Ne rapportez le TPR qu'à un FPR que le nombre de non-membres permet de "
+"mesurer (règle pratique : :math:`n_{\\text{non-members}} \\geq 10 / "
+"\\text{FPR}`). En particulier, le TPR@0.01% fourni par défaut par PANAME "
+"nécessite environ 100 000 non-membres : l'option ``paname mia run --tpr-"
+"fprs`` permet de choisir les FPR rapportés."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1756
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1201
 msgid ""
-"Report **standard errors or confidence intervals** (computed by PANAME) "
-"for all metrics, and do not interpret differences that fall within them "
-"as meaningful. Keep in mind that they do not account for bias, nor for "
-"the randomness of training."
+"Report **standard errors or confidence intervals** (computed by PANAME) for "
+"all metrics, and do not interpret differences that fall within them as "
+"meaningful. Keep in mind that they do not account for bias, nor for the "
+"randomness of training."
 msgstr ""
+"Indiquez les **erreurs standard ou les intervalles de confiance** (calculés "
+"par PANAME) pour toutes les métriques, et n'interprétez pas comme "
+"significatives les différences comprises dans ces intervalles. Gardez à "
+"l'esprit qu'ils ne tiennent pas compte du biais ni de l'aléa de "
+"l'entraînement."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1768
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1207
 msgid "4. Checklist"
-msgstr ""
+msgstr "4. Checklist"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1770
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1209
 msgid ""
-"The checklist below summarizes the good practices covered in this "
-"notebook, together with other common pitfalls in building MIA evaluation "
-"datasets."
+"The checklist below summarizes the good practices covered in this notebook, "
+"together with other common pitfalls in building MIA evaluation datasets."
 msgstr ""
+"La checklist ci-dessous résume les bonnes pratiques présentées dans ce "
+"notebook, ainsi que d'autres pièges fréquents dans la construction de "
+"datasets d'évaluation des MIA."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1772
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1213
 msgid "**Building the evaluation dataset**"
-msgstr ""
+msgstr "**Construction du dataset d'évaluation**"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1774
 msgid ""
@@ -2726,14 +3023,20 @@ msgid ""
 " an attack can exploit without detecting membership."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1777
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1230
 msgid ""
-"☐ **If non-members were collected post-hoc, blind baselines of several "
-"model classes were run** on the evaluation dataset, and their AUC is "
-"reported next to the MIA results. An AUC clearly above 0.5 undermines the"
-" evaluation, and the MIA results are interpreted with care; an AUC close "
-"to 0.5 does not prove the absence of bias (section 1.5)."
+"☐ **If non-members were collected post-hoc, blind baselines of several model"
+" classes were run** on the evaluation dataset, and their AUC is reported "
+"next to the MIA results. An AUC clearly above 0.5 undermines the evaluation,"
+" and the MIA results are interpreted with care; an AUC close to 0.5 does not"
+" prove the absence of bias (section 1.5)."
 msgstr ""
+"☐ **Si les non-membres ont été collectés post-hoc, des baselines aveugles de"
+" plusieurs classes de modèles ont été exécutées** sur le dataset "
+"d'évaluation et leur AUC est présentée à côté des résultats des MIA. Une AUC"
+" nettement supérieure à 0,5 remet en question l'évaluation et les résultats "
+"des MIA sont interprétés avec prudence ; une AUC proche de 0,5 ne prouve pas"
+" l'absence de biais (section 1.5)."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1778
 msgid ""
@@ -2758,24 +3061,31 @@ msgid ""
 "not appear among both members and non-members (section 2.3)."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1781
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1253
 msgid ""
 "☐ **Data used to calibrate the attack is disjoint from the evaluation "
-"dataset**: decision thresholds, shadow or reference models, and "
-"population data must not be fitted on the samples used for evaluation."
+"dataset**: decision thresholds, shadow or reference models, and population "
+"data must not be fitted on the samples used for evaluation."
 msgstr ""
+"☐ **Les données utilisées pour calibrer l'attaque sont disjointes du dataset"
+" d'évaluation** : les seuils de décision, les shadow models ou modèles de "
+"référence, et les données de population ne doivent pas être ajustés sur les "
+"échantillons utilisés pour l'évaluation."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1783
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1258
 msgid "**Size and composition**"
-msgstr ""
+msgstr "**Taille et composition**"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1785
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1260
 msgid ""
-"☐ **There are enough members and non-members for a reliable estimation of"
-" the metrics**: their confidence intervals (section 3.3) are narrow "
-"enough for the comparisons made. The dataset does not need to be "
-"balanced."
+"☐ **There are enough members and non-members for a reliable estimation of "
+"the metrics**: their confidence intervals (section 3.3) are narrow enough "
+"for the comparisons made. The dataset does not need to be balanced."
 msgstr ""
+"☐ **Le nombre de membres et de non-membres est suffisant pour une estimation"
+" fiable des métriques** : leurs intervalles de confiance (section 3.3) sont "
+"suffisamment étroits pour les comparaisons effectuées. Le dataset n'a pas "
+"besoin d'être équilibré."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1786
 #, python-brace-format
@@ -2786,15 +3096,17 @@ msgid ""
 "members above the threshold remains noisy."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1788
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1269
 msgid "**Reporting**"
-msgstr ""
+msgstr "**Reporting**"
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1790
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1271
 msgid ""
-"☐ **Metrics that do not depend on the proportion of members are "
-"reported**: ROC curve, AUC, TPR at low FPR."
+"☐ **Metrics that do not depend on the proportion of members are reported**: "
+"ROC curve, AUC, TPR at low FPR."
 msgstr ""
+"☐ **Les métriques rapportées ne dépendent pas de la proportion de membres** "
+": courbe ROC, AUC, TPR à faible FPR."
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1791
 msgid ""
@@ -2804,24 +3116,31 @@ msgid ""
 " only, not the bias nor the randomness of training (section 3.3)."
 msgstr ""
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1792
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1278
 msgid ""
-"☐ **The evaluation setting is documented**: evaluation regime (multi-run,"
-" one-run, zero-run), construction of the member and non-member sets "
-"(including the handling of near-duplicates), number of samples, results "
-"of the blind baseline, and versions of the model and data."
+"☐ **The evaluation setting is documented**: evaluation regime (multi-run, "
+"one-run, zero-run), construction of the member and non-member sets "
+"(including the handling of near-duplicates), number of samples, results of "
+"the blind baseline, and versions of the model and data."
 msgstr ""
+"☐ **Le cadre d'évaluation est documenté** : régime d'évaluation (multi-run, "
+"one-run, zero-run), construction des ensembles de membres et de non-membres "
+"(y compris le traitement des quasi-doublons), nombre d'échantillons, "
+"résultats de la baseline aveugle, et versions du modèle et des données."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1793
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1283
 msgid ""
 "☐ **When the auditor can train models (multi-run regime), results are "
-"averaged over several target models**, which removes the variance due to "
-"a single training run."
+"averaged over several target models**, which removes the variance due to a "
+"single training run."
 msgstr ""
+"☐ **Lorsque la personne chargée de l'audit peut entraîner des modèles "
+"(régime multi-run), les résultats sont moyennés sur plusieurs modèles "
+"cibles**, ce qui supprime la variance due à un seul entraînement."
 
-#: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1805
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1288
 msgid "References"
-msgstr ""
+msgstr "Références"
 
 #: ../../source/examples/5.mia_evaluation_dataset_best_practices.nblink:1807
 msgid ""
@@ -3923,3 +4242,614 @@ msgid ""
 "cloned repository."
 msgstr ""
 
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:9
+msgid ""
+"This page reproduces the code and saved results of the `original notebook "
+"<https://github.com/paname-"
+"lib/paname/blob/main/examples/cookbook/5.mia_evaluation_dataset_best_practices.ipynb>`__."
+msgstr ""
+"Cette page reprend le code et les résultats enregistrés du `notebook "
+"original <https://github.com/paname-"
+"lib/paname/blob/main/examples/cookbook/5.mia_evaluation_dataset_best_practices.ipynb>`__."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:15
+msgid ""
+"Evaluating a membership inference attack (MIA) requires an **evaluation "
+"dataset**: a set of *members* (samples used to train the target model) and "
+"*non-members* (samples that were not). The MIA assigns a score to every "
+"sample, and its performance (AUC, TPR@low FPR, …) measures how well these "
+"scores separate members from non-members."
+msgstr ""
+"L'évaluation d'une attaque d'inférence d'appartenance (MIA) nécessite un "
+"**dataset d'évaluation** : un ensemble de *membres* (échantillons utilisés "
+"pour entraîner le modèle cible) et de *non-membres* (échantillons qui ne "
+"l'ont pas été). La MIA attribue un score à chaque échantillon et ses "
+"performances (AUC, TPR à faible FPR, …) mesurent la capacité de ces scores à"
+" séparer les membres des non-membres."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:43
+msgid ""
+"When the auditor controls training (multi-run, one-run), members and non-"
+"members can (and should) be **randomly drawn from the same pool of data "
+"before training** (i.e. independently and identically distributed, or "
+"*i.i.d.*). This guarantees that they differ only by their membership, hence "
+"an unbiased evaluation."
+msgstr ""
+"Lorsque la personne chargée de l'audit contrôle l'entraînement (multi-run, "
+"one-run), les membres et les non-membres peuvent (et devraient) être **tirés"
+" aléatoirement du même ensemble de données avant l'entraînement** "
+"(c'est-à-dire de manière indépendante et identiquement distribuée, ou "
+"*i.i.d.*). Cela garantit qu'ils ne diffèrent que par leur appartenance, et "
+"donc que l'évaluation n'est pas biaisée."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:68
+msgid ""
+"**Non-members collected post-hoc (e.g. published after a cutoff date) are "
+"often biased**: MIAs may then detect this bias rather than membership. Keep "
+"the shift as small as possible, and check the evaluation dataset with blind "
+"classifiers of several model classes, which never query the model. A blind "
+"classifier clearly better than random undermines the evaluation: report its "
+"AUC next to the MIA results and interpret them with care. A random-level one"
+" does not prove the absence of bias (section 1)."
+msgstr ""
+"**Les non-membres collectés post-hoc (par exemple publiés après une date "
+"limite) sont souvent biaisés** : les MIA peuvent alors détecter ce biais "
+"plutôt que l'appartenance. Réduisez autant que possible le décalage et "
+"vérifiez le dataset d'évaluation avec des classifieurs aveugles de plusieurs"
+" classes de modèles, qui n'interrogent jamais le modèle. Un classifieur "
+"aveugle clairement meilleur que le hasard remet en question l'évaluation : "
+"présentez son AUC à côté des résultats des MIA et interprétez ceux-ci avec "
+"prudence. Un résultat comparable au hasard ne prouve pas l'absence de biais "
+"(section 1)."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:76
+msgid ""
+"**Non-members very similar to members raise the question of what counts as "
+"membership** (strict membership or privacy leakage). Choose consistently "
+"with the goal of the audit and document it. Filtering non-members by "
+"similarity (e.g. n-gram overlap) is not neutral and can itself introduce a "
+"bias. For audits on personal data, the same personal data or individual "
+"should ideally not appear among both members and non-members (section 2)."
+msgstr ""
+"**Des non-membres très similaires à des membres soulèvent la question de ce "
+"qui constitue l'appartenance** (appartenance stricte ou fuite "
+"d'informations). Faites un choix cohérent avec l'objectif de l'audit et "
+"documentez-le. Filtrer les non-membres par similarité (par exemple par "
+"recouvrement de n-grammes) n'est pas neutre et peut introduire un biais. "
+"Pour les audits portant sur des données personnelles, une même donnée "
+"personnelle ou un même individu ne devrait idéalement pas apparaître à la "
+"fois parmi les membres et les non-membres (section 2)."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:170
+msgid ""
+"When non-members are collected post-hoc, nothing guarantees that they follow"
+" the same distribution as the members. Any systematic difference between the"
+" two sets, other than membership itself, is a **bias**: an MIA can then "
+"separate members from non-members by detecting this difference rather than "
+"membership. Such an evaluation does not measure the actual privacy leakage: "
+"depending on the bias, it can over- or under-estimate the attack, although "
+"in practice (e.g. with a temporal shift) it usually inflates it [Duan et "
+"al., 2024; Meeus et al., 2025; Eichler et al., 2024]."
+msgstr ""
+"Lorsque les non-membres sont collectés post-hoc, rien ne garantit qu'ils "
+"suivent la même distribution que les membres. Toute différence systématique "
+"entre les deux ensembles, autre que l'appartenance elle-même, est un "
+"**biais** : une MIA peut alors séparer les membres des non-membres en "
+"détectant cette différence plutôt que l'appartenance. Une telle évaluation "
+"ne mesure pas la fuite réelle d'informations : selon le biais, elle peut "
+"surestimer ou sous-estimer l'attaque, même si en pratique elle la surestime "
+"généralement (par exemple avec un décalage temporel) [Duan et al., 2024; "
+"Meeus et al., 2025; Eichler et al., 2024]."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:182
+msgid ""
+"**time**: non-members collected after the training cutoff of the model, so "
+"that they cannot have been seen during training. Data collected at different"
+" times differ in many ways: for text, topics (e.g. *COVID-19*, *ChatGPT*), "
+"vocabulary, dates and references, formatting conventions…;"
+msgstr ""
+"**temps** : les non-membres sont collectés après la date limite des données "
+"d'entraînement du modèle, afin qu'ils n'aient pas pu être vus pendant "
+"l'entraînement. Les données collectées à des moments différents diffèrent de"
+" nombreuses façons : pour le texte, les sujets (par exemple *COVID-19*, "
+"*ChatGPT*), le vocabulaire, les dates et références, les conventions de "
+"formatage… ;"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:187
+msgid ""
+"**source**: non-members taken from another dataset, website or platform than"
+" the members, or acquired differently (e.g. images taken with another "
+"device, or exhibiting different levels of noise);"
+msgstr ""
+"**source** : les non-membres proviennent d'un autre dataset, site web ou "
+"plateforme que les membres, ou sont acquis différemment (par exemple des "
+"images prises avec un autre appareil ou présentant des niveaux de bruit "
+"différents) ;"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:190
+msgid ""
+"**pre-processing**: members went through the cleaning, deduplication or "
+"formatting pipeline of the training data (e.g. text normalization, image "
+"resizing or compression), while non-members did not;"
+msgstr ""
+"**prétraitement** : les membres sont passés par le pipeline de nettoyage, de"
+" déduplication ou de formatage des données d'entraînement (par exemple "
+"normalisation du texte, redimensionnement ou compression des images), "
+"contrairement aux non-membres ;"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:193
+msgid ""
+"**synthetic data**: non-members generated or rephrased by a model, whose "
+"characteristics differ from those of real data (e.g. the style of generated "
+"text)."
+msgstr ""
+"**données synthétiques** : les non-membres sont générés ou reformulés par un"
+" modèle et leurs caractéristiques diffèrent de celles des données réelles "
+"(par exemple le style du texte généré)."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:218
+msgid ""
+"**temporal non-members** (``temporal_arxiv_<YYYY_MM>``): arXiv papers from "
+"the given month, i.e. published after the collection of The Pile (2020). The"
+" later the month, the larger the distribution shift."
+msgstr ""
+"**non-membres temporels** (``temporal_arxiv_<YYYY_MM>``) : articles arXiv du"
+" mois indiqué, donc publiés après la collecte de The Pile (2020). Plus le "
+"mois est tardif, plus le décalage de distribution est important."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:443
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:763
+msgid "Blind classifier"
+msgstr "Classifieur aveugle"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:484
+msgid ""
+"AUC of the membership inference attacks and blind classifier on temporal and"
+" near-i.i.d. splits."
+msgstr ""
+"AUC des attaques d'inférence d'appartenance et du classifieur aveugle sur "
+"les splits temporels et quasi i.i.d."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:518
+msgid "indicative of non-members"
+msgstr "indicatif des non-membres"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:519
+msgid "indicative of members"
+msgstr "indicatif des membres"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:570
+msgid ""
+"recent papers (non-members) are characterized by **machine-learning-adjacent"
+" vocabulary** (*learning*, *models*, *task*, *framework*\\ …), reflecting "
+"the growth of this field on arXiv after 2020, while older papers (members) "
+"are characterized by **physics vocabulary** (*magnetic*, *gauge*, *field*\\ "
+"…);"
+msgstr ""
+"les articles récents (non-membres) se caractérisent par un **vocabulaire lié"
+" au machine learning** (*learning*, *models*, *task*, *framework*\\ …), qui "
+"reflète l'essor de ce domaine sur arXiv après 2020, tandis que les articles "
+"plus anciens (membres) se caractérisent par un **vocabulaire de physique** "
+"(*magnetic*, *gauge*, *field*\\ …) ;"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:598
+msgid ""
+"**Blind classifier AUC ≈ 0.5 does not prove that the dataset is unbiased.** "
+"It only means that *this* classifier, with *these* features and *this* "
+"amount of data, found no bias. A bag-of-words model ignores many signals "
+"(length, formatting, rare tokens, semantics…). Datasets built to match "
+"n-gram statistics have been shown to remain separable by other classifiers "
+"[Eichler et al., 2024]."
+msgstr ""
+"**Une AUC du classifieur aveugle ≈ 0,5 ne prouve pas l'absence de biais du "
+"dataset.** Elle signifie seulement que *ce* classifieur, avec *ces* features"
+" et *cette* quantité de données, n'a pas trouvé de biais. Un modèle bag-of-"
+"words ignore de nombreux signaux (longueur, formatage, tokens rares, "
+"sémantique…). Il a été montré que des datasets construits pour faire "
+"correspondre les statistiques de n-grammes restent séparables par d'autres "
+"classifieurs [Eichler et al., 2024]."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:605
+msgid ""
+"**The choice of the blind classifier matters.** A model that is not "
+"expressive enough (e.g. a few hand-crafted features) may miss a bias, and "
+"wrongly suggest that the evaluation dataset is unbiased. Conversely, a model"
+" that is too expressive for the amount of data may overfit the training "
+"folds and generalize poorly, which also results in an AUC close to 0.5 under"
+" cross-validation. To make the diagnostic meaningful, **try several model "
+"classes** (e.g. linear models on bag-of-words, gradient boosting, "
+"classifiers on embeddings of a pre-trained model) and keep the highest "
+"cross-validated AUC. Even then, a high cross-validated AUC provides evidence"
+" of bias, but an AUC close to 0.5 does not establish its absence."
+msgstr ""
+"**Le choix du classifieur aveugle est important.** Un modèle insuffisamment "
+"expressif (par exemple quelques features définies manuellement) peut manquer"
+" un biais et suggérer à tort que le dataset d'évaluation n'est pas biaisé. À"
+" l'inverse, un modèle trop expressif par rapport à la quantité de données "
+"peut surapprendre les folds d'entraînement et mal généraliser, ce qui "
+"conduit aussi à une AUC proche de 0,5 en validation croisée. Pour rendre le "
+"diagnostic pertinent, **essayez plusieurs classes de modèles** (par exemple "
+"des modèles linéaires sur bag-of-words, du gradient boosting, des "
+"classifieurs sur les embeddings d'un modèle préentraîné) et retenez la "
+"meilleure AUC en validation croisée. Même alors, une AUC élevée en "
+"validation croisée indique un biais, mais une AUC proche de 0,5 n'établit "
+"pas son absence."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:624
+msgid ""
+"**Keep the shift (e.g. the time gap) as small as possible.** This reduces "
+"the bias but does not remove it: in section 1.4, even the earliest temporal "
+"subset (2020-08) gives a blind classifier AUC of 0.71."
+msgstr ""
+"**Réduisez autant que possible le décalage** (par exemple l'écart temporel)."
+" Cela réduit le biais sans le supprimer : dans la section 1.4, même le sous-"
+"ensemble temporel le plus ancien (2020-08) donne une AUC de 0,71 pour le "
+"classifieur aveugle."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:633
+msgid ""
+"Such biases can be addressed using bias-aware evaluation methods, e.g. "
+"causal estimators based on propensity scores [Even et al., 2026], which "
+"correct the metrics rather than the dataset. They are not (yet) available in"
+" PANAME."
+msgstr ""
+"Ces biais peuvent être traités par des méthodes d'évaluation qui en tiennent"
+" compte, par exemple des estimateurs causaux fondés sur des scores de "
+"propension [Even et al., 2026], qui corrigent les métriques plutôt que le "
+"dataset. Elles ne sont pas (encore) disponibles dans PANAME."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:644
+msgid ""
+"Drawing members and non-members at random from the same pool makes them "
+"similar in distribution: the two sets are statistically indistinguishable. "
+"The pool itself may contain samples that are very similar to each other: "
+"exact or near duplicates, or different samples sharing a large part of their"
+" content (e.g. two photographs of the same scene taken from nearly the same "
+"viewpoint, overlapping windows extracted from the same time series). A "
+"random split places some of them on both sides, so that individual non-"
+"members can be very similar to individual members."
+msgstr ""
+"Tirer aléatoirement les membres et les non-membres du même ensemble les rend"
+" similaires en distribution : les deux ensembles sont statistiquement "
+"indiscernables. L'ensemble initial peut lui-même contenir des échantillons "
+"très similaires : des doublons exacts ou quasi-doublons, ou des échantillons"
+" différents partageant une grande partie de leur contenu (par exemple deux "
+"photographies de la même scène prises sous un angle presque identique, ou "
+"des fenêtres qui se chevauchent extraites d'une même série temporelle). Un "
+"split aléatoire en place certains des deux côtés : des non-membres "
+"individuels peuvent donc être très similaires à des membres individuels."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:654
+msgid ""
+"This is especially common with text, which is frequently republished, quoted"
+" or slightly edited, and where different documents can share most of their "
+"content (e.g. two biographies of the same person, only one of which is a "
+"member). In web-scale text corpora, [Duan et al., 2024] found a high n-gram "
+"overlap between the members and the non-members of the random train/test "
+"split of The Pile."
+msgstr ""
+"C'est particulièrement fréquent pour le texte, souvent republié, cité ou "
+"légèrement modifié, et dont différents documents peuvent partager "
+"l'essentiel du contenu (par exemple deux biographies d'une même personne, "
+"dont une seule est membre). Dans les corpus textuels à l'échelle du Web, "
+"[Duan et al., 2024] ont constaté un important recouvrement de n-grammes "
+"entre les membres et les non-membres du split train/test aléatoire de The "
+"Pile."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:671
+msgid ""
+"**privacy leakage**: the question is whether the model reveals information "
+"about its training data. If a non-member shares most of its content with a "
+"member (e.g. the same personal data), flagging it as a member reveals that "
+"this content was used for training: it is a leak, not an error. Keeping "
+"near-duplicates as non-members then **penalizes** the attack and "
+"underestimates the leakage. This is the same tolerance as in the evaluation "
+"of reconstruction attacks, where a reconstruction counts as a success if it "
+"is close enough to a training sample."
+msgstr ""
+"**fuite d'informations** : la question est de savoir si le modèle révèle des"
+" informations sur ses données d'entraînement. Si un non-membre partage "
+"l'essentiel de son contenu avec un membre (par exemple les mêmes données "
+"personnelles), l'identifier comme membre révèle que ce contenu a été utilisé"
+" pour l'entraînement : c'est une fuite, pas une erreur. Conserver les quasi-"
+"doublons comme non-membres **pénalise** alors l'attaque et sous-estime la "
+"fuite. C'est la même tolérance que pour l'évaluation des attaques par "
+"reconstruction, où une reconstruction est considérée comme réussie si elle "
+"est suffisamment proche d'un échantillon d'entraînement."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:685
+msgid ""
+"Under the privacy leakage view, which similarities between members and non-"
+"members matter also depends on the task of the model. In face "
+"identification, where the identity of a person is the label, several "
+"photographs of the same person among both members and non-members are the "
+"normal setting: the model is trained precisely to recognize new photographs "
+"of known people. An MIA that flags a non-member photograph of a person seen "
+"during training detects what the model was designed to learn "
+"(generalization), not a privacy leakage. Conversely, for a model whose task "
+"does not involve identity (e.g. facial expression recognition), two "
+"photographs of the same person share information that the model is not meant"
+" to learn, and an MIA that exploits it does reveal that this person was in "
+"the training data."
+msgstr ""
+"Dans l'approche par fuite d'informations, les similarités pertinentes entre "
+"membres et non-membres dépendent aussi de la tâche du modèle. En "
+"identification faciale, où l'identité d'une personne est le label, la "
+"présence de plusieurs photographies d'une même personne parmi les membres et"
+" les non-membres correspond au cadre normal : le modèle est précisément "
+"entraîné à reconnaître de nouvelles photographies de personnes connues. Une "
+"MIA qui identifie comme membre une photographie non-membre d'une personne "
+"vue pendant l'entraînement détecte ce que le modèle est conçu pour apprendre"
+" (généralisation), et non une fuite d'informations. À l'inverse, pour un "
+"modèle dont la tâche n'implique pas l'identité (par exemple la "
+"reconnaissance d'expressions faciales), deux photographies d'une même "
+"personne partagent une information que le modèle n'est pas censé apprendre, "
+"et une MIA qui l'exploite révèle bien que cette personne figurait dans les "
+"données d'entraînement."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:816
+msgid ""
+"**If the audit aims at assessing the risk of leakage of personal data**, the"
+" evaluation dataset should ideally be built so that **the same personal "
+"data, or the same individual, does not appear both among members and non-"
+"members** (e.g. by splitting members and non-members by individual). An MIA "
+"then cannot flag a non-member because of personal data it shares with a "
+"member, and the ambiguity between the two views disappears for the personal "
+"data at stake. This does not apply when this information is what the model "
+"is meant to learn, e.g. the identity in face identification: non-members are"
+" then new samples of individuals seen during training, and only their near-"
+"duplicates need to be handled."
+msgstr ""
+"**Si l'audit vise à évaluer le risque de fuite de données personnelles**, le"
+" dataset d'évaluation devrait idéalement être construit de façon à ce que "
+"**les mêmes données personnelles, ou le même individu, n'apparaissent pas à "
+"la fois parmi les membres et les non-membres** (par exemple en répartissant "
+"les membres et les non-membres par individu). Une MIA ne peut alors pas "
+"identifier un non-membre en raison de données personnelles qu'il partage "
+"avec un membre, et l'ambiguïté entre les deux points de vue disparaît pour "
+"les données personnelles concernées. Cela ne s'applique pas lorsque cette "
+"information est ce que le modèle est censé apprendre, par exemple l'identité"
+" en identification faciale : les non-membres sont alors de nouveaux "
+"échantillons d'individus vus pendant l'entraînement, et seuls leurs quasi-"
+"doublons doivent être traités."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:857
+msgid ""
+"With :math:`n` non-members, the FPR can only take the values :math:`0, 1/n, "
+"2/n, \\dots`: **an FPR lower than** :math:`1/n` **cannot be measured**. With"
+" fewer than 10,000 non-members, TPR@0.01% is in fact the TPR at FPR = 0, "
+"i.e. the fraction of members scored above the *highest* non-member, which "
+"depends on a single sample. PANAME therefore reports such a metric as *n/a*,"
+" with an explanatory note, rather than this uninformative value."
+msgstr ""
+"Avec :math:`n` non-membres, le FPR ne peut prendre que les valeurs :math:`0,"
+" 1/n, 2/n, \\dots` : **un FPR inférieur à** :math:`1/n` **ne peut pas être "
+"mesuré**. Avec moins de 10 000 non-membres, TPR@0.01% est en fait le TPR "
+"pour FPR = 0, c'est-à-dire la proportion de membres dont le score est "
+"supérieur à celui du non-membre au score *le plus élevé*, ce qui dépend d'un"
+" seul échantillon. PANAME indique donc *n/a* pour une telle métrique, avec "
+"une note explicative, plutôt que cette valeur peu informative."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:865
+#, python-brace-format
+msgid ""
+"To illustrate this, we use **synthetic MIA scores** whose distributions are "
+"known: member scores follow :math:`\\mathcal{N}(1, 1)` and non-member scores"
+" :math:`\\mathcal{N}(0, 1)`, i.e. a moderately successful attack. This "
+"choice is deliberate and its motivation is twofold:"
+msgstr ""
+"Pour l'illustrer, nous utilisons des **scores de MIA synthétiques** dont les"
+" distributions sont connues : les scores des membres suivent "
+":math:`\\mathcal{N}(1, 1)` et ceux des non-membres :math:`\\mathcal{N}(0, "
+"1)`, ce qui correspond à une attaque modérément efficace. Ce choix est "
+"délibéré et motivé par deux raisons :"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:944
+msgid "metric"
+msgstr "métrique"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:945
+msgid "members = non-members"
+msgstr "membres = non-membres"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:946
+msgid "smallest measurable FPR (%)"
+msgstr "plus petit FPR mesurable (%)"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:947
+msgid "mean"
+msgstr "moyenne"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:948
+msgid "5th percentile"
+msgstr "5e percentile"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:949
+msgid "95th percentile"
+msgstr "95e percentile"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1031
+msgid "Measured TPR at 1% and 0.01% FPR versus evaluation dataset size."
+msgstr ""
+"TPR mesuré à 1 % et 0,01 % de FPR en fonction de la taille du dataset "
+"d'évaluation."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1043
+#, python-brace-format
+msgid ""
+"A reasonable rule of thumb is to have **at least** :math:`10 / \\text{FPR}` "
+"**non-members** to report a TPR at a given FPR, e.g. 1,000 non-members for "
+"TPR@1% and 100,000 for TPR@0.01%. This is a minimum, not a guarantee of "
+"precision: with 1,000 samples, the TPR@1% of the synthetic attack still "
+"varies between about 0.06 and 0.13 from one draw to another. The number of "
+"members matters too: at low FPR, the TPR is estimated from the few members "
+"above the threshold, so it is noisy unless there are many members."
+msgstr ""
+"Une règle pratique raisonnable consiste à prévoir **au moins** :math:`10 "
+"/ \\text{FPR}` **non-membres** pour rapporter un TPR à un FPR donné, par "
+"exemple 1 000 non-membres pour TPR@1% et 100 000 pour TPR@0.01%. C'est un "
+"minimum, pas une garantie de précision : avec 1 000 échantillons, le TPR@1% "
+"de l'attaque synthétique varie encore entre environ 0,06 et 0,13 d'un tirage"
+" à l'autre. Le nombre de membres compte aussi : à faible FPR, le TPR est "
+"estimé à partir du petit nombre de membres au-dessus du seuil ; il est donc "
+"bruité à moins de disposer de nombreux membres."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1061
+msgid ""
+"for the AUC, the standard error is given by the closed-form formula of "
+"[Hanley and McNeil, 1982], without resampling, and the p-value is that of "
+"the Mann-Whitney U test [Mann and Whitney, 1947], whose null hypothesis is "
+"that members and non-members have the same score distribution, i.e. that the"
+" attack is no better than random;"
+msgstr ""
+"pour l'AUC, l'erreur standard est donnée par la formule explicite de [Hanley"
+" and McNeil, 1982], sans rééchantillonnage, et la p-value est celle du test "
+"U de Mann-Whitney [Mann and Whitney, 1947], dont l'hypothèse nulle est que "
+"les membres et les non-membres ont la même distribution de scores, autrement"
+" dit que l'attaque ne fait pas mieux que le hasard ;"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1104
+msgid "subset"
+msgstr "sous-ensemble"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1107
+msgid "std. error"
+msgstr "erreur standard"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1108
+msgid "95% CI low"
+msgstr "borne inférieure de l'IC à 95 %"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1109
+msgid "95% CI high"
+msgstr "borne supérieure de l'IC à 95 %"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1110
+msgid "p-value"
+msgstr "p-value"
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1155
+msgid ""
+"On the near-i.i.d. split, the confidence intervals of the three extraction "
+"techniques contain 0.5 and their p-values are large (between 0.43 and 0.57):"
+" with 200 members and 200 non-members, they cannot be distinguished from "
+"random guessing. The standard error of the AUC is about 0.03, i.e. intervals"
+" about ±0.06 wide, so differences of a few hundredths between techniques, or"
+" between the dates of section 1.3, are not significant."
+msgstr ""
+"Sur le split quasi i.i.d., les intervalles de confiance des trois techniques"
+" d'extraction contiennent 0,5 et leurs p-values sont élevées (entre 0,43 et "
+"0,57) : avec 200 membres et 200 non-membres, elles ne peuvent pas être "
+"distinguées d'une prédiction aléatoire. L'erreur standard de l'AUC est "
+"d'environ 0,03, soit des intervalles d'une demi-largeur d'environ ±0,06 ; "
+"des différences de quelques centièmes entre techniques, ou entre les dates "
+"de la section 1.3, ne sont donc pas significatives."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1215
+msgid ""
+"☐ **Members were actually used for training.** Check that the training "
+"pipeline did not drop them (deduplication, quality filtering…) and that they"
+" were not truncated: for an LLM, tokens beyond the context length are never "
+"seen. When the model went through several training stages (pre-training, "
+"fine-tuning), state which one the members belong to."
+msgstr ""
+"☐ **Les membres ont effectivement été utilisés pour l'entraînement.** "
+"Vérifiez que le pipeline d'entraînement ne les a pas écartés (déduplication,"
+" filtrage de qualité…) et qu'ils n'ont pas été tronqués : pour un LLM, les "
+"tokens au-delà de la longueur de contexte ne sont jamais vus. Si le modèle a"
+" connu plusieurs phases d'entraînement (préentraînement, fine-tuning), "
+"indiquez à laquelle appartiennent les membres."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1221
+msgid ""
+"☐ **Members and non-members follow the same distribution.** Ideally, they "
+"are an i.i.d. split of a common pool, made before training: if you are the "
+"model provider, set aside a held-out set of non-members before training. "
+"Non-members taken from another dataset (e.g. CIFAR-100 images as non-members"
+" of a CIFAR-10 model) or from another period introduce a distribution shift "
+"(section 1)."
+msgstr ""
+"☐ **Les membres et les non-membres suivent la même distribution.** "
+"Idéalement, ils proviennent d'un split i.i.d. d'un ensemble commun, effectué"
+" avant l'entraînement : si vous êtes le fournisseur du modèle, mettez de "
+"côté un ensemble de non-membres avant l'entraînement. Des non-membres "
+"provenant d'un autre dataset (par exemple des images CIFAR-100 comme non-"
+"membres d'un modèle CIFAR-10) ou d'une autre période introduisent un "
+"décalage de distribution (section 1)."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1227
+msgid ""
+"☐ **Members and non-members went through the same preprocessing** "
+"(formatting, cleaning, normalization…). Any difference is a signal that an "
+"attack can exploit without detecting membership."
+msgstr ""
+"☐ **Les membres et les non-membres ont subi les mêmes prétraitements** "
+"(formatage, nettoyage, normalisation…). Toute différence est un signal "
+"qu'une attaque peut exploiter sans détecter l'appartenance."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1236
+msgid ""
+"☐ **Duplicates and near-duplicates between members and non-members were "
+"identified**, and the way they are handled is stated. Keeping them as non-"
+"members follows the strict definition of membership; excluding them (e.g. by"
+" filtering non-members with a high n-gram overlap with members [Duan et al.,"
+" 2024]) does not penalize an attack that flags a near-copy of a training "
+"sample, which does reveal training data. The choice depends on the goal of "
+"the audit (section 2). A filtered dataset is checked with a blind "
+"classifier, since filtering can itself introduce a bias."
+msgstr ""
+"☐ **Les doublons et quasi-doublons entre membres et non-membres ont été "
+"identifiés**, et leur traitement est indiqué. Les conserver comme non-"
+"membres suit la définition stricte de l'appartenance ; les exclure (par "
+"exemple en filtrant les non-membres présentant un fort recouvrement de "
+"n-grammes avec les membres [Duan et al., 2024]) ne pénalise pas une attaque "
+"qui identifie une quasi-copie d'un échantillon d'entraînement, ce qui révèle"
+" effectivement des données d'entraînement. Le choix dépend de l'objectif de "
+"l'audit (section 2). Un dataset filtré est vérifié avec un classifieur "
+"aveugle, puisque le filtrage peut lui-même introduire un biais."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1245
+msgid ""
+"☐ **The unit of membership matches the privacy question.** If a person can "
+"contribute several samples (several records, texts, or images), split "
+"members and non-members by person rather than by sample; otherwise, samples "
+"of the same person end up on both sides. This does not apply when the "
+"identity is the label of the task (e.g. face identification). When the audit"
+" targets personal data, the same personal data should ideally not appear "
+"among both members and non-members (section 2.3)."
+msgstr ""
+"☐ **L'unité d'appartenance correspond à la question de protection des "
+"données.** Si une personne peut contribuer plusieurs échantillons (plusieurs"
+" enregistrements, textes ou images), répartissez les membres et les non-"
+"membres par personne plutôt que par échantillon ; sinon, des échantillons "
+"d'une même personne se retrouvent des deux côtés. Cela ne s'applique pas "
+"lorsque l'identité est le label de la tâche (par exemple en identification "
+"faciale). Lorsque l'audit cible des données personnelles, les mêmes données "
+"personnelles ne devraient idéalement pas apparaître parmi les membres et les"
+" non-membres (section 2.3)."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1264
+#, python-brace-format
+msgid ""
+"☐ **There are enough non-members for the reported FPR**: at least :math:`10 "
+"/ \\text{FPR}` non-members, e.g. 1,000 for TPR@1% and 100,000 for TPR@0.01% "
+"(section 3.2). This is a minimum: a TPR estimated from few members above the"
+" threshold remains noisy."
+msgstr ""
+"☐ **Le nombre de non-membres est suffisant pour le FPR rapporté** : au moins"
+" :math:`10 / \\text{FPR}` non-membres, par exemple 1 000 pour TPR@1% et 100 "
+"000 pour TPR@0.01% (section 3.2). C'est un minimum : un TPR estimé à partir "
+"de peu de membres au-dessus du seuil reste bruité."
+
+#: ../../source/examples/5.mia_evaluation_dataset_best_practices.rst:1273
+msgid ""
+"☐ **All metrics come with standard errors or confidence intervals** (e.g. "
+"those computed by PANAME), and differences within these intervals are not "
+"interpreted as meaningful. These intervals reflect the sampling noise only, "
+"not the bias nor the randomness of training (section 3.3)."
+msgstr ""
+"☐ **Toutes les métriques sont accompagnées d'erreurs standard ou "
+"d'intervalles de confiance** (par exemple ceux calculés par PANAME), et les "
+"différences comprises dans ces intervalles ne sont pas interprétées comme "
+"significatives. Ces intervalles ne reflètent que le bruit d'échantillonnage,"
+" pas le biais ni l'aléa de l'entraînement (section 3.3)."

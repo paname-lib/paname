@@ -21,6 +21,11 @@ SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
+path = ["docs/source/examples/5.mia_evaluation_dataset_best_practices_files/*.png"]
+SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = ["examples/*.py"]
 SPDX-FileCopyrightText = "2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)"
 SPDX-License-Identifier = "MIT"

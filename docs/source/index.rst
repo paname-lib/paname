@@ -112,6 +112,7 @@ The source code, issue tracker, and contribution guidelines are available on the
    quickstart
    find_your_start
    theory
+   examples/5.mia_evaluation_dataset_best_practices
    contributors
    contact
 
@@ -125,6 +126,7 @@ The source code, issue tracker, and contribution guidelines are available on the
    objects/extraction_techniques
    objects/signal_extractor.rst
    objects/reporting.rst
+   adding_attack
 
 .. toctree::
    :hidden:
@@ -132,14 +134,6 @@ The source code, issue tracker, and contribution guidelines are available on the
    :caption: Examples
 
    examples/index
-
-.. toctree::
-   :hidden:
-   :maxdepth: 1
-   :caption: Advanced topics
-
-   examples/5.mia_evaluation_dataset_best_practices
-   adding_attack
 
 .. toctree::
    :hidden:

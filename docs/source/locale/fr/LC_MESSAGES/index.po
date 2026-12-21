@@ -29,10 +29,6 @@ msgstr "Concepts fondamentaux"
 msgid "Examples"
 msgstr "Exemples"
 
-#: ../../source/index.rst:116
-msgid "Advanced topics"
-msgstr "Sujets avancés"
-
 #: ../../source/index.rst:125
 msgid "API reference"
 msgstr "Référence de l'API"
