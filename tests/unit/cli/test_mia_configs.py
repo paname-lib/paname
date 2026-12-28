@@ -115,6 +115,26 @@ def test_min_k_prob_keeps_registry_default(run_mia_audit_capture):
     assert constructed_mia.k == 10
 
 
+@pytest.mark.parametrize("mia_name", ["Reference-based", "MLM-likelihood-ratio"])
+def test_reference_based_mias_load_reference_model(run_mia_audit_capture, mia_name):
+    use_case = mia.FILTERED_PANAME_USE_CASE_REGISTRY["GPT2_IMDB"]
+    reference_wrapper = object()
+    reference_factory = Mock(return_value=reference_wrapper)
+    use_case.reference_model_wrapper_factory = reference_factory
+
+    mia.run(use_case_name="GPT2_IMDB", mias=[mia_name])
+
+    (attack,) = run_mia_audit_capture["mia_list"]
+    assert attack._reference_model_wrapper is reference_wrapper
+    reference_factory.assert_called_once_with()
+
+
+def test_mlm_likelihood_ratio_requires_reference_model(run_mia_audit_capture):
+    with pytest.raises(ValueError, match="does not define a reference model"):
+        mia.run(use_case_name="GPT2_IMDB", mias=["MLM-likelihood-ratio"])
+    assert run_mia_audit_capture == {}
+
+
 def test_rmia_z_sample_fraction_is_overrideable(run_mia_audit_capture):
     configs = mia.MIAConfigs(rmia=_config(RMIA)(z_sample_fraction=0.5, online=True))
     mia.run(use_case_name="GPT2_IMDB", mias=["RMIA"], configs=configs)

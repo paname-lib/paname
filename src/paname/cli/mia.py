@@ -216,7 +216,8 @@ def run(
         logger.info("Loading shadow model pool for use case %s", use_case_name)
         shadow_dataset = use_case.calibration_dataset_factory()
         shadow_model_pool = use_case.shadow_model_pool_factory(shadow_dataset, _CACHE_PATH / use_case_name, seed)
-    if "Reference-based" in mias:
+    requires_reference_model = any(issubclass(MIA_REGISTRY[mia_name][0], ReferenceBasedMIA) for mia_name in mias)
+    if requires_reference_model:
         if use_case.reference_model_wrapper_factory is None:
             raise ValueError(
                 f"Use case {use_case_name} does not define a reference model, "
