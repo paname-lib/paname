@@ -99,10 +99,10 @@ Code and API reference
 
 * `Evaluator implementation
   <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/evaluation.py>`_
-  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.evaluation`.
+  and :doc:`generated/paname/experimental/extraction_techniques/discoverable_extraction/evaluation/index`.
 * `Extraction metrics
   <https://github.com/paname-lib/paname/blob/main/src/paname/experimental/extraction_techniques/discoverable_extraction/metrics.py>`_
-  and :doc:`generated/paname.experimental.extraction_techniques.discoverable_extraction.metrics`.
+  and :doc:`generated/paname/experimental/extraction_techniques/discoverable_extraction/metrics/index`.
 
 For membership inference or reconstruction guidance, return to
 :doc:`find_your_start`.

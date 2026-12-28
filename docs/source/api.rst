@@ -13,8 +13,7 @@ API reference
    still occur. Features under ``paname.experimental`` are explicitly unstable and may change or be
    removed without notice.
 
-.. autosummary::
-   :recursive:
-   :toctree: generated
+.. toctree::
+   :maxdepth: 2
 
-   paname
+   generated/paname/index

@@ -25,7 +25,7 @@ Accessing ``membership`` validates them and raises ``InvalidMembershipError``
 if they are invalid. The wrapped dataset must also provide the inputs expected
 by the model wrapper, such as text or supervised ``(x, y)`` samples.
 
-.. autoclass:: paname.io.dataset.PanameDataset
+.. autoapiclass:: paname.io.dataset.PanameDataset
    :no-members:
    :no-index:
 
@@ -37,7 +37,7 @@ following helper splits each membership group in order, without shuffling,
 into separate calibration and audit sets. It requires a Hugging Face-backed
 ``PanameDataset``.
 
-.. autofunction:: paname.io.dataset.split_calibration_and_audit
+.. autoapifunction:: paname.io.dataset.split_calibration_and_audit
    :no-index:
 
 Dataloader builders
@@ -55,7 +55,7 @@ with membership labels. The supplied builders use ``shuffle=False`` and
    The supplied builders use PANAME's :class:`~paname.io.dataset.DataLoader`,
    a PyTorch dataloader that displays a ``tqdm`` progress bar during iteration.
 
-.. autoclass:: paname.io.dataset.DataloaderBuilder
+.. autoapiclass:: paname.io.dataset.DataloaderBuilder
    :no-members:
    :no-index:
 
@@ -63,7 +63,7 @@ The following helper checks for a random sampler and dropped batches on a
 PyTorch dataloader. It cannot verify custom dataset, transform, or collation
 behaviour, and rejects non-PyTorch dataloaders.
 
-.. autofunction:: paname.io.dataset.raise_if_non_deterministic_dataloader
+.. autoapifunction:: paname.io.dataset.raise_if_non_deterministic_dataloader
    :no-index:
 
 Backend helpers
@@ -76,25 +76,25 @@ test inputs must contain actual non-members.
 Hugging Face
 ~~~~~~~~~~~~
 
-.. autofunction:: paname.io.huggingface.make_mia_dataset_huggingface
+.. autoapifunction:: paname.io.huggingface.make_mia_dataset_huggingface
    :no-index:
 
-.. autofunction:: paname.io.huggingface.make_dataloader_builder_huggingface
+.. autoapifunction:: paname.io.huggingface.make_dataloader_builder_huggingface
    :no-index:
 
-.. autofunction:: paname.io.huggingface.make_mia_inputs_huggingface
+.. autoapifunction:: paname.io.huggingface.make_mia_inputs_huggingface
    :no-index:
 
 scikit-learn
 ~~~~~~~~~~~~
 
-.. autofunction:: paname.io.sklearn.make_mia_dataset_sklearn
+.. autoapifunction:: paname.io.sklearn.make_mia_dataset_sklearn
    :no-index:
 
-.. autofunction:: paname.io.sklearn.make_dataloader_builder_sklearn
+.. autoapifunction:: paname.io.sklearn.make_dataloader_builder_sklearn
    :no-index:
 
-.. autofunction:: paname.io.sklearn.make_mia_inputs_sklearn
+.. autoapifunction:: paname.io.sklearn.make_mia_inputs_sklearn
    :no-index:
 
 PyTorch
@@ -104,15 +104,15 @@ The PyTorch helpers accept supervised ``(x, y)`` datasets. Hugging Face
 datasets can also be adapted to this format by specifying their input and
 target columns.
 
-.. autofunction:: paname.io.torch.make_mia_dataset_torch
+.. autoapifunction:: paname.io.torch.make_mia_dataset_torch
    :no-index:
 
-.. autofunction:: paname.io.torch.make_dataloader_builder_torch
+.. autoapifunction:: paname.io.torch.make_dataloader_builder_torch
    :no-index:
 
-.. autofunction:: paname.io.torch.make_mia_inputs_torch
+.. autoapifunction:: paname.io.torch.make_mia_inputs_torch
    :no-index:
 
-.. autoclass:: paname.io.torch.HuggingFaceTorchDataset
+.. autoapiclass:: paname.io.torch.HuggingFaceTorchDataset
    :no-members:
    :no-index:

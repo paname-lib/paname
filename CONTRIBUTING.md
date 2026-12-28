@@ -36,6 +36,13 @@ To build the repository's Sphinx documentation (requires `--group docs`), run:
 uv run poe docs
 ```
 
+Optional docs-only build (requires Pandoc, without PANAME's runtime dependencies):
+
+```bash
+uv sync --frozen --only-group docs --no-install-project
+cd docs && uv run --no-sync make html
+```
+
 To clean previously generated documentation:
 
 ```bash

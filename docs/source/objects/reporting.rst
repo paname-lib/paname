@@ -29,7 +29,7 @@ recommended minimum for a more reliable estimate. When it cannot be measured,
 the metric is reported as unavailable. Both members and non-members are
 required to evaluate these metrics.
 
-.. autoclass:: paname.metrics.mia.MIAResult
+.. autoapiclass:: paname.metrics.mia.MIAResult
    :members: to_csv, to_json
    :inherited-members:
    :no-index:
@@ -61,7 +61,7 @@ The example has too few non-members for the default low-FPR metrics. The
 report includes the available metrics, ROC curves, and score distributions.
 Pass multiple named ``MIAResult`` objects to compare attacks.
 
-.. autofunction:: paname.reporting.report.generate_mia_report
+.. autoapifunction:: paname.reporting.report.generate_mia_report
    :no-index:
 
 Reconstruction results
@@ -74,7 +74,7 @@ contain auxiliary knowledge ``k``, it also supports targeted evaluation and
 per-``k`` results. See :doc:`extraction_techniques` for the candidate
 generation and scoring interface.
 
-.. autoclass:: paname.metrics.reconstruction.ReconstructionResult
+.. autoapiclass:: paname.metrics.reconstruction.ReconstructionResult
    :members: to_csv, to_json
    :inherited-members:
    :no-index:
@@ -87,14 +87,14 @@ Pass one or more named ``ReconstructionResult`` objects to
 and representative candidate/target pairs; targeted reports can also include
 per-``k`` summaries.
 
-.. autofunction:: paname.reporting.report.generate_reconstruction_report
+.. autoapifunction:: paname.reporting.report.generate_reconstruction_report
    :no-index:
 
 
 Displaying a report in a notebook
 ---------------------------------
 
-.. autofunction:: paname.reporting.report.display_report_in_notebook
+.. autoapifunction:: paname.reporting.report.display_report_in_notebook
    :no-index:
 
 Discoverable extraction
@@ -104,6 +104,6 @@ Discoverable extraction
 the extraction rate and evaluated examples. Its Wikipedia use case produces
 a graph rather than the Markdown reports described above.
 
-.. autoclass:: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtractionResult
+.. autoapiclass:: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtractionResult
    :no-members:
    :no-index:

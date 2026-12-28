@@ -69,7 +69,7 @@ Membership inference attacks
 LossMIA
 ~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.LossMIA
+.. autoapiclass:: paname.extraction_techniques.mia.LossMIA
    :no-members:
    :no-index:
 
@@ -77,63 +77,63 @@ LossMIA
 DirectAttackModelMIA
 ~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.DirectAttackModelMIA
+.. autoapiclass:: paname.extraction_techniques.mia.DirectAttackModelMIA
    :no-members:
    :no-index:
 
 GradientMIA
 ~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.GradientMIA
+.. autoapiclass:: paname.extraction_techniques.mia.GradientMIA
    :no-members:
    :no-index:
 
 MinKProbMIA
 ~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.MinKProbMIA
+.. autoapiclass:: paname.extraction_techniques.mia.MinKProbMIA
    :no-members:
    :no-index:
 
 MultiTargetHSJA
 ~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.MultiTargetHSJA
+.. autoapiclass:: paname.extraction_techniques.mia.MultiTargetHSJA
    :no-members:
    :no-index:
 
 NeighborhoodMIA
 ~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.NeighborhoodMIA
+.. autoapiclass:: paname.extraction_techniques.mia.NeighborhoodMIA
    :no-members:
    :no-index:
 
 NoiseLabelOnlyMIA
 ~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.NoiseLabelOnlyMIA
+.. autoapiclass:: paname.extraction_techniques.mia.NoiseLabelOnlyMIA
    :no-members:
    :no-index:
 
 PerplexityMIA
 ~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.PerplexityMIA
+.. autoapiclass:: paname.extraction_techniques.mia.PerplexityMIA
    :no-members:
    :no-index:
 
 ReferenceBasedMIA
 ~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.ReferenceBasedMIA
+.. autoapiclass:: paname.extraction_techniques.mia.ReferenceBasedMIA
    :no-members:
    :no-index:
 
 ZlibMIA
 ~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.mia.ZlibMIA
+.. autoapiclass:: paname.extraction_techniques.mia.ZlibMIA
    :no-members:
    :no-index:
 
@@ -146,21 +146,21 @@ signals from models trained on subsets of a population dataset.
 AttackModelWithShadowModelsMIA
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.extraction_techniques.mia.AttackModelWithShadowModelsMIA
+.. autoapiclass:: paname.extraction_techniques.mia.AttackModelWithShadowModelsMIA
    :no-members:
    :no-index:
 
 LiRA
 ^^^^
 
-.. autoclass:: paname.extraction_techniques.mia.LiRA
+.. autoapiclass:: paname.extraction_techniques.mia.LiRA
    :no-members:
    :no-index:
 
 RMIA
 ^^^^
 
-.. autoclass:: paname.extraction_techniques.mia.RMIA
+.. autoapiclass:: paname.extraction_techniques.mia.RMIA
    :no-members:
    :no-index:
 
@@ -176,7 +176,7 @@ the data used to train the shadow models. See the
 :doc:`shadow model notebook <../examples/3.mia_torchclassifier_w_shadow_models>`
 for a simple example.
 
-.. autoclass:: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool
+.. autoapiclass:: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool
    :no-members:
    :no-index:
 
@@ -193,21 +193,21 @@ candidates and their scores for evaluation.
 DiffusionCliqueReconstruction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.reconstruction.DiffusionCliqueReconstruction
+.. autoapiclass:: paname.extraction_techniques.reconstruction.DiffusionCliqueReconstruction
    :no-members:
    :no-index:
 
 InformedAdversaryReconstruction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.reconstruction.InformedAdversaryReconstruction
+.. autoapiclass:: paname.extraction_techniques.reconstruction.InformedAdversaryReconstruction
    :no-members:
    :no-index:
 
 LLMFromSamplingReconstruction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.extraction_techniques.reconstruction.LLMFromSamplingReconstruction
+.. autoapiclass:: paname.extraction_techniques.reconstruction.LLMFromSamplingReconstruction
    :no-members:
    :no-index:
 
@@ -224,6 +224,6 @@ top-k log-probabilities rather than generating samples.
 DiscoverableExtraction
 ~~~~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: paname.experimental.extraction_techniques.discoverable_extraction.DiscoverableExtraction
+.. autoapiclass:: paname.experimental.extraction_techniques.discoverable_extraction.DiscoverableExtraction
    :no-members:
    :no-index:

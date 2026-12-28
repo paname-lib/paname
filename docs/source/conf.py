@@ -15,6 +15,9 @@ from urllib.parse import quote
 
 
 sys.path.insert(0, str(Path(__file__).parent / "_ext"))
+# The local guidance extension imports docs.source._ext as a namespace package.
+# Keep the repository root importable when the project itself is not installed.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
 # -- Project information -----------------------------------------------------
@@ -47,7 +50,7 @@ extensions = [
     "markdown_include",
     "paname_guidance",
     "sphinx.ext.autodoc",  # Core library for generating docs from docstrings
-    "sphinx.ext.autosummary",  # Generate summary tables
+    "autoapi.extension",  # Generate API docs from source without importing PANAME
     "sphinx.ext.napoleon",  # Support for Google and NumPy style docstrings
     "sphinx.ext.viewcode",  # Add links to highlighted source code
     "sphinx.ext.intersphinx",  # Link to other project's documentation
@@ -60,6 +63,7 @@ autodoc_typehints = "description"
 autodoc_typehints_description_target = "documented"
 autodoc_typehints_format = "short"
 python_use_unqualified_type_names = True  # Drops the module prefix for readability
+napoleon_use_ivar = True  # Avoid duplicate attribute directives with AutoAPI
 
 # -- Autodoc settings --------------------------------------------------------
 autodoc_default_options = {
@@ -79,7 +83,18 @@ autodoc_mock_imports = [
     "vllm",
 ]
 
-autosummary_generate = True
+# AutoAPI reads the source tree statically, so building the API reference does
+# not require importing PANAME or installing its runtime dependencies.
+autoapi_dirs = ["../../src/paname"]
+autoapi_root = "generated"
+autoapi_add_toctree_entry = False
+autoapi_options = [
+    "members",
+    "private-members",
+    "show-inheritance",
+    "show-module-summary",
+]
+
 nbsphinx_execute = "never"
 nbsphinx_link_target_root = "conf.py"
 templates_path = ["_templates"]

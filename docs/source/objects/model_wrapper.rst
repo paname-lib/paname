@@ -94,21 +94,21 @@ Hugging Face language models
 HuggingfaceCausalLMWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper
    :no-members:
    :no-index:
 
 HuggingfaceMaskedLMWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceMaskedLMWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceMaskedLMWrapper
    :no-members:
    :no-index:
 
 HuggingfaceTokenClassificationWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper
    :no-members:
    :no-index:
 
@@ -121,7 +121,7 @@ SklearnClassifierWrapper
 Wraps a classifier providing ``predict`` and ``predict_proba``. It exposes
 loss, log-probability-based logits, true labels, and predicted labels.
 
-.. autoclass:: paname.signal_extraction.model_wrappers.sklearn.SklearnClassifierWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.sklearn.SklearnClassifierWrapper
    :no-members:
    :no-index:
 
@@ -130,7 +130,7 @@ SklearnRegressorWrapper
 
 Wraps a regressor providing ``predict`` and exposes per-sample squared error.
 
-.. autoclass:: paname.signal_extraction.model_wrappers.sklearn.SklearnRegressorWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.sklearn.SklearnRegressorWrapper
    :no-members:
    :no-index:
 
@@ -140,7 +140,7 @@ PyTorch
 TorchClassifierWrapper
 ^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper
    :no-members:
    :no-index:
 
@@ -150,7 +150,7 @@ OpenAI-compatible APIs
 OpenAICompatibleLLMWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. autoclass:: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper
+.. autoapiclass:: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper
    :no-members:
    :no-index:
 

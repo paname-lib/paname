@@ -117,18 +117,18 @@ msgstr ""
 msgid "Raises"
 msgstr "Lève"
 
-#: of paname.io.dataset.PanameDataset:18
+#: ../../docstring of paname.io.dataset.PanameDataset:18
 msgid ""
-"On ``membership`` access, if the wrapped dataset exposes neither a     "
-"``membership`` attribute nor a ``membership`` column, or if the labels"
-"     are not a 1D boolean/numeric vector of length ``len(dataset)``     "
-"containing only finite binary values (``False``/``True`` or ``0``/``1``)."
+"On ``membership`` access, if the wrapped dataset exposes neither a "
+"``membership`` attribute nor a ``membership`` column, or if the labels "
+"are not a 1D boolean/numeric vector of length ``len(dataset)`` containing"
+" only finite binary values (``False``/``True`` or ``0``/``1``)."
 msgstr ""
-"Lors de l'accès à ``membership``, si le dataset encapsulé n'expose"
-" ni un attribut ``membership`` ni une colonne ``membership``, ou si les "
-"labels ne sont pas un vecteur booléen/numérique 1D de longueur "
-"``len(dataset)`` ne contenant que des valeurs binaires finies "
-"(``False``/``True`` ou ``0``/``1``)."
+"Lors de l'accès à ``membership``, si le dataset encapsulé n'expose ni un "
+"attribut ``membership`` ni une colonne ``membership``, ou si les labels "
+"ne sont pas un vecteur booléen/numérique 1D de longueur ``len(dataset)`` "
+"ne contenant que des valeurs binaires finies (``False``/``True`` ou "
+"``0``/``1``)."
 
 #: ../../source/objects/data.rst:33
 msgid "Calibration and audit splits"
@@ -234,6 +234,10 @@ msgstr ""
 ":class:`~paname.io.dataset.DataLoader` de PANAME, un dataloader PyTorch "
 "qui affiche une barre de progression ``tqdm`` pendant l'itération."
 
+#: ../../docstring of paname.io.dataset.DataloaderBuilder:1
+msgid "Bases: :class:`Protocol[paname.typing.BatchT_co]`"
+msgstr "Bases : :class:`Protocol[paname.typing.BatchT_co]`"
+
 #: of paname.io.dataset.DataloaderBuilder:1
 msgid "Protocol for functions that create dataloaders from PanameDataset."
 msgstr ""
@@ -280,10 +284,10 @@ msgstr ""
 msgid "The dataloader object to inspect."
 msgstr "L'objet dataloader à inspecter."
 
-#: of paname.io.dataset.raise_if_non_deterministic_dataloader:9
+#: ../../docstring of paname.io.dataset.raise_if_non_deterministic_dataloader:9
 msgid ""
-"If the dataloader is not a PyTorch DataLoader, or if it is configured"
-"     with `shuffle=True` or `drop_last=True`."
+"If the dataloader is not a PyTorch DataLoader, or if it is configured "
+"with `shuffle=True` or `drop_last=True`."
 msgstr ""
 "Si le dataloader n'est pas un PyTorch DataLoader, ou s'il est configuré "
 "avec `shuffle=True` ou `drop_last=True`."
@@ -342,14 +346,14 @@ msgstr ""
 "Un dataset contenant les colonnes source et une colonne booléenne "
 "``membership``."
 
-#: of paname.io.huggingface.make_mia_dataset_huggingface:17
+#: ../../docstring of paname.io.huggingface.make_mia_dataset_huggingface:17
 msgid ""
-"If both splits are omitted, the combined dataset is empty, an input     "
+"If both splits are omitted, the combined dataset is empty, an input "
 "already has a ``membership`` column, or the split schemas differ."
 msgstr ""
-"Si les deux splits sont omis, si le dataset combiné est vide, si "
-"une entrée a déjà une colonne ``membership``, ou si les schémas des "
-"splits diffèrent."
+"Si les deux splits sont omis, si le dataset combiné est vide, si une "
+"entrée a déjà une colonne ``membership``, ou si les schémas des splits "
+"diffèrent."
 
 #: of paname.io.huggingface.make_dataloader_builder_huggingface:1
 msgid "Create a deterministic dataloader builder for Hugging Face datasets."
@@ -435,14 +439,13 @@ msgstr ""
 "Un dataset avec les colonnes ``x``, ``y`` et la colonne booléenne "
 "``membership``."
 
-#: of paname.io.sklearn.make_mia_dataset_sklearn:18
+#: ../../docstring of paname.io.sklearn.make_mia_dataset_sklearn:18
 msgid ""
-"If features and labels from a split have different lengths, have no     "
+"If features and labels from a split have different lengths, have no "
 "sample dimension, or if the combined dataset is empty."
 msgstr ""
 "Si les fonctions et les labels d'un split ont des longueurs différentes, "
-"n'ont pas de dimension échantillon, ou si le dataset combiné est "
-"vide."
+"n'ont pas de dimension échantillon, ou si le dataset combiné est vide."
 
 #: of paname.io.sklearn.make_dataloader_builder_sklearn:1
 msgid "Create a scikit-learn-compatible dataloader builder."
@@ -650,6 +653,10 @@ msgstr ""
 "``transform`` est appliqué paresseusement à chaque ``x`` par le "
 "constructeur de dataloader."
 
+#: ../../docstring of paname.io.torch.HuggingFaceTorchDataset:1
+msgid "Bases: :class:`torch.utils.data.Dataset`"
+msgstr "Bases : :class:`torch.utils.data.Dataset`"
+
 #: of paname.io.torch.HuggingFaceTorchDataset:1
 msgid "Map-style PyTorch view of a HuggingFace dataset, yielding ``(x, y)``."
 msgstr ""
@@ -703,9 +710,9 @@ msgstr "Colonne contenant l'entrée du modèle (p. ex. une image ou un texte)."
 msgid "Column holding the target (e.g. a label)."
 msgstr "Colonne contenant la cible (p. ex. un label)."
 
-#: of paname.io.torch.HuggingFaceTorchDataset:23
+#: ../../docstring of paname.io.torch.HuggingFaceTorchDataset:23
 msgid ""
-"If ``input_column`` or ``target_column`` is not a column of     "
+"If ``input_column`` or ``target_column`` is not a column of "
 "``hf_dataset``, or if both refer to the same column."
 msgstr ""
 "Si ``input_column`` ou ``target_column`` n'est pas une colonne de "
@@ -807,6 +814,16 @@ msgstr "Attaques d'inférence d'appartenance"
 #: ../../source/objects/extraction_techniques.rst:70
 msgid "LossMIA"
 msgstr "LossMIA"
+
+#: ../../docstring of paname.extraction_techniques.mia.LossMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.LossModelWrapper,"
+" paname.typing.DataT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.LossModelWrapper,"
+" paname.typing.DataT]`"
 
 #: of paname.extraction_techniques.mia.loss.LossMIA:1
 msgid "Membership Inference Attack (MIA) based on the loss of the target model."
@@ -1071,6 +1088,14 @@ msgstr "Le model wrapper capable de calculer la perte sur un batch de données."
 msgid "DirectAttackModelMIA"
 msgstr "DirectAttackModelMIA"
 
+#: ../../docstring of paname.extraction_techniques.mia.DirectAttackModelMIA:1
+msgid ""
+"Bases: :class:`AbstractAttackModelMIA[paname.typing.ModelWrapperT, "
+"paname.typing.DataT, LearnedMIAState]`"
+msgstr ""
+"Bases : :class:`AbstractAttackModelMIA[paname.typing.ModelWrapperT, "
+"paname.typing.DataT, LearnedMIAState]`"
+
 #: of paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA:1
 msgid "Direct Learned Membership Inference Attack."
 msgstr "Attaque d'inférence d'appartenance apprise directe."
@@ -1256,6 +1281,16 @@ msgstr ""
 msgid "GradientMIA"
 msgstr "GradientMIA"
 
+#: ../../docstring of paname.extraction_techniques.mia.GradientMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper,"
+" paname.typing.DataT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper,"
+" paname.typing.DataT]`"
+
 #: of paname.extraction_techniques.mia.gradient.GradientMIA:1
 msgid ""
 "Membership Inference Attack (MIA) based on the gradient of the target "
@@ -1327,6 +1362,18 @@ msgstr "Le model wrapper capable de calculer le gradient sur un batch de donnée
 #: ../../source/objects/extraction_techniques.rst:92
 msgid "MinKProbMIA"
 msgstr "MinKProbMIA"
+
+#: ../../docstring of paname.extraction_techniques.mia.MinKProbMIA:1
+#: paname.extraction_techniques.mia.PerplexityMIA:1
+#: paname.extraction_techniques.mia.ZlibMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper,"
+" paname.typing.TextData]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper,"
+" paname.typing.TextData]`"
 
 #: of paname.extraction_techniques.mia.min_k_prob.MinKProbMIA:1
 msgid "Min-K% Prob Membership Inference Attack."
@@ -1469,6 +1516,16 @@ msgstr "Une baseline plus simple qui moyenne la perte sur tous les tokens."
 #: ../../source/objects/extraction_techniques.rst:99
 msgid "MultiTargetHSJA"
 msgstr "MultiTargetHSJA"
+
+#: ../../docstring of paname.extraction_techniques.mia.MultiTargetHSJA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.AbstractMIA[paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper,"
+" paname.typing.TorchData | paname.typing.SklearnData]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.AbstractMIA[paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper,"
+" paname.typing.TorchData | paname.typing.SklearnData]`"
 
 #: of paname.extraction_techniques.mia.hop_skip_jump.MultiTargetHSJA:1
 msgid ""
@@ -1747,6 +1804,16 @@ msgstr ""
 msgid "NeighborhoodMIA"
 msgstr "NeighborhoodMIA"
 
+#: ../../docstring of paname.extraction_techniques.mia.NeighborhoodMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsAndLossModelWrapper,"
+" paname.typing.TextData]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsAndLossModelWrapper,"
+" paname.typing.TextData]`"
+
 #: of paname.extraction_techniques.mia.neighborhood.NeighborhoodMIA:1
 msgid "Neighborhood-based Membership Inference Attack."
 msgstr "Attaque d'inférence d'appartenance basée sur le voisinage."
@@ -1898,6 +1965,16 @@ msgstr ""
 msgid "NoiseLabelOnlyMIA"
 msgstr "NoiseLabelOnlyMIA"
 
+#: ../../docstring of paname.extraction_techniques.mia.NoiseLabelOnlyMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.TrueAndPredictedLabelModelWrapper,"
+" paname.typing.SklearnData | paname.typing.TorchData]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.signal_extraction.model_wrappers.base.TrueAndPredictedLabelModelWrapper,"
+" paname.typing.SklearnData | paname.typing.TorchData]`"
+
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:1
 msgid "Label-Only Robustness Membership Inference Attack."
 msgstr "Attaque d'inférence d'appartenance Label-Only par robustesse."
@@ -2021,6 +2098,10 @@ msgstr ""
 "Seed appliqué à l'estimateur de perturbation. Lorsqu'il est fourni, il "
 "prime sur le seed existant de l'estimateur."
 
+#: ../../docstring of paname.extraction_techniques.mia.NoiseLabelOnlyMIA:67
+msgid ":class:`paname.extraction_techniques.mia.loss.LossMIA`"
+msgstr ":class:`paname.extraction_techniques.mia.loss.LossMIA`"
+
 #: of paname.extraction_techniques.mia.noise_label_only.NoiseLabelOnlyMIA:68
 msgid "A simpler technique for when loss values are available."
 msgstr ""
@@ -2140,6 +2221,16 @@ msgstr ""
 #: ../../source/objects/extraction_techniques.rst:127
 msgid "ReferenceBasedMIA"
 msgstr "ReferenceBasedMIA"
+
+#: ../../docstring of paname.extraction_techniques.mia.ReferenceBasedMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.typing.ModelWrapperT,"
+" paname.typing.DataT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.base.SignalBasedAbstractMIA[paname.typing.ModelWrapperT,"
+" paname.typing.DataT]`"
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:1
 msgid "Reference-based Membership Inference Attack (Difficulty Calibration)."
@@ -2437,6 +2528,17 @@ msgstr ""
 msgid "AttackModelWithShadowModelsMIA"
 msgstr "AttackModelWithShadowModelsMIA"
 
+#: ../../docstring of
+#: paname.extraction_techniques.mia.AttackModelWithShadowModelsMIA:1
+msgid ""
+"Bases: :class:`paname.extraction_techniques.mia.base.AbstractShadowMIA`, "
+":class:`AbstractAttackModelMIA[paname.typing.ModelWrapperT, "
+"paname.typing.DataT, AttackModelWithShadowModelsMIAState]`"
+msgstr ""
+"Bases : :class:`paname.extraction_techniques.mia.base.AbstractShadowMIA`,"
+" :class:`AbstractAttackModelMIA[paname.typing.ModelWrapperT, "
+"paname.typing.DataT, AttackModelWithShadowModelsMIAState]`"
+
 #: of
 #: paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA:1
 msgid "Learned Shadow-Model Membership Inference Attack."
@@ -2607,6 +2709,14 @@ msgstr ""
 msgid "LiRA"
 msgstr "LiRA"
 
+#: ../../docstring of paname.extraction_techniques.mia.LiRA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA[paname.typing.DataT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA[paname.typing.DataT]`"
+
 #: of paname.extraction_techniques.mia.lira.LiRA:1
 msgid "Likelihood Ratio Attack (LiRA) for Membership Inference."
 msgstr "Attaque par ratio de vraisemblance (LiRA) pour l'inférence d'appartenance."
@@ -2753,6 +2863,16 @@ msgstr "La classe de base des techniques d'extraction par shadow models."
 #: ../../source/objects/extraction_techniques.rst:161
 msgid "RMIA"
 msgstr "RMIA"
+
+#: ../../docstring of paname.extraction_techniques.mia.RMIA:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA[paname.typing.DataT]`,"
+" :class:`Generic[paname.typing.DataT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.likelihood_ratio.AbstractLikelihoodRatioMIA[paname.typing.DataT]`,"
+" :class:`Generic[paname.typing.DataT]`"
 
 #: of paname.extraction_techniques.mia.rmia.RMIA:1
 msgid "Robust Membership Inference Attack (RMIA)."
@@ -2943,6 +3063,21 @@ msgstr ""
 "<../examples/3.mia_torchclassifier_w_shadow_models>` pour un exemple "
 "simple."
 
+#: ../../docstring of
+#: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool`,"
+" "
+":class:`Generic[paname.signal_extraction.model_wrappers.base.LocalModelT,"
+" paname.signal_extraction.model_wrappers.base.WrappedModelT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.mia.shadow_model_pool.base.AbstractShadowModelPool`,"
+" "
+":class:`Generic[paname.signal_extraction.model_wrappers.base.LocalModelT,"
+" paname.signal_extraction.model_wrappers.base.WrappedModelT]`"
+
 #: of
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:1
 msgid "Instantiation of ShadowModelPool for locally stored models."
@@ -2969,16 +3104,18 @@ msgstr "Liste des chemins de fichiers des shadow models sauvegardés."
 msgid "A function that loads a model from a given path."
 msgstr "Une fonction qui charge un modèle depuis un chemin donné."
 
-#: of
+#: ../../docstring of
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:11
 msgid ""
 "A function that wraps the loaded model into a Paname-compatible format "
-"(e.g., a Huggingface wrapper, a Sklearn wrapper, etc.) that may inherit "
-"from ModelWrapperT (e.g., LossModelWrapper, LogitsModelWrapper)."
+"(e.g., a Huggingface wrapper, a Sklearn wrapper, etc.). Must produce a "
+":class:`ModelWrapperBase` subclass so that the lazy loader can expose it "
+"through its ``eval()`` lifecycle."
 msgstr ""
 "Une fonction qui encapsule le modèle chargé dans un format compatible "
-"Paname (p. ex. un wrapper Huggingface, un wrapper Sklearn, etc.) qui peut"
-" hériter de ModelWrapperT (p. ex. LossModelWrapper, LogitsModelWrapper)."
+"avec PANAME (par exemple, un wrapper Hugging Face ou scikit-learn). Elle "
+"doit produire une sous-classe de :class:`ModelWrapperBase` afin que le "
+"lazy loader puisse l'exposer via son cycle de vie ``eval()``."
 
 #: of
 #: paname.extraction_techniques.mia.shadow_model_pool.local_model.LocalModelShadowModelPool:15
@@ -3041,6 +3178,17 @@ msgstr ""
 #: ../../source/objects/extraction_techniques.rst:194
 msgid "DiffusionCliqueReconstruction"
 msgstr "DiffusionCliqueReconstruction"
+
+#: ../../docstring of
+#: paname.extraction_techniques.reconstruction.DiffusionCliqueReconstruction:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction[paname.signal_extraction.model_wrappers.base.ImageGenerationWrapper,"
+" paname.typing.BatchT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction[paname.signal_extraction.model_wrappers.base.ImageGenerationWrapper,"
+" paname.typing.BatchT]`"
 
 #: of
 #: paname.extraction_techniques.reconstruction.diffusion_clique.DiffusionCliqueReconstruction:1
@@ -3248,6 +3396,15 @@ msgstr ""
 #: ../../source/objects/extraction_techniques.rst:201
 msgid "InformedAdversaryReconstruction"
 msgstr "InformedAdversaryReconstruction"
+
+#: ../../docstring of
+#: paname.extraction_techniques.reconstruction.InformedAdversaryReconstruction:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction`"
 
 #: of
 #: paname.extraction_techniques.reconstruction.informed_adversary.InformedAdversaryReconstruction:1
@@ -3505,6 +3662,17 @@ msgstr "État aléatoire utilisé pour initialiser les échantillons reconstruit
 msgid "LLMFromSamplingReconstruction"
 msgstr "LLMFromSamplingReconstruction"
 
+#: ../../docstring of
+#: paname.extraction_techniques.reconstruction.LLMFromSamplingReconstruction:1
+msgid ""
+"Bases: "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction[paname.signal_extraction.model_wrappers.base.TextGenerationWrapper,"
+" paname.typing.BatchT]`"
+msgstr ""
+"Bases : "
+":class:`paname.extraction_techniques.reconstruction.base.AbstractReconstruction[paname.signal_extraction.model_wrappers.base.TextGenerationWrapper,"
+" paname.typing.BatchT]`"
+
 #: of
 #: paname.extraction_techniques.reconstruction.llm_from_sampling.LLMFromSamplingReconstruction:1
 msgid "Large Language Model (LLM) Training Data Extraction."
@@ -3719,6 +3887,11 @@ msgstr ""
 #: ../../source/objects/extraction_techniques.rst:225
 msgid "DiscoverableExtraction"
 msgstr "DiscoverableExtraction"
+
+#: ../../docstring of
+#: paname.experimental.extraction_techniques.discoverable_extraction.DiscoverableExtraction:1
+msgid "Bases: :class:`paname.extraction_techniques.configurable.Configurable`"
+msgstr "Bases : :class:`paname.extraction_techniques.configurable.Configurable`"
 
 #: of
 #: paname.experimental.extraction_techniques.discoverable_extraction.evaluation.DiscoverableExtraction:1
@@ -4050,6 +4223,23 @@ msgstr "Modèles de langage Hugging Face"
 msgid "HuggingfaceCausalLMWrapper"
 msgstr "HuggingfaceCausalLMWrapper"
 
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.base.TextGenerationWrapper`,"
+" :class:`AbstractHuggingfaceLMWrapper`, "
+":class:`paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper[paname.typing.TextBatch]`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.base.TextGenerationWrapper`,"
+" :class:`AbstractHuggingfaceLMWrapper`, "
+":class:`paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper[paname.typing.TextBatch]`"
+
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceCausalLMWrapper:1
 msgid "Signal extractor for HuggingFace causal language models."
@@ -4096,6 +4286,15 @@ msgstr "Appareil sur lequel cartographier le modèle."
 msgid "HuggingfaceMaskedLMWrapper"
 msgstr "HuggingfaceMaskedLMWrapper"
 
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceMaskedLMWrapper:1
+msgid ""
+"Bases: :class:`AbstractHuggingfaceLMWrapper`, "
+":class:`paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper[paname.typing.TextBatch]`"
+msgstr ""
+"Bases : :class:`AbstractHuggingfaceLMWrapper`, "
+":class:`paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper[paname.typing.TextBatch]`"
+
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_lm.HuggingfaceMaskedLMWrapper:1
 msgid "Signal extractor for HuggingFace masked language models."
@@ -4118,6 +4317,15 @@ msgstr ""
 #: ../../source/objects/model_wrapper.rst:109
 msgid "HuggingfaceTokenClassificationWrapper"
 msgstr "HuggingfaceTokenClassificationWrapper"
+
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.huggingface_base.AbstractHuggingfaceWrapper`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.huggingface_base.AbstractHuggingfaceWrapper`"
 
 #: of
 #: paname.signal_extraction.model_wrappers.huggingface_token_classification.HuggingfaceTokenClassificationWrapper:1
@@ -4161,6 +4369,29 @@ msgstr ""
 " expose la perte, des logits basés sur les log-probabilités, les labels "
 "vrais et les labels prédits."
 
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.sklearn.SklearnClassifierWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LogitsModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TrueLabelModelWrapper[paname.typing.SklearnBatch]`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LogitsModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper[paname.typing.SklearnBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TrueLabelModelWrapper[paname.typing.SklearnBatch]`"
+
 #: of
 #: paname.signal_extraction.model_wrappers.sklearn.SklearnClassifierWrapper:1
 msgid ""
@@ -4182,6 +4413,17 @@ msgstr ""
 "Wrapper d'un régresseur fournissant ``predict`` et exposant l'erreur "
 "quadratique par échantillon."
 
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.sklearn.SklearnRegressorWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.SklearnBatch]`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.SklearnBatch]`"
+
 #: of paname.signal_extraction.model_wrappers.sklearn.SklearnRegressorWrapper:1
 msgid ""
 "Wraps a scikit-learn regressor to expose its per-sample squared-error "
@@ -4193,6 +4435,45 @@ msgstr ""
 #: ../../source/objects/model_wrapper.rst:141
 msgid "TorchClassifierWrapper"
 msgstr "TorchClassifierWrapper"
+
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.AllParametersGradientModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.AllParametersGradientReconstructionErrorModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.InputShapeModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LogitsModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TrueAndPredictedLabelModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.ParameterModelWrapper`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.AllParametersGradientModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.AllParametersGradientReconstructionErrorModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.InputShapeModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.LogitsModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TrueAndPredictedLabelModelWrapper[paname.typing.TorchBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.ParameterModelWrapper`"
 
 #: of
 #: paname.signal_extraction.model_wrappers.torch_classifier.TorchClassifierWrapper:1
@@ -4218,6 +4499,25 @@ msgstr "API compatibles OpenAI"
 #: ../../source/objects/model_wrapper.rst:151
 msgid "OpenAICompatibleLLMWrapper"
 msgstr "OpenAICompatibleLLMWrapper"
+
+#: ../../docstring of
+#: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper:1
+msgid ""
+"Bases: "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper[paname.typing.TextBatch]`"
+msgstr ""
+"Bases : "
+":class:`paname.signal_extraction.model_wrappers.base.ModelWrapperBase`, "
+":class:`paname.signal_extraction.model_wrappers.base.LossModelWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper[paname.typing.TextBatch]`,"
+" "
+":class:`paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper[paname.typing.TextBatch]`"
 
 #: of
 #: paname.signal_extraction.model_wrappers.online_api_lm.OpenAICompatibleLLMWrapper:1
@@ -4543,6 +4843,10 @@ msgstr ""
 "membres et les non-membres sont tous deux nécessaires pour évaluer ces "
 "métriques."
 
+#: ../../docstring of paname.metrics.mia.MIAResult:1
+msgid "Bases: :class:`paname.metrics.base.ExtractionTechniqueResults`"
+msgstr "Bases : :class:`paname.metrics.base.ExtractionTechniqueResults`"
+
 #: of paname.metrics.mia.MIAResult:1
 msgid ""
 "Handles the computation, storing, and export of MIA results and "
@@ -4631,13 +4935,17 @@ msgstr ""
 "par valeur, plus l'AUC). Si fixé à ``None``, ``DEFAULT_TPR_FPRS`` est "
 "utilisé."
 
-#: of paname.metrics.mia.MIAResult:27
+#: ../../docstring of paname.metrics.mia.MIAResult:27
 msgid ""
 "If both ``metrics`` and ``tpr_fprs`` are provided, or if a FPR of "
-"``tpr_fprs`` is invalid     (see :func:`build_mia_metrics`)."
+"``tpr_fprs`` is invalid (see :func:`build_mia_metrics`)."
 msgstr ""
 "Si ``metrics`` et ``tpr_fprs`` sont tous deux fournis, ou si un FPR de "
 "``tpr_fprs`` est invalide     (voir :func:`build_mia_metrics`)."
+
+#: ../../source/objects/reporting.rst
+msgid "Variables"
+msgstr "Variables"
 
 #: of paname.metrics.mia.MIAResult:32
 #: paname.metrics.reconstruction.ReconstructionResult:136
@@ -4645,18 +4953,6 @@ msgid "Performance metrics, stored as a metric_name -> metric_value map."
 msgstr ""
 "Métriques de performance, stockées comme une map metric_name -> "
 "metric_value."
-
-#: of paname.metrics.mia.MIAResult
-#: paname.metrics.reconstruction.ReconstructionResult
-msgid "type"
-msgstr "type"
-
-#: of paname.metrics.mia.MIAResult:34 paname.metrics.mia.MIAResult:41
-#: paname.metrics.mia.MIAResult:48 paname.metrics.mia.MIAResult:55
-#: paname.metrics.reconstruction.ReconstructionResult:138
-#: paname.metrics.reconstruction.ReconstructionResult:164
-msgid "dict"
-msgstr "dict"
 
 #: of paname.metrics.mia.MIAResult:39
 msgid ""
@@ -4871,6 +5167,14 @@ msgstr ""
 ":doc:`extraction_techniques` pour l'interface de génération et de scoring"
 " des candidats."
 
+#: ../../docstring of paname.metrics.reconstruction.ReconstructionResult:1
+msgid ""
+"Bases: :class:`paname.metrics.base.ExtractionTechniqueResults`, "
+":class:`Generic[paname.typing.BatchT]`"
+msgstr ""
+"Bases : :class:`paname.metrics.base.ExtractionTechniqueResults`, "
+":class:`Generic[paname.typing.BatchT]`"
+
 #: of paname.metrics.reconstruction.ReconstructionResult:1
 msgid ""
 "Handles the computation, storing, and export of results and performance "
@@ -5055,16 +5359,16 @@ msgstr ""
 "Nombre de paires (reconstruit, cible) rapportées dans chaque catégorie de"
 " ``representative_pairs`` (voir ``results``)."
 
-#: of paname.metrics.reconstruction.ReconstructionResult:60
+#: ../../docstring of paname.metrics.reconstruction.ReconstructionResult:60
 msgid ""
 "If the scores are invalid, if a ``k`` of the reconstructed samples does "
-"not appear in the target dataset,     if ``k`` values are missing, or if "
-"the dataloaders do not yield every sample exactly once and in order."
+"not appear in the target dataset, if ``k`` values are missing, or if the "
+"dataloaders do not yield every sample exactly once and in order."
 msgstr ""
 "Si les scores sont invalides, si un ``k`` des échantillons reconstruits "
-"n'apparaît pas dans le dataset cible,     si des valeurs de ``k`` "
-"sont manquantes, ou si les dataloaders ne restituent pas chaque "
-"échantillon exactement une fois et dans l'ordre."
+"n'apparaît pas dans le dataset cible,     si des valeurs de ``k`` sont "
+"manquantes, ou si les dataloaders ne restituent pas chaque échantillon "
+"exactement une fois et dans l'ordre."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:65
 msgid "The target and reconstructed datasets, as given."
@@ -5074,33 +5378,17 @@ msgstr "Les datasets cible et reconstruits, tels que donnés."
 msgid "The dataloader builder, as given."
 msgstr "Le constructeur de dataloader, tel que donné."
 
-#: of paname.metrics.reconstruction.ReconstructionResult:74
-msgid "DataloaderBuilder"
-msgstr "DataloaderBuilder"
-
 #: of paname.metrics.reconstruction.ReconstructionResult:79
 msgid "The distance function, as given."
 msgstr "La fonction de distance, telle que donnée."
-
-#: of paname.metrics.reconstruction.ReconstructionResult:81
-msgid "Callable[[BatchT, BatchT], Any]"
-msgstr "Callable[[BatchT, BatchT], Any]"
 
 #: of paname.metrics.reconstruction.ReconstructionResult:86
 msgid "The distance threshold, as given."
 msgstr "Le seuil de distance, tel que donné."
 
-#: of paname.metrics.reconstruction.ReconstructionResult:88
-msgid "float"
-msgstr "float"
-
 #: of paname.metrics.reconstruction.ReconstructionResult:93
 msgid "Name of the auxiliary knowledge column, as given."
 msgstr "Nom de la colonne de connaissance auxiliaire, tel que donné."
-
-#: of paname.metrics.reconstruction.ReconstructionResult:95
-msgid "str"
-msgstr "str"
 
 #: of paname.metrics.reconstruction.ReconstructionResult:100
 msgid ""
@@ -5109,12 +5397,6 @@ msgid ""
 msgstr ""
 "Seuils de distance parcourus pour les courbes en fonction du seuil "
 "(triés, incluant ``threshold``)."
-
-#: of paname.metrics.reconstruction.ReconstructionResult:102
-#: paname.metrics.reconstruction.ReconstructionResult:117
-#: paname.metrics.reconstruction.ReconstructionResult:124
-msgid "np.ndarray"
-msgstr "np.ndarray"
 
 #: of paname.metrics.reconstruction.ReconstructionResult:107
 msgid ""
@@ -5125,10 +5407,6 @@ msgstr ""
 "Étiquettes de succès des échantillons reconstruits (``True`` signifie que"
 " l'échantillon n'est pas filtré et correspond à au moins un échantillon "
 "cible éligible)."
-
-#: of paname.metrics.reconstruction.ReconstructionResult:110
-msgid "list[bool]"
-msgstr "list[bool]"
 
 #: of paname.metrics.reconstruction.ReconstructionResult:115
 msgid ""
@@ -5150,9 +5428,55 @@ msgstr ""
 "Si l'attaque est évaluée comme une attaque ciblée (c'est-à-dire "
 "``k_column`` est dans les deux datasets)."
 
-#: of paname.metrics.reconstruction.ReconstructionResult:131
-msgid "bool"
-msgstr "bool"
+#: ../../docstring of paname.metrics.reconstruction.ReconstructionResult:86
+msgid ""
+"Raw reconstruction results:  - ``parameters``: the distance threshold, "
+"whether the attack is evaluated as targeted, and the auxiliary   "
+"knowledge column (``None`` if untargeted); - ``k``: auxiliary knowledge "
+"of each reconstructed sample (``None`` values if untargeted); - "
+"``scores``, ``raw_scores``, ``filtered``, ``success``, ``min_distance`` "
+"and ``matched_target``:   per reconstructed sample, its normalized and "
+"raw scores, whether it is filtered out, its success,   distance to its "
+"closest target and index of this target; - ``pr_curve_tau``: precision "
+"and count for each normalized score threshold ``tau``, at fixed   "
+"``threshold``; - ``curve_delta``: precision and count for each distance "
+"threshold ``delta``, keeping all retained   candidates; - ``per_k``: for "
+"each ``k`` (targeted only), precision, count, number of candidates and of"
+" targets, and   the two curves above (``pr_curve_tau`` and "
+"``curve_delta``). Precision only considers the candidates of   ``k``; "
+"count considers the targets of ``k`` matched by a candidate of any ``k``;"
+" - ``representative_pairs``: representative (reconstructed, closest "
+"eligible target) pairs for each   category: "
+"``success_closest_to_threshold`` (successes with the largest distances),"
+"   ``success_closest_to_target`` (successes with the smallest distances),"
+" ``failure_closest_to_threshold``   (failures with the smallest "
+"distances), ``around_1.5_threshold`` and ``around_2_threshold`` "
+"(distances   closest to 1.5 and 2 times the distance threshold)."
+msgstr ""
+"Résultats bruts de reconstruction : - ``parameters`` : seuil de distance,"
+" indication si l'attaque est évaluée de manière ciblée, et colonne de "
+"connaissance auxiliaire (``None`` si non ciblée) ; - ``k`` : connaissance"
+" auxiliaire de chaque échantillon reconstruit (``None`` si non ciblé) ; -"
+" ``scores``, ``raw_scores``, ``filtered``, ``success``, ``min_distance`` "
+"et ``matched_target`` : pour chaque échantillon reconstruit, ses scores "
+"normalisés et bruts, l'indication s'il est filtré, son succès, sa "
+"distance à sa cible la plus proche et l'index de cette cible ; - "
+"``pr_curve_tau`` : précision et nombre pour chaque seuil de score "
+"normalisé ``tau``, à ``threshold`` fixe ; - ``curve_delta`` : précision "
+"et nombre pour chaque seuil de distance ``delta``, en conservant tous les"
+" candidats retenus ; - ``per_k`` : pour chaque ``k`` (uniquement en mode "
+"ciblé), précision, nombre, nombre de candidats et de cibles, et les deux "
+"courbes ci-dessus (``pr_curve_tau`` et ``curve_delta``). La précision ne "
+"considère que les candidats de ``k`` ; le nombre considère les cibles de "
+"``k`` appariées à un candidat de n'importe quel ``k`` ; - "
+"``representative_pairs`` : paires représentatives (échantillon "
+"reconstruit, cible éligible la plus proche) pour chaque catégorie : "
+"``success_closest_to_threshold`` (réussites avec les plus grandes "
+"distances), ``success_closest_to_target`` (réussites avec les plus "
+"petites distances), ``failure_closest_to_threshold`` (échecs avec les "
+"plus petites distances), ``around_1.5_threshold`` et "
+"``around_2_threshold`` (distances les plus proches de 1,5 et 2 fois le "
+"seuil de distance)."
 
 #: of paname.metrics.reconstruction.ReconstructionResult:143
 msgid "Raw reconstruction results:"
@@ -5784,11 +6108,11 @@ msgstr ""
 "distance. Les autres figures et les tableaux utilisent toujours le seuil "
 "de distance de chaque attaque."
 
-#: of paname.reporting.report.generate_reconstruction_report:56
+#: ../../docstring of paname.reporting.report.generate_reconstruction_report:56
 msgid ""
 "If ``language`` is not one of the supported languages, if "
-"``max_tau_curve_points`` is lower than 2, or     if ``delta_values`` is "
-"empty or contains a negative or non-finite value."
+"``max_tau_curve_points`` is lower than 2, or if ``delta_values`` is empty"
+" or contains a negative or non-finite value."
 msgstr ""
 "Si ``language`` n'est pas l'une des langues prises en charge, si "
 "``max_tau_curve_points`` est inférieur à 2, ou     si ``delta_values`` "
@@ -5908,6 +6232,14 @@ msgstr ""
 "de données complet directement, itérez sur son dataloader et préservez "
 "l'ordre des batches lors de la combinaison des résultats."
 
+#: ../../docstring of paname.signal_extraction.extractors.SignalExtractor:1
+msgid ""
+"Bases: :class:`abc.ABC`, :class:`Generic[paname.typing.BatchT, "
+"paname.typing.ModelWrapperT]`"
+msgstr ""
+"Bases : :class:`abc.ABC`, :class:`Generic[paname.typing.BatchT, "
+"paname.typing.ModelWrapperT]`"
+
 #: of paname.signal_extraction.extractors.SignalExtractor:1
 msgid ""
 "Encapsulates how to extract and format signals from a pair model+batch. "
@@ -5943,6 +6275,11 @@ msgid ""
 msgstr ""
 "``ParameterExtractor`` est différent : il hérite de "
 "``ModelOnlySignalExtractor`` et ne prend que un wrapper, pas un batch."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.ModelOnlySignalExtractor:1
+msgid "Bases: :class:`abc.ABC`, :class:`Generic[paname.typing.ModelWrapperT]`"
+msgstr "Bases : :class:`abc.ABC`, :class:`Generic[paname.typing.ModelWrapperT]`"
 
 #: of paname.signal_extraction.extractors.ModelOnlySignalExtractor:1
 msgid "Encapsulates how to extract and format signals from a model."
@@ -6000,6 +6337,14 @@ msgstr "LossExtractor"
 msgid "Returns a per-sample loss using ``get_loss``."
 msgstr "Renvoie une perte par échantillon en utilisant ``get_loss``."
 
+#: ../../docstring of paname.signal_extraction.extractors.LossExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LossModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LossModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.LossExtractor:1
 msgid "Extracts the model's per-sample loss."
 msgstr "Extrait la perte par échantillon du modèle."
@@ -6011,6 +6356,14 @@ msgstr "LogitsExtractor"
 #: ../../source/objects/signal_extractor.rst:79
 msgid "Returns model logits using ``get_logits``."
 msgstr "Renvoie les logits du modèle en utilisant ``get_logits``."
+
+#: ../../docstring of paname.signal_extraction.extractors.LogitsExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LogitsModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LogitsModelWrapper]`"
 
 #: of paname.signal_extraction.extractors.LogitsExtractor:1
 msgid "Extracts the model's raw logits."
@@ -6024,6 +6377,14 @@ msgstr "TrueLabelExtractor"
 msgid "Returns true labels from the batch using ``get_true_labels``."
 msgstr "Renvoie les labels vrais du batch en utilisant ``get_true_labels``."
 
+#: ../../docstring of paname.signal_extraction.extractors.TrueLabelExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.TrueLabelModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.TrueLabelModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.TrueLabelExtractor:1
 msgid "Extracts the true (ground-truth) labels of the samples in a batch."
 msgstr "Extrait les labels vrais (ground-truth) des échantillons d'un batch."
@@ -6036,6 +6397,15 @@ msgstr "PredictedLabelExtractor"
 msgid "Returns model predictions using ``get_predicted_labels``."
 msgstr "Renvoie les prédictions du modèle en utilisant ``get_predicted_labels``."
 
+#: ../../docstring of
+#: paname.signal_extraction.extractors.PredictedLabelExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.PredictedLabelModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.PredictedLabelExtractor:1
 msgid "Extracts the model's predicted labels of the samples in a batch."
 msgstr "Extrait les labels prédits par le modèle des échantillons d'un batch."
@@ -6047,6 +6417,15 @@ msgstr "TrueClassLogitExtractor"
 #: ../../source/objects/signal_extractor.rst:107
 msgid "Requires both ``get_logits`` and ``get_true_labels``."
 msgstr "Requiert à la fois ``get_logits`` et ``get_true_labels``."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.TrueClassLogitExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LogitsAndTrueLabelModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LogitsAndTrueLabelModelWrapper]`"
 
 #: of paname.signal_extraction.extractors.TrueClassLogitExtractor:1
 msgid ""
@@ -6063,6 +6442,15 @@ msgstr "ActualCausalLogProbsExtractor"
 #: ../../source/objects/signal_extractor.rst:117
 msgid "Requires ``get_causal_logprobs``."
 msgstr "Requiert ``get_causal_logprobs``."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.ActualCausalLogProbsExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.ActualCausalLogProbsWrapper]`"
 
 #: of paname.signal_extraction.extractors.ActualCausalLogProbsExtractor:1
 msgid ""
@@ -6085,6 +6473,15 @@ msgid ""
 msgstr ""
 "Requiert ``get_causal_logprobs_topk``. Sa méthode ``extract`` accepte "
 "aussi ``sampling_parameters`` pour configurer le signal top-k."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.TopKCausalLogProbsExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.TopKCausalLogProbsWrapper]`"
 
 #: of paname.signal_extraction.extractors.TopKCausalLogProbsExtractor:1
 msgid ""
@@ -6110,6 +6507,15 @@ msgstr ""
 "``get_masked_lm_energy``. Son constructeur configure le nombre de "
 "masques, le ratio de masquage et le seed."
 
+#: ../../docstring of
+#: paname.signal_extraction.extractors.MaskedLMEnergyExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.MaskedLMEnergyModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.MaskedLMEnergyExtractor:1
 msgid ""
 "Extracts a masked-language-model energy signal for each sequence in a "
@@ -6130,6 +6536,15 @@ msgstr ""
 "Vérifie les paramètres d'échantillonnage et appelle ``generate_text``. Il"
 " renvoie des batches de textes générés et leurs raisons de fin."
 
+#: ../../docstring of
+#: paname.signal_extraction.extractors.TextGenerationExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.TextGenerationWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.TextBatch, "
+"paname.signal_extraction.model_wrappers.base.TextGenerationWrapper]`"
+
 #: of paname.signal_extraction.extractors.TextGenerationExtractor:1
 msgid "Generates text candidates with a language-model wrapper."
 msgstr "Génère des candidats de texte avec un wrapper de modèle de langage."
@@ -6145,6 +6560,15 @@ msgid ""
 msgstr ""
 "Renvoie les gradients de la perte par échantillon par rapport à la "
 "dernière couche en utilisant ``get_loss_gradient_wrt_last_layer``."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.LastLayerGradientExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.LossGradientModelWrapper]`"
 
 #: of paname.signal_extraction.extractors.LastLayerGradientExtractor:1
 msgid "Extracts the gradient of the loss with respect to the model's last layer."
@@ -6163,6 +6587,15 @@ msgid ""
 msgstr ""
 "Renvoie les gradients de la perte par échantillon par rapport à tous les "
 "paramètres en utilisant ``get_loss_gradient_wrt_all_params``."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.AllParametersGradientExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.AllParametersGradientModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.AllParametersGradientModelWrapper]`"
 
 #: of paname.signal_extraction.extractors.AllParametersGradientExtractor:1
 msgid "Extracts the gradient of the loss with respect to all model parameters."
@@ -6183,6 +6616,15 @@ msgstr ""
 "Appelle ``get_loss_gradient_reconstruction_error`` avec des gradients "
 "cibles et une perte de reconstruction. Il peut aussi renvoyer les "
 "gradients de cette erreur par rapport à l'entrée."
+
+#: ../../docstring of
+#: paname.signal_extraction.extractors.AllParametersGradientReconstructionErrorExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.AllParametersGradientReconstructionErrorModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.AllParametersGradientReconstructionErrorModelWrapper]`"
 
 #: of
 #: paname.signal_extraction.extractors.AllParametersGradientReconstructionErrorExtractor:1
@@ -6205,6 +6647,14 @@ msgstr ""
 "Renvoie les paramètres du modèle en utilisant ``get_parameters``. Sa "
 "méthode ``extract`` ne prend que le model wrapper."
 
+#: ../../docstring of paname.signal_extraction.extractors.ParameterExtractor:1
+msgid ""
+"Bases: "
+":class:`ModelOnlySignalExtractor[paname.signal_extraction.model_wrappers.base.ParameterModelWrapper]`"
+msgstr ""
+"Bases : "
+":class:`ModelOnlySignalExtractor[paname.signal_extraction.model_wrappers.base.ParameterModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.ParameterExtractor:1
 msgid "Extracts the raw parameters of a model (no batch is involved)."
 msgstr "Extrait les paramètres bruts d'un modèle (aucun batch n'est impliqué)."
@@ -6216,6 +6666,14 @@ msgstr "InputShapeExtractor"
 #: ../../source/objects/signal_extractor.rst:198
 msgid "Requires ``get_input_shape``."
 msgstr "Requiert ``get_input_shape``."
+
+#: ../../docstring of paname.signal_extraction.extractors.InputShapeExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.InputShapeModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.InputShapeModelWrapper]`"
 
 #: of paname.signal_extraction.extractors.InputShapeExtractor:1
 msgid "Extracts the shape of each input sample in a batch."
@@ -6229,7 +6687,14 @@ msgstr "EmbeddingsExtractor"
 msgid "Returns embeddings using ``get_embeddings``."
 msgstr "Renvoie des embeddings en utilisant ``get_embeddings``."
 
+#: ../../docstring of paname.signal_extraction.extractors.EmbeddingsExtractor:1
+msgid ""
+"Bases: :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.EmbeddingsModelWrapper]`"
+msgstr ""
+"Bases : :class:`SignalExtractor[paname.typing.BatchT, "
+"paname.signal_extraction.model_wrappers.base.EmbeddingsModelWrapper]`"
+
 #: of paname.signal_extraction.extractors.EmbeddingsExtractor:1
 msgid "Extracts the model's embeddings."
 msgstr "Extrait les embeddings du modèle."
-
