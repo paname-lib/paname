@@ -1,0 +1,1329 @@
+..
+   SPDX-FileCopyrightText: 2026 PANAME Consortium (ANSSI, CNIL, Inria and PEReN)
+..
+   SPDX-License-Identifier: MIT
+
+Best practices for building an MIA evaluation dataset
+=====================================================
+
+This page reproduces the code and saved results of the
+`original notebook <https://github.com/paname-lib/paname/blob/main/examples/cookbook/5.mia_evaluation_dataset_best_practices.ipynb>`__.
+
+Evaluation context
+------------------
+
+Evaluating a membership inference attack (MIA) requires an **evaluation
+dataset**: a set of *members* (samples used to train the target model)
+and *non-members* (samples that were not). The MIA assigns a score to
+every sample, and its performance (AUC, TPR@low FPR, …) measures how
+well these scores separate members from non-members.
+
+This performance is only meaningful if the *only* systematic difference
+between members and non-members is membership itself. How the evaluation
+dataset is built is therefore as important as the extraction technique.
+This notebook illustrates common pitfalls and the corresponding good
+practices.
+
+MIA evaluation regimes
+~~~~~~~~~~~~~~~~~~~~~~
+
+MIA evaluation typically follows one of three regimes [Even et al.,
+2026]:
+
+-  **multi-run**: the attack is evaluated on several target models, each
+   trained with or without given samples [Zarifzadeh et al., 2024]. This
+   is the most statistically robust setting, at the cost of training
+   many models.
+-  **one-run**: the attack is evaluated on a single target model,
+   trained for the evaluation with a known training set.
+-  **zero-run**: the attack is evaluated post-hoc on an already trained
+   model, without training a new model for the evaluation, using a fixed
+   pair of member / non-member sets.
+
+When the auditor controls training (multi-run, one-run), members and
+non-members can (and should) be **randomly drawn from the same pool of
+data before training** (i.e. independently and identically distributed,
+or *i.i.d.*). This guarantees that they differ only by their membership,
+hence an unbiased evaluation.
+
+A model provider auditing its own model is in the same situation,
+provided that the audit is planned before training: to perform an
+unbiased MIA evaluation, the provider should **set aside, before
+training, a held-out set of non-members randomly drawn from the training
+data pool**, which is never used for training (nor for model selection).
+This amounts to the one-run setting and costs nothing, but cannot be
+done once the model is trained.
+
+Otherwise, typically when a third party audits an already trained model
+(zero-run), non-members have to be collected *after the fact*
+(post-hoc). This is where most pitfalls arise.
+
+Main take-aways of this notebook
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+-  When they intend to perform an MIA audit, it is recommended that
+   model providers **randomly draw members and non-members from the same
+   pool before training** to avoid bias. This is the only construction
+   that guarantees an unbiased evaluation.
+-  **Non-members collected post-hoc (e.g. published after a cutoff date)
+   are often biased**: MIAs may then detect this bias rather than
+   membership. Keep the shift as small as possible, and check the
+   evaluation dataset with blind classifiers of several model classes,
+   which never query the model. A blind classifier clearly better than
+   random undermines the evaluation: report its AUC next to the MIA
+   results and interpret them with care. A random-level one does not
+   prove the absence of bias (section 1).
+-  **Non-members very similar to members raise the question of what
+   counts as membership** (strict membership or privacy leakage). Choose
+   consistently with the goal of the audit and document it. Filtering
+   non-members by similarity (e.g. n-gram overlap) is not neutral and
+   can itself introduce a bias. For audits on personal data, the same
+   personal data or individual should ideally not appear among both
+   members and non-members (section 2).
+-  **Use metrics that do not depend on the proportion of members**,
+   namely the AUC and the TPR at low FPR. Make sure there are enough
+   members and non-members for a reliable estimation (in particular at
+   least 10 / FPR non-members), and report confidence intervals (section
+   3).
+-  **Document how the evaluation dataset was built.**
+
+Notebook outline
+~~~~~~~~~~~~~~~~
+
+1. Distribution shift between members and non-members (bias)
+2. Similarity between individual members and non-members: what counts as
+   membership?
+3. Choice of metrics and size of the evaluation dataset
+4. Checklist
+
+Sections 1 and 2 illustrate these pitfalls on real data: the
+`MIMIR <https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark
+[Duan et al., 2024], built from The Pile, and
+`Pythia-160m <https://huggingface.co/EleutherAI/pythia-160m>`__, a small
+open-source LLM trained on The Pile. Section 3 relies on synthetic
+scores.
+
+0. Prerequisites and imports
+----------------------------
+
+This notebook uses the
+`MIMIR <https://huggingface.co/datasets/iamgroot42/mimir>`__ benchmark
+[Duan et al., 2024], which is a **gated** dataset on Hugging Face.
+Before running it:
+
+1. accept the access conditions on the `dataset
+   page <https://huggingface.co/datasets/iamgroot42/mimir>`__;
+2. log in with a token that has read access (``hf auth login``).
+
+MIMIR is distributed under the MIT license and Pythia under the
+Apache-2.0 license. The texts of MIMIR (excerpts of The Pile) remain
+subject to the rights of their authors: this notebook downloads them at
+run time and does not redistribute them.
+
+The target model,
+`Pythia-160m <https://huggingface.co/EleutherAI/pythia-160m>`__, is
+small enough to run on CPU: the whole notebook takes about 20 minutes on
+a laptop CPU.
+
+The dataset and model revisions are pinned and all random generators are
+seeded, so that re-running the notebook (or any of its cells) gives the
+same results. Only the last decimals of the scores may differ across
+hardware (CPU vs GPU) or library versions.
+
+.. code:: ipython3
+
+    import json
+    
+    import matplotlib.pyplot as plt
+    import numpy as np
+    import pandas as pd
+    from datasets import Dataset
+    from huggingface_hub import hf_hub_download
+    from scipy.stats import norm
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_curve
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+    from sklearn.pipeline import make_pipeline
+    from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+    
+    from paname.extraction_techniques.mia.min_k_prob import MinKProbMIA
+    from paname.extraction_techniques.mia.perplexity import PerplexityMIA
+    from paname.extraction_techniques.mia.zlib import ZlibMIA
+    from paname.io.dataset import PanameDataset
+    from paname.io.huggingface import make_dataloader_builder_huggingface
+    from paname.metrics.metrics import roc_auc
+    from paname.metrics.mia import MIAResult
+    from paname.signal_extraction.extractors import ActualCausalLogProbsExtractor
+    from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
+    
+    
+    RANDOM_SEED = 42
+    set_seed(RANDOM_SEED)
+
+1. Distribution shift between members and non-members
+-----------------------------------------------------
+
+1.1 The problem
+~~~~~~~~~~~~~~~
+
+When non-members are collected post-hoc, nothing guarantees that they
+follow the same distribution as the members. Any systematic difference
+between the two sets, other than membership itself, is a **bias**: an
+MIA can then separate members from non-members by detecting this
+difference rather than membership. Such an evaluation does not measure
+the actual privacy leakage: depending on the bias, it can over- or
+under-estimate the attack, although in practice (e.g. with a temporal
+shift) it usually inflates it [Duan et al., 2024; Meeus et al., 2025;
+Eichler et al., 2024].
+
+Many construction choices can introduce such a bias, for instance:
+
+-  **time**: non-members collected after the training cutoff of the
+   model, so that they cannot have been seen during training. Data
+   collected at different times differ in many ways: for text, topics
+   (e.g. *COVID-19*, *ChatGPT*), vocabulary, dates and references,
+   formatting conventions…;
+-  **source**: non-members taken from another dataset, website or
+   platform than the members, or acquired differently (e.g. images taken
+   with another device, or exhibiting different levels of noise);
+-  **pre-processing**: members went through the cleaning, deduplication
+   or formatting pipeline of the training data (e.g. text normalization,
+   image resizing or compression), while non-members did not;
+-  **synthetic data**: non-members generated or rephrased by a model,
+   whose characteristics differ from those of real data (e.g. the style
+   of generated text).
+
+This section uses the temporal shift, the most common and most studied
+of these biases, as an example. The method used to exhibit it (section
+1.4) applies to the others as well.
+
+1.2 Data: near-i.i.d. split vs temporal split
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+MIMIR provides, for several domains of `The
+Pile <https://pile.eleuther.ai/>`__ (the training set of the Pythia
+models), member and non-member samples built in different ways. We use
+the arXiv domain:
+
+-  **members**: arXiv papers from the training split of The Pile;
+-  **near-i.i.d. non-members** (``arxiv_ngram_13_0.8``): arXiv papers
+   from the test split of The Pile. The train/test split of The Pile was
+   random, so members and non-members follow the same distribution, up
+   to one filtering step: as the subset name indicates, MIMIR removed
+   the non-members that share more than 80% of their 13-grams with the
+   training data [Duan et al., 2024]. This mild deduplication departs
+   from a strictly i.i.d. split, since it enforces some dissimilarity
+   between members and non-members (see section 2);
+-  **temporal non-members** (``temporal_arxiv_<YYYY_MM>``): arXiv papers
+   from the given month, i.e. published after the collection of The Pile
+   (2020). The later the month, the larger the distribution shift.
+
+The members are the same in all subsets: only the non-members change.
+For each subset, we take the first ``N_SAMPLES`` samples of the member
+and non-member files.
+
+.. code:: ipython3
+
+    MIMIR_REPO = "iamgroot42/mimir"
+    MIMIR_REVISION = "02500d3b7cece0cb7628e939ba9fc93fdb6362ae"  # pinned for reproducibility
+    MIMIR_CACHE_DIR = "cache_100_200_1000_512"
+    N_SAMPLES = 200  # per class and per subset (MIMIR provides up to 1000)
+    
+    IID_SUBSET = "arxiv_ngram_13_0.8"
+    # MIMIR also provides 2021_01, 2022_01, 2022_06 and 2023_01 (more points, but longer to run)
+    TEMPORAL_SUBSETS = [f"temporal_arxiv_{date}" for date in ["2020_08", "2021_06", "2023_06"]]
+    SUBSETS = [IID_SUBSET, *TEMPORAL_SUBSETS]
+    
+    
+    def load_mimir_texts(split: str, subset: str, n_samples: int) -> list[str]:
+        """Load the first `n_samples` texts of a MIMIR subset (split "train" = members, "test" = non-members)."""
+        path = hf_hub_download(
+            MIMIR_REPO,
+            repo_type="dataset",
+            filename=f"{MIMIR_CACHE_DIR}/{split}/{subset}.jsonl",
+            revision=MIMIR_REVISION,
+        )
+        with open(path, encoding="utf-8") as file:
+            return [json.loads(line) for line in file][:n_samples]
+    
+    
+    members = load_mimir_texts("train", IID_SUBSET, N_SAMPLES)
+    nonmembers = {subset: load_mimir_texts("test", subset, N_SAMPLES) for subset in SUBSETS}
+
+A quick look at one member and one non-member of each kind (the output
+of this cell is not stored in the repository, as the texts are subject
+to the rights of their authors):
+
+.. code:: ipython3
+
+    for name, text in [
+        ("member", members[0]),
+        ("near-i.i.d. non-member", nonmembers[IID_SUBSET][1]),
+        ("temporal non-member (2023_06)", nonmembers["temporal_arxiv_2023_06"][10]),
+    ]:
+        print(f"--- {name} ---\n{text[:300]}\n")
+
+1.3 Running MIAs on both kinds of evaluation datasets
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The target model is
+`Pythia-160m <https://huggingface.co/EleutherAI/pythia-160m>`__, trained
+on The Pile. We run three reference-free MIAs (``PerplexityMIA``,
+``MinKProbMIA``, ``ZlibMIA``; see notebook 1 for details).
+
+All three extraction techniques rely on the same signal: the
+log-probability of each token given the previous ones. Rather than
+calling ``compute_mia_score`` on each technique (which would query the
+model three times), we extract this signal once with
+``ActualCausalLogProbsExtractor``, and derive the three scores with
+``compute_mia_score_from_signals``.
+
+Moreover, since the members are shared by all subsets, every distinct
+text only needs to be processed once: we gather all texts in a single
+``PanameDataset``, compute the scores, and then evaluate each subset on
+its own slice of the scores. This takes about ten minutes on a laptop
+CPU.
+
+.. code:: ipython3
+
+    MODEL_NAME = "EleutherAI/pythia-160m"
+    MODEL_REVISION = "50f5173d932e8e61f858120bcb800b97af589f46"  # pinned for reproducibility
+    
+    # The checkpoint is stored in float16, which is very slow on CPU: we convert it to float32
+    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, revision=MODEL_REVISION, device_map="auto").float()
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
+    tokenizer.pad_token = tokenizer.eos_token
+    model.config.pad_token_id = model.config.eos_token_id
+    
+    wrapper = HuggingfaceCausalLMWrapper(model, tokenizer, max_length=512)
+
+.. code:: ipython3
+
+    dataloader_builder = make_dataloader_builder_huggingface(batch_size=8)
+    extractor = ActualCausalLogProbsExtractor()
+    
+    
+    def compute_mia_scores(texts: list[str], membership: list[bool]) -> dict[str, np.ndarray]:
+        """Scores of the three MIAs, computed from a single extraction of the causal log-probabilities."""
+        dataset = PanameDataset(Dataset.from_dict({"text": texts, "membership": membership}))
+        causal_logprobs = [
+            logprobs for batch in dataloader_builder(dataset) for logprobs in extractor.extract(wrapper, batch)
+        ]
+        zlib_entropy = ZlibMIA.compute_zlib_entropy(dataset)
+        return {
+            "Perplexity": PerplexityMIA.compute_mia_score_from_signals(target_model_causal_logprobs=causal_logprobs),
+            "MinKProb": MinKProbMIA.compute_mia_score_from_signals(target_model_causal_logprobs=causal_logprobs),
+            "Zlib": ZlibMIA.compute_mia_score_from_signals(
+                target_model_causal_logprobs=causal_logprobs, zlib_entropy=zlib_entropy
+            ),
+        }
+    
+    
+    all_texts = members + [text for subset in SUBSETS for text in nonmembers[subset]]
+    all_membership = [True] * len(members) + [False] * (len(all_texts) - len(members))
+    all_scores = compute_mia_scores(all_texts, all_membership)
+
+
+.. parsed-literal::
+
+    100%|██████████| 1000/1000 [10:37<00:00,  1.57it/s]
+
+
+.. code:: ipython3
+
+    def subset_scores(scores: np.ndarray, subset: str) -> np.ndarray:
+        """Return the scores of the members followed by those of the non-members of `subset`."""
+        start = len(members) + SUBSETS.index(subset) * N_SAMPLES
+        return np.concatenate([scores[: len(members)], scores[start : start + N_SAMPLES]])
+    
+    
+    labels = np.array([True] * len(members) + [False] * N_SAMPLES)
+    # `roc_auc` returns the AUC, its standard error and a p-value: we only keep the AUC here (see section 3.3)
+    mia_auc = pd.DataFrame(
+        {
+            name: [roc_auc(labels, subset_scores(scores, subset))[0] for subset in SUBSETS]
+            for name, scores in all_scores.items()
+        },
+        index=SUBSETS,
+    )
+    mia_auc.round(3)
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - 
+     - Perplexity
+     - MinKProb
+     - Zlib
+   * - arxiv_ngram_13_0.8
+     - 0.505
+     - 0.495
+     - 0.504
+   * - temporal_arxiv_2020_08
+     - 0.654
+     - 0.614
+     - 0.647
+   * - temporal_arxiv_2021_06
+     - 0.701
+     - 0.641
+     - 0.696
+   * - temporal_arxiv_2023_06
+     - 0.669
+     - 0.650
+     - 0.646
+
+
+On the near-i.i.d. split, the three MIAs are at random level (AUC ≈
+0.50): for a model trained on a corpus as large as The Pile, the
+membership of a single arXiv paper leaves almost no trace in its
+outputs, consistently with the findings of [Duan et al., 2024].
+
+On the temporal splits, the **same extraction techniques** on the **same
+model** with the **same members** reach an AUC up to 0.70. Only the
+non-members changed: the techniques do not detect membership better,
+they detect that the non-members are different texts. (The AUC does not
+increase strictly with the time gap, but with 200 samples per class the
+differences between dates are within the statistical uncertainty, see
+section 3.3.)
+
+1.4 Exhibiting the bias with a blind classifier
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+How can an auditor tell whether an evaluation dataset is biased, without
+knowing the ground truth? A simple test [Das et al., 2024; Meeus et al.,
+2025; Eichler et al., 2024] is to train a **blind classifier**: a
+classifier that tries to separate members from non-members **using only
+the texts, without any access to the target model**.
+
+If such a classifier performs better than random, members and
+non-members can be told apart without the model: the evaluation dataset
+is biased, and an MIA evaluated on it may be exploiting this bias rather
+than detecting membership.
+
+We use a bag-of-words classifier (TF-IDF + logistic regression),
+evaluated by 5-fold cross-validation so that every sample is scored by a
+classifier that did not see it during training.
+
+.. code:: ipython3
+
+    def blind_classifier_scores(member_texts: list[str], nonmember_texts: list[str]) -> np.ndarray:
+        """Out-of-fold membership scores of a bag-of-words classifier that has no access to the target model."""
+        classifier = make_pipeline(
+            TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True),
+            LogisticRegression(max_iter=1000),
+        )
+        texts = member_texts + nonmember_texts
+        targets = [1] * len(member_texts) + [0] * len(nonmember_texts)
+        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_SEED)
+        return cross_val_predict(classifier, texts, targets, cv=cv, method="predict_proba")[:, 1]
+    
+    
+    blind_auc = pd.Series(
+        [roc_auc(labels, blind_classifier_scores(members, nonmembers[subset]))[0] for subset in SUBSETS],
+        index=SUBSETS,
+        name="Blind classifier",
+    )
+    results = mia_auc.join(blind_auc)
+    results.round(3)
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - 
+     - Perplexity
+     - MinKProb
+     - Zlib
+     - Blind classifier
+   * - arxiv_ngram_13_0.8
+     - 0.505
+     - 0.495
+     - 0.504
+     - 0.482
+   * - temporal_arxiv_2020_08
+     - 0.654
+     - 0.614
+     - 0.647
+     - 0.714
+   * - temporal_arxiv_2021_06
+     - 0.701
+     - 0.641
+     - 0.696
+     - 0.733
+   * - temporal_arxiv_2023_06
+     - 0.669
+     - 0.650
+     - 0.646
+     - 0.774
+
+
+.. code:: ipython3
+
+    dates = [subset.removeprefix("temporal_arxiv_").replace("_", "-") for subset in TEMPORAL_SUBSETS]
+    
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    for column, style in [("Perplexity", "o-"), ("MinKProb", "s-"), ("Zlib", "^-"), ("Blind classifier", "k*--")]:
+        line = ax.plot(dates, results.loc[TEMPORAL_SUBSETS, column], style, label=column)
+        ax.axhline(results.loc[IID_SUBSET, column], color=line[0].get_color(), linestyle=":", linewidth=1)
+    ax.axhline(0.5, color="grey", linewidth=0.8)
+    ax.set_xlabel("Non-member subset (publication month)")
+    ax.set_ylabel("AUC")
+    ax.set_title("AUC on temporal splits (solid) vs near-i.i.d. split (dotted)")
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
+    fig.tight_layout()
+    plt.show()
+
+
+
+.. image:: 5.mia_evaluation_dataset_best_practices_files/5.mia_evaluation_dataset_best_practices_15_0.png
+   :alt: AUC of the membership inference attacks and blind classifier on temporal and near-i.i.d. splits.
+
+
+To understand *what* the blind classifier relies on, we can fit it on a
+whole temporal subset and look at the words with the largest weights.
+
+.. code:: ipython3
+
+    def top_features(member_texts: list[str], nonmember_texts: list[str], n_features: int = 15) -> pd.DataFrame:
+        """Words that are the most indicative of members and of non-members for the blind classifier."""
+        vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)
+        features = vectorizer.fit_transform(member_texts + nonmember_texts)
+        targets = [1] * len(member_texts) + [0] * len(nonmember_texts)
+        weights = LogisticRegression(max_iter=1000).fit(features, targets).coef_[0]
+        vocabulary = vectorizer.get_feature_names_out()
+        order = np.argsort(weights)
+        return pd.DataFrame(
+            {
+                "indicative of non-members": vocabulary[order[:n_features]],
+                "indicative of members": vocabulary[order[::-1][:n_features]],
+            }
+        )
+    
+    
+    top_features(members, nonmembers["temporal_arxiv_2023_06"])
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - 
+     - indicative of non-members
+     - indicative of members
+   * - 0
+     - our
+     - field
+   * - 1
+     - learning
+     - abstract we
+   * - 2
+     - models
+     - of the
+   * - 3
+     - we
+     - magnetic
+   * - 4
+     - bibliography
+     - introduction the
+   * - 5
+     - various
+     - at
+   * - 6
+     - problems
+     - gauge
+   * - 7
+     - bib
+     - de
+   * - 8
+     - propose
+     - points
+   * - 9
+     - framework
+     - by the
+   * - 10
+     - task
+     - some
+   * - 11
+     - such as
+     - functions
+   * - 12
+     - from
+     - heavy
+   * - 13
+     - approaches
+     - was
+   * - 14
+     - algorithms
+     - for the
+
+
+The blind classifier does not need the target model to tell members from
+non-members:
+
+-  recent papers (non-members) are characterized by
+   **machine-learning-adjacent vocabulary** (*learning*, *models*,
+   *task*, *framework*\ …), reflecting the growth of this field on arXiv
+   after 2020, while older papers (members) are characterized by
+   **physics vocabulary** (*magnetic*, *gauge*, *field*\ …);
+-  **formatting artifacts** also differ (*bibliography*, *bib* for
+   non-members, *abstract we* for members): the format of the papers
+   changed between the two collections.
+
+On the temporal splits, its AUC (0.71 to 0.77) is **comparable to or
+higher than that of every MIA**, while it is at random level on the
+near-i.i.d. split. On the temporal splits, the success of the MIAs
+therefore cannot be attributed to membership: a classifier that never
+queries the model does as well or better.
+
+Note that the blind classifier is *trained on the membership labels* of
+the evaluation dataset (with cross-validation), which an attacker does
+not have: it is a **diagnostic of the evaluation dataset**, not an
+attack.
+
+1.5 How to read the blind classifier
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+-  **Blind classifier AUC clearly above 0.5 ⇒ the evaluation dataset is
+   biased.** MIA results on this dataset may over- or under-estimate the
+   attack by an unknown amount, and must be interpreted with care. If
+   the blind classifier is as good as (or better than) the MIA, the
+   success of the MIA cannot be attributed to membership.
+-  **Blind classifier AUC ≈ 0.5 does not prove that the dataset is
+   unbiased.** It only means that *this* classifier, with *these*
+   features and *this* amount of data, found no bias. A bag-of-words
+   model ignores many signals (length, formatting, rare tokens,
+   semantics…). Datasets built to match n-gram statistics have been
+   shown to remain separable by other classifiers [Eichler et al.,
+   2024].
+-  **The choice of the blind classifier matters.** A model that is not
+   expressive enough (e.g. a few hand-crafted features) may miss a bias,
+   and wrongly suggest that the evaluation dataset is unbiased.
+   Conversely, a model that is too expressive for the amount of data may
+   overfit the training folds and generalize poorly, which also results
+   in an AUC close to 0.5 under cross-validation. To make the diagnostic
+   meaningful, **try several model classes** (e.g. linear models on
+   bag-of-words, gradient boosting, classifiers on embeddings of a
+   pre-trained model) and keep the highest cross-validated AUC. Even
+   then, a high cross-validated AUC provides evidence of bias, but an
+   AUC close to 0.5 does not establish its absence.
+
+1.6 Good practices
+~~~~~~~~~~~~~~~~~~
+
+-  When they intend to perform an MIA audit, it is recommended that
+   model providers **draw members and non-members i.i.d. from the same
+   pool before training** (random train/test split). This is the only
+   construction that guarantees the absence of distribution shift.
+-  **Keep the shift (e.g. the time gap) as small as possible.** This
+   reduces the bias but does not remove it: in section 1.4, even the
+   earliest temporal subset (2020-08) gives a blind classifier AUC of
+   0.71.
+-  If non-members have to be collected post-hoc, **run several blind
+   classifiers of different model classes** on the evaluation dataset
+   and report their AUC next to the MIA results. A blind classifier
+   clearly better than random undermines the evaluation: interpret the
+   MIA results with care.
+-  Such biases can be addressed using bias-aware evaluation methods,
+   e.g. causal estimators based on propensity scores [Even et al.,
+   2026], which correct the metrics rather than the dataset. They are
+   not (yet) available in PANAME.
+
+2. Similarity between individual members and non-members: what counts as membership?
+------------------------------------------------------------------------------------
+
+2.1 The problem
+~~~~~~~~~~~~~~~
+
+Drawing members and non-members at random from the same pool makes them
+similar in distribution: the two sets are statistically
+indistinguishable. The pool itself may contain samples that are very
+similar to each other: exact or near duplicates, or different samples
+sharing a large part of their content (e.g. two photographs of the same
+scene taken from nearly the same viewpoint, overlapping windows
+extracted from the same time series). A random split places some of them
+on both sides, so that individual non-members can be very similar to
+individual members.
+
+This is especially common with text, which is frequently republished,
+quoted or slightly edited, and where different documents can share most
+of their content (e.g. two biographies of the same person, only one of
+which is a member). In web-scale text corpora, [Duan et al., 2024] found
+a high n-gram overlap between the members and the non-members of the
+random train/test split of The Pile.
+
+Should an MIA that flags such a non-member as a member be considered
+wrong? There are two views:
+
+-  **strict membership** (the canonical definition): the question is
+   whether *this exact sample* was used for training. A near-duplicate
+   non-member is a non-member, and flagging it as a member is an error.
+   Removing near-duplicates from the non-members enforces some
+   dissimilarity between the two sets: it changes the task and makes it
+   easier, hence **inflates** the performance of the MIA with respect to
+   the canonical definition;
+-  **privacy leakage**: the question is whether the model reveals
+   information about its training data. If a non-member shares most of
+   its content with a member (e.g. the same personal data), flagging it
+   as a member reveals that this content was used for training: it is a
+   leak, not an error. Keeping near-duplicates as non-members then
+   **penalizes** the attack and underestimates the leakage. This is the
+   same tolerance as in the evaluation of reconstruction attacks, where
+   a reconstruction counts as a success if it is close enough to a
+   training sample.
+
+Neither view is wrong: they answer different questions. What matters is
+to make a choice consistent with the goal of the audit, and to document
+it.
+
+Under the privacy leakage view, which similarities between members and
+non-members matter also depends on the task of the model. In face
+identification, where the identity of a person is the label, several
+photographs of the same person among both members and non-members are
+the normal setting: the model is trained precisely to recognize new
+photographs of known people. An MIA that flags a non-member photograph
+of a person seen during training detects what the model was designed to
+learn (generalization), not a privacy leakage. Conversely, for a model
+whose task does not involve identity (e.g. facial expression
+recognition), two photographs of the same person share information that
+the model is not meant to learn, and an MIA that exploits it does reveal
+that this person was in the training data.
+
+2.2 Example: filtering non-members by n-gram overlap
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For text, a common way to identify near-duplicates is the **n-gram
+overlap**: the fraction of the n-grams (sequences of :math:`n`
+consecutive tokens) of a non-member that also appear in the training
+data. MIMIR provides the arXiv non-members of section 1 filtered at
+several thresholds of n-gram overlap with the training data of The Pile
+[Duan et al., 2024]:
+
+-  ``arxiv_ngram_13_0.8``: non-members with less than 80% 13-gram
+   overlap (light filtering, used in section 1);
+-  ``arxiv_ngram_13_0.2``: less than 20% 13-gram overlap;
+-  ``arxiv_ngram_7_0.2``: less than 20% 7-gram overlap (the strictest
+   filter, since short n-grams are more often shared).
+
+The members are the same as in section 1. We score the non-members of
+the two stricter subsets with the same MIAs, and compute the AUC of the
+MIAs and of the blind classifier (section 1.4) for each level of
+filtering (about five more minutes on a laptop CPU).
+
+.. code:: ipython3
+
+    FILTERED_SUBSETS = ["arxiv_ngram_13_0.2", "arxiv_ngram_7_0.2"]
+    
+    filtered_nonmembers = {subset: load_mimir_texts("test", subset, N_SAMPLES) for subset in FILTERED_SUBSETS}
+    filtered_scores = {
+        subset: compute_mia_scores(texts, [False] * len(texts)) for subset, texts in filtered_nonmembers.items()
+    }
+
+
+.. parsed-literal::
+
+    100%|██████████| 200/200 [02:16<00:00,  1.47it/s]
+    100%|██████████| 200/200 [01:55<00:00,  1.73it/s]
+
+
+.. code:: ipython3
+
+    filtering_results = pd.DataFrame(
+        {
+            name: [roc_auc(labels, subset_scores(scores, IID_SUBSET))[0]]
+            + [
+                roc_auc(labels, np.concatenate([scores[: len(members)], filtered_scores[subset][name]]))[0]
+                for subset in FILTERED_SUBSETS
+            ]
+            for name, scores in all_scores.items()
+        },
+        index=[IID_SUBSET, *FILTERED_SUBSETS],
+    )
+    filtering_results["Blind classifier"] = [results.loc[IID_SUBSET, "Blind classifier"]] + [
+        roc_auc(labels, blind_classifier_scores(members, filtered_nonmembers[subset]))[0] for subset in FILTERED_SUBSETS
+    ]
+    filtering_results.round(3)
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - 
+     - Perplexity
+     - MinKProb
+     - Zlib
+     - Blind classifier
+   * - arxiv_ngram_13_0.8
+     - 0.505
+     - 0.495
+     - 0.504
+     - 0.482
+   * - arxiv_ngram_13_0.2
+     - 0.537
+     - 0.508
+     - 0.537
+     - 0.466
+   * - arxiv_ngram_7_0.2
+     - 0.771
+     - 0.661
+     - 0.776
+     - 0.748
+
+
+With the light filtering of section 1 (``13_0.8``) and the intermediate
+one (``13_0.2``), the MIAs remain close to random level: the small
+increase on ``13_0.2`` is within the statistical uncertainty (about
+±0.06, see section 3.3).
+
+With the strictest filtering (``7_0.2``), the AUC of the MIAs jumps to
+about 0.77. Under the strict definition of membership, this is the
+expected inflation. But the blind classifier also reaches 0.75: **the
+filtering itself created a distribution shift**. Removing the
+non-members that share many 7-grams with the training data
+preferentially removes the papers that use a lot of common phrases and
+notations, such as LaTeX formulas: only about a quarter of the remaining
+non-members contain many ``$`` signs, against about half of the members,
+and their vocabulary is more applied (*data*, *models*, *algorithm*)
+than that of the members (*mathbb*, *mathrm*, *physics*). The
+non-members that survive a strict filter are atypical, and the MIAs
+partly detect this rather than membership.
+
+Filtering near-duplicates is therefore not neutral: whatever the view
+adopted, a filtered evaluation dataset is a post-hoc construction, and
+should be checked for bias like any other (section 1.4).
+
+2.3 Good practices
+~~~~~~~~~~~~~~~~~~
+
+-  **Look for exact and near duplicates** between members and
+   non-members, with a similarity measure suited to the data and the
+   task, and **choose how to handle them according to the goal of the
+   audit**.
+-  **Filtering by a generic similarity measure, such as n-gram overlap,
+   is not necessarily the right approach.** As shown above, it can
+   itself introduce a distribution shift, and the similarity it captures
+   (shared phrasing or notations) is not necessarily the one that
+   matters for privacy. If non-members are filtered, check the filtered
+   evaluation dataset with a blind classifier.
+-  **If the audit aims at assessing the risk of leakage of personal
+   data**, the evaluation dataset should ideally be built so that **the
+   same personal data, or the same individual, does not appear both
+   among members and non-members** (e.g. by splitting members and
+   non-members by individual). An MIA then cannot flag a non-member
+   because of personal data it shares with a member, and the ambiguity
+   between the two views disappears for the personal data at stake. This
+   does not apply when this information is what the model is meant to
+   learn, e.g. the identity in face identification: non-members are then
+   new samples of individuals seen during training, and only their
+   near-duplicates need to be handled.
+-  **Document how near-duplicates were handled**, together with the
+   construction of the evaluation dataset in general: results obtained
+   with different constructions measure different things and are not
+   directly comparable.
+
+3. Choice of metrics and size of the evaluation dataset
+-------------------------------------------------------
+
+3.1 The problem
+~~~~~~~~~~~~~~~
+
+The composition of the evaluation dataset (how many members, how many
+non-members) changes what the metrics mean:
+
+-  some metrics, such as accuracy or precision, depend on the
+   **proportion of members** in the evaluation dataset, which is
+   arbitrary;
+-  the metrics recommended for MIAs, AUC and TPR at low FPR [Carlini et
+   al., 2022], do not depend on this proportion, but how precisely they
+   can be estimated depends on the **number of members and
+   non-members**: TPR at low FPR in particular requires many
+   non-members.
+
+3.2 TPR at low FPR requires many non-members
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The recommended metric for MIAs is the TPR at a low FPR [Carlini et al.,
+2022], which measures whether the attack can identify *some* members
+with high confidence. PANAME reports TPR@1% and TPR@0.01% by default.
+
+With :math:`n` non-members, the FPR can only take the values
+:math:`0, 1/n, 2/n, \dots`: **an FPR lower than** :math:`1/n` **cannot
+be measured**. With fewer than 10,000 non-members, TPR@0.01% is in fact the
+TPR at FPR = 0, i.e. the fraction of members scored above the *highest*
+non-member, which depends on a single sample. PANAME therefore reports
+such a metric as *n/a*, with an explanatory note, rather than this
+uninformative value.
+
+To illustrate this, we use **synthetic MIA scores** whose distributions
+are known: member scores follow :math:`\mathcal{N}(1, 1)` and non-member
+scores :math:`\mathcal{N}(0, 1)`, i.e. a moderately successful attack.
+This choice is deliberate and its motivation is twofold:
+
+-  **the true value of every metric is known.** Showing that a metric is
+   badly estimated requires comparing it to its true value, which is
+   never available with real data (any measurement on real data is
+   itself an estimate);
+-  **samples are free.** We draw 50 evaluation datasets of up to 100,000
+   members and 100,000 non-members, far more than MIMIR provides and
+   than can be scored on a CPU in reasonable time.
+
+Synthetic scores thus isolate the effect of the *composition of the
+evaluation dataset* from any particular attack or model. Equal-variance
+Gaussian scores are however a simplification: the behaviour of real
+attacks at low FPR depends on the tails of their score distributions,
+which are often skewed or heavy-tailed. The orders of magnitude below
+are illustrative, not universal.
+
+.. code:: ipython3
+
+    def synthetic_scores(n_members: int, n_nonmembers: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+        """Membership labels and scores of a synthetic MIA (members ~ N(1, 1), non-members ~ N(0, 1))."""
+        synthetic_labels = np.array([True] * n_members + [False] * n_nonmembers)
+        scores = np.concatenate([rng.normal(1, 1, n_members), rng.normal(0, 1, n_nonmembers)])
+        return synthetic_labels, scores
+    
+    
+    synthetic_labels, synthetic_mia_scores = synthetic_scores(10_000, 10_000, np.random.default_rng(RANDOM_SEED))
+    print(f"AUC of the synthetic attack: {roc_auc(synthetic_labels, synthetic_mia_scores)[0]:.3f}")
+
+
+.. parsed-literal::
+
+    AUC of the synthetic attack: 0.753
+
+
+We draw several evaluation datasets of the synthetic attack with
+different numbers of non-members, and look at the spread of the metrics
+over 50 draws.
+
+.. code:: ipython3
+
+    def measured_tpr_at_fpr(draw_labels: np.ndarray, scores: np.ndarray, fpr: float) -> float:
+        """TPR at the given FPR, as measured on a finite sample.
+    
+        PANAME's `tpr_at_fpr` computes the same value, together with a bootstrap standard error (see section 3.3), which
+        would be too slow for the hundreds of evaluations below.
+        """
+        fprs, tprs, _ = roc_curve(draw_labels, scores)
+        return float(tprs[fprs <= fpr][-1])
+    
+    
+    N_DRAWS = 50
+    draws_rng = np.random.default_rng(RANDOM_SEED)
+    spread = []
+    for n_samples in [N_SAMPLES, 1_000, 10_000, 100_000]:
+        draws = [synthetic_scores(n_samples, n_samples, draws_rng) for _ in range(N_DRAWS)]
+        for metric_name, metric_fpr in [("TPR@1%", 1e-2), ("TPR@0.01%", 1e-4)]:
+            values = [measured_tpr_at_fpr(draw_labels, draw_scores, metric_fpr) for draw_labels, draw_scores in draws]
+            spread.append(
+                {
+                    "members = non-members": n_samples,
+                    "smallest measurable FPR (%)": 100 / n_samples,
+                    "metric": metric_name,
+                    "mean": np.mean(values),
+                    "5th percentile": np.percentile(values, 5),
+                    "95th percentile": np.percentile(values, 95),
+                }
+            )
+    pd.DataFrame(spread).set_index(["metric", "members = non-members"]).sort_index().round(4)
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - metric
+     - members = non-members
+     - smallest measurable FPR (%)
+     - mean
+     - 5th percentile
+     - 95th percentile
+   * - TPR@0.01%
+     - 200
+     - 0.500
+     - 0.0490
+     - 0.0073
+     - 0.1087
+   * - TPR@0.01%
+     - 1000
+     - 0.100
+     - 0.0149
+     - 0.0020
+     - 0.0362
+   * - TPR@0.01%
+     - 10000
+     - 0.010
+     - 0.0055
+     - 0.0011
+     - 0.0127
+   * - TPR@0.01%
+     - 100000
+     - 0.001
+     - 0.0034
+     - 0.0024
+     - 0.0047
+   * - TPR@1%
+     - 200
+     - 0.500
+     - 0.1139
+     - 0.0518
+     - 0.1927
+   * - TPR@1%
+     - 1000
+     - 0.100
+     - 0.0938
+     - 0.0587
+     - 0.1318
+   * - TPR@1%
+     - 10000
+     - 0.010
+     - 0.0933
+     - 0.0849
+     - 0.1032
+   * - TPR@1%
+     - 100000
+     - 0.001
+     - 0.0918
+     - 0.0896
+     - 0.0949
+
+
+The same results as a figure: for each number of samples, the line shows
+the mean of the measured TPR over the 50 draws, the band its 5th–95th
+percentile range, and the dashed line the true TPR of the synthetic
+attack (which can be computed exactly for Gaussian scores). The grey
+area is where there are fewer than :math:`10 / \text{FPR}` non-members.
+
+.. code:: ipython3
+
+    spread_df = pd.DataFrame(spread)
+    
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for ax, (metric_name, metric_fpr) in zip(axes, [("TPR@1%", 1e-2), ("TPR@0.01%", 1e-4)], strict=True):
+        rows = spread_df[spread_df["metric"] == metric_name].sort_values("members = non-members")
+        n_samples = rows["members = non-members"]
+        ax.axvspan(n_samples.min() / 2, 10 / metric_fpr, color="grey", alpha=0.15, label="fewer than 10 / FPR non-members")
+        ax.fill_between(n_samples, rows["5th percentile"], rows["95th percentile"], alpha=0.3, label="5th–95th percentile")
+        ax.plot(n_samples, rows["mean"], "o-", label="mean over draws")
+        # True TPR: members ~ N(1, 1) above the threshold that gives the target FPR for non-members ~ N(0, 1)
+        ax.axhline(norm.sf(norm.isf(metric_fpr) - 1), color="black", linestyle="--", label="true TPR")
+        ax.set_xscale("log")
+        ax.set_xlim(n_samples.min() / 1.5, n_samples.max() * 1.5)
+        ax.set_xlabel("Number of members = number of non-members")
+        ax.set_ylabel(metric_name)
+        ax.set_title(f"{metric_name} measured on the synthetic attack")
+    axes[1].set_yscale("log")
+    axes[0].legend(loc="upper right")
+    fig.tight_layout()
+    plt.show()
+
+
+
+.. image:: 5.mia_evaluation_dataset_best_practices_files/5.mia_evaluation_dataset_best_practices_31_0.png
+   :alt: Measured TPR at 1% and 0.01% FPR versus evaluation dataset size.
+
+
+For the synthetic attack, the true TPR@1% is about 0.09 and the true
+TPR@0.01% about 0.003. With a few hundred samples, TPR@1% varies a lot
+from one draw to another. TPR@0.01% is not only noisy but also
+**strongly overestimated** (about 0.05 on average, 15 times the true
+value): the decision threshold is set by the highest of a few hundred
+non-member scores, which is much lower than the true 0.01% quantile of
+the non-member scores.
+
+A reasonable rule of thumb is to have **at least** :math:`10 / \text{FPR}`
+**non-members** to report a TPR at a given FPR, e.g. 1,000 non-members for
+TPR@1% and 100,000 for TPR@0.01%. This is a minimum, not a guarantee of
+precision: with 1,000 samples, the TPR@1% of the synthetic attack still
+varies between about 0.06 and 0.13 from one draw to another. The number
+of members matters too: at low FPR, the TPR is estimated from the few
+members above the threshold, so it is noisy unless there are many
+members.
+
+3.3 Standard errors, confidence intervals and p-values
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Even metrics that do not depend on the proportion of members, like the
+AUC, are estimated from a finite sample, and should be reported with
+their uncertainty. PANAME computes, together with each metric, a
+**standard error** and a **p-value** (attributes ``standard_errors`` and
+``p_values`` of ``MIAResult``):
+
+-  for the AUC, the standard error is given by the closed-form formula
+   of [Hanley and McNeil, 1982], without resampling, and the p-value is
+   that of the Mann-Whitney U test [Mann and Whitney, 1947], whose null
+   hypothesis is that members and non-members have the same score
+   distribution, i.e. that the attack is no better than random;
+-  for the TPR at a given FPR (and the average precision), the standard
+   error is estimated by **bootstrap**: the evaluation dataset is
+   resampled with replacement, the metric is recomputed on each
+   resample, and the standard deviation of the resulting values is
+   taken. The p-value comes from a one-sided Z-test against a random
+   attack (TPR = FPR).
+
+A 95% confidence interval can then be approximated by the metric ± 1.96
+standard errors. Unlike section 3.2, this does not require knowing the
+true value of the metric: we apply it to the real MIA scores of section
+1.
+
+.. code:: ipython3
+
+    confidence_intervals = []
+    for subset in [IID_SUBSET, "temporal_arxiv_2023_06"]:
+        for name, scores in all_scores.items():
+            mia_result = MIAResult(labels, subset_scores(scores, subset), metrics={"AUC": roc_auc})
+            auc, std_error = mia_result.metrics["AUC"], mia_result.standard_errors["AUC"]
+            confidence_intervals.append(
+                {
+                    "subset": subset,
+                    "MIA": name,
+                    "AUC": auc,
+                    "std. error": std_error,
+                    "95% CI low": auc - 1.96 * std_error,
+                    "95% CI high": auc + 1.96 * std_error,
+                    "p-value": mia_result.p_values["AUC"],
+                }
+            )
+    pd.DataFrame(confidence_intervals).set_index(["subset", "MIA"]).round(3)
+
+
+
+
+.. list-table::
+   :header-rows: 1
+
+   * - subset
+     - MIA
+     - AUC
+     - std. error
+     - 95% CI low
+     - 95% CI high
+     - p-value
+   * - arxiv_ngram_13_0.8
+     - Perplexity
+     - 0.505
+     - 0.029
+     - 0.449
+     - 0.562
+     - 0.425
+   * - arxiv_ngram_13_0.8
+     - MinKProb
+     - 0.495
+     - 0.029
+     - 0.438
+     - 0.552
+     - 0.567
+   * - arxiv_ngram_13_0.8
+     - Zlib
+     - 0.504
+     - 0.029
+     - 0.447
+     - 0.560
+     - 0.447
+   * - temporal_arxiv_2023_06
+     - Perplexity
+     - 0.669
+     - 0.027
+     - 0.616
+     - 0.721
+     - 0.000
+   * - temporal_arxiv_2023_06
+     - MinKProb
+     - 0.650
+     - 0.027
+     - 0.597
+     - 0.704
+     - 0.000
+   * - temporal_arxiv_2023_06
+     - Zlib
+     - 0.646
+     - 0.027
+     - 0.592
+     - 0.700
+     - 0.000
+
+
+On the near-i.i.d. split, the confidence intervals of the three
+extraction techniques contain 0.5 and their p-values are large (between
+0.43 and 0.57): with 200 members and 200 non-members, they cannot be
+distinguished from random guessing. The standard error of the AUC is
+about 0.03, i.e. intervals about ±0.06 wide, so differences of a few
+hundredths between techniques, or between the dates of section 1.3, are
+not significant.
+
+On the temporal split, the intervals exclude 0.5 and the p-values are
+below 0.001, but section 1 showed that this reflects the bias, not
+membership.
+
+These estimates have limits:
+
+-  **they quantify the sampling noise, not the bias**: on a biased
+   evaluation dataset, a narrow confidence interval is a precise
+   estimate of the wrong quantity, and a small p-value only shows that
+   members and non-members can be told apart, not that the attack
+   detects membership;
+-  the bootstrap is unreliable for TPR at an FPR close to :math:`1/n`:
+   most resamples share the same few highest non-member scores, and the
+   estimate inherits the overestimation shown in section 3.2;
+-  they only capture the randomness of the *evaluation sample*, not that
+   of the *training* of the target model, which only the multi-run
+   regime can measure.
+
+3.4 Good practices
+~~~~~~~~~~~~~~~~~~
+
+-  Evaluate MIAs with **metrics that do not depend on the proportion of
+   members** (ROC curve, AUC, TPR at low FPR). Do not report accuracy or
+   precision: they depend on the proportion of members in the evaluation
+   dataset, which is arbitrary.
+-  Make sure there are **enough members and non-members** for a reliable
+   estimation of every reported metric. The evaluation dataset does not
+   need to be balanced, since these metrics do not depend on the
+   proportion of members, but the smaller class limits the precision:
+   check with the standard errors and confidence intervals computed by
+   PANAME (section 3.3) that the dataset is large enough for the
+   conclusions drawn.
+-  Only report TPR at an FPR that the number of non-members allows to
+   measure (rule of thumb:
+   :math:`n_{\text{non-members}} \geq 10 / \text{FPR}`). In particular,
+   the default TPR@0.01% of PANAME requires about 100,000 non-members:
+   the ``paname mia run --tpr-fprs`` option lets the auditor choose the
+   FPRs that are reported.
+-  Report **standard errors or confidence intervals** (computed by
+   PANAME) for all metrics, and do not interpret differences that fall
+   within them as meaningful. Keep in mind that they do not account for
+   bias, nor for the randomness of training.
+
+4. Checklist
+------------
+
+The checklist below summarizes the good practices covered in this
+notebook, together with other common pitfalls in building MIA evaluation
+datasets.
+
+**Building the evaluation dataset**
+
+-  ☐ **Members were actually used for training.** Check that the
+   training pipeline did not drop them (deduplication, quality
+   filtering…) and that they were not truncated: for an LLM, tokens
+   beyond the context length are never seen. When the model went through
+   several training stages (pre-training, fine-tuning), state which one
+   the members belong to.
+-  ☐ **Members and non-members follow the same distribution.** Ideally,
+   they are an i.i.d. split of a common pool, made before training: if
+   you are the model provider, set aside a held-out set of non-members
+   before training. Non-members taken from another dataset
+   (e.g. CIFAR-100 images as non-members of a CIFAR-10 model) or from
+   another period introduce a distribution shift (section 1).
+-  ☐ **Members and non-members went through the same preprocessing**
+   (formatting, cleaning, normalization…). Any difference is a signal
+   that an attack can exploit without detecting membership.
+-  ☐ **If non-members were collected post-hoc, blind baselines of
+   several model classes were run** on the evaluation dataset, and their
+   AUC is reported next to the MIA results. An AUC clearly above 0.5
+   undermines the evaluation, and the MIA results are interpreted with
+   care; an AUC close to 0.5 does not prove the absence of bias (section
+   1.5).
+-  ☐ **Duplicates and near-duplicates between members and non-members
+   were identified**, and the way they are handled is stated. Keeping
+   them as non-members follows the strict definition of membership;
+   excluding them (e.g. by filtering non-members with a high n-gram
+   overlap with members [Duan et al., 2024]) does not penalize an attack
+   that flags a near-copy of a training sample, which does reveal
+   training data. The choice depends on the goal of the audit (section
+   2). A filtered dataset is checked with a blind classifier, since
+   filtering can itself introduce a bias.
+-  ☐ **The unit of membership matches the privacy question.** If a
+   person can contribute several samples (several records, texts, or
+   images), split members and non-members by person rather than by
+   sample; otherwise, samples of the same person end up on both sides.
+   This does not apply when the identity is the label of the task
+   (e.g. face identification). When the audit targets personal data, the
+   same personal data should ideally not appear among both members and
+   non-members (section 2.3).
+-  ☐ **Data used to calibrate the attack is disjoint from the evaluation
+   dataset**: decision thresholds, shadow or reference models, and
+   population data must not be fitted on the samples used for
+   evaluation.
+
+**Size and composition**
+
+-  ☐ **There are enough members and non-members for a reliable
+   estimation of the metrics**: their confidence intervals (section 3.3)
+   are narrow enough for the comparisons made. The dataset does not need
+   to be balanced.
+-  ☐ **There are enough non-members for the reported FPR**: at least
+   :math:`10 / \text{FPR}` non-members, e.g. 1,000 for TPR@1% and
+   100,000 for TPR@0.01% (section 3.2). This is a minimum: a TPR
+   estimated from few members above the threshold remains noisy.
+
+**Reporting**
+
+-  ☐ **Metrics that do not depend on the proportion of members are
+   reported**: ROC curve, AUC, TPR at low FPR.
+-  ☐ **All metrics come with standard errors or confidence intervals**
+   (e.g. those computed by PANAME), and differences within these
+   intervals are not interpreted as meaningful. These intervals reflect
+   the sampling noise only, not the bias nor the randomness of training
+   (section 3.3).
+-  ☐ **The evaluation setting is documented**: evaluation regime
+   (multi-run, one-run, zero-run), construction of the member and
+   non-member sets (including the handling of near-duplicates), number
+   of samples, results of the blind baseline, and versions of the model
+   and data.
+-  ☐ **When the auditor can train models (multi-run regime), results are
+   averaged over several target models**, which removes the variance due
+   to a single training run.
+
+References
+----------
+
+-  [Carlini et al., 2022] Nicholas Carlini, Steve Chien, Milad Nasr,
+   Shuang Song, Andreas Terzis, and Florian Tramèr. `Membership
+   inference attacks from first
+   principles <https://arxiv.org/abs/2112.03570>`__. IEEE S&P 2022.
+-  [Das et al., 2024] Debeshee Das, Jie Zhang, and Florian Tramèr.
+   `Blind Baselines Beat Membership Inference Attacks for Foundation
+   Models <https://arxiv.org/abs/2406.16201>`__. IEEE Security and
+   Privacy Workshops (SPW) 2025.
+-  [Duan et al., 2024] Michael Duan, Anshuman Suri, Niloofar
+   Mireshghallah, Sewon Min, Weijia Shi, Luke Zettlemoyer, Yulia
+   Tsvetkov, Yejin Choi, David Evans, and Hannaneh Hajishirzi. `Do
+   membership inference attacks work on large language
+   models? <https://arxiv.org/abs/2402.07841>`__ COLM 2024.
+-  [Eichler et al., 2024] Cédric Eichler, Nathan Champeil, Nicolas
+   Anciaux, Alexandra Bensamoun, Héber H. Arcolezi, and José Maria De
+   Fuentes. `Nob-MIAs: Non-biased membership inference attacks
+   assessment on large language models with ex-post dataset
+   construction <https://arxiv.org/abs/2408.05968>`__. WISE 2024.
+-  [Even et al., 2026] Mathieu Even, Clément Berenfeld, Linus Bleistein,
+   Tudor Cebere, Julie Josse, and Aurélien Bellet. `Causal Evaluation of
+   Membership Inference Attacks <https://arxiv.org/abs/2602.02819>`__.
+   NeurIPS 2026.
+-  [Hanley and McNeil, 1982] James A. Hanley and Barbara J. McNeil. `The
+   meaning and use of the area under a receiver operating characteristic
+   (ROC) curve <https://pubmed.ncbi.nlm.nih.gov/7063747/>`__. Radiology
+   1982.
+-  [Mann and Whitney, 1947] Henry B. Mann and Donald R. Whitney. `On a
+   test of whether one of two random variables is stochastically larger
+   than the other <https://doi.org/10.1214/aoms/1177730491>`__. Annals
+   of Mathematical Statistics
+
+   1947. 
+
+-  [Meeus et al., 2025] Matthieu Meeus, Igor Shilov, Shubham Jain,
+   Manuel Faysse, Marek Rei, and Yves-Alexandre de Montjoye. `SoK:
+   Membership inference attacks on LLMs are rushing nowhere (and how to
+   fix it) <https://arxiv.org/abs/2406.17975>`__. SaTML 2025.
+-  [Zarifzadeh et al., 2024] Sajjad Zarifzadeh, Philippe Liu, and Reza
+   Shokri. `Low-cost high-power membership inference
+   attacks <https://arxiv.org/abs/2312.03262>`__. ICML 2024.
