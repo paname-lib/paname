@@ -119,7 +119,9 @@ class MIAResult(ExtractionTechniqueResults):
             raise ValueError("Provide either the 'metrics' dictionary or 'tpr_fprs', not both.")
         if metrics is None:
             metrics = build_mia_metrics(tpr_fprs)
-        self.results = {"mia_scores": list(mia_scores), "membership": list(membership)}
+        membership = list(membership)
+        mia_scores = list(mia_scores)
+        self.results = {"mia_scores": mia_scores, "membership": membership}
         metrics_tuples = {name: metric(membership, mia_scores) for name, metric in metrics.items()}
         self.metrics = {name: value for name, (value, _, _) in metrics_tuples.items()}
         self.standard_errors = {name: std_error for name, (_, std_error, _) in metrics_tuples.items()}
