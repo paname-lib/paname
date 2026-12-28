@@ -152,6 +152,16 @@ def test_mia_result_tpr_fprs():
     assert math.isfinite(result.metrics["TPR@5%"])
 
 
+def test_mia_result_reuses_materialized_iterators():
+    """One-shot iterators remain available to every metric."""
+    result = MIAResult(
+        iter([False, True]),
+        iter([0.0, 1.0]),
+        metrics={"AUC": roc_auc, "AUC_again": roc_auc},
+    )
+    assert result.metrics == {"AUC": 1.0, "AUC_again": 1.0}
+
+
 def test_mia_result_metrics_and_tpr_fprs_conflict():
     """Providing both metrics and tpr_fprs is ambiguous and rejected"""
 
