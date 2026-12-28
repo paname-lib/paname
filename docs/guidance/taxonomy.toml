@@ -13,6 +13,7 @@ orientationNote = "These answers point to approaches to explore."
 
 [tasks]
 "causal_lm" = "Text — causal language modelling"
+"masked_lm" = "Text — masked language modelling"
 "text_classification" = "Text — sequence classification"
 "token_classification" = "Text — token classification"
 "image_classification" = "Images — classification"
@@ -33,6 +34,7 @@ orientationNote = "These answers point to approaches to explore."
 
 [taskLabels]
 "causal_lm" = ["Generate text", "For example, a language model that completes a sentence."]
+"masked_lm" = ["Fill in masked words in a text", "For example, a masked language model such as BERT that predicts hidden tokens."]
 "text_classification" = ["Classify a text", "For example, decide whether a message is spam."]
 "token_classification" = ["Label words in a text", "For example, find names or places."]
 "image_classification" = ["Classify an image", "For example, recognise what is in a photograph."]
@@ -163,7 +165,7 @@ related = []
 
 [facts."reference"]
 label = "Have another model trained on similar data to use as a reference"
-help = "Ideally, the two models were trained on separate examples. You must be able to measure each model's error on the same examples, preparing the inputs consistently."
+help = "Ideally, the two models were trained on separate examples. You must be able to extract the same per-example scalar signal (for example, the loss) from both models on the same examples, preparing the inputs consistently."
 group = "resources"
 related = []
 
@@ -192,6 +194,13 @@ help = "For each position in text you supply, you need a list of likely next tok
 group = "signals"
 related = []
 
+[facts."masked_lm_energy"]
+wrapperMethods = ["get_masked_lm_energy"]
+label = "Measure a masked language-model energy score for each example"
+help = "You need one scalar energy value per text, computed by masking subsets of tokens and scoring the original tokens with the masked language model."
+group = "signals"
+related = []
+
 [facts."prefix_suffix"]
 label = "Have text beginnings and continuations to check"
 help = "For example, a passage split into a beginning and the continuation you want the model to reproduce. Neither part can be empty, and together they must fit within the model's maximum input length."
@@ -203,7 +212,7 @@ approach = "signal_mia"
 cost = 0
 computation = "Very low: one inference pass."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression", "diffusion"]
 source = "src/paname/extraction_techniques/mia/loss.py"
 apiReference = "generated/paname.extraction_techniques.mia.loss.html#paname.extraction_techniques.mia.loss.LossMIA"
 requires = ["loss"]
@@ -216,7 +225,7 @@ approach = "signal_mia"
 cost = 1
 computation = "Low: one forward and backward pass."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/gradient.py"
 apiReference = "generated/paname.extraction_techniques.mia.gradient.html#paname.extraction_techniques.mia.gradient.GradientMIA"
 requires = ["gradients"]
@@ -268,13 +277,26 @@ approach = "signal_mia"
 cost = 1
 computation = "Low: two inference passes, on the target and reference models."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/reference_based.py"
 apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
 requires = ["loss", "reference"]
 any_of = []
-configuration = ""
-brief = "Compare example losses with a suitable reference model."
+configuration = "Defaults to LossExtractor (per-example loss). Compatible with any SignalExtractor returning a 1D per-example scalar signal (lower on members; negate if higher), supported by both target and reference wrappers — for example, MaskedLMEnergyExtractor for masked language models."
+brief = "Compare a per-example scalar signal (loss by default) with a suitable reference model."
+
+[attacks."MLM-likelihood-ratio"]
+approach = "signal_mia"
+cost = 2
+computation = "Medium: multiple masked inference passes on both the target and reference models."
+family = "mia"
+tasks = ["masked_lm"]
+source = "src/paname/extraction_techniques/mia/reference_based.py"
+apiReference = "generated/paname.extraction_techniques.mia.reference_based.html#paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA"
+requires = ["masked_lm_energy", "reference"]
+any_of = []
+configuration = "Uses ReferenceBasedMIA with MaskedLMEnergyExtractor (Mireshghallah et al., 2022). Configure n_masks, mask_ratio and seed on MaskedLMEnergyExtractor; both target and reference wrappers must implement get_masked_lm_energy (for example HuggingfaceMaskedLMWrapper)."
+brief = "Compare masked language-model energy scores with a suitable reference model."
 
 [attacks."Neighborhood"]
 approach = "signal_mia"
@@ -320,7 +342,7 @@ approach = "learned_mia"
 cost = 1
 computation = "Low in the generic setup: target signal extraction and one attack classifier to train. For LLMs, feature preparation and storage can be substantial; start with scalar or token-probability MIAs."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.DirectAttackModelMIA"
 requires = ["calibration"]
@@ -333,7 +355,7 @@ approach = "learned_mia"
 cost = 5
 computation = "Very high: multiple shadow models and an attack classifier to train."
 family = "mia"
-tasks = ["causal_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
+tasks = ["causal_lm", "masked_lm", "text_classification", "token_classification", "image_classification", "tabular_classification", "tabular_regression"]
 source = "src/paname/extraction_techniques/mia/attack_model.py"
 apiReference = "generated/paname.extraction_techniques.mia.attack_model.html#paname.extraction_techniques.mia.attack_model.AttackModelWithShadowModelsMIA"
 requires = ["shadow_pool", "shadow_data"]
@@ -480,6 +502,13 @@ purpose = "Remote API walkthrough"
 families = ["mia"]
 
 [[examples]]
+tasks = ["masked_lm"]
+backend = "huggingface"
+path = "src/paname/signal_extraction/model_wrappers/huggingface_lm.py"
+purpose = "Masked language model wrapper implementation; no registered MLM use case"
+families = ["mia"]
+
+[[examples]]
 tasks = ["token_classification"]
 backend = "huggingface"
 path = "paname_use_cases/bert_wnut.py"
@@ -563,6 +592,14 @@ name = "HuggingfaceCausalLMWrapper"
 signals = ["loss", "logits", "embeddings", "gradients", "logprobs", "topk_logprobs", "text_generation", "sampling"]
 file = "huggingface_lm.py"
 outputs = "Per-example loss, actual and top-k token log probabilities, text generation, per-token logits, embeddings and last-layer gradients. Token logits and embeddings require consistent dimensions across all batches for learned attacks; embeddings and gradients depend on the model architecture. Discoverable extraction needs token-ID preprocessing."
+
+[[wrappers]]
+backend = "huggingface"
+tasks = ["masked_lm"]
+name = "HuggingfaceMaskedLMWrapper"
+signals = ["loss", "logits", "embeddings", "gradients", "masked_lm_energy"]
+file = "huggingface_lm.py"
+outputs = "Per-example masked-LM energy, per-example loss, per-token logits, embeddings and last-layer gradients. Pass a seed to control random MLM masking in loss, logits and gradient extraction. Token logits and embeddings require consistent dimensions across all batches for learned attacks; embeddings and gradients depend on the model architecture."
 
 [[wrappers]]
 backend = "huggingface"

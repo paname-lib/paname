@@ -11,6 +11,13 @@
     return catalogue.wrappers.find(item => item.backend === profile.backend && item.tasks.includes(profile.task));
   }
 
+  const FAMILIES = ["mia", "reconstruction", "discoverable_extraction"];
+
+  function exampleCandidates(catalogue, task) {
+    return catalogue.examples.filter(example => example.tasks.includes(task) &&
+      example.families.some(family => FAMILIES.includes(family)));
+  }
+
   function evaluate(catalogue, profile) {
     const order = {compatible: 0, needs_information: 1, incompatible: 2};
     const approachOrder = {signal_mia: 0, learned_mia: 1, extraction: 2};
@@ -94,7 +101,9 @@
   }
 
   // Export the same decision rules used by the browser for offline verification.
-  if (typeof module !== "undefined" && module.exports) module.exports = {evaluate, questionKeys, taskKeys, matchingWrapper};
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {evaluate, questionKeys, taskKeys, matchingWrapper, exampleCandidates};
+  }
   if (typeof document === "undefined") return;
 
   // The build language comes from <html lang> (Sphinx sets it from conf.py).
@@ -238,7 +247,7 @@
     node.href = href;
     return node;
   }
-  function families() { return ["mia", "reconstruction", "discoverable_extraction"]; }
+  function families() { return FAMILIES; }
   function steps() {
     const stages = ["backend", "task"];
     const keys = questionKeys(catalogue, state.task, state.facts, state.backend);
@@ -364,8 +373,7 @@
   }
 
   function examples(target) {
-    const examples = catalogue.examples.filter(example => !example.path.startsWith("src/") && example.tasks.includes(state.task) &&
-      example.families.some(family => families().includes(family)));
+    const examples = exampleCandidates(catalogue, state.task);
     examples.sort((a, b) => Number(b.backend === state.backend) - Number(a.backend === state.backend) ||
       Number(b.path.endsWith(".ipynb")) - Number(a.path.endsWith(".ipynb")));
     const selected = [];
