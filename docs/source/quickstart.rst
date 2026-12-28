@@ -37,11 +37,11 @@ To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNT
 
 .. code-block:: bash
 
-   uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+   paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
 
    # Override the default constructor parameters of selected techniques with
-   # a ``--configs.<group>.*`` clause (see ``uv run paname <technique> run --help``).
-   uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
+   # a ``--configs.<group>.*`` clause (see ``paname <technique> run --help``).
+   paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
        --configs.min-k-prob.k 5
 
 .. note::
@@ -55,5 +55,4 @@ To run the ``Loss`` MIA on the pre-registered use-case ``SKLEARN_CLASSIFIER_SYNT
    The CLI is organized by extraction technique (``mia`` and ``reconstruction``), each
    with ``list``, ``run`` and ``use-cases`` subcommands, plus an ``experimental`` group
    for rougher techniques (e.g. ``discoverable-extraction``) whose API is subject to
-   change; run ``uv run paname --help`` (or e.g. ``uv run paname mia --help``) to
-   explore them.
+   change; run ``paname --help`` (or e.g. ``paname mia --help``) to explore them.

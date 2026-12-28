@@ -39,11 +39,12 @@ training and population resampling. The optional third argument of
 shadow-training seed. Estimators without a ``random_state`` parameter are also
 supported. The old ``random_state`` keyword remains a deprecated alias.
 
-For the CLI, use for example:
+For the CLI, use for example (prefix commands with ``uv run`` after a source installation with
+``uv``):
 
 .. code-block:: bash
 
-   uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias RMIA --seed 1234
+   paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias RMIA --seed 1234
 
 The CLI seed controls the extraction techniques and shadow training, and is recorded in the
 report. When omitted, it defaults to ``PanameUseCase.seed``, or 0 if that is unset.

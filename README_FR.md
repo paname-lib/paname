@@ -145,8 +145,8 @@ uv run poe docs-fr # pour la version francophone
 
 # Tests
 
-La suite de tests est documentée dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Pour une
-vérification rapide d'une installation :
+La suite de tests est documentée dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Pour développer depuis
+une copie locale du dépôt, après avoir installé les dépendances de développement :
 
 ```bash
 uv run poe test-fast  # exécute les tests qui ne font pas appel à Hugging Face ; adapté aux configurations CPU
@@ -183,14 +183,14 @@ Le dossier [`paname_use_cases`](paname_use_cases/) propose des exemples de ce qu
 Pour exécuter l'attaque MIA `Loss` sur le cas d'usage pré-enregistré `SKLEARN_CLASSIFIER_SYNTHETIC`, exécutez :
 
 ```bash
-uv run paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
+paname mia run --use-case-name SKLEARN_CLASSIFIER_SYNTHETIC --mias Loss
 ```
 
 Vous pouvez personnaliser les paramètres constructeurs des techniques extraites au travers
-d’une clause `--configs.<groupe>.*` (voir `uv run paname <technique> run --help`) :
+d’une clause `--configs.<groupe>.*` (voir `paname <technique> run --help`) :
 
 ```bash
-uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
+paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity \
     --configs.min-k-prob.k 5
 ```
 
@@ -201,7 +201,7 @@ uv run paname mia run --use-case-name GPT2_WIKITEXT --mias Min-k-prob Perplexity
 > La CLI est organisée par technique d'extraction — `mia` et `reconstruction` disposent
 > chacune des sous-commandes `list`, `run` et `use-cases`, et `experimental` regroupe
 > des techniques encore en évolution (par exemple `discoverable-extraction`) dont l'API
-> est susceptible de changer. Utilisez `uv run paname --help` pour les découvrir.
+> est susceptible de changer. Utilisez `paname --help` pour les découvrir.
 
 # Contribution
 

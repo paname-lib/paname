@@ -120,10 +120,14 @@ msgstr ""
 "clé ``random_state`` reste un alias non recommandé."
 
 #: ../../source/reproducibility.rst:42
-msgid "For the CLI, use for example:"
-msgstr "Pour la CLI, utilisez par exemple :"
+msgid ""
+"For the CLI, use for example (prefix commands with ``uv run`` after a "
+"source installation with ``uv``):"
+msgstr ""
+"Pour la CLI, utilisez par exemple (ajoutez ``uv run`` devant les commandes "
+"après une installation depuis les sources avec ``uv``) :"
 
-#: ../../source/reproducibility.rst:48
+#: ../../source/reproducibility.rst:49
 msgid ""
 "The CLI seed controls the extraction techniques and shadow training, and "
 "is recorded in the report. When omitted, it defaults to "
@@ -141,11 +145,11 @@ msgstr ""
 "remplace pas. Un seed explicite par technique tel que ``--configs.rmia."
 "seed 0`` remplace le seed de la CLI pour cette technique uniquement."
 
-#: ../../source/reproducibility.rst:56
+#: ../../source/reproducibility.rst:57
 msgid "Generation and preprocessing"
 msgstr "Génération et prétraitement"
 
-#: ../../source/reproducibility.rst:58
+#: ../../source/reproducibility.rst:59
 msgid ""
 "``LLMFromSamplingReconstruction(seed=...)`` forwards seeds to the backend"
 " sampler and offsets them between generation batches to avoid replaying "
@@ -166,7 +170,7 @@ msgstr ""
 "analytiquement sans échantillonnage, de sorte que le seed de sa "
 "configuration d'échantillonnage n'a pas d'effet."
 
-#: ../../source/reproducibility.rst:66
+#: ../../source/reproducibility.rst:67
 msgid ""
 "``HuggingfaceMaskedLMWrapper(seed=...)`` controls random MLM masking in "
 "signal extraction; ``reset_seed(seed)`` replays the masking stream. This "
@@ -181,7 +185,7 @@ msgstr ""
 "masquage aléatoire, et fixe le seed de sa propre sélection de positions et"
 " du dropout d'embeddings."
 
-#: ../../source/reproducibility.rst:72
+#: ../../source/reproducibility.rst:73
 msgid ""
 "The Hugging Face, sklearn and torch dataloader builders accept ``seed`` "
 "and own their PyTorch generators. Creating and iterating them does not "
@@ -196,7 +200,7 @@ msgstr ""
 "les transformations et les fonctions de collation doivent gérer leur "
 "propre état aléatoire."
 
-#: ../../source/reproducibility.rst:77
+#: ../../source/reproducibility.rst:78
 msgid ""
 "Seeds do not guarantee identical results across library versions, "
 "different backends or devices, or nondeterministic GPU kernels. The local"

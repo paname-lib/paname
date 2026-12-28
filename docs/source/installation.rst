@@ -43,15 +43,15 @@ To install development dependencies (linting, tests, docs), add:
 
    uv sync --dev --group docs
 
-After sync, check the installation:
+After sync, run the source development tests:
 
 .. code-block:: bash
 
    uv run poe test-fast  # exclude tests depending on Hugging Face
    uv run poe test-all   # execute all test, only available with CUDA
 
-Special cases
--------------
+Special cases for source installations
+--------------------------------------
 
 To work with ONNX models:
 

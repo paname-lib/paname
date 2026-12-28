@@ -62,12 +62,12 @@ msgid "To install development dependencies (linting, tests, docs), add:"
 msgstr "Pour installer les dépendances de développement (linting, tests, docs), ajoutez :"
 
 #: ../../source/installation.rst:46
-msgid "After sync, check the installation:"
-msgstr "Après la synchronisation, vérifiez l'installation :"
+msgid "After sync, run the source development tests:"
+msgstr "Après la synchronisation, exécutez les tests de développement depuis les sources :"
 
 #: ../../source/installation.rst:54
-msgid "Special cases"
-msgstr "Cas particuliers"
+msgid "Special cases for source installations"
+msgstr "Cas particuliers pour les installations depuis les sources"
 
 #: ../../source/installation.rst:56
 msgid "To work with ONNX models:"
