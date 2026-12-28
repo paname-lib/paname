@@ -2180,17 +2180,16 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:17
 msgid ""
-"The core idea is that some data points are naturally \"easy\" (low loss "
-"on all models) while others are \"hard\" (high loss on all models). By "
-"subtracting the loss of a reference model (trained on a similar but "
-"disjoint dataset) from the loss of the target model, we isolate the "
-"\"membership signal.\""
+"The core idea is that some data points naturally have a low signal on both "
+"models (they are \"easy\"), while others have a high signal (they are \"hard\"). "
+"By subtracting the target model's signal from the reference model's signal "
+"(trained on a similar but disjoint dataset), we isolate the \"membership signal.\""
 msgstr ""
-"L'idée centrale est que certains points de données sont naturellement « "
-"faciles » (perte basse sur tous les modèles) tandis que d'autres sont « "
-"difficiles » (perte élevée sur tous les modèles). En soustrayant la perte"
-" d'un modèle de référence (entraîné sur un dataset similaire mais "
-"disjoint) de la perte du modèle cible, on isole le « signal "
+"L'idée centrale est que certains points de données ont naturellement un "
+"signal faible sur les deux modèles (ils sont « faciles »), tandis que "
+"d'autres ont un signal élevé (ils sont « difficiles »). En soustrayant le "
+"signal du modèle cible du signal du modèle de référence (entraîné sur un "
+"ensemble de données similaire mais disjoint), on isole le « signal "
 "d'appartenance »."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:23
@@ -2236,10 +2235,10 @@ msgstr ""
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:40
 msgid ""
-"A **score near zero** suggests the point's loss is consistent with the "
+"A **score near zero** suggests the point's signal is consistent with the "
 "model's general performance on that type of data."
 msgstr ""
-"Un **score proche de zéro** suggère que la perte du point est cohérente "
+"Un **score proche de zéro** suggère que le signal du point est cohérent "
 "avec les performances générales du modèle sur ce type de données."
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:43
@@ -2317,8 +2316,8 @@ msgid "Any per-sample scalar signal gap (default: Loss)"
 msgstr "Écart de tout signal scalaire par échantillon (par défaut : perte)"
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:77
-msgid "Low (2 inference passes: Target and Reference)"
-msgstr "Faible (2 passages d'inférence : cible et référence)"
+msgid "Extractor-dependent (loss: 2 inference passes)"
+msgstr "Dépend de l'extracteur (perte : 2 passages d'inférence)"
 
 #: of paname.extraction_techniques.mia.reference_based.ReferenceBasedMIA:79
 msgid "Requires a Reference Model trained on similar data"

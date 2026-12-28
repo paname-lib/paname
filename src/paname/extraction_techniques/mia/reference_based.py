@@ -47,10 +47,10 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
 
     **Overview**
 
-    The core idea is that some data points are naturally "easy" (low loss on all
-    models) while others are "hard" (high loss on all models). By subtracting the
-    loss of a reference model (trained on a similar but disjoint dataset) from
-    the loss of the target model, we isolate the "membership signal."
+    The core idea is that some data points naturally have a low signal on both
+    models (they are "easy"), while others have a high signal (they are "hard").
+    By subtracting the target model's signal from the reference model's signal
+    (trained on a similar but disjoint dataset), we isolate the "membership signal."
 
     .. note::
         **Reference:**
@@ -70,7 +70,7 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
 
     - A **high positive score** suggests the target model has "memorized" the
       point much better than a general model would.
-    - A **score near zero** suggests the point's loss is consistent with the
+    - A **score near zero** suggests the point's signal is consistent with the
       model's general performance on that type of data.
 
     **Compatible Signals**
@@ -107,7 +107,7 @@ class ReferenceBasedMIA(SignalBasedAbstractMIA[ModelWrapperT, DataT]):
     +-----------------------+---------------------------------------------------------------+
     | **Signal**            | Any per-sample scalar signal gap (default: Loss)              |
     +-----------------------+---------------------------------------------------------------+
-    | **Computation**       | Low (2 inference passes: Target and Reference)                |
+    | **Computation**       | Extractor-dependent (loss: 2 inference passes)                |
     +-----------------------+---------------------------------------------------------------+
     | **Data Requirements** | Requires a Reference Model trained on similar data            |
     +-----------------------+---------------------------------------------------------------+
