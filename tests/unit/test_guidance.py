@@ -322,6 +322,13 @@ def test_mlm_likelihood_ratio_requires_masked_lm_energy_and_reference():
     )
 
 
+def test_masked_lm_source_adapter_is_an_example_candidate():
+    path = "src/paname/signal_extraction/model_wrappers/huggingface_lm.py"
+    for catalogue in (CATALOGUE, CATALOGUE_FR):
+        candidates = run_engine("exampleCandidates", "masked_lm", catalogue=catalogue)
+        assert path in {example["path"] for example in candidates}
+
+
 def test_catalogue_links_exist():
     paths = [CATALOGUE["customNotebook"]]
     paths += [attack["source"] for attack in CATALOGUE["attacks"].values()]
