@@ -161,30 +161,31 @@ class NeighborhoodMIA(SignalBasedAbstractMIA[ActualCausalLogProbsAndLossModelWra
         per_variation_loss_batches: list[list[ScalarSignal]] = [[] for _ in range(self.num_neighbor)]
         per_variation_mask_batches: list[list[DataMask]] = [[] for _ in range(self.num_neighbor)]
 
-        for batch in dataloader_builder(mia_dataset):
-            original_loss_batches.append(self._loss_extractor.extract(self._model_wrapper, batch))
+        with self._model_wrapper.eval() as model:
+            for batch in dataloader_builder(mia_dataset):
+                original_loss_batches.append(self._loss_extractor.extract(model, batch))
 
-            result = self._neighbor_perturbator.perturbate(batch, num_perturb=self.num_neighbor)
+                result = self._neighbor_perturbator.perturbate(batch, num_perturb=self.num_neighbor)
 
-            # Neighbor texts are flattened variation-major: variations[k]["text"][i] holds
-            # sample ``i``'s ``k``-th neighbor, so flat index ``k * len(batch) + i`` maps to
-            # the ``(k, i)`` loss. Losses are computed in chunks of ``neighbors_batch_size``
-            # to bound peak GPU/CPU memory.
-            flat_neighbors = chain.from_iterable(v["text"] for v in result.perturbations)
-            flat_losses = np.zeros(len(batch["text"]) * self.num_neighbor, dtype=np.float32)
+                # Neighbor texts are flattened variation-major: variations[k]["text"][i] holds
+                # sample ``i``'s ``k``-th neighbor, so flat index ``k * len(batch) + i`` maps to
+                # the ``(k, i)`` loss. Losses are computed in chunks of ``neighbors_batch_size``
+                # to bound peak GPU/CPU memory.
+                flat_neighbors = chain.from_iterable(v["text"] for v in result.perturbations)
+                flat_losses = np.zeros(len(batch["text"]) * self.num_neighbor, dtype=np.float32)
 
-            i = 0
-            while chunk_texts := list(islice(flat_neighbors, self._neighbors_batch_size)):
-                chunk_losses = self._loss_extractor.extract(self._model_wrapper, {"text": chunk_texts})
-                flat_losses[i : i + len(chunk_losses)] = chunk_losses
-                i += len(chunk_losses)
+                i = 0
+                while chunk_texts := list(islice(flat_neighbors, self._neighbors_batch_size)):
+                    chunk_losses = self._loss_extractor.extract(model, {"text": chunk_texts})
+                    flat_losses[i : i + len(chunk_losses)] = chunk_losses
+                    i += len(chunk_losses)
 
-            losses_2d = flat_losses.reshape(self.num_neighbor, len(batch["text"]))
-            masks_2d = np.asarray(result.masks, dtype=bool)
+                losses_2d = flat_losses.reshape(self.num_neighbor, len(batch["text"]))
+                masks_2d = np.asarray(result.masks, dtype=bool)
 
-            for k in range(self.num_neighbor):
-                per_variation_loss_batches[k].append(losses_2d[k])
-                per_variation_mask_batches[k].append(masks_2d[k])
+                for k in range(self.num_neighbor):
+                    per_variation_loss_batches[k].append(losses_2d[k])
+                    per_variation_mask_batches[k].append(masks_2d[k])
 
         return NeighborhoodSignals(
             original_losses=np.concatenate(original_loss_batches),

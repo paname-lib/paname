@@ -26,7 +26,11 @@ from paname.experimental.extraction_techniques.discoverable_extraction.metrics i
     discoverable_extraction_rate,
     is_discoverably_extractable,
 )
-from paname.signal_extraction.model_wrappers.base import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
+from paname.signal_extraction.model_wrappers.base import (
+    DEFAULT_TEXT_SAMPLING,
+    ModelWrapperBase,
+    TextSamplingParameters,
+)
 from paname.signal_extraction.model_wrappers.huggingface_lm import HuggingfaceCausalLMWrapper
 from paname.typing import TextBatch, TopKLogProbsSignalBatch
 
@@ -120,7 +124,7 @@ def test_extraction_metrics_single_attempt_compares_per_attempt_probability():
 ## ---------------------------------------------------------
 
 
-class _StubTopKWrapper:
+class _StubTopKWrapper(ModelWrapperBase):
     """TopKCausalLogProbsWrapper stub returning a hand-crafted signal, recording each call."""
 
     def __init__(self, signal: TopKLogProbsSignalBatch):
@@ -519,7 +523,7 @@ def test_evaluator_multi_token_prefix_offsets_scoring():
     assert log_probability == pytest.approx(math.log(0.5))
 
 
-class _EchoTopKWrapper:
+class _EchoTopKWrapper(ModelWrapperBase):
     """TopK wrapper returning, per input sequence, a rank-0-only row pointing at the true next token."""
 
     def __init__(self):

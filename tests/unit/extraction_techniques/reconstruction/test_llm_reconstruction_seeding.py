@@ -12,12 +12,12 @@ from datasets import Dataset
 
 from paname.extraction_techniques.reconstruction.llm_from_sampling import LLMFromSamplingReconstruction
 from paname.io.dataset import PanameDataset
-from paname.signal_extraction.model_wrappers.base import FinishReasons
+from paname.signal_extraction.model_wrappers.base import FinishReasons, ModelWrapperBase
 from paname.signal_extraction.model_wrappers.text_sampling import DEFAULT_TEXT_SAMPLING, TextSamplingParameters
 from paname.typing import TextBatch
 
 
-class _TextSampler:
+class _TextSampler(ModelWrapperBase):
     def __init__(self):
         self.seeds = []
 

@@ -62,6 +62,22 @@ def test_unknown_attribute_raises_attribute_error() -> None:
         raise AssertionError("expected AttributeError for unknown name")
 
 
+def test_all_resolvable_wrappers_expose_eval() -> None:
+    """Every concrete wrapper published by the package exposes an ``eval()`` method.
+
+    ``eval()`` is a core part of the model-wrapper contract: extraction techniques
+    wrap their signal calls in ``with wrapper.eval() as model:``. It must therefore
+    exist on every wrapper class, whether backed by a core or an optional extra.
+    """
+    for name in model_wrappers.__all__:
+        try:
+            wrapper = getattr(model_wrappers, name)
+        except ImportError:
+            continue  # optional wrapper whose extra is not installed
+        assert isinstance(wrapper, type), name
+        assert hasattr(wrapper, "eval") and callable(wrapper.eval), name
+
+
 def test_all_exports_are_resolvable() -> None:
     """Every public name degrades gracefully: present or specifically ImportError."""
     for name in model_wrappers.__all__:

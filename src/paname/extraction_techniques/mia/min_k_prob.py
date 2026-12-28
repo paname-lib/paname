@@ -141,10 +141,11 @@ class MinKProbMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData])
             Note that the ``k`` parameter is not part of the (cacheable) signals: it is
             a tuning knob forwarded separately through :meth:`_parameters`.
         """
-        causal_logprobs = [
-            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-            for batch in dataloader_builder(mia_dataset)
-        ]
+        with self._model_wrapper.eval() as model:
+            causal_logprobs = [
+                self._actual_causal_logprobs_extractor.extract(model, batch)
+                for batch in dataloader_builder(mia_dataset)
+            ]
 
         return MinKProbSignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
 

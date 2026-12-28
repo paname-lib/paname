@@ -12,7 +12,7 @@ components agree on the data types flowing between them.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
 import numpy as np
 import numpy.typing as npt
@@ -45,7 +45,12 @@ DataMask: TypeAlias = np.ndarray | torch.Tensor
 MIAScore: TypeAlias = np.ndarray
 ReconstructionScore = np.ndarray
 
-ModelWrapperT = TypeVar("ModelWrapperT")
+if TYPE_CHECKING:
+    from paname.signal_extraction.model_wrappers.base import EvaluableModelWrapper
+
+# Any model wrapper is expected to expose an ``eval()`` lifecycle so extraction
+# code can wrap signal calls in ``with wrapper.eval() as model:`` blocks.
+ModelWrapperT = TypeVar("ModelWrapperT", bound="EvaluableModelWrapper")
 
 LabelSignalBatch: TypeAlias = npt.NDArray[np.integer]
 # shape: (batch,); one label (as int) per batch element

@@ -213,6 +213,14 @@ En attendant, PANAME est développé et maintenu par le Consortium PANAME (ANSSI
 et rendu public via ce dépôt. Le processus de contribution est décrit dans
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+# Stabilité de l'API
+
+PANAME est encore en cours de développement (*work in progress*). Notre objectif est de maintenir la stabilité des
+interfaces publiques principales (`paname.*`), bien que des changements mineurs — et parfois des évolutions
+d'architecture plus profondes — puissent encore survenir. Les fonctionnalités situées dans `paname.experimental`
+(ainsi que les commandes CLI `paname experimental ...`) sont explicitement instables et peuvent être modifiées ou
+supprimées sans préavis.
+
 # Consortium
 
 PANAME est un projet conjoint de l'ANSSI, la CNIL, l'Inria et du PEReN.

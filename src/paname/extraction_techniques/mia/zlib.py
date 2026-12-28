@@ -151,10 +151,11 @@ class ZlibMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData]):
               One 1D array per sequence.
             - ``zlib_entropy``: the zlib-compression size of each audited text sequence.
         """
-        causal_logprobs = [
-            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-            for batch in dataloader_builder(mia_dataset)
-        ]
+        with self._model_wrapper.eval() as model:
+            causal_logprobs = [
+                self._actual_causal_logprobs_extractor.extract(model, batch)
+                for batch in dataloader_builder(mia_dataset)
+            ]
 
         return ZlibSignals(
             target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)),

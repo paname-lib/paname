@@ -119,10 +119,11 @@ class PerplexityMIA(SignalBasedAbstractMIA[ActualCausalLogProbsWrapper, TextData
             A NamedTuple holding `target_model_causal_logprobs`: per-token causal
             log-probabilities of the audited sequences
         """
-        causal_logprobs = [
-            self._actual_causal_logprobs_extractor.extract(self._model_wrapper, batch)
-            for batch in dataloader_builder(mia_dataset)
-        ]
+        with self._model_wrapper.eval() as model:
+            causal_logprobs = [
+                self._actual_causal_logprobs_extractor.extract(model, batch)
+                for batch in dataloader_builder(mia_dataset)
+            ]
         return PerplexitySignals(target_model_causal_logprobs=list(chain.from_iterable(causal_logprobs)))
 
     @staticmethod

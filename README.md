@@ -220,6 +220,13 @@ In the meantime, PANAME is developed and maintained by the PANAME Consortium (AN
 PEReN), and is made public through this repository. The contribution process is described in
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+# API stability
+
+PANAME is still a work in progress. Our goal is to keep core public interfaces (`paname.*`) stable, though minor
+changes—and occasionally deeper architectural changes—may still occur as the library evolves. Features under
+`paname.experimental` (and `paname experimental ...` CLI commands) are explicitly unstable and may change or be
+removed without notice.
+
 # Consortium
 
 PANAME is a joint project of ANSSI, CNIL, Inria and PEReN.

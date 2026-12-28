@@ -32,6 +32,7 @@ except ImportError as e:
 from paname.signal_extraction.model_wrappers.base import (
     LogitsModelWrapper,
     LossModelWrapper,
+    ModelWrapperBase,
 )
 from paname.typing import ArraySignalBatch, ONNXBatch, ScalarSignalBatch
 
@@ -55,6 +56,7 @@ DEFAULT_OUTPUT_PROCESS = _default_output_process
 
 
 class ONNXWrapper(
+    ModelWrapperBase,
     LossModelWrapper[ONNXBatch],
     LogitsModelWrapper[ONNXBatch],
 ):

@@ -20,12 +20,18 @@ from transformers import (
     PreTrainedTokenizer,
 )
 
-from paname.signal_extraction.model_wrappers.base import LogitsModelWrapper, LossGradientModelWrapper, LossModelWrapper
+from paname.signal_extraction.model_wrappers.base import (
+    LogitsModelWrapper,
+    LossGradientModelWrapper,
+    LossModelWrapper,
+    ModelWrapperBase,
+)
 from paname.typing import ArraySignalBatch, ScalarSignalBatch, TextBatch
 from paname.utils.device import map_model_to_user_specified_device
 
 
 class AbstractHuggingfaceWrapper(
+    ModelWrapperBase,
     LossModelWrapper[TextBatch],
     LogitsModelWrapper[TextBatch],
     LossGradientModelWrapper[TextBatch],

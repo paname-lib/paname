@@ -14,7 +14,7 @@ authors = [
 ]
 license = "MIT"
 license-files = ["LICENSES/*"]
-#readme = "README.md"
+
 dynamic = ["readme"]
 requires-python = ">=3.11"
 classifiers = [
@@ -273,7 +273,8 @@ ignore_packages = [
     "cuda-*",
     "oss-harmony", # apache 2.0
     "quack-kernels", # apache 2.0
-    "torchcodec"  # BSD-3-Clause
+    "torchcodec",  # BSD-3-Clause
+    "tokenizers" # Apache Software License
 ]
 ignore_licenses = [
     # MPL-2.0 (weak file-level copyleft) is compatible with MIT as an unmodified dependency, but

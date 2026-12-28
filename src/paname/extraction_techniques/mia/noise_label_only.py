@@ -143,14 +143,15 @@ class NoiseLabelOnlyMIA(SignalBasedAbstractMIA[TrueAndPredictedLabelModelWrapper
         true_label_batches: list[LabelSignal] = []
         per_perturbation_pred_batches: list[list[LabelSignal]] = [[] for _ in range(self.num_perturb)]
 
-        for batch in dataloader_builder(mia_dataset):
-            true_label_batches.append(self._true_label_extractor.extract(self._model_wrapper, batch))
+        with self._model_wrapper.eval() as model:
+            for batch in dataloader_builder(mia_dataset):
+                true_label_batches.append(self._true_label_extractor.extract(model, batch))
 
-            pertubations = self.perturbator.perturbate(batch, self.num_perturb).perturbations
-            for pertubation_idx, pertubation in enumerate(pertubations):
-                per_perturbation_pred_batches[pertubation_idx].append(
-                    self._predicted_label_extractor.extract(self._model_wrapper, pertubation)
-                )
+                pertubations = self.perturbator.perturbate(batch, self.num_perturb).perturbations
+                for pertubation_idx, pertubation in enumerate(pertubations):
+                    per_perturbation_pred_batches[pertubation_idx].append(
+                        self._predicted_label_extractor.extract(model, pertubation)
+                    )
 
         return NoiseLabelOnlySignal(
             true_labels=np.concatenate(true_label_batches),

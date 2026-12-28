@@ -18,12 +18,16 @@ from paname.extraction_techniques.mia.shadow_model_pool.base import ResamplingDe
 from paname.extraction_techniques.mia.shadow_model_pool.local_model import LocalModelShadowModelPool
 from paname.io.dataset import PanameDataset, split_calibration_and_audit
 from paname.io.sklearn import make_dataloader_builder_sklearn
+from paname.signal_extraction.model_wrappers.base import ModelWrapperBase
 from paname.use_case import PanameUseCase
 from paname.utils.resampling import indices_to_mask, resampling_indices_strict_half
 from paname.utils.seeding import seed_sklearn_estimator
 
 
-ModelWrapperT = TypeVar("ModelWrapperT")
+# Bounded to ModelWrapperBase (rather than the wider EvaluableModelWrapper Protocol) so
+# the wrapper can be handed directly to the shadow pool's LazyLoadModelWrapper, which
+# materializes ModelWrapperBase subclasses. All concrete sklearn wrappers subclass it.
+ModelWrapperT = TypeVar("ModelWrapperT", bound="ModelWrapperBase")
 
 logger = logging.getLogger(f"paname.{__name__}")
 

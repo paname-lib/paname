@@ -16,6 +16,7 @@ from openai import OpenAI
 from paname.signal_extraction.model_wrappers.base import (
     ActualCausalLogProbsWrapper,
     LossModelWrapper,
+    ModelWrapperBase,
     TopKCausalLogProbsWrapper,
 )
 from paname.signal_extraction.model_wrappers.text_generation_utils import is_token_id_row
@@ -39,6 +40,7 @@ UNRECOVERABLE_TOKEN_ID = -1
 
 
 class OpenAICompatibleLLMWrapper(
+    ModelWrapperBase,
     LossModelWrapper[TextBatch],
     ActualCausalLogProbsWrapper[TextBatch],
     TopKCausalLogProbsWrapper[TextBatch],
